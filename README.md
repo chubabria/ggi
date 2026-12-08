@@ -26,7 +26,8 @@ Supabase-ის გარეშეც მუშაობს: რეგისტ�
 ## გაშვებამდე გასაკეთებელი
 
 1. **Supabase.** შექმენი პროექტი, SQL Editor-ში გაუშვი `supabase/schema.sql`.
-   Authentication → URL Configuration-ში ჩაწერე საიტის მისამართი.
+   Authentication → URL Configuration-ში ჩაწერე საიტის მისამართი, ხოლო Redirect URLs-ში `<საიტი>/**`
+   (სტუდიის გამოწერის დადასტურების ბმული სტუდიის გვერდზე ბრუნდება).
    `PUBLIC_SUPABASE_URL` და `PUBLIC_SUPABASE_ANON_KEY` ჩაწერე `.env`-ში (ლოკალურად) და
    GitHub-ის რეპოს Settings → Variables-ში (საიტისთვის).
 2. **შესვლა Google/Discord-ით** (არასავალდებულო). ჩართე პროვაიდერი Supabase-ში და დაამატე
@@ -36,7 +37,12 @@ Supabase-ის გარეშეც მუშაობს: რეგისტ�
    სამუშაო უბრალოდ გამოტოვებს გაშვებას. მოდელის შესაცვლელად: Variables → `NEWS_MODEL`.
 5. **Flitt.** გადახდის ბმული ჩაწერე `PUBLIC_DONATE_URL`-ში.
 6. **კონტაქტი.** `PUBLIC_CONTACT_EMAIL` და `PUBLIC_FB_GROUP_URL`.
-7. **მიზნები.** `src/data/goals.json`-ში ჩაწერე რეალური თანხები და წაშალე `"sample": true`.
+7. **სტუდიის სიახლეების მეილები.** გამოწერის ფორმა Supabase-თან ერთად ირთვება. მეილის გასაგზავნად
+   (`.github/workflows/notify.yml`, დღეში ერთხელ) GitHub-ის რეპოში დაამატე: Secrets →
+   `SUPABASE_SERVICE_ROLE_KEY` (საიდუმლოა, საიტის კოდში არასდროს ჩაწერო) და `RESEND_API_KEY` (resend.com);
+   Variables → `SITE_URL` (მაგ. `https://ggi.ge`) და `MAIL_FROM` (მაგ. `GGI <news@ggi.ge>`; დომენი Resend-ში
+   დადასტურებული უნდა იყოს). რომელიმეს გარეშე მეილი არ იგზავნება, სამუშაო მხოლოდ მდგომარეობას ინიშნავს.
+8. **მიზნები.** `src/data/goals.json`-ში ჩაწერე რეალური თანხები და წაშალე `"sample": true`.
 
 ## ტესტები
 

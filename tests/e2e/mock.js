@@ -45,7 +45,7 @@ export async function mockSupabase(page, { signedIn = false, db = {}, fail = {} 
     try { body = req.postDataJSON(); } catch { body = null; }
 
     if (url.pathname.startsWith('/auth/v1/')) {
-      calls.push({ method, path: url.pathname, body });
+      calls.push({ method, path: url.pathname, query: Object.fromEntries(url.searchParams), body });
       if (url.pathname.endsWith('/otp')) return fail.otp ? json(429, { error: 'rate limit' }) : json(200, {});
       return json(200, {});
     }
@@ -54,7 +54,8 @@ export async function mockSupabase(page, { signedIn = false, db = {}, fail = {} 
     if (method !== 'GET') {
       calls.push({ method, table, query: Object.fromEntries(url.searchParams), body });
       if (fail[table]) return json(fail[table].status || 400, fail[table]);
-      return json(method === 'POST' ? 201 : 200, table.startsWith('rpc/') ? null : []);
+      if (table.startsWith('rpc/')) return json(200, db[table] ?? null); // db['rpc/<name>'] = ფუნქციის პასუხი
+      return json(method === 'POST' ? 201 : 200, []);
     }
 
     let rows = db[table] || [];

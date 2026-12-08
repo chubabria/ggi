@@ -6,6 +6,7 @@ import { PGlite } from '@electric-sql/pglite';
 const SUPABASE_STUB = `
   create role anon nologin;
   create role authenticated nologin;
+  create role service_role nologin bypassrls;
   create schema auth;
   create table auth.users (
     id uuid primary key default gen_random_uuid(),
@@ -14,12 +15,15 @@ const SUPABASE_STUB = `
   );
   create function auth.uid() returns uuid language sql stable as
     $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
-  grant usage on schema public, auth to anon, authenticated;
+  grant usage on schema public, auth to anon, authenticated, service_role;
   -- Supabase-ში public სქემის ყველა ახალ ცხრილსა და ფუნქციაზე anon/authenticated-ს სრული უფლება ეძლევა;
   -- დაცვა მთლიანად RLS-სა და schema.sql-ის revoke/grant-ებზეა. ტესტი სწორედ ამას ამოწმებს.
-  alter default privileges in schema public grant all on tables to anon, authenticated;
-  alter default privileges in schema public grant execute on functions to anon, authenticated;
+  alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+  alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
 `;
+
+// as(SERVICE, …) = სერვერის გასაღებით (service_role), როგორც მეილის სკრიპტი.
+export const SERVICE = Symbol('service_role');
 
 export async function createDb() {
   const db = new PGlite();
@@ -30,8 +34,8 @@ export async function createDb() {
   async function as(userId, sql, params = []) {
     await db.exec('begin');
     try {
-      await db.query(`select set_config('request.jwt.claim.sub', $1, true)`, [userId ?? '']);
-      await db.exec(`set local role ${userId ? 'authenticated' : 'anon'}`);
+      await db.query(`select set_config('request.jwt.claim.sub', $1, true)`, [userId && userId !== SERVICE ? userId : '']);
+      await db.exec(`set local role ${userId === SERVICE ? 'service_role' : userId ? 'authenticated' : 'anon'}`);
       const res = await db.query(sql, params);
       await db.exec('commit');
       return res;
@@ -44,8 +48,8 @@ export async function createDb() {
   // ადმინი (Supabase-ის პანელი): RLS-ს გვერდს უვლის.
   const admin = (sql, params = []) => db.query(sql, params);
 
-  async function signUp(meta = {}) {
-    const { rows } = await admin('insert into auth.users (raw_user_meta_data) values ($1) returning id', [JSON.stringify(meta)]);
+  async function signUp(meta = {}, email = null) {
+    const { rows } = await admin('insert into auth.users (raw_user_meta_data, email) values ($1, $2) returning id', [JSON.stringify(meta), email]);
     return rows[0].id;
   }
 

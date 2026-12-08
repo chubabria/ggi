@@ -165,3 +165,63 @@ begin
 end $$;
 revoke execute on function public.delete_my_account() from public, anon;
 grant execute on function public.delete_my_account() to authenticated;
+
+-- ── სტუდიის სიახლეების გამოწერა ───────────────────────────────────────────
+-- წევრი იწერს სტუდიას; როცა სტუდიაზე ახალი თამაში, ვაკანსია ან ვიდეო ჩნდება, მეილი მისდის
+-- (scripts/notify-subscribers.mjs). სია პირადია: ვინ რას იწერს, მხოლოდ თვითონ ხედავს.
+create table public.studio_follows (
+  user_id uuid not null default auth.uid() references public.profiles (id) on delete cascade,
+  studio_slug text not null check (studio_slug ~ '^[a-z0-9-]{1,80}$'),
+  -- მეილში ჩასმული გაუქმების ბმულის გასაღები: გაუქმებას შესვლა არ სჭირდება.
+  token uuid not null unique default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  primary key (user_id, studio_slug)
+);
+create index studio_follows_studio_idx on public.studio_follows (studio_slug);
+
+-- ერთი წევრი მაქსიმუმ 200 სტუდიას იწერს (ცხრილის გავსებისგან დაცვა).
+create function public.limit_studio_follows() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if (select count(*) from public.studio_follows f where f.user_id = new.user_id) >= 200 then
+    raise exception 'too many subscriptions';
+  end if;
+  return new;
+end $$;
+create trigger studio_follows_limit before insert on public.studio_follows
+  for each row execute function public.limit_studio_follows();
+
+alter table public.studio_follows enable row level security;
+create policy "follows: owner reads" on public.studio_follows for select
+  using (user_id = auth.uid());
+create policy "follows: owner subscribes" on public.studio_follows for insert
+  with check (user_id = auth.uid());
+create policy "follows: owner unsubscribes" on public.studio_follows for delete
+  using (user_id = auth.uid());
+revoke all on public.studio_follows from anon, authenticated;
+grant select, delete on public.studio_follows to authenticated;
+grant insert (studio_slug) on public.studio_follows to authenticated;
+
+-- გაუქმება მეილის ბმულიდან, შესვლის გარეშე: ვინც გასაღები იცის, მხოლოდ იმ ერთ გამოწერას აუქმებს.
+create function public.unsubscribe(t uuid) returns boolean
+language plpgsql security definer set search_path = '' as $$
+declare n integer;
+begin
+  delete from public.studio_follows where token = t;
+  get diagnostics n = row_count;
+  return n > 0;
+end $$;
+revoke execute on function public.unsubscribe(uuid) from public;
+grant execute on function public.unsubscribe(uuid) to anon, authenticated;
+
+-- მისამართების სია მეილის გამგზავნი სკრიპტისთვის. მხოლოდ სერვერის გასაღებით (service_role);
+-- საიტიდან და წევრის სახელით არ იხსნება.
+create function public.studio_subscribers() returns table (studio_slug text, email text, token uuid)
+language sql stable security definer set search_path = '' as $$
+  select f.studio_slug, u.email::text, f.token
+  from public.studio_follows f
+  join auth.users u on u.id = f.user_id
+  where u.email is not null
+$$;
+revoke execute on function public.studio_subscribers() from public, anon, authenticated;
+grant execute on function public.studio_subscribers() to service_role;

@@ -1,0 +1,177 @@
+{
+ "studios": {
+  "abelix-games": [
+   "game:a-difficult-game-about-letters",
+   "game:alter-world",
+   "game:circularity",
+   "game:drift-king",
+   "game:slice"
+  ],
+  "akv-studio": [
+   "game:rally-flow"
+  ],
+  "animmal-studio": [
+   "game:the-way-of-wrath"
+  ],
+  "anti-gaming-studio": [
+   "game:hellven",
+   "game:laundry-defender",
+   "game:plague-doctor-vs-the-profane",
+   "game:scrap-inspector",
+   "game:sunrise",
+   "game:they"
+  ],
+  "appidea": [
+   "game:2048-village-builder",
+   "game:escape-vortex",
+   "game:fish-eat-fish-go-feed-to-grow",
+   "game:geometry-men",
+   "game:hero-wings",
+   "game:i-am-ball",
+   "game:jelly-fish-bubble",
+   "game:jump-on-stack",
+   "game:merge-horizons-village-builder",
+   "game:roller-cactus",
+   "game:smash-down-blocks",
+   "game:sword-fish-3d",
+   "game:upperland",
+   "game:water-planet",
+   "game:zombie-basketball-feed-monster"
+  ],
+  "avtandil-ghviniashvili": [],
+  "black-room-games": [
+   "game:dark-room",
+   "game:drown-land",
+   "game:geogap",
+   "game:halloween-room-sinister-tales",
+   "game:kingdom-siege",
+   "game:nuts-and-bolts",
+   "game:project-dark",
+   "game:slapper-battle-cheek-slap"
+  ],
+  "codemama": [],
+  "dasi-games": [
+   "game:alien-invader-ufo-game",
+   "game:attack-and-loot",
+   "game:bakery-manager",
+   "game:border-officer",
+   "game:gold-miner",
+   "game:grow-and-sell-animal-farm",
+   "game:highway-officer",
+   "game:hospital-fever",
+   "game:hospital-manager",
+   "game:house-builder",
+   "game:hunt-master",
+   "game:idle-wars-tank-merger",
+   "game:jurassic-explorer",
+   "game:laundry-mania",
+   "game:monster-truck",
+   "game:my-flower-shop",
+   "game:my-spa-resort",
+   "game:school-driver",
+   "game:space-adventure",
+   "game:taxi-manager",
+   "game:vet-house-manager",
+   "game:wild-west-adventure"
+  ],
+  "f1zzi": [],
+  "founder": [
+   "game:abc-games-phonics-tracing",
+   "game:baby-games-for-1-3-year-olds",
+   "game:baby-learning-games-for-kids",
+   "game:baby-photo-editor",
+   "game:baby-piano-drums-xylo-more",
+   "game:baby-puzzle-games-for-toddlers",
+   "game:baby-rattle-giggles-lullaby",
+   "game:balloon-pop-kids-learning-game",
+   "game:bebi-baby-games-for-2-4y-kids",
+   "game:coloring-games-for-kids-2-5-y",
+   "game:fun-dinosaur-games-for-kids",
+   "game:kids-cooking-games-for-2-5",
+   "game:pet-games-for-kids",
+   "game:toddler-space-learning-games",
+   "game:toy-phone-baby-learning-games"
+  ],
+  "guram-beritashvili": [],
+  "happy-bat-games": [
+   "game:draft",
+   "game:mad-farm-vr",
+   "game:snakes-vs-bricks"
+  ],
+  "irakli-kokrashvili": [
+   "game:ab-aeterno",
+   "game:realms-of-eternity",
+   "game:retro-coder-2000"
+  ],
+  "lisisoft": [
+   "game:glass-cannon",
+   "game:gnomber",
+   "game:man-pit",
+   "game:queue-queen"
+  ],
+  "lutor-games": [
+   "game:mountain-rescue-caucasus"
+  ],
+  "madmoa": [
+   "game:dumbriel-magnificent-adventure-in-hell"
+  ],
+  "maxhp-studio": [
+   "game:legends-forge"
+  ],
+  "mrfisherstudio": [
+   "game:where-embers-stay"
+  ],
+  "mtatsminda-studio": [
+   "game:besos-shawarma"
+  ],
+  "nebitula-games": [
+   "game:blotosis",
+   "game:cineruption",
+   "game:inklination"
+  ],
+  "nodari-kobakhidze": [],
+  "ogd-one-guy-development": [],
+  "prilansera": [],
+  "revolt-entertainment": [
+   "game:gatekeeper-simulator-inner-circle",
+   "game:the-seven-enchantments"
+  ],
+  "rodi": [],
+  "santawar-studio": [],
+  "soapy": [],
+  "softcurse-systems": [
+   "game:fakechecker"
+  ],
+  "sollerstech": [
+   "game:back-to-the-collis"
+  ],
+  "synthetic-domain": [
+   "game:aim-war-protocol",
+   "game:lords-of-ravage",
+   "game:mainframe-defenders",
+   "game:the-bunker-notes-horror-drama-visual-novel"
+  ],
+  "tensu-forge": [
+   "game:hole-ball-puzzle-game"
+  ],
+  "tiga": [
+   "game:my-time-my-rules"
+  ],
+  "wise-bu": [
+   "game:fearless-crew"
+  ],
+  "xebas-khebasi": [
+   "game:another-top-down-game",
+   "game:cuberts-clean-sweep",
+   "game:duskblade",
+   "game:the-blade-of-scodfolia",
+   "game:the-liftman"
+  ],
+  "xidepunk-studio": [],
+  "you-more-games": [],
+  "zambara-studio": [
+   "game:mother-dear"
+  ],
+  "zurab-barisashvili": []
+ }
+}

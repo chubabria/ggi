@@ -1,0 +1,42 @@
+name: Subscriber emails
+
+# დღეში ერთხელ, ყოველდღიური გამოქვეყნების (deploy.yml, 20:05 UTC) შემდეგ: ადარებს კატალოგს ბოლო გაშვებას
+# (scripts/notify-state.json) და სტუდიის გამომწერებს უგზავნის მეილს ახალ თამაშზე, ვაკანსიაზე ან ვიდეოზე.
+# გასაღებების გარეშე მეილი არ იგზავნება, მხოლოდ მდგომარეობა ინიშნება.
+on:
+  schedule:
+    - cron: "45 20 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: notify
+  cancel-in-progress: false
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SITE_URL: ${{ vars.SITE_URL }}
+      SUPABASE_URL: ${{ vars.PUBLIC_SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+      MAIL_FROM: ${{ vars.MAIL_FROM }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node scripts/notify-subscribers.mjs
+      - name: Commit
+        run: |
+          git config user.name "ggi-notify"
+          git config user.email "ggi-notify@users.noreply.github.com"
+          git add scripts/notify-state.json
+          git diff --cached --quiet || git commit -m "Update subscriber notification state"
+          git push

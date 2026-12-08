@@ -131,3 +131,16 @@ describe('მაღაზიების სტატისტიკა', () => 
     expect(validateStats(json('src/data/game-stats.json'), slugs)).toEqual([]);
   });
 });
+
+describe('გამომწერების შეტყობინებების მდგომარეობა', () => {
+  it('notify-state.json: მხოლოდ არსებული სტუდიები და სწორი გასაღებები', () => {
+    const state = json('scripts/notify-state.json');
+    const studios = fs.readdirSync(path.join(root, 'src/content/studios')).map((f) => f.replace(/\.md$/, ''));
+    expect(Object.keys(state)).toEqual(['studios']);
+    for (const [slug, keys] of Object.entries(state.studios)) {
+      expect(studios, slug).toContain(slug);
+      expect(Array.isArray(keys), slug).toBe(true);
+      for (const k of keys) expect(k, slug).toMatch(/^(game:[a-z0-9-]+|job:\S+|video:https?:\/\/\S+)$/);
+    }
+  });
+});

@@ -33,7 +33,7 @@ const frontmatter = (dir) => fs.readdirSync(path.join(root, 'src/content', dir))
 
 describe('გვერდები', () => {
   it.each(['index.html', 'news/index.html', 'games/index.html', 'studios/index.html', 'jobs/index.html', 'finances/index.html',
-    'support/index.html', 'how-we-work/index.html', 'privacy/index.html', 'login/index.html', 'profile/index.html', '404.html'])('არსებობს %s', (rel) => {
+    'support/index.html', 'how-we-work/index.html', 'privacy/index.html', 'login/index.html', 'profile/index.html', 'unsubscribe/index.html', '404.html'])('არსებობს %s', (rel) => {
     expect(pages.some((p) => p.rel === rel)).toBe(true);
   });
 
@@ -88,6 +88,29 @@ describe('ბმულები და ფაილები', () => {
 
   it('sitemap და favicon არსებობს', () => {
     expect(fs.existsSync(path.join(dist, 'sitemap-index.xml'))).toBe(true);
+  });
+});
+
+describe('სტუდიის გამოწერა', () => {
+  const studioPages = pages.filter((p) => /^studios\/[^/]+\/index\.html$/.test(p.rel));
+
+  it('ყველა სტუდიის გვერდზე არის გამოწერის ფორმა და მასზე ბმული', () => {
+    expect(studioPages.length).toBe(frontmatter('studios').length);
+    for (const p of studioPages) {
+      const slug = p.rel.split('/')[1];
+      expect(p.html, p.rel).toContain(`data-slug="${slug}"`);
+      expect(p.html, p.rel).toMatch(/<section[^>]*id="subscribe"/);
+      expect(p.html, p.rel).toMatch(/<label for="sub-email"/);
+      expect(p.html, p.rel).toMatch(/<input[^>]*id="sub-email"[^>]*type="email"[^>]*required/);
+      expect(p.html, p.rel).toContain('href="#subscribe"');
+      expect(p.html, p.rel).toContain('გაუქმება ნებისმიერ დროს შეგიძლია');
+    }
+  });
+
+  it('გაუქმების გვერდი sitemap-ში არ არის', () => {
+    const maps = fs.readdirSync(dist).filter((f) => /^sitemap.*\.xml$/.test(f)).map((f) => fs.readFileSync(path.join(dist, f), 'utf8')).join('');
+    expect(maps).toContain('/studios/');
+    expect(maps).not.toContain('unsubscribe');
   });
 });
 

@@ -1,6 +1,6 @@
 // ბაზის წესების ტესტი: ვინ რას ხედავს და რის შეცვლა შეუძლია. ეშვება supabase/schema.sql-ის ნამდვილ ტექსტზე.
 import { describe, it, expect, beforeEach } from 'vitest';
-import { createDb, LONG } from './helpers.js';
+import { createDb, LONG, SERVICE } from './helpers.js';
 import { POINTS } from '../../src/lib/levels.js';
 
 let t, alice, bob, carol;
@@ -261,5 +261,94 @@ describe('ანგარიშის წაშლა', () => {
     // ბობი ხელუხლებელია; ალისას მიცემული ხმა მის რევიუს მოაკლდა.
     expect((await t.admin('select count(*)::int n from auth.users')).rows[0].n).toBe(2);
     expect(await points(bob)).toEqual({ reviews: 1, helpful: 0, points: POINTS.review });
+  });
+});
+
+describe('სტუდიის გამოწერა', () => {
+  const follow = (user, slug = 'anti-gaming-studio') =>
+    t.as(user, 'insert into public.studio_follows (studio_slug) values ($1) returning token', [slug]).then((r) => r.rows[0].token);
+  const mine = async (user) => (await t.as(user, 'select studio_slug from public.studio_follows order by studio_slug')).rows.map((r) => r.studio_slug);
+
+  it('წევრი იწერს და ხედავს მხოლოდ საკუთარ გამოწერებს', async () => {
+    await follow(alice);
+    await follow(alice, 'storm-games');
+    await follow(bob);
+    expect(await mine(alice)).toEqual(['anti-gaming-studio', 'storm-games']);
+    expect(await mine(bob)).toEqual(['anti-gaming-studio']);
+    expect(await mine(carol)).toEqual([]);
+  });
+
+  it('სტუმარი ვერც იწერს და ვერც სიას კითხულობს', async () => {
+    await follow(alice);
+    await expect(t.as(null, 'insert into public.studio_follows (studio_slug) values ($1)', ['x'])).rejects.toThrow();
+    await expect(t.as(null, 'select * from public.studio_follows')).rejects.toThrow(/permission denied/);
+  });
+
+  it('სხვის სახელით გამოწერა და გასაღების თვითონ დაყენება შეუძლებელია', async () => {
+    await expect(t.as(alice, 'insert into public.studio_follows (studio_slug, user_id) values ($1, $2)', ['x', bob])).rejects.toThrow(/permission denied/);
+    await expect(t.as(alice, 'insert into public.studio_follows (studio_slug, token) values ($1, gen_random_uuid())', ['x'])).rejects.toThrow(/permission denied/);
+  });
+
+  it('ერთი სტუდია ორჯერ არ იწერება; არასწორი სლაგი უარყოფილია', async () => {
+    await follow(alice);
+    await expect(follow(alice)).rejects.toThrow();
+    await expect(follow(alice, 'Bad Slug!')).rejects.toThrow();
+    await expect(follow(alice, 'a'.repeat(81))).rejects.toThrow();
+  });
+
+  it('ჩანაწერის შეცვლა შეუძლებელია (მხოლოდ დამატება და წაშლა)', async () => {
+    await follow(alice);
+    await expect(t.as(alice, `update public.studio_follows set studio_slug = 'other'`)).rejects.toThrow(/permission denied/);
+  });
+
+  it('წევრი აუქმებს მხოლოდ საკუთარს', async () => {
+    await follow(alice);
+    await follow(bob);
+    const res = await t.as(bob, 'delete from public.studio_follows where studio_slug = $1', ['anti-gaming-studio']);
+    expect(res.affectedRows).toBe(1);
+    expect(await mine(alice)).toEqual(['anti-gaming-studio']);
+    expect(await mine(bob)).toEqual([]);
+  });
+
+  it('200-ზე მეტი გამოწერა არ ემატება', async () => {
+    await t.admin(`insert into public.studio_follows (user_id, studio_slug) select $1, 's-' || n from generate_series(1, 200) n`, [alice])
+      .catch(() => {}); // ტრიგერი ბოლო სტრიქონებზეც მოქმედებს; ქვემოთ ზუსტ რაოდენობას ვამოწმებთ
+    const { rows } = await t.admin('select count(*)::int as n from public.studio_follows where user_id = $1', [alice]);
+    expect(rows[0].n).toBe(200);
+    await expect(follow(alice, 'one-more')).rejects.toThrow(/too many subscriptions/);
+    await follow(bob, 'one-more'); // სხვას ეს ლიმიტი არ ეხება
+  });
+
+  it('მეილის ბმულით გაუქმება: სწორი გასაღები შლის მხოლოდ იმ ერთს, შესვლის გარეშე', async () => {
+    const token = await follow(alice);
+    await follow(alice, 'storm-games');
+    await follow(bob);
+    expect((await t.as(null, 'select public.unsubscribe($1) as ok', [token])).rows[0].ok).toBe(true);
+    expect(await mine(alice)).toEqual(['storm-games']);
+    expect(await mine(bob)).toEqual(['anti-gaming-studio']);
+    expect((await t.as(null, 'select public.unsubscribe($1) as ok', [token])).rows[0].ok).toBe(false); // მეორედ აღარაფერია
+    expect((await t.as(null, 'select public.unsubscribe(gen_random_uuid()) as ok')).rows[0].ok).toBe(false);
+  });
+
+  it('მისამართების სიას მხოლოდ სერვერის გასაღები ხსნის', async () => {
+    const dave = await t.signUp({}, 'dave@example.test');
+    const erin = await t.signUp({}, 'erin@example.test');
+    const token = await follow(dave);
+    await follow(erin, 'storm-games');
+    await follow(alice); // ელფოსტის გარეშე ანგარიში სიაში არ ხვდება
+    await expect(t.as(null, 'select * from public.studio_subscribers()')).rejects.toThrow(/permission denied/);
+    await expect(t.as(dave, 'select * from public.studio_subscribers()')).rejects.toThrow(/permission denied/);
+    const { rows } = await t.as(SERVICE, 'select * from public.studio_subscribers() order by email');
+    expect(rows).toEqual([
+      { studio_slug: 'anti-gaming-studio', email: 'dave@example.test', token },
+      { studio_slug: 'storm-games', email: 'erin@example.test', token: expect.any(String) },
+    ]);
+  });
+
+  it('ანგარიშის წაშლა გამოწერებსაც შლის', async () => {
+    await follow(alice);
+    await t.as(alice, 'select public.delete_my_account()');
+    const { rows } = await t.admin('select count(*)::int as n from public.studio_follows');
+    expect(rows[0].n).toBe(0);
   });
 });

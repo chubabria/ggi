@@ -3,6 +3,7 @@ import { render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import GameCard from '../../components/GameCard.astro';
 import JobRow from '../../components/JobRow.astro';
+import Subscribe from '../../components/Subscribe.astro';
 import { allStudios, allGames } from '../../lib/content.js';
 import { jobsOf } from '../../lib/jobs.js';
 import { originLabels, sizeLabels, kindLabels } from '../../lib/facets.js';
@@ -50,8 +51,11 @@ const tiles = [
       <p>{s.summary}</p>
       {s.focus.length > 0 && <p class="tags">{s.focus.map((f) => <a class="tag" href={`${url('/studios/')}?focus=${encodeURIComponent(f)}`}>{f}</a>)}</p>}
     </div>
-    {(s.website || s.careersUrl || links.length > 0) && (
-      <div class="hero-links">
+    <div class="hero-links">
+        <a class="btn ghost" href="#subscribe" data-sub-link>
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg>
+          გამოწერა
+        </a>
         {s.website && <a class="btn" href={s.website} target="_blank" rel="noopener">ვებსაიტი</a>}
         {s.careersUrl && <a class="btn ghost" href={s.careersUrl} target="_blank" rel="noopener">კარიერის გვერდი</a>}
         {links.map(([label, href]) => (
@@ -60,8 +64,7 @@ const tiles = [
             {label}
           </a>
         ))}
-      </div>
-    )}
+    </div>
   </section>
 
   <section class="tiles" aria-label="სტუდია ციფრებში">
@@ -105,6 +108,8 @@ const tiles = [
     </section>
   ))}
 
+  <Subscribe slug={studio.id} name={s.name} />
+
   <p class="small muted src">წყარო: {s.source}. დაემატა: {fmtDate(s.added)}. შეცდომაა? <a href={url('/how-we-work/#studios')}>შეგვატყობინე</a>.</p>
 </Base>
 
@@ -115,7 +120,7 @@ const tiles = [
   .hero-text h1 { margin: 0; }
   .hero-text p { margin: 0; max-width: 640px; color: var(--soft); }
   .hero-links { flex: 1 1 200px; display: flex; flex-wrap: wrap; gap: 10px; }
-  .hero-links .btn { flex: 1 1 auto; padding: 0 18px; }
+  .hero-links .btn { flex: 1 1 auto; padding: 0 18px; gap: 8px; }
   .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-top: 16px; }
   .tile { display: flex; flex-direction: column; gap: 4px; padding: 20px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
   .tile:hover { text-decoration: none; border-color: var(--line2); }

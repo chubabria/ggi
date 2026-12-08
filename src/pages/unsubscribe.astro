@@ -1,0 +1,36 @@
+---
+import Base from '../layouts/Base.astro';
+import { url } from '../lib/url.js';
+---
+<Base title="გამოწერის გაუქმება" path="/unsubscribe/" description="GGI-ის სტუდიის სიახლეების გამოწერის გაუქმება მეილში მოსული ბმულით.">
+  <div class="unsub" data-unsub>
+    <h1>გამოწერის გაუქმება</h1>
+    <p data-msg role="status">მოწმდება…</p>
+    <p><a href={url('/studios/')}>სტუდიების სია</a></p>
+  </div>
+</Base>
+
+<style>
+  .unsub { max-width: 560px; }
+</style>
+
+<script>
+  import { supabase } from '../lib/supabase.js';
+
+  const msg = document.querySelector('[data-unsub] [data-msg]');
+  const token = new URLSearchParams(location.search).get('t') || '';
+  // გასაღები მისამართის ზოლიდან ქრება, რომ ისტორიაში და გაზიარებულ ბმულში არ დარჩეს.
+  history.replaceState(null, '', location.pathname);
+
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(token)) {
+    msg.textContent = 'ბმული არასრულია. გახსენი ის პირდაპირ მეილიდან.';
+  } else if (!supabase) {
+    msg.textContent = 'გამოწერები ჯერ ჩართული არ არის.';
+  } else {
+    const { data, error } = await supabase.rpc('unsubscribe', { t: token });
+    msg.textContent = error
+      ? 'ვერ მოხერხდა. სცადე ცოტა ხანში.'
+      : data ? 'გამოწერა გაუქმებულია. ამ სტუდიის მეილები აღარ მოგივა.'
+        : 'ეს გამოწერა უკვე გაუქმებულია.';
+  }
+</script>
