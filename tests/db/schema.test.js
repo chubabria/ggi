@@ -563,3 +563,139 @@ describe('მიგრაცია 002 არსებულ ბაზაზე'
     await expect(db.admin('select is_admin from public.profiles')).rejects.toThrow();
   });
 });
+
+describe('აქტივობის ქულები', () => {
+  const act = async (user, kind, ref = 'x') => (await t.as(user, 'select public.log_activity($1, $2) as n', [kind, ref])).rows[0].n;
+
+  it('ქულები ემთხვევა levels.js-ს', async () => {
+    expect(await act(alice, 'watch', 'v1')).toBe(POINTS.watch);
+    expect(await act(alice, 'read', 'n1')).toBe(POINTS.read);
+    expect(await act(alice, 'store', 'hellven')).toBe(POINTS.store);
+    expect(await act(alice, 'visit')).toBe(POINTS.visit);
+    expect((await points(alice)).points).toBe(POINTS.watch + POINTS.read + POINTS.store + POINTS.visit);
+  });
+
+  it('ერთი და იგივე ორჯერ არ ითვლება; შემოსვლა დღეში ერთხელ', async () => {
+    expect(await act(alice, 'watch', 'v1')).toBe(2);
+    expect(await act(alice, 'watch', 'v1')).toBe(0);
+    expect(await act(alice, 'visit', 'whatever')).toBe(1);
+    expect(await act(alice, 'visit', 'another-try')).toBe(0);
+    expect((await points(alice)).points).toBe(3);
+  });
+
+  it(`დღეში ${POINTS.dailyCap} ქულაზე მეტი არ გროვდება; ლიმიტის შემდეგ ნანახი მეორე დღეს ჩაითვლება`, async () => {
+    expect(await act(alice, 'watch', 'v1')).toBe(2);
+    expect(await act(alice, 'watch', 'v2')).toBe(2);
+    expect(await act(alice, 'read', 'n1')).toBe(1);
+    expect(await act(alice, 'watch', 'v3')).toBe(1); // დარჩენილი 1
+    expect(await act(alice, 'watch', 'v4')).toBe(0);
+    expect(await act(alice, 'read', 'n2')).toBe(0);
+    expect((await points(alice)).points).toBe(POINTS.dailyCap);
+    await t.admin(`update public.activity set day = day - 1 where user_id = $1`, [alice]); // „გუშინ“
+    expect(await act(alice, 'watch', 'v4')).toBe(2);
+    expect(await act(alice, 'watch', 'v3')).toBe(0); // გუშინ უკვე ჩაითვალა
+    expect(await act(bob, 'watch', 'v1')).toBe(2); // სხვის ლიმიტს არ ეხება
+  });
+
+  it('სტუმარი ქულას ვერ იღებს; უცნობი ტიპი და ცუდი მისამართი უარყოფილია', async () => {
+    await expect(t.as(null, 'select public.log_activity($1, $2)', ['read', 'n1'])).rejects.toThrow(/permission denied/);
+    await expect(act(alice, 'review', 'n1')).rejects.toThrow(/bad kind/);
+    await expect(act(alice, null, 'n1')).rejects.toThrow(/bad kind/);
+    for (const bad of ['', 'a b', '<script>', 'x'.repeat(81), null]) await expect(act(alice, 'read', bad)).rejects.toThrow(/bad ref/);
+  });
+
+  it('პირდაპირ ჩაწერა, შეცვლა და წაშლა შეუძლებელია', async () => {
+    await act(alice, 'read', 'n1');
+    for (const sql of [
+      `insert into public.activity (kind, ref, points, day) values ('watch', 'zz', 5, current_date)`,
+      `update public.activity set points = 5`, `delete from public.activity`,
+    ]) await expect(t.as(alice, sql)).rejects.toThrow(/permission denied/);
+  });
+
+  it('რას უყურა და რა წაიკითხა, მხოლოდ თვითონ ხედავს; საჯაროდ მხოლოდ ჯამია', async () => {
+    await act(alice, 'watch', 'secret-video');
+    expect((await t.as(alice, 'select kind, ref from public.activity')).rows).toEqual([{ kind: 'watch', ref: 'secret-video' }]);
+    expect((await t.as(bob, 'select * from public.activity')).rows).toEqual([]);
+    await expect(t.as(null, 'select * from public.activity')).rejects.toThrow(/permission denied/);
+    expect((await t.as(null, 'select points from public.profile_stats where id = $1', [alice])).rows[0].points).toBe(2);
+  });
+
+  it('ანგარიშის წაშლა აქტივობასაც შლის', async () => {
+    await act(alice, 'read', 'n1');
+    await t.as(alice, 'select public.delete_my_account()');
+    expect((await t.admin('select count(*)::int as n from public.activity')).rows[0].n).toBe(0);
+  });
+});
+
+describe('„მაქვს ეს თამაში“', () => {
+  let mod;
+  const claim = (user, slug = 'hellven', note = 'steamcommunity.com/id/alice') =>
+    t.as(user, 'insert into public.game_claims (game_slug, note) values ($1, $2)', [slug, note]);
+  const status = async (user, slug = 'hellven') => (await t.admin('select status from public.game_claims where user_id = $1 and game_slug = $2', [user, slug])).rows[0]?.status;
+
+  beforeEach(async () => {
+    mod = await t.signUp();
+    await t.admin(`update public.profiles set role = 'moderator' where id = $1`, [mod]);
+  });
+
+  it('განაცხადი ქულას არ იძლევა, სანამ მოდერატორი არ დაადასტურებს', async () => {
+    await claim(alice);
+    expect(await status(alice)).toBe('pending');
+    expect((await points(alice)).points).toBe(0);
+    await t.as(mod, 'select public.decide_claim($1, $2, true)', [alice, 'hellven']);
+    expect(await status(alice)).toBe('approved');
+    expect((await points(alice)).points).toBe(POINTS.claim);
+    await t.as(mod, 'select public.decide_claim($1, $2, false)', [alice, 'hellven']); // გადაწყვეტილების შეცვლა ქულას აუქმებს
+    expect((await points(alice)).points).toBe(0);
+    const { rows } = await t.admin('select actor_id, action, target_user, detail from public.mod_log order by id');
+    expect(rows).toEqual([
+      { actor_id: mod, action: 'claim_approve', target_user: alice, detail: { game: 'hellven' } },
+      { actor_id: mod, action: 'claim_reject', target_user: alice, detail: { game: 'hellven' } },
+    ]);
+  });
+
+  it('წევრი თვითონ ვერ იმტკიცებს: არც ჩაწერისას, არც მერე', async () => {
+    await expect(t.as(alice, `insert into public.game_claims (game_slug, status) values ('hellven', 'approved')`)).rejects.toThrow(/permission denied/);
+    await claim(alice);
+    await expect(t.as(alice, `update public.game_claims set status = 'approved'`)).rejects.toThrow(/permission denied/);
+    await expect(t.as(alice, 'select public.decide_claim($1, $2, true)', [alice, 'hellven'])).rejects.toThrow(/forbidden/);
+    await expect(t.as(bob, 'select public.decide_claim($1, $2, true)', [alice, 'hellven'])).rejects.toThrow(/forbidden/);
+    await expect(t.as(null, 'select public.decide_claim($1, $2, true)', [alice, 'hellven'])).rejects.toThrow(/permission denied/);
+    expect(await status(alice)).toBe('pending');
+  });
+
+  it('მოდერატორი საკუთარ განაცხადს ვერ ადასტურებს', async () => {
+    await claim(mod);
+    await expect(t.as(mod, 'select public.decide_claim($1, $2, true)', [mod, 'hellven'])).rejects.toThrow(/not yourself/);
+  });
+
+  it('ერთი თამაში ერთხელ; სხვის სახელით ვერა; სტუმარი ვერა; წესების დარღვევა უარყოფილია', async () => {
+    await claim(alice);
+    await expect(claim(alice)).rejects.toThrow();
+    await expect(t.as(alice, 'insert into public.game_claims (game_slug, user_id) values ($1, $2)', ['sunrise', bob])).rejects.toThrow(/permission denied/);
+    await expect(claim(null)).rejects.toThrow();
+    await expect(claim(bob, 'Bad Slug')).rejects.toThrow();
+    await expect(claim(bob, 'sunrise', 'x'.repeat(301))).rejects.toThrow();
+    await expect(t.as(mod, 'select public.decide_claim($1, $2, true)', [bob, 'nothing'])).rejects.toThrow(/not found/);
+    await expect(t.as(mod, 'select public.decide_claim($1, $2, null)', [alice, 'hellven'])).rejects.toThrow(/bad decision/);
+  });
+
+  it('განაცხადს ხედავს მხოლოდ ავტორი და გუნდი', async () => {
+    await claim(alice);
+    expect((await t.as(alice, 'select game_slug from public.game_claims')).rows).toHaveLength(1);
+    expect((await t.as(mod, 'select game_slug, note from public.game_claims')).rows).toEqual([{ game_slug: 'hellven', note: 'steamcommunity.com/id/alice' }]);
+    expect((await t.as(bob, 'select * from public.game_claims')).rows).toEqual([]);
+    await expect(t.as(null, 'select * from public.game_claims')).rejects.toThrow(/permission denied/);
+  });
+
+  it('წევრი აუქმებს მხოლოდ განუხილავ განაცხადს; უარყოფილს ვერ შლის და ხელახლა ვერ აგზავნის', async () => {
+    await claim(alice);
+    expect((await t.as(alice, 'delete from public.game_claims')).affectedRows).toBe(1);
+    await claim(alice);
+    await claim(bob);
+    await t.as(mod, 'select public.decide_claim($1, $2, false)', [alice, 'hellven']);
+    expect((await t.as(alice, 'delete from public.game_claims')).affectedRows).toBe(0);
+    await expect(claim(alice)).rejects.toThrow();
+    expect(await status(bob)).toBe('pending'); // სხვისას ვერ შეეხო
+  });
+});

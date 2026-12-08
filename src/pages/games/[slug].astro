@@ -2,6 +2,7 @@
 import { render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import Reviews from '../../components/Reviews.astro';
+import OwnGame from '../../components/OwnGame.astro';
 import AdSlot from '../../components/AdSlot.astro';
 import GameCard from '../../components/GameCard.astro';
 import StoreIcon from '../../components/StoreIcon.astro';
@@ -84,7 +85,7 @@ const info = [
               <div class="price display">{isFree ? 'უფასო' : st?.price || 'ფასიანი'}</div>
             </div>
           )}
-          <a class="btn big cta" href={g.storeUrl} target="_blank" rel="noopener">
+          <a class="btn big cta" href={g.storeUrl} target="_blank" rel="noopener" data-store-link={game.id}>
             <StoreIcon store={storeKey} size={22} />{cta}
             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h7v7M13 3 4 12"></path></svg>
           </a>
@@ -98,6 +99,7 @@ const info = [
             <div class:list={['bar', st.store]} role="img" aria-label={sum.aria}><div style={`width: ${sum.fill}%`}></div></div>
           </div>
         )}
+        <OwnGame slug={game.id} />
       </div>
       {st && <div class="small muted">განახლდა {fmtDate(new Date(st.checked))}</div>}
     </div>
@@ -155,6 +157,10 @@ const info = [
 </Base>
 
 <script>
+  import { track } from '../../lib/activity.js';
+  // მაღაზიაზე გადასვლა (ახალ ჩანართში იხსნება, ამიტომ მოთხოვნა ასწრებს გაგზავნას).
+  for (const a of document.querySelectorAll('[data-store-link]')) a.addEventListener('click', () => { track('store', a.dataset.storeLink); });
+
   // გალერეა: პატარა სურათზე დაჭერა მთავარ სურათს ცვლის.
   for (const box of document.querySelectorAll('[data-gallery]')) {
     const main = box.querySelector('[data-main]');

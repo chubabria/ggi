@@ -14,7 +14,7 @@ const d = post.data;
 const { Content } = await render(post);
 ---
 <Base title={d.title} description={d.summary} path={`/news/${post.id}/`}>
-  <article class="prose">
+  <article class="prose" data-read={post.id}>
     <p class="small muted"><a href={url('/news/')}>← სიახლეები</a></p>
     <h1>{d.title}</h1>
     <p class="small muted">
@@ -32,6 +32,30 @@ const { Content } = await render(post);
   </article>
   <div class="after"><AdSlot position="feed" seed={3} /></div>
 </Base>
+
+<script>
+  import { track } from '../../lib/activity.js';
+  import { readSeconds } from '../../lib/reading.js';
+
+  const article = document.querySelector('[data-read]');
+  if (article) {
+    // დრო ითვლება მხოლოდ მაშინ, როცა ჩანართი ხილულია. GGI_READ_MS მხოლოდ ტესტებისთვისაა.
+    const need = window.GGI_READ_MS ?? readSeconds(article.textContent) * 1000;
+    let spent = 0, reachedEnd = false, sent = false;
+    const check = async () => {
+      if (sent || !reachedEnd || spent < need) return;
+      sent = true;
+      clearInterval(timer);
+      await track('read', article.dataset.read);
+    };
+    const timer = setInterval(() => { if (!document.hidden) { spent += 500; check(); } }, 500);
+    const end = document.createElement('span');
+    article.append(end);
+    new IntersectionObserver((entries, io) => {
+      if (entries.some((e) => e.isIntersecting)) { reachedEnd = true; io.disconnect(); check(); }
+    }).observe(end);
+  }
+</script>
 
 <style>
   .after { max-width: 720px; margin-top: 32px; }

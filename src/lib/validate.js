@@ -56,6 +56,23 @@ export function validateLedger(ledger, goals = [], { fileExists = () => true, to
   return errors;
 }
 
+// ვიდეოების სია (src/data/videos.json): მხოლოდ YouTube-ის ბმულები, სათაურით; ერთი ვიდეო ერთხელ.
+export function validateVideos(videos, { youtubeId, kinds = [], studios = null } = {}) {
+  const errors = [];
+  if (!Array.isArray(videos)) return ['videos: მასივი უნდა იყოს'];
+  const ids = videos.map((v) => youtubeId(v?.url));
+  for (const d of dupes(ids.filter(Boolean))) errors.push(`videos: ვიდეო მეორდება: ${d}`);
+  videos.forEach((v, i) => {
+    const at = `videos[${i}] (${v?.title ?? '?'})`;
+    if (!ids[i]) errors.push(`${at}: url უნდა იყოს YouTube-ის ბმული (https)`);
+    if (!v?.title || typeof v.title !== 'string') errors.push(`${at}: title აკლია`);
+    if (v?.kind != null && !kinds.includes(v.kind)) errors.push(`${at}: უცნობი kind ${v.kind}`);
+    if (v?.date != null && !isDate(v.date)) errors.push(`${at}: date უნდა იყოს YYYY-MM-DD`);
+    if (v?.studio != null && studios && !studios.includes(v.studio)) errors.push(`${at}: სტუდია არ არსებობს: ${v.studio}`);
+  });
+  return errors;
+}
+
 export function validateAds(ads, { fileExists = () => true, today = new Date().toISOString().slice(0, 10) } = {}) {
   const errors = [];
   if (!Array.isArray(ads)) return ['ads: მასივი უნდა იყოს'];

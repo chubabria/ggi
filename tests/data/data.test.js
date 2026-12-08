@@ -132,6 +132,17 @@ describe('მაღაზიების სტატისტიკა', () => 
   });
 });
 
+describe('ვიდეოები', () => {
+  it('videos.json და ტესტის ნიმუში სწორია', async () => {
+    const { validateVideos } = await import('../../src/lib/validate.js');
+    const { youtubeId, VIDEO_KINDS } = await import('../../src/lib/video.js');
+    const studios = fs.readdirSync(path.join(root, 'src/content/studios')).map((f) => f.replace(/\.md$/, ''));
+    for (const file of ['src/data/videos.json', 'tests/e2e/fixtures/videos.json']) {
+      expect(validateVideos(json(file), { youtubeId, kinds: Object.keys(VIDEO_KINDS), studios }), file).toEqual([]);
+    }
+  });
+});
+
 describe('გამომწერების შეტყობინებების მდგომარეობა', () => {
   it('notify-state.json: მხოლოდ არსებული სტუდიები და სწორი გასაღებები', () => {
     const state = json('scripts/notify-state.json');

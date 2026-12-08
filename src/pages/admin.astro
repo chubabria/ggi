@@ -17,6 +17,11 @@ import { url } from '../lib/url.js';
         <div class="list" data-reviews></div>
       </section>
 
+      <section id="claims">
+        <div class="section-head left"><h2>„მაქვს ეს თამაში“</h2><span class="small muted">განსახილველი განაცხადები</span></div>
+        <div class="list" data-claims></div>
+      </section>
+
       <section id="users">
         <div class="section-head left"><h2>მომხმარებლები</h2></div>
         <form class="search" data-search>
@@ -120,6 +125,29 @@ import { url } from '../lib/url.js';
       if (!data.length) box.replaceChildren(h('p', { class: 'muted' }, 'რევიუები ჯერ არ არის.'));
     }
 
+    async function loadClaims() {
+      const box = $('[data-claims]');
+      const { data, error } = await supabase.from('game_claims')
+        .select('user_id, game_slug, note, status, created_at').eq('status', 'pending').order('created_at', { ascending: true }).limit(50);
+      if (error) return box.replaceChildren(h('p', { class: 'msg err' }, FAIL));
+      await learn(data.map((c) => c.user_id));
+      box.replaceChildren(...data.map((c) => {
+        const self = c.user_id === user.id;
+        const msg = h('p', { class: 'msg', role: 'status' });
+        const yes = h('button', { class: 'btn', type: 'button' }, 'დადასტურება');
+        const no = h('button', { class: 'btn ghost', type: 'button' }, 'უარყოფა');
+        const decide = (btn, ok) => btn.addEventListener('click', act(btn, msg,
+          () => supabase.rpc('decide_claim', { target: c.user_id, slug: c.game_slug, ok }), () => Promise.all([loadClaims(), loadLog(), loadUsers()])));
+        decide(yes, true); decide(no, false);
+        return h('article', { class: 'item', 'data-claim': c.game_slug },
+          h('p', { class: 'small muted' }, h('span', { class: 'who' }, nameOf(c.user_id)), ' · ',
+            h('a', { href: `${root.dataset.gamesUrl}${encodeURIComponent(c.game_slug)}/` }, c.game_slug), ` · ${fmtDate(c.created_at)}`),
+          h('p', {}, c.note || 'მტკიცებულება არ არის მითითებული.'),
+          self ? h('p', { class: 'small muted' }, 'საკუთარ განაცხადს სხვა მოდერატორი განიხილავს.') : h('div', { class: 'row' }, yes, no), msg);
+      }));
+      if (!data.length) box.replaceChildren(h('p', { class: 'muted' }, 'განსახილველი განაცხადი არ არის.'));
+    }
+
     async function loadUsers(q = '') {
       const box = $('[data-users]');
       const { data, error } = await supabase.rpc('staff_users', { q });
@@ -171,6 +199,6 @@ import { url } from '../lib/url.js';
     }
 
     $('[data-search]').addEventListener('submit', (e) => { e.preventDefault(); loadUsers(e.target.q.value.trim()); });
-    await Promise.all([loadReviews(), loadUsers(), loadLog()]);
+    await Promise.all([loadReviews(), loadClaims(), loadUsers(), loadLog()]);
   }
 </script>

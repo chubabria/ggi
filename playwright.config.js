@@ -27,6 +27,7 @@ export default defineConfig({
       PUBLIC_SUPABASE_ANON_KEY: 'test-anon-key',
       PUBLIC_AUTH_PROVIDERS: 'google',
       BASE_PATH: '/',
+      VIDEOS_FILE: 'tests/e2e/fixtures/videos.json', // ნამდვილი სია შეიძლება ცარიელი იყოს; ტესტს საკუთარი აქვს
     },
   },
 });

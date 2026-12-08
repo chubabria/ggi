@@ -1,0 +1,83 @@
+---
+// „მაქვს ეს თამაში“: წევრი აცხადებს, რომ თამაში იყიდა ან ჩამოტვირთა; ქულა ირიცხება მოდერატორის დადასტურების შემდეგ.
+import { POINTS } from '../lib/levels.js';
+import { url } from '../lib/url.js';
+const { slug } = Astro.props;
+---
+<div class="own" data-own-game data-slug={slug} hidden>
+  <p class="small" data-guest hidden>
+    იყიდე ან ჩამოტვირთე? <a href={url('/login/')}>შედი ანგარიშში</a>, მონიშნე და მიიღე +{POINTS.claim} ქულა.
+  </p>
+  <div data-none hidden>
+    <button class="btn ghost" type="button" data-open aria-expanded="false">მაქვს ეს თამაში (+{POINTS.claim} ქულა)</button>
+    <form data-form hidden>
+      <label for="own-note">მტკიცებულება</label>
+      <input id="own-note" name="note" maxlength="300" required placeholder="მაგ. შენი Steam-ის პროფილის ბმული" />
+      <p class="small muted">მოდერატორი შეამოწმებს და ქულა დადასტურების შემდეგ დაგერიცხება. ამ ჩანაწერს მხოლოდ შენ და გუნდი ხედავთ.</p>
+      <button class="btn" type="submit">გაგზავნა</button>
+    </form>
+  </div>
+  <p class="small" data-pending hidden>
+    <span class="tag">განხილვაშია</span> შენი განაცხადი გაგზავნილია.
+    <button class="link" type="button" data-cancel>გაუქმება</button>
+  </p>
+  <p class="small" data-approved hidden><span class="tag good">დადასტურებულია</span> ეს თამაში გაქვს: +{POINTS.claim} ქულა.</p>
+  <p class="small muted" data-rejected hidden><span class="tag">უარყოფილია</span> მტკიცებულება საკმარისი არ იყო. კითხვა გაქვს? მოგვწერე.</p>
+  <p class="msg" data-msg role="status"></p>
+</div>
+
+<style>
+  .own { border-top: 1px solid var(--line); padding-top: 16px; display: flex; flex-direction: column; gap: 10px; }
+  .own p { margin: 0; }
+  .own form { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+  .own label { font-size: .875rem; font-weight: 600; }
+  .own .btn { align-self: flex-start; }
+  .link { background: none; border: 0; padding: 0; color: var(--hot); font: inherit; cursor: pointer; text-decoration: underline; }
+  .msg:empty { display: none; }
+</style>
+
+<script>
+  import { supabase, currentUser } from '../lib/supabase.js';
+
+  const box = document.querySelector('[data-own-game]');
+  if (box && supabase) {
+    const slug = box.dataset.slug;
+    const $ = (s) => box.querySelector(s);
+    const msg = $('[data-msg]');
+    const FAIL = 'ვერ მოხერხდა. სცადე ცოტა ხანში.';
+    const show = (state) => {
+      for (const k of ['guest', 'none', 'pending', 'approved', 'rejected']) $(`[data-${k}]`).hidden = k !== state;
+      box.hidden = false;
+    };
+    const user = await currentUser();
+    if (!user) show('guest');
+    else {
+      const { data, error } = await supabase.from('game_claims').select('status').eq('game_slug', slug).eq('user_id', user.id);
+      if (!error) show(data[0]?.status || 'none');
+      $('[data-open]').addEventListener('click', (e) => {
+        $('[data-form]').hidden = false;
+        e.currentTarget.setAttribute('aria-expanded', 'true');
+        $('#own-note').focus();
+      });
+      $('[data-form]').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = e.target.querySelector('button');
+        btn.disabled = true; msg.className = 'msg'; msg.textContent = '';
+        const { error: err } = await supabase.from('game_claims').insert({ game_slug: slug, note: e.target.note.value.trim() });
+        btn.disabled = false;
+        if (err && err.code !== '23505') { msg.className = 'msg err'; msg.textContent = FAIL; return; }
+        show('pending');
+      });
+      $('[data-cancel]').addEventListener('click', async (e) => {
+        const cancel = e.currentTarget; // await-ის შემდეგ e.currentTarget აღარ არსებობს
+        cancel.disabled = true; msg.className = 'msg'; msg.textContent = '';
+        const { error: err } = await supabase.from('game_claims').delete().eq('game_slug', slug).eq('user_id', user.id).eq('status', 'pending');
+        cancel.disabled = false;
+        if (err) { msg.className = 'msg err'; msg.textContent = FAIL; return; }
+        $('[data-form]').hidden = true;
+        $('[data-open]').setAttribute('aria-expanded', 'false');
+        show('none');
+      });
+    }
+  }
+</script>

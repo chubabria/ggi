@@ -4,11 +4,14 @@ import '@fontsource-variable/jetbrains-mono';
 import '@fontsource-variable/noto-sans-georgian';
 import { site, nav } from '../config.js';
 import { url, base } from '../lib/url.js';
+import { allVideos } from '../lib/videos.js';
 
 const { title, description = site.description, path = '/', wide = false } = Astro.props;
 const fullTitle = title ? `${title} — ${site.name}` : `${site.name} — ${site.tagline}`;
 const canonical = site.origin + path;
 const year = new Date().getFullYear();
+// „ვიდეოები“ მენიუში ჩნდება მხოლოდ მაშინ, როცა ერთი ვიდეო მაინც არსებობს.
+const menu = (await allVideos()).length ? [...nav.slice(0, 1), { href: '/videos/', label: 'ვიდეოები' }, ...nav.slice(1)] : nav;
 const here = Astro.url.pathname.replace(base, '') || '/';
 ---
 <!doctype html>
@@ -39,7 +42,7 @@ const here = Astro.url.pathname.replace(base, '') || '/';
           <span class="logo-text">Georgian<br />Game Industry</span>
         </a>
         <nav aria-label="მთავარი მენიუ">
-          {nav.map((n) => (
+          {menu.map((n) => (
             <a href={url(n.href)} aria-current={here.startsWith(n.href) ? 'page' : undefined}>{n.label}</a>
           ))}
         </nav>
@@ -75,6 +78,7 @@ const here = Astro.url.pathname.replace(base, '') || '/';
       import { supabase } from '../lib/supabase.js';
       import { url } from '../lib/url.js';
       import { h } from '../lib/dom.js';
+      import { track } from '../lib/activity.js';
 
       const box = document.querySelector('[data-auth]');
       if (supabase && box) {
@@ -85,6 +89,7 @@ const here = Astro.url.pathname.replace(base, '') || '/';
             .from('profile_stats').select('username, display_name, points').eq('id', user.id).maybeSingle();
           // გუნდის წევრს (მოდერატორი და ზემოთ) ზედა ზოლში გუნდის გვერდის ბმულიც უჩანს.
           const { data: rank } = await supabase.rpc('my_rank');
+          track('visit'); // დღეში ერთხელ ითვლება
           box.replaceChildren(
             Number(rank) >= 1 && h('a', { class: 'btn small ghost', href: url('/admin/'), 'data-admin-link': '' }, 'გუნდი'),
             h('a', { class: 'me', href: url('/profile/') },
@@ -170,6 +175,9 @@ const here = Astro.url.pathname.replace(base, '') || '/';
   .auth .btn { background: transparent; border: 1px solid var(--line2); border-radius: 8px; min-height: 44px; padding: 0 20px; font-weight: 600; font-size: 1rem; }
   .auth .btn:hover { background: var(--panel2); }
   .auth { display: flex; align-items: center; gap: 12px; }
+  .toast { position: fixed; right: 20px; bottom: 20px; z-index: 50; padding: 10px 16px; border-radius: 10px; background: #14261c; border: 1px solid #2c5a3f; color: #6fd99a; font-weight: 700; opacity: 0; transform: translateY(8px); transition: opacity .2s, transform .2s; pointer-events: none; }
+  .toast.on { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
   .me { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.2; color: var(--text); }
   .me-points { font: 600 .75rem var(--font); color: var(--hot); }
   @media (max-width: 720px) { .logo-text { display: none; } .top nav { order: 3; flex-basis: 100%; gap: 0 20px; } .auth { margin-left: auto; } }

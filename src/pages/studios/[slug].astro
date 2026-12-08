@@ -9,6 +9,8 @@ import { jobsOf } from '../../lib/jobs.js';
 import { originLabels, sizeLabels, kindLabels } from '../../lib/facets.js';
 import { fmtDate } from '../../config.js';
 import { url } from '../../lib/url.js';
+import { youtubeId } from '../../lib/video.js';
+const videoHref = (v) => (youtubeId(v.url) ? `${url('/videos/')}#v-${youtubeId(v.url)}` : v.url);
 
 export async function getStaticPaths() {
   return (await allStudios()).map((studio) => ({ params: { slug: studio.id }, props: { studio } }));
@@ -96,7 +98,7 @@ const tiles = [
       <div class="section-head stack"><h2>{title}</h2><p class="small muted">{note}</p></div>
       <div class="grid videos">
         {list.map((v) => (
-          <a class="video" href={v.url} target="_blank" rel="noopener">
+          <a class="video" href={videoHref(v)}>
             <span class="video-thumb"><svg aria-hidden="true" width="56" height="40" viewBox="0 0 28 20"><rect width="28" height="20" rx="5" fill="#FF0000"></rect><path d="M11.5 5.5v9l7.5-4.5z" fill="#FFFFFF"></path></svg><span class="badge">{badge}</span></span>
             <strong>{v.title}</strong>
             <span class="small muted">{[v.channel, v.date && fmtDate(v.date)].filter(Boolean).join(' · ')}</span>

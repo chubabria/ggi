@@ -1,5 +1,11 @@
 // ქულები, დონეები და ბეჯები. ქულების ფორმულა იგივეა, რაც supabase/schema.sql-ის profile_stats ხედში.
-export const POINTS = { review: 5, helpful: 3 };
+export const POINTS = {
+  review: 5, helpful: 3,
+  // დადასტურებული „მაქვს ეს თამაში“ (ამტკიცებს მოდერატორი).
+  claim: 15,
+  // აქტივობა: ერთი რამ ერთხელ ითვლება, დღეში ჯამში მაქსიმუმ dailyCap. იგივეა supabase/migrations/003_activity.sql-ში.
+  watch: 2, read: 1, store: 1, visit: 1, dailyCap: 6,
+};
 
 export const LEVELS = [
   { min: 0, name: 'ახალბედა' },

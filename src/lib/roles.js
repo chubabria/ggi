@@ -12,6 +12,7 @@ export function assignableRoles(myRank, targetRole) {
 
 export const ACTION_NAMES = {
   review_hide: 'დამალა რევიუ', review_restore: 'დააბრუნა რევიუ', points: 'ქულა', badge_give: 'მისცა ბეჯი', badge_take: 'წაართვა ბეჯი', role: 'შეცვალა როლი',
+  claim_approve: 'დაუდასტურა თამაში', claim_reject: 'უარყო თამაშის განაცხადი',
 };
 
 // ჟურნალის ჩანაწერის დეტალი ერთ სტრიქონად. უცნობ მნიშვნელობას ისე აჩვენებს, როგორც არის.
@@ -21,6 +22,7 @@ export function describeLog(entry, { roles = ROLE_NAMES, badges = {} } = {}) {
     case 'review_hide': return d.reason ? ` — მიზეზი: ${d.reason}` : '';
     case 'points': return ` — ${d.points > 0 ? '+' : ''}${d.points}${d.reason ? ` (${d.reason})` : ''}`;
     case 'badge_give': case 'badge_take': return ` — ${badges[d.badge]?.name || d.badge}`;
+    case 'claim_approve': case 'claim_reject': return d.game ? ` — ${d.game}` : '';
     case 'role': return ` — ${roles[d.from] || d.from} → ${roles[d.to] || d.to}`;
     default: return '';
   }

@@ -1,0 +1,105 @@
+---
+// ვიდეოები ქართულ გეიმინგზე: პოდკასტები, ინტერვიუები, რევიუები. ვიდეო იტვირთება მხოლოდ დაჭერის შემდეგ
+// (მანამდე YouTube-ს არაფერი ეგზავნება). შესულ წევრს ნაყურები ვიდეო ქულას აძლევს.
+import Base from '../layouts/Base.astro';
+import { allVideos } from '../lib/videos.js';
+import { VIDEO_KINDS } from '../lib/video.js';
+import { POINTS } from '../lib/levels.js';
+import { fmtDate } from '../config.js';
+import { url } from '../lib/url.js';
+
+const videos = await allVideos();
+---
+<Base title="ვიდეოები" path="/videos/" description="ვიდეოები ქართულ გეიმინგზე: პოდკასტები, ინტერვიუები დეველოპერებთან, თამაშების რევიუები და დევლოგები ერთ ადგილას.">
+  <h1>ვიდეოები</h1>
+  <p class="muted lead">
+    პოდკასტები, ინტერვიუები და რევიუები ქართულ გეიმინგზე. შესულ წევრს ყოველი ნაყურები ვიდეო +{POINTS.watch} ქულას აძლევს
+    (<a href={url('/how-we-work/#points')}>წესები</a>).
+  </p>
+
+  {videos.length === 0 && <p class="panel muted empty">ვიდეოები მალე დაემატება.</p>}
+
+  <div class="grid videos" data-videos>
+    {videos.map((v) => (
+      <article class="video" id={`v-${v.id}`} data-video={v.id}>
+        <div class="frame">
+          <button type="button" class="play" data-play aria-label={`ჩართე ვიდეო: ${v.title}`}>
+            <img src={`https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`} alt="" loading="lazy" width="480" height="360" referrerpolicy="no-referrer" />
+            <svg aria-hidden="true" width="68" height="48" viewBox="0 0 28 20"><rect width="28" height="20" rx="5" fill="#FF0000"></rect><path d="M11.5 5.5v9l7.5-4.5z" fill="#FFFFFF"></path></svg>
+            <span class="badge">{VIDEO_KINDS[v.kind]}</span>
+          </button>
+        </div>
+        <h2>{v.title}</h2>
+        <p class="small muted">{[v.channel, v.date && fmtDate(v.date)].filter(Boolean).join(' · ')}</p>
+        {v.studioName && <p class="small">სტუდია: <a href={url(`/studios/${v.studio}/`)}>{v.studioName}</a></p>}
+        {v.guest && <p class="small soft">სტუმარი: {v.guest}</p>}
+        {v.game && <p class="small soft">თამაში: {v.game}</p>}
+        <p class="small"><a href={v.url} target="_blank" rel="noopener">გახსენი YouTube-ზე →</a> <span class="tag good" data-watched hidden>ნანახია</span></p>
+      </article>
+    ))}
+  </div>
+</Base>
+
+<style>
+  .lead { max-width: 720px; }
+  .empty { margin-top: 20px; }
+  .videos { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); margin-top: 24px; }
+  .video { display: flex; flex-direction: column; gap: 6px; scroll-margin-top: 90px; }
+  .video h2 { font-size: 1.05rem; margin: 6px 0 0; }
+  .video p { margin: 0; }
+  .frame { position: relative; aspect-ratio: 16 / 9; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: #000; }
+  .play { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .play img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .85; }
+  .play svg { position: relative; }
+  .play:hover img, .play:focus-visible img { opacity: 1; }
+  .badge { position: absolute; left: 10px; top: 10px; padding: 3px 8px; border-radius: 6px; background: var(--bg); color: var(--text); font-size: .8rem; font-weight: 600; }
+  .soft { color: var(--soft); }
+  .frame :global(iframe) { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+</style>
+
+<script>
+  import { track } from '../lib/activity.js';
+  import { watchGoal } from '../lib/video.js';
+
+  // YouTube-ის ფლეერის კოდი იტვირთება ერთხელ, პირველ დაჭერაზე.
+  let api;
+  const loadApi = () => api || (api = new Promise((ok) => {
+    if (window.YT?.Player) return ok(window.YT);
+    const prev = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => { prev?.(); ok(window.YT); };
+    const s = document.createElement('script');
+    s.src = 'https://www.youtube.com/iframe_api';
+    document.head.append(s);
+  }));
+
+  for (const card of document.querySelectorAll('[data-video]')) {
+    const id = card.dataset.video;
+    const btn = card.querySelector('[data-play]');
+    btn.addEventListener('click', async () => {
+      const holder = document.createElement('div');
+      btn.replaceWith(holder);
+      const YT = await loadApi();
+      let played = 0, timer = null, done = false;
+      const player = new YT.Player(holder, {
+        videoId: id, host: 'https://www.youtube-nocookie.com',
+        playerVars: { autoplay: 1, rel: 0, playsinline: 1 },
+        events: {
+          // ითვლება მხოლოდ რეალურად გასული დრო: გადახვევა ბოლოში ქულას არ იძლევა.
+          onStateChange: (e) => {
+            clearInterval(timer);
+            if (e.data !== YT.PlayerState.PLAYING || done) return;
+            timer = setInterval(async () => {
+              played += 1;
+              if (played < watchGoal(player.getDuration())) return;
+              done = true;
+              clearInterval(timer);
+              card.querySelector('[data-watched]').hidden = false;
+              await track('watch', id);
+            }, 1000);
+          },
+        },
+      });
+    }, { once: true });
+  }
+  // ბმულით მოსული (#v-<id>) პირდაპირ იმ ვიდეოსთან ხვდება; ბრაუზერი თვითონ ჩამოსქროლავს.
+</script>

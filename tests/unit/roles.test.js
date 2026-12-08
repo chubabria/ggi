@@ -35,7 +35,9 @@ describe('describeLog', () => {
     expect(describeLog({ action: 'badge_give', detail: { badge: 'tester' } }, { badges: { tester: { name: 'ტესტერი' } } })).toBe(' — ტესტერი');
     expect(describeLog({ action: 'badge_take', detail: { badge: 'future' } })).toBe(' — future');
     expect(describeLog({ action: 'role', detail: { from: 'user', to: 'moderator' } })).toBe(' — მომხმარებელი → მოდერატორი');
-    for (const a of ['review_hide', 'review_restore', 'points', 'badge_give', 'badge_take', 'role']) expect(ACTION_NAMES[a]).toBeTruthy();
+    expect(describeLog({ action: 'claim_approve', detail: { game: 'hellven' } })).toBe(' — hellven');
+    expect(describeLog({ action: 'claim_reject', detail: {} })).toBe('');
+    for (const a of ['review_hide', 'review_restore', 'points', 'badge_give', 'badge_take', 'role', 'claim_approve', 'claim_reject']) expect(ACTION_NAMES[a]).toBeTruthy();
   });
   it('უცნობი ან გაფუჭებული ჩანაწერი არ ტეხს', () => {
     for (const bad of [null, undefined, {}, { action: 'future_thing' }, { action: 'role' }]) expect(typeof describeLog(bad)).toBe('string');
