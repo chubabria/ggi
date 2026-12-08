@@ -1,10 +1,18 @@
 ---
 name: "Anti-Gaming Studio"
 origin: "georgian"
+city: "თბილისი"
+founded: 2017
+size: "6-20"
 focus: ["PC თამაშები", "ინდი"]
 platforms: ["Windows"]
 website: "https://antigamingstudio.ge"
-summary: "ქართული ინდი სტუდია. ქმნის PC თამაშებს სხვადასხვა ჟანრში: პლატფორმერიდან ჰორორამდე."
-source: "სტუდიის საიტი და მაღაზიის გვერდები"
+links:
+  Steam: "https://store.steampowered.com/curator/45607140"
+  itch.io: "https://chubabria.itch.io/"
+  Instagram: "https://www.instagram.com/anti_gaming_studio/"
+  LinkedIn: "https://www.linkedin.com/company/anti-gaming-studio/about/"
+summary: "დამოუკიდებელი (ინდი) თამაშების სტუდია თბილისიდან, დიდი ხედვით: გაიზარდოს მსოფლიო დონის AAA სტუდიად. ქმნის PC თამაშებს სხვადასხვა ჟანრში, პლატფორმერიდან ჰორორამდე."
+source: "სტუდიამ თვითონ მოგვაწოდა"
 added: 2026-12-08
 ---

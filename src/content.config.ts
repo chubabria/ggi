@@ -58,6 +58,8 @@ const studios = defineCollection({
     platforms: z.array(z.string()).default([]),
     website: z.string().url().optional(),
     careersUrl: z.string().url().optional(),
+    // სხვა ბმულები: სახელი → მისამართი (Steam, itch.io, Instagram…).
+    links: z.record(z.string(), z.string().url()).optional(),
     logo: z.string().optional(),
     summary: z.string(),
     // საიდან არის ინფორმაცია (სტუდიის საიტი, თვითონ სტუდიამ მოგვაწოდა…). გვერდზე ჩანს.

@@ -37,6 +37,7 @@ const facts = [
   <p class="links">
     {s.website && <a class="btn" href={s.website} target="_blank" rel="noopener">საიტი</a>}
     {s.careersUrl && <a class="btn ghost" href={s.careersUrl} target="_blank" rel="noopener">კარიერის გვერდი</a>}
+    {Object.entries(s.links || {}).map(([label, href]) => <a class="btn ghost" href={href} target="_blank" rel="noopener">{label}</a>)}
   </p>
   <div class="prose"><Content /></div>
 
