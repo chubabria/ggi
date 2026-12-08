@@ -310,6 +310,34 @@ test.describe('რას ვხედავთ: მოვლენები', ()
     await expect.poll(() => ph.events.filter((e) => e.event === 'store_click').map((e) => ({ game: e.properties.game, store: e.properties.store })), T).toEqual([{ game: 'hellven', store: host }]);
   });
 
+  test('ტესტირება: ვერსიის გახსნა და ანგარიშის გაგზავნა ითვლება, ტექსტი და ბმული არ მიდის', async ({ page, context }) => {
+    const BUILD = 'https://antigaming.itch.io/hellven-secret-build';
+    const TEXT = 'პირველ დონეზე კარი არ იღება, თუ გასაღებს ზურგიდან მიუახლოვდები.';
+    const ph = await watch(page);
+    await mockSupabase(page, { signedIn: true, db: {
+      'rpc/playtest_list': [{ id: 'aaaaaaaa-0000-4000-8000-00000000000a', game_slug: 'hellven', focus: 'შეამოწმე პირველი დონე და მართვა.', platforms: 'Windows', status: 'open',
+        closes_at: null, created_at: '2026-12-01T10:00:00Z', closed_at: null, reports: 0, build_url: BUILD, mine: null }],
+      'rpc/my_reports': [], 'rpc/submit_report': 'ok',
+    } });
+    await answered(page, 'yes');
+    await context.route(/itch\.io/, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<p>build</p>' }));
+    await page.goto('/games/hellven/');
+    await expect.poll(() => names(ph), T).toContain('$pageview');
+    const box = page.locator('[data-playtest]');
+    await expect(box).toHaveClass(/ph-no-capture/);
+    await box.locator('[data-pt-build]').click();
+    await box.locator('#pt-device').fill('Windows 11, GTX 1060');
+    await box.locator('#pt-problems').fill(TEXT);
+    await box.locator('[data-pt-focus]').click(); // ბლოკში დაჭერები არ იწერება
+    await box.getByRole('button', { name: 'ანგარიშის გაგზავნა' }).click();
+    const mine = () => ph.events.filter((e) => e.event.startsWith('playtest_')).map((e) => ({ event: e.event, game: e.properties.game, kind: e.properties.kind }));
+    await expect.poll(mine, T).toEqual([{ event: 'playtest_build', game: 'hellven', kind: undefined }, { event: 'playtest_report', game: 'hellven', kind: 'ok' }]);
+    await page.waitForTimeout(3500); // PostHog მოვლენებს ჯგუფად აგზავნის
+    expect(names(ph)).not.toContain('$autocapture');
+    const all = sent(ph);
+    for (const secret of [BUILD, 'secret-build', TEXT, 'GTX 1060', 'კარი არ იღება', USER.id]) expect(all).not.toContain(secret);
+  });
+
   test('სიახლის წაკითხვა ითვლება სტუმარზეც, ერთხელ', async ({ page }) => {
     const ph = await watch(page);
     await mockSupabase(page);

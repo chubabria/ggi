@@ -11,7 +11,6 @@ image: "/img/games/plague-doctor.jpg"
 summary: "სწრაფი იზომეტრიული hack-and-slash. გაანადგურე ჭირის ჩემპიონები — და მერე მათი სხეულები მოირგე."
 summaryEn: "A fast isometric hack-and-slash. Cut down the plague’s champions — then wear their bodies."
 free: false
-playtest: true
 studio: "anti-gaming-studio"
 added: 2026-12-08
 ---

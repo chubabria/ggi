@@ -37,7 +37,6 @@ const games = defineCollection({
     priceUnknown: z.boolean().default(false),
     // საიდან არის ჩანაწერი, თუ თვითონ დეველოპერს არ მოუწოდებია.
     source: z.string().optional(),
-    playtest: z.boolean().default(false),
     // AI-ის ნიშანი: 'none' = გენერაციული AI არ გამოუყენებიათ, 'used' = გამოიყენეს (aiNote-ში: სად). ცარიელი = არ ვიცით.
     ai: z.enum(['none', 'used']).optional(),
     aiNote: z.string().optional(),

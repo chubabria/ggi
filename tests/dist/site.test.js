@@ -34,7 +34,7 @@ const frontmatter = (dir) => fs.readdirSync(path.join(root, 'src/content', dir))
 
 describe('გვერდები', () => {
   it.each(['index.html', 'news/index.html', 'games/index.html', 'studios/index.html', 'jobs/index.html', 'finances/index.html',
-    'support/index.html', 'how-we-work/index.html', 'privacy/index.html', 'login/index.html', 'profile/index.html', 'unsubscribe/index.html', 'admin/index.html', 'videos/index.html', 'leaderboard/index.html', 'rewards/index.html', '404.html'])('არსებობს %s', (rel) => {
+    'support/index.html', 'how-we-work/index.html', 'privacy/index.html', 'login/index.html', 'profile/index.html', 'unsubscribe/index.html', 'admin/index.html', 'videos/index.html', 'leaderboard/index.html', 'rewards/index.html', 'playtests/index.html', '404.html'])('არსებობს %s', (rel) => {
     expect(pages.some((p) => p.rel === rel)).toBe(true);
   });
 
@@ -226,6 +226,65 @@ describe('მოწვევები', () => {
     expect(profile).toMatch(/<div data-invite hidden[^>]*>/);
     expect(profile).toContain('+10 ქულას მიიღებ');
     expect(page('login/index.html')).toMatch(/<p class="panel invited"[^>]* data-invited hidden/);
+  });
+});
+
+describe('გატესტე თამაში', () => {
+  const page = (rel) => pages.find((p) => p.rel === rel).html;
+  const games = frontmatter('games');
+  const unescape = (s) => s.replace(/&quot;/g, '"').replace(/&#34;/g, '"').replace(/&amp;/g, '&');
+
+  it('ტესტი ბაზიდან მოდის: თამაშის ფაილში ნიშანი აღარ იწერება და ნიშანი ნაგულისხმევად დამალულია', () => {
+    for (const g of games) expect(Object.hasOwn(g.data, 'playtest'), g.slug).toBe(false);
+    for (const p of pages) {
+      const tags = [...p.html.matchAll(/<(?:span|a)\b[^>]*>ტესტირება ღიაა/g)].map((m) => m[0]);
+      for (const t of tags) expect(t, p.rel).toMatch(/\shidden[\s>]/);
+    }
+    expect(page('games/index.html')).not.toContain('data-key="playtest"');
+  });
+
+  it('ყველა თამაშის გვერდზე არის დამალული ბლოკი, რომელიც ანალიტიკისთვის დახურულია', () => {
+    for (const g of games) {
+      const html = page(`games/${g.slug}/index.html`);
+      const box = html.match(/<section[^>]*\sdata-playtest[\s>][^>]*>/);
+      expect(box, g.slug).toBeTruthy();
+      expect(box[0], g.slug).toMatch(/class="[^"]*\bph-no-capture\b/);
+      expect(box[0], g.slug).toContain(`data-slug="${g.slug}"`);
+      expect(box[0], g.slug).toMatch(/\shidden[\s>]/);
+      expect(html, g.slug).toMatch(/<a[^>]*href="#playtest"[^>]*data-playtest-here[^>]*hidden/);
+      expect(html.match(/<a[^>]*data-pt-build[^>]*>/)[0], g.slug).toMatch(/rel="noopener noreferrer"/);
+      expect(html.match(/<a[^>]*data-pt-build[^>]*>/)[0], g.slug).not.toMatch(/href=/); // ბმულს მხოლოდ ბაზა აძლევს, შესულ წევრს
+    }
+  });
+
+  it('ტესტების გვერდმა ყველა თამაშის სახელი იცის და ბმულები გვერდებს ემთხვევა', () => {
+    const html = page('playtests/index.html');
+    const map = JSON.parse(unescape(html.match(/data-games="([^"]*)"/)[1]));
+    expect(Object.keys(map).sort()).toEqual(games.map((g) => g.slug).sort());
+    for (const g of games) expect(map[g.slug].name, g.slug).toBe(g.data.name);
+    expect(html).toContain(`data-games-url="${BASE}games/"`);
+    expect(html).toContain('+15 ქულა');
+    for (const p of pages) expect(p.html, p.rel).toContain(`<a href="${BASE}playtests/">გატესტე თამაში</a>`); // ქვედა ზოლი
+  });
+
+  it('გუნდის გვერდზე ტესტის ფორმაში ყველა თამაშია', () => {
+    const html = page('admin/index.html');
+    const form = html.match(/<form[^>]*data-playtest-form[\s\S]*?<\/form>/)[0];
+    expect(form).toMatch(/<form[^>]*\shidden[\s>]/);
+    expect(attrs(form, /<option value="([^"]+)"/g).sort()).toEqual(games.map((g) => g.slug).sort());
+    expect(form).toMatch(/<input[^>]*name="url"[^>]*type="url"/);
+  });
+
+  it('წესებში და კონფიდენციალურობაში წერია, ვინ რას ხედავს და რაზე ირიცხება ქულა', () => {
+    const rules = page('how-we-work/index.html');
+    expect(rules).toMatch(/<h2 id="playtests"[^>]*>გატესტე თამაში<\/h2>/);
+    expect(rules).toMatch(/ტესტის ანგარიში, რომელიც გუნდმა სასარგებლოდ ჩათვალა[\s\S]{0,300}?<td class="num"[^>]*>\+15<\/td>/);
+    expect(rules).toContain('ვერსიის ბმულს მხოლოდ წევრები ხედავენ.');
+    expect(rules).toContain('საკუთარს ვერავინ აფასებს.');
+    const privacy = page('privacy/index.html');
+    expect(privacy).toMatch(/<strong>ტესტის ანგარიშები:<\/strong>/);
+    expect(privacy).toContain('დეველოპერს გადასცემს შენი მომხმარებლის სახელით');
+    expect(privacy).toContain('ტესტის ანგარიშებს და გამოწერებს');
   });
 });
 

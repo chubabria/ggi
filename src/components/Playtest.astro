@@ -1,0 +1,212 @@
+---
+// „გატესტე თამაში“ თამაშის გვერდზე: რა უნდა შემოწმდეს, სატესტო ვერსიის ბმული (მხოლოდ წევრებისთვის) და ანგარიშის ფორმა.
+// ჩანს მხოლოდ მაშინ, როცა ბაზაში ამ თამაშზე ტესტია (supabase/migrations/007_playtests.sql). ანგარიში პირადია:
+// ხედავს ავტორი და გუნდი. მთელი ბლოკი ანალიტიკისთვის დახურულია (ph-no-capture).
+import { POINTS, BADGES } from '../lib/levels.js';
+import { LIMITS } from '../lib/playtests.js';
+import { url } from '../lib/url.js';
+const { slug } = Astro.props;
+---
+<section class="panel pt ph-no-capture" id="playtest" data-playtest data-slug={slug} hidden>
+  <div class="pt-head">
+    <h2>გატესტე თამაში</h2>
+    <span class="tag" data-pt-status></span>
+  </div>
+  <p class="pt-focus" data-pt-focus></p>
+  <dl class="pt-facts" data-pt-facts></dl>
+
+  <div class="pt-box" data-pt-guest hidden>
+    <p>სატესტო ვერსიის ბმულს მხოლოდ GGI-ს წევრები ხედავენ. სასარგებლო ანგარიშზე +{POINTS.test} ქულა და ბეჯი „{BADGES.tester.name}“.</p>
+    <a class="btn" href={url('/login/')}>შედი ანგარიშში</a>
+  </div>
+
+  <div class="pt-box" data-pt-member hidden>
+    <a class="btn" data-pt-build target="_blank" rel="noopener noreferrer">სატესტო ვერსია
+      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h7v7M13 3 4 12"></path></svg>
+    </a>
+    <p class="small muted" data-pt-build-note>ბმული დეველოპერისაა და სხვა საიტზე გადაგიყვანს. ითამაშე, მერე დაბრუნდი და დაწერე, რა ნახე.</p>
+  </div>
+
+  <p class="pt-mine" data-pt-mine hidden><span class="tag" data-pt-mine-tag></span> <span data-pt-mine-text></span></p>
+
+  <form class="pt-form" data-pt-form hidden>
+    <h3 data-pt-form-title>ანგარიში</h3>
+    <div class="pt-row">
+      <div class="field">
+        <label for="pt-device">რაზე ითამაშე</label>
+        <input id="pt-device" name="device" required minlength={LIMITS.device[0]} maxlength={LIMITS.device[1]} placeholder="მაგ. Windows 11, GTX 1060 ან Pixel 7" />
+      </div>
+      <div class="field narrow">
+        <label for="pt-minutes">რამდენი წუთი (არასავალდებულო)</label>
+        <input id="pt-minutes" name="minutes" type="number" min={LIMITS.minutes[0]} max={LIMITS.minutes[1]} step="1" inputmode="numeric" />
+      </div>
+    </div>
+    <div class="field">
+      <label for="pt-problems">რა გაფუჭდა ან გაუგებარი იყო</label>
+      <textarea id="pt-problems" name="problems" maxlength={LIMITS.problems} placeholder="სად, რა გააკეთე და რა მოხდა. რაც უფრო ზუსტად, მით უფრო გამოადგება დეველოპერს."></textarea>
+    </div>
+    <div class="field">
+      <label for="pt-liked">რა მოგეწონა</label>
+      <textarea class="short" id="pt-liked" name="liked" maxlength={LIMITS.liked}></textarea>
+    </div>
+    <div class="field">
+      <label for="pt-ideas">რას შეცვლიდი</label>
+      <textarea class="short" id="pt-ideas" name="ideas" maxlength={LIMITS.ideas}></textarea>
+    </div>
+    <p class="small muted">
+      ანგარიშს ხედავთ შენ და GGI-ს გუნდი; გუნდი მას დეველოპერს გადასცემს შენი მომხმარებლის სახელით.
+      +{POINTS.test} ქულა ირიცხება, როცა გუნდი ანგარიშს სასარგებლოდ ჩათვლის.{' '}
+      <a href={url('/how-we-work/#playtests')}>წესები</a>
+    </p>
+    <div class="pt-act">
+      <button class="btn" type="submit" data-pt-send>ანგარიშის გაგზავნა</button>
+      <button class="btn ghost" type="button" data-pt-withdraw hidden>ანგარიშის გაუქმება</button>
+    </div>
+  </form>
+  <p class="msg" data-pt-msg role="status"></p>
+</section>
+
+<style>
+  .pt { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; scroll-margin-top: 90px; border-color: var(--red); }
+  .pt p, .pt h2, .pt h3 { margin: 0; }
+  .pt-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .pt-head h2 { font-size: 1.3rem; }
+  .pt-focus { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--white); }
+  .pt-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; margin: 0; }
+  .pt-facts :global(dt) { color: var(--muted); font-size: .87rem; }
+  .pt-facts :global(dd) { margin: 0; color: var(--white); font-weight: 600; overflow-wrap: anywhere; }
+  .pt-box { display: grid; gap: 10px; justify-items: start; }
+  .pt-mine { overflow-wrap: anywhere; }
+  .pt-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; border-top: 1px solid var(--line); padding-top: 16px; }
+  .pt-form h3 { font-size: 1.05rem; margin-bottom: 10px; }
+  .pt-row { display: flex; flex-wrap: wrap; gap: 0 16px; }
+  .pt-row .field { flex: 1 1 260px; min-width: 0; }
+  .pt-row .field.narrow { flex: 0 1 240px; }
+  .pt-form textarea.short { min-height: 80px; }
+  .pt-act { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+  .msg:empty { display: none; }
+</style>
+
+<script>
+  import { supabase, currentUser } from '../lib/supabase.js';
+  import { h, fmtDate } from '../lib/dom.js';
+  import { num } from '../lib/stats.js';
+  import { capture } from '../lib/analytics.js';
+  import { POINTS } from '../lib/levels.js';
+  import { REPORT_STATUS, phase, testFor, isBuildUrl, reportArgs, answer } from '../lib/playtests.js';
+
+  const box = document.querySelector('[data-playtest]');
+  if (box && supabase) {
+    const slug = box.dataset.slug;
+    const $ = (s) => box.querySelector(s);
+    const form = $('[data-pt-form]');
+    const msg = $('[data-pt-msg]');
+    const send = $('[data-pt-send]');
+    const withdraw = $('[data-pt-withdraw]');
+    const here = document.querySelector('[data-playtest-here]');
+    const FAIL = 'ვერ მოხერხდა. სცადე ცოტა ხანში.';
+    const say = (ok, text) => { msg.className = text ? `msg ${ok ? 'ok' : 'err'}` : 'msg'; msg.textContent = text || ''; };
+    const MINE = {
+      new: 'შენი ანგარიში გაგზავნილია. სანამ გუნდი შეაფასებს, შეგიძლია შეასწორო ან გააუქმო.',
+      newClosed: 'შენი ანგარიში გაგზავნილია და გუნდის შეფასებას ელოდება.',
+      useful: `შენი ანგარიში სასარგებლოდ ჩაითვალა: +${POINTS.test} ქულა. გმადლობთ!`,
+      rejected: 'შენი ანგარიში ამჯერად არ ჩაითვალა: დეველოპერს გამოსადეგი დეტალები აკლდა.',
+    };
+
+    const user = await currentUser();
+    let test = null;
+    let armed = false; // „ანგარიშის გაუქმება“ მეორე დაჭერას ელოდება
+
+    function render(t, mine) {
+      const open = phase(t) === 'open';
+      const status = $('[data-pt-status]');
+      status.className = open ? 'tag good' : 'tag';
+      status.textContent = open ? 'ღიაა' : 'დასრულდა';
+      $('[data-pt-focus]').textContent = t.focus;
+      const ended = t.closed_at || t.closes_at;
+      const facts = [
+        t.platforms && ['პლატფორმა', t.platforms],
+        open ? t.closes_at && ['ვადა', fmtDate(t.closes_at)] : ended && ['დასრულდა', fmtDate(ended)],
+        ['ანგარიშები', num(Number(t.reports) || 0)],
+      ].filter(Boolean);
+      $('[data-pt-facts]').replaceChildren(...facts.flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, v)]));
+
+      $('[data-pt-guest]').hidden = !(open && !user);
+      $('[data-pt-member]').hidden = !(open && user);
+      if (open && user) {
+        const link = $('[data-pt-build]');
+        const safe = isBuildUrl(t.build_url);
+        link.hidden = !safe;
+        if (safe) link.href = t.build_url; else link.removeAttribute('href');
+        $('[data-pt-build-note]').textContent = safe
+          ? 'ბმული დეველოპერისაა და სხვა საიტზე გადაგიყვანს. ითამაშე, მერე დაბრუნდი და დაწერე, რა ნახე.'
+          : 'სატესტო ვერსიის ბმული ვერ ჩაიტვირთა. სცადე გვერდის განახლება.';
+      }
+
+      const st = mine?.status || t.mine || null;
+      const line = $('[data-pt-mine]');
+      line.hidden = !st;
+      if (st) {
+        const tag = $('[data-pt-mine-tag]');
+        tag.className = st === 'useful' ? 'tag good' : 'tag';
+        tag.textContent = REPORT_STATUS[st] || st;
+        $('[data-pt-mine-text]').textContent = st === 'new' ? (open ? MINE.new : MINE.newClosed) : MINE[st] || '';
+      }
+
+      const canWrite = Boolean(user) && open && (!st || st === 'new');
+      form.hidden = !canWrite;
+      if (canWrite) {
+        for (const k of ['device', 'minutes', 'liked', 'problems', 'ideas']) form.elements[k].value = mine?.[k] ?? '';
+        $('[data-pt-form-title]').textContent = st ? 'შენი ანგარიში' : 'დაწერე ანგარიში';
+        send.textContent = st ? 'ცვლილების შენახვა' : 'ანგარიშის გაგზავნა';
+        withdraw.hidden = !st;
+        withdraw.textContent = 'ანგარიშის გაუქმება';
+        armed = false;
+      }
+    }
+
+    async function load() {
+      const [list, reports] = await Promise.all([
+        supabase.rpc('playtest_list'),
+        user ? supabase.rpc('my_reports') : Promise.resolve({ data: [] }),
+      ]);
+      if (list.error || !Array.isArray(list.data)) return; // ბლოკი დამალული რჩება: გვერდი მის გარეშეც სრულია
+      test = testFor(list.data, slug);
+      const open = Boolean(test) && phase(test) === 'open';
+      if (here) here.hidden = !open;
+      box.hidden = !test;
+      if (!test) return;
+      render(test, (Array.isArray(reports.data) ? reports.data : []).find((r) => r.playtest_id === test.id) || null);
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const res = reportArgs(test.id, Object.fromEntries(new FormData(form)));
+      if (res.error) return say(false, res.error);
+      send.disabled = true; say(true, '');
+      const { data, error } = await supabase.rpc('submit_report', res.args);
+      send.disabled = false;
+      if (error) return say(false, FAIL);
+      const a = answer(data);
+      if (a.ok) capture('playtest_report', { game: slug, kind: data });
+      await load();
+      say(a.ok, a.text);
+    });
+
+    withdraw.addEventListener('click', async () => {
+      if (!armed) { armed = true; withdraw.textContent = 'დაადასტურე გაუქმება'; return say(true, ''); }
+      withdraw.disabled = true;
+      const { data, error } = await supabase.rpc('withdraw_report', { pid: test.id });
+      withdraw.disabled = false;
+      if (error) return say(false, FAIL);
+      await load();
+      say(Boolean(data), data ? 'ანგარიში გაუქმდა.' : 'ვერ გაუქმდა: ანგარიში უკვე შეფასებულია.');
+    });
+
+    $('[data-pt-build]').addEventListener('click', () => capture('playtest_build', { game: slug }));
+
+    await load();
+    // ბმულით მოსული (…/#playtest): ბლოკი გვიან ჩნდება, ამიტომ ბრაუზერი თვითონ ვერ ჩამოდის.
+    if (!box.hidden && location.hash === '#playtest') box.scrollIntoView();
+  }
+</script>

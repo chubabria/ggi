@@ -4,7 +4,7 @@ import GameCard from '../../components/GameCard.astro';
 import FilterBar from '../../components/FilterBar.astro';
 import { allGames } from '../../lib/content.js';
 import { statsOf } from '../../lib/stats.js';
-import { gameFacets, priceLabels, aiLabels, playtestLabels } from '../../lib/facets.js';
+import { gameFacets, priceLabels, aiLabels } from '../../lib/facets.js';
 import { optionsFrom } from '../../lib/filter.js';
 import { statusLabels } from '../../config.js';
 import { url } from '../../lib/url.js';
@@ -16,7 +16,6 @@ const groups = [
   { key: 'ai', label: 'AI-ის ნიშანი', options: optionsFrom(games, 'ai', aiLabels), keepSingle: true },
   { key: 'status', label: 'სტატუსი', options: optionsFrom(games, 'status', statusLabels), more: true },
   { key: 'genre', label: 'ჟანრი', options: optionsFrom(games, 'genre'), more: true },
-  { key: 'playtest', label: 'ტესტირება', options: optionsFrom(games, 'playtest', playtestLabels), more: true, keepSingle: true },
   { key: 'developer', label: 'დეველოპერი', options: optionsFrom(games, 'developer'), more: true },
 ];
 ---
@@ -25,6 +24,7 @@ const groups = [
   <p class="muted">
     კატალოგში მოხვედრა უფასოა და არ იყიდება. თამაში აკლია ან ინფორმაცია მოძველდა?
     <a href={url('/how-we-work/#catalog')}>როგორ დავამატო</a>
+    {' · '}<a href={url('/playtests/')}>გატესტე თამაში →</a>
   </p>
   <FilterBar groups={groups} target="#games" noun="თამაში" />
   <div class="grid cards" id="games">

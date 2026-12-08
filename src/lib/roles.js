@@ -14,8 +14,18 @@ export const ACTION_NAMES = {
   review_hide: 'დამალა რევიუ', review_restore: 'დააბრუნა რევიუ', points: 'ქულა', badge_give: 'მისცა ბეჯი', badge_take: 'წაართვა ბეჯი', role: 'შეცვალა როლი',
   claim_approve: 'დაუდასტურა თამაში', claim_reject: 'უარყო თამაშის განაცხადი',
   reward_create: 'დაამატა ჯილდო', reward_codes: 'დაამატა გასაღებები', reward_draw: 'ჩაატარა გათამაშება', reward_end: 'დახურა ჯილდო',
+  playtest_open: 'გახსნა ტესტი', playtest_edit: 'შეასწორა ტესტი', playtest_close: 'დახურა ტესტი',
+  report_useful: 'ჩათვალა სასარგებლოდ ანგარიში', report_reject: 'უარყო ანგარიში',
 };
 const REWARD_KINDS = { claim: 'ვინც მოასწრებს', raffle: 'გათამაშება' }; // იგივეა, რაც src/lib/rewards.js-ში
+
+// ვისზე ან რაზეა ჩანაწერი, როცა ის წევრს არ ეხება (ჯილდო, ტესტი). null = ეხება წევრს (target_user).
+export function logSubject(entry) {
+  const a = String(entry?.action ?? '');
+  if (a.startsWith('reward_')) return entry.detail?.reward || 'ჯილდო';
+  if (a.startsWith('playtest_')) return entry.detail?.game || 'ტესტი';
+  return null;
+}
 
 // ჟურნალის ჩანაწერის დეტალი ერთ სტრიქონად. უცნობ მნიშვნელობას ისე აჩვენებს, როგორც არის.
 export function describeLog(entry, { roles = ROLE_NAMES, badges = {} } = {}) {
@@ -24,7 +34,7 @@ export function describeLog(entry, { roles = ROLE_NAMES, badges = {} } = {}) {
     case 'review_hide': return d.reason ? ` — მიზეზი: ${d.reason}` : '';
     case 'points': return ` — ${d.points > 0 ? '+' : ''}${d.points}${d.reason ? ` (${d.reason})` : ''}`;
     case 'badge_give': case 'badge_take': return ` — ${badges[d.badge]?.name || d.badge}`;
-    case 'claim_approve': case 'claim_reject': return d.game ? ` — ${d.game}` : '';
+    case 'claim_approve': case 'claim_reject': case 'report_useful': case 'report_reject': return d.game ? ` — ${d.game}` : '';
     case 'role': return ` — ${roles[d.from] || d.from} → ${roles[d.to] || d.to}`;
     case 'reward_create': return ` — ${REWARD_KINDS[d.kind] || d.kind}, ${d.quantity} ცალი`;
     case 'reward_codes': return ` — ${d.added} გასაღები`;

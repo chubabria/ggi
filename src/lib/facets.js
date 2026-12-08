@@ -4,7 +4,6 @@ export const aiLabels = { none: 'AI-ის გარეშე', used: 'AI გა
 export const originLabels = { georgian: 'ქართული', foreign: 'უცხოური, საქართველოში' };
 export const kindLabels = { company: 'კომპანია', team: 'გუნდი', solo: 'სოლო დეველოპერი' };
 export const hiringLabels = { yes: 'აქვს ვაკანსია' };
-export const playtestLabels = { yes: 'ტესტირება ღიაა' };
 export const sizeLabels = { '1-5': '1–5 ადამიანი', '6-20': '6–20', '21-50': '21–50', '51-200': '51–200', '200+': '200+' };
 
 // stats: მაღაზიის მონაცემი (src/lib/stats.js). თუ არის, ფასსა და პლატფორმაზე ის უფრო ზუსტია, ვიდრე ხელით ჩაწერილი.
@@ -17,7 +16,6 @@ export function gameFacets(g, stats = null) {
     ai: g.ai ? [g.ai] : [],
     status: [g.status],
     genre: g.genre ? [g.genre] : [],
-    playtest: g.playtest ? ['yes'] : [],
     developer: g.developer ? [g.developer] : [],
   };
 }

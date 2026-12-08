@@ -1,0 +1,121 @@
+---
+// „გატესტე თამაში“: ღია და ახლახან დასრულებული ტესტების სია. რა არის ღია, ბაზამ იცის
+// (supabase/migrations/007_playtests.sql); თამაშის სახელი და სურათი კატალოგიდან მოდის აწყობისას.
+import Base from '../layouts/Base.astro';
+import { allGames } from '../lib/content.js';
+import { POINTS, BADGES } from '../lib/levels.js';
+import { url, asset } from '../lib/url.js';
+
+const games = Object.fromEntries((await allGames()).map((g) => [g.id, { name: g.data.name, developer: g.data.developer, image: asset(g.data.image) }]));
+---
+<Base title="გატესტე თამაში" path="/playtests/" description="ქართული თამაშების ღია ტესტირება: ითამაშე სატესტო ვერსია გამოსვლამდე და დაწერე ანგარიში დეველოპერისთვის.">
+  <h1>გატესტე თამაში</h1>
+  <p class="muted lead">
+    ქართველი დეველოპერები აქ დებენ თამაშის სატესტო ვერსიას, სანამ გამოვა. ითამაშე და დაწერე, რა გაფუჭდა, რა იყო გაუგებარი და რა მოგეწონა:
+    GGI-ს გუნდი ანგარიშს დეველოპერს გადასცემს. სასარგებლო ანგარიშზე +{POINTS.test} ქულა და ბეჯი „{BADGES.tester.name}“.
+    დაწვრილებით <a href={url('/how-we-work/#playtests')}>წესებში</a>.
+  </p>
+
+  <div data-playtests data-games={JSON.stringify(games)} data-games-url={url('/games/')}>
+    <p class="muted" data-state role="status">იტვირთება…</p>
+
+    <section data-open hidden>
+      <div class="section-head"><h2>ახლა ღიაა</h2></div>
+      <div class="pt-list" data-open-list></div>
+    </section>
+
+    <section data-past hidden>
+      <div class="section-head"><h2>დასრულებული</h2><span>ბოლო ნახევარი წელი</span></div>
+      <div class="pt-list" data-past-list></div>
+    </section>
+  </div>
+
+  <p class="panel dev">
+    <strong>დეველოპერი ხარ?</strong> თუ ქართულ თამაშს აკეთებ და გინდა, გამოსვლამდე ნამდვილმა მოთამაშეებმა ნახონ, ტესტს უფასოდ გავხსნით.{' '}
+    <a href={url('/how-we-work/#playtests')}>როგორ მუშაობს</a>
+  </p>
+</Base>
+
+<style>
+  .lead { max-width: 720px; }
+  [data-state] { margin-top: 24px; }
+  .dev { margin-top: 48px; max-width: 720px; }
+  .dev strong { color: var(--white); }
+  .pt-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  [data-playtests] :global(.pt-card) { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; min-width: 0; }
+  [data-playtests] :global(.pt-card img) { flex: 0 1 240px; min-width: 0; width: 240px; max-width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border: 1px solid var(--line); border-radius: 10px; background: var(--panel2); }
+  [data-playtests] :global(.pt-body) { flex: 1 1 320px; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  [data-playtests] :global(.pt-body h3) { margin: 0; font-size: 1.2rem; overflow-wrap: anywhere; }
+  [data-playtests] :global(.pt-body p) { margin: 0; overflow-wrap: anywhere; }
+  [data-playtests] :global(.pt-focus) { white-space: pre-wrap; }
+  [data-playtests] :global(.pt-facts) { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; margin: 0; }
+  [data-playtests] :global(.pt-facts dt) { color: var(--muted); font-size: .87rem; }
+  [data-playtests] :global(.pt-facts dd) { margin: 0; color: var(--white); font-weight: 600; overflow-wrap: anywhere; }
+  [data-playtests] :global(.pt-act) { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  [data-playtests] :global(.pt-past) { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; padding: 14px 18px; }
+  [data-playtests] :global(.pt-past a) { font-weight: 600; }
+  @media (max-width: 520px) { [data-playtests] :global(.pt-card img) { flex-basis: 100%; width: 100%; } }
+</style>
+
+<script>
+  import { supabase } from '../lib/supabase.js';
+  import { h, fmtDate } from '../lib/dom.js';
+  import { num } from '../lib/stats.js';
+  import { REPORT_STATUS, phase } from '../lib/playtests.js';
+
+  const root = document.querySelector('[data-playtests]');
+  if (root) {
+    const $ = (s) => root.querySelector(s);
+    const state = $('[data-state]');
+    const say = (text, err = false) => { state.className = err ? 'msg err' : 'muted'; state.textContent = text; state.hidden = !text; };
+    let games = {};
+    try { games = JSON.parse(root.dataset.games) || {}; } catch { games = {}; }
+    const link = (slug) => `${root.dataset.gamesUrl}${encodeURIComponent(slug)}/#playtest`;
+    const mineTag = (t) => t.mine && h('span', { class: t.mine === 'useful' ? 'tag good' : 'tag', 'data-mine': t.mine }, `შენი ანგარიში: ${REPORT_STATUS[t.mine] || t.mine}`);
+
+    function openCard(t) {
+      const g = games[t.game_slug];
+      const facts = [
+        t.platforms && ['პლატფორმა', t.platforms],
+        t.closes_at && ['ვადა', fmtDate(t.closes_at)],
+        ['ანგარიშები', num(Number(t.reports) || 0)],
+      ].filter(Boolean);
+      return h('article', { class: 'panel pt-card', 'data-test': t.game_slug },
+        h('img', { src: g.image, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer', width: '480', height: '270' }),
+        h('div', { class: 'pt-body' },
+          h('h3', {}, h('a', { href: link(t.game_slug) }, g.name)),
+          h('p', { class: 'small muted' }, g.developer),
+          h('p', { class: 'pt-focus' }, t.focus),
+          h('dl', { class: 'pt-facts' }, ...facts.flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, v)])),
+          h('div', { class: 'pt-act' },
+            h('a', { class: 'btn', href: link(t.game_slug) }, t.mine ? 'ნახე ტესტი' : 'გატესტე და დაწერე ანგარიში'),
+            mineTag(t))));
+    }
+
+    function pastCard(t) {
+      const g = games[t.game_slug];
+      const ended = t.closed_at || t.closes_at;
+      return h('article', { class: 'panel pt-past', 'data-test': t.game_slug },
+        h('a', { href: link(t.game_slug) }, g.name),
+        h('span', { class: 'small muted' }, [ended && `დასრულდა ${fmtDate(ended)}`, `ანგარიშები: ${num(Number(t.reports) || 0)}`].filter(Boolean).join(' · ')),
+        mineTag(t));
+    }
+
+    if (!supabase) say('ტესტირება რეგისტრაციის ჩართვის შემდეგ გამოჩნდება.');
+    else {
+      const { data, error } = await supabase.rpc('playtest_list');
+      if (error || !Array.isArray(data)) say('ტესტების სია ვერ ჩაიტვირთა. სცადე გვერდის განახლება.', true);
+      else {
+        // კატალოგიდან ამოღებული თამაშის ტესტი არ ჩანს: მისი გვერდი აღარ არსებობს.
+        const known = data.filter((t) => Object.hasOwn(games, t.game_slug));
+        const open = known.filter((t) => phase(t) === 'open');
+        const past = known.filter((t) => phase(t) !== 'open');
+        $('[data-open-list]').replaceChildren(...open.map(openCard));
+        $('[data-past-list]').replaceChildren(...past.map(pastCard));
+        $('[data-open]').hidden = open.length === 0;
+        $('[data-past]').hidden = past.length === 0;
+        say(open.length ? '' : 'ამჟამად ღია ტესტი არ არის. როგორც კი დეველოპერი ვერსიას დადებს, აქ გამოჩნდება.');
+      }
+    }
+  }
+</script>

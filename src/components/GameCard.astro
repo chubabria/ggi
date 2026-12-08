@@ -15,12 +15,18 @@ const isFree = typeof st?.free === 'boolean' ? st.free : g.free;
   <span class="meta">{g.developer} · {g.genre}{st?.price && ` · ${st.price}`}</span>
   <span class="tags">
     <span class:list={['tag', 'dot', { good: g.status === 'released' }]}>{statusLabels[g.status]}</span>
-    {g.playtest && <span class="tag accent">ტესტირება ღიაა</span>}
+    <span class="tag accent" data-playtest-tag={game.id} hidden>ტესტირება ღიაა</span>
     {isFree && <span class="tag good">უფასო</span>}
     {g.ai && <span class="tag" title={g.aiNote}>{aiLabels[g.ai]}</span>}
   </span>
   {rating && <span class={`rating ${ratingTone(st)}`} data-store-rating>{rating}</span>}
 </a>
+
+<script>
+  // „ტესტირება ღიაა“ ჩანს მხოლოდ იმ თამაშებზე, რომლებზეც ბაზაში ახლა ღია ტესტია.
+  import { markCards } from '../lib/playtest-tags.js';
+  markCards();
+</script>
 
 <style>
   .game { display: flex; flex-direction: column; gap: 8px; color: var(--text); min-width: 0; }

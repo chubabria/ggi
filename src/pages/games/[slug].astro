@@ -3,6 +3,7 @@ import { render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import Reviews from '../../components/Reviews.astro';
 import OwnGame from '../../components/OwnGame.astro';
+import Playtest from '../../components/Playtest.astro';
 import AdSlot from '../../components/AdSlot.astro';
 import GameCard from '../../components/GameCard.astro';
 import StoreIcon from '../../components/StoreIcon.astro';
@@ -73,7 +74,7 @@ const info = [
         <span class:list={['tag', 'dot', { good: released }]}>{statusLabels[g.status]}</span>
         <span class="tag">{g.genre}</span>
         {platforms.map((p) => <span class="tag">{p}</span>)}
-        {g.playtest && <span class="tag accent">ტესტირება ღიაა</span>}
+        <a class="tag accent" href="#playtest" data-playtest-here hidden>ტესტირება ღიაა</a>
         {isFree && <span class="tag good">უფასო</span>}
         {g.ai && <span class="tag">{aiLabels[g.ai]}</span>}
       </div>
@@ -114,6 +115,7 @@ const info = [
 
   <section class="second-row">
     <div class="main-col">
+      <Playtest slug={game.id} />
       <h2>რევიუები</h2>
       {sum && (
         <div id="store-reviews" class:list={['store-box', st.store]}>

@@ -1,11 +1,16 @@
 ---
-// გუნდის გვერდი: რევიუების მოდერაცია, ქულები და ბეჯები, როლები, ჯილდოები, მოქმედებების ჟურნალი.
-// ვის რა შეუძლია, წყვეტს ბაზა (supabase/migrations/002_roles.sql, 006_rewards.sql); აქ მხოლოდ ღილაკები ჩანს ან იმალება.
+// გუნდის გვერდი: რევიუების მოდერაცია, ქულები და ბეჯები, როლები, ჯილდოები, ტესტირება, მოქმედებების ჟურნალი.
+// ვის რა შეუძლია, წყვეტს ბაზა (supabase/migrations/002_roles.sql, 006_rewards.sql, 007_playtests.sql); აქ მხოლოდ ღილაკები ჩანს ან იმალება.
 import Base from '../layouts/Base.astro';
+import { allGames } from '../lib/content.js';
+import { LIMITS } from '../lib/playtests.js';
 import { url } from '../lib/url.js';
+
+// თამაშების სია ტესტის ფორმისთვის და სახელებისთვის (slug → სახელი).
+const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name })).sort((a, b) => a.name.localeCompare(b.name));
 ---
 <Base title="გუნდის გვერდი" path="/admin/" description="GGI-ის გუნდის გვერდი: რევიუების მოდერაცია, ქულები, ბეჯები და როლები. მხოლოდ გუნდის წევრებისთვის." noCapture>
-  <div data-admin data-login-url={url('/login/')} data-games-url={url('/games/')}>
+  <div data-admin data-login-url={url('/login/')} data-games-url={url('/games/')} data-profile-url={url('/profile/')} data-game-names={JSON.stringify(Object.fromEntries(games.map((g) => [g.slug, g.name])))}>
     <h1>გუნდის გვერდი</h1>
     <p class="muted" data-state role="status">იტვირთება…</p>
 
@@ -54,6 +59,28 @@ import { url } from '../lib/url.js';
         <div class="list" data-reward-list></div>
       </section>
 
+      <section id="playtests">
+        <div class="section-head left"><h2>ტესტირება</h2><span class="small muted">ტესტს ხსნის და ხურავს ადმინი; ანგარიშებს აფასებს მოდერატორიც</span></div>
+        <form class="item reward-form" data-playtest-form hidden>
+          <label>თამაში
+            <select name="game" required>
+              <option value="">აირჩიე თამაში</option>
+              {games.map((g) => <option value={g.slug}>{g.name}</option>)}
+            </select>
+          </label>
+          <label>სატესტო ვერსიის ბმული (https) <input name="url" type="url" required maxlength={LIMITS.url[1]} placeholder="https://studio.itch.io/game" /></label>
+          <label class="wide">რა უნდა შემოწმდეს
+            <textarea name="focus" required minlength={LIMITS.focus[0]} maxlength={LIMITS.focus[1]} rows="3" placeholder="მაგ. პირველი ორი დონე: მართვა, სირთულე და სად იბნევა მოთამაშე"></textarea>
+          </label>
+          <label>პლატფორმა (არასავალდებულო) <input name="platforms" maxlength={LIMITS.platforms} placeholder="მაგ. Windows, Android" /></label>
+          <label>ვადა (არასავალდებულო) <input name="closes" type="date" /></label>
+          <p class="small muted wide">ტესტი საჯაროდ ჩანს თამაშის გვერდზე და /playtests/ გვერდზე; ბმულს მხოლოდ შესული წევრები ხედავენ. ერთ თამაშს ერთდროულად ერთი ღია ტესტი აქვს.</p>
+          <div class="row wide"><button class="btn" type="submit">ტესტის გახსნა</button></div>
+          <p class="msg wide" data-playtest-msg role="status"></p>
+        </form>
+        <div class="list" data-playtest-list></div>
+      </section>
+
       <section id="log">
         <div class="section-head left"><h2>ჟურნალი</h2><span class="small muted">ბოლო 50 მოქმედება</span></div>
         <div class="list" data-log></div>
@@ -76,19 +103,27 @@ import { url } from '../lib/url.js';
   [data-admin] .search label { display: block; font-size: .875rem; font-weight: 600; margin-bottom: 6px; }
   [data-admin] .msg:empty { display: none; }
   [data-admin] .who { font-weight: 600; color: var(--white); }
-  [data-admin] .reward-form { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 14px; }
+  [data-admin] .reward-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 14px; }
   [data-admin] .reward-form label { display: grid; gap: 6px; font-size: .875rem; font-weight: 600; }
   [data-admin] .reward-form .wide { grid-column: 1 / -1; }
   [data-admin] .reward-form input, [data-admin] .reward-form select, [data-admin] textarea { width: 100%; min-width: 0; }
   [data-admin] .codes { display: grid; gap: 8px; }
+  [data-admin] .pre { white-space: pre-wrap; }
+  [data-admin] .reports { display: grid; gap: 10px; border-top: 1px solid var(--line); padding-top: 12px; }
+  [data-admin] .report { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 14px; display: grid; gap: 8px; }
+  [data-admin] .report dl { margin: 0; display: grid; gap: 8px; }
+  [data-admin] .report dt { color: var(--muted); font-size: .8rem; font-weight: 600; }
+  [data-admin] .report dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 </style>
 
 <script>
   import { supabase, currentUser } from '../lib/supabase.js';
   import { h, fmtDate } from '../lib/dom.js';
-  import { BADGES } from '../lib/levels.js';
-  import { ROLE_NAMES, ROLE_RANK, assignableRoles, ACTION_NAMES, describeLog } from '../lib/roles.js';
+  import { BADGES, POINTS } from '../lib/levels.js';
+  import { ROLE_NAMES, ROLE_RANK, assignableRoles, ACTION_NAMES, describeLog, logSubject } from '../lib/roles.js';
   import { KIND_NAMES, KIND_HELP, LEVEL_OPTIONS, rewardArgs, parseCodes, codesError } from '../lib/rewards.js';
+  import { REPORT_STATUS, isBuildUrl, minutesText, dayOf, openArgs, editArgs, digest } from '../lib/playtests.js';
+  import { forgetOpenTests } from '../lib/playtest-tags.js';
 
   const root = document.querySelector('[data-admin]');
   const $ = (s) => root.querySelector(s);
@@ -96,7 +131,9 @@ import { url } from '../lib/url.js';
   const FAIL = 'ვერ მოხერხდა. სცადე ცოტა ხანში.';
   const ERR = { forbidden: 'ამის უფლება არ გაქვს.', 'not yourself': 'საკუთარ თავზე ეს მოქმედება არ შეიძლება.', 'reason required': 'ჩაწერე მიზეზი (3 სიმბოლოდან).', 'bad points': 'ქულა უნდა იყოს -500-დან 500-მდე და არა 0.', 'not found': 'ჩანაწერი ვერ მოიძებნა.',
     'bad reward': 'ჯილდოს მონაცემები არასწორია. შეამოწმე ველები.', 'too many codes': 'გასაღებები რაოდენობაზე მეტია.', 'bad code': 'გასაღებების სია ცარიელია ან გასაღები ძალიან გრძელია.',
-    'already ended': 'ეს ჯილდო უკვე დასრულებულია.', 'no entrants': 'გათამაშებაში ჯერ არავინ ჩაწერილა.' };
+    'already ended': 'ეს ჯილდო უკვე დასრულებულია.', 'no entrants': 'გათამაშებაში ჯერ არავინ ჩაწერილა.',
+    'bad playtest': 'ტესტის მონაცემები არასწორია. შეამოწმე ბმული, აღწერა და ვადა.', 'already open': 'ამ თამაშზე ღია ტესტი უკვე არის. ჯერ ის დახურე ან შეასწორე.',
+    'already closed': 'ეს ტესტი უკვე დახურულია.', 'bad decision': 'გადაწყვეტილება ვერ შეინახა.' };
   const explain = (error) => ERR[Object.keys(ERR).find((k) => (error?.message || '').includes(k))] || FAIL;
 
   const user = supabase ? await currentUser() : null;
@@ -288,6 +325,118 @@ import { url } from '../lib/url.js';
       $('[data-rewards-admin]').hidden = false;
     }
 
+    // ტესტირება: ტესტს ხსნის, ასწორებს და ხურავს ადმინი; ანგარიშებს კითხულობს და აფასებს მოდერატორიც.
+    const gameNames = (() => { try { return JSON.parse(root.dataset.gameNames) || {}; } catch { return {}; } })();
+    const gameName = (slug) => (Object.hasOwn(gameNames, slug) ? gameNames[slug] : slug);
+    const openReports = new Set(); // რომელი ტესტების ანგარიშებია გაშლილი (სიის განახლებისას რომ არ დაიკეცოს)
+    async function reportsBox(t, holder, again) {
+      const { data, error } = await supabase.rpc('staff_reports', { pid: t.id });
+      if (error || !Array.isArray(data)) return holder.replaceChildren(h('p', { class: 'msg err' }, FAIL));
+      const cmsg = h('p', { class: 'msg', role: 'status' });
+      const copy = h('button', { class: 'btn ghost', type: 'button', 'data-digest': '' }, 'დეველოპერისთვის კოპირება');
+      copy.addEventListener('click', async () => {
+        let ok = true;
+        try { await navigator.clipboard.writeText(digest(t, data, gameName(t.game_slug))); } catch { ok = false; }
+        cmsg.className = `msg ${ok ? 'ok' : 'err'}`;
+        cmsg.textContent = ok ? 'შეჯამება დაკოპირდა (უარყოფილი ანგარიშების გარეშე).' : 'ვერ დაკოპირდა. სცადე თავიდან.';
+      });
+      holder.replaceChildren(...data.map((r) => {
+        const self = r.user_id === user.id;
+        const msg = h('p', { class: 'msg', role: 'status' });
+        const decide = (verdict, label, cls) => {
+          const btn = h('button', { class: cls, type: 'button', 'data-verdict': verdict }, label);
+          btn.addEventListener('click', act(btn, msg, () => supabase.rpc('decide_report', { rid: r.id, verdict }), again));
+          return btn;
+        };
+        const part = (k, v) => v && [h('dt', {}, k), h('dd', {}, v)];
+        return h('article', { class: 'report', 'data-report': r.username },
+          h('p', { class: 'small muted' },
+            h('a', { class: 'who', href: `${root.dataset.profileUrl}?u=${encodeURIComponent(r.username)}` }, r.display_name || r.username), ` @${r.username}`,
+            ` · ${r.device}`, r.minutes && ` · ${minutesText(r.minutes)}`, ` · ${fmtDate(r.created_at)} · `,
+            h('span', { class: r.status === 'useful' ? 'tag good' : 'tag' }, REPORT_STATUS[r.status] || r.status)),
+          h('dl', {}, ...[part('რა გაფუჭდა ან გაუგებარი იყო', r.problems), part('რა მოეწონა', r.liked), part('რას შეცვლიდა', r.ideas)].filter(Boolean).flat()),
+          self ? h('p', { class: 'small muted' }, 'საკუთარ ანგარიშს გუნდის სხვა წევრი აფასებს.')
+            : h('div', { class: 'row' },
+              r.status !== 'useful' && decide('useful', `სასარგებლოა (+${POINTS.test})`, 'btn'),
+              r.status !== 'rejected' && decide('rejected', 'არ ითვლება', 'btn ghost')),
+          msg);
+      }), data.length ? h('div', { class: 'row' }, copy) : h('p', { class: 'muted' }, 'ანგარიში ჯერ არ არის.'), cmsg);
+    }
+    async function loadPlaytests() {
+      const box = $('[data-playtest-list]');
+      const { data, error } = await supabase.rpc('staff_playtests');
+      if (error || !Array.isArray(data)) return box.replaceChildren(h('p', { class: 'msg err' }, FAIL));
+      const again = () => { forgetOpenTests(); return Promise.all([loadPlaytests(), loadLog(), loadUsers()]); };
+      box.replaceChildren(...data.map((t) => {
+        const open = t.status === 'open';
+        const total = t.fresh + t.useful + t.rejected;
+        const msg = h('p', { class: 'msg', role: 'status' });
+        const holder = h('div', { class: 'reports', 'data-reports': '', hidden: !openReports.has(t.id) });
+        const show = h('button', { class: t.fresh ? 'btn' : 'btn ghost', type: 'button', 'data-show-reports': '', 'aria-expanded': String(openReports.has(t.id)) }, `ანგარიშები (${total})`);
+        show.addEventListener('click', async () => {
+          const on = !openReports.has(t.id);
+          if (on) openReports.add(t.id); else openReports.delete(t.id);
+          show.setAttribute('aria-expanded', String(on));
+          holder.hidden = !on;
+          if (on) await reportsBox(t, holder, again);
+        });
+        const parts = [
+          h('p', {}, h('a', { class: 'who', href: `${root.dataset.gamesUrl}${encodeURIComponent(t.game_slug)}/#playtest` }, gameName(t.game_slug)), ' ',
+            h('span', { class: open ? 'tag good' : 'tag' }, open ? 'ღიაა' : 'დახურულია'),
+            ` · ახალი: ${t.fresh} · სასარგებლო: ${t.useful} · უარყოფილი: ${t.rejected}`),
+          h('p', { class: 'pre' }, t.focus),
+          h('p', { class: 'small muted' },
+            'ბმული: ', isBuildUrl(t.build_url) ? h('a', { href: t.build_url, target: '_blank', rel: 'noopener noreferrer' }, t.build_url) : t.build_url,
+            t.platforms && ` · ${t.platforms}`,
+            open ? t.closes_at && ` · ვადა: ${fmtDate(t.closes_at)}` : t.closed_at && ` · დაიხურა: ${fmtDate(t.closed_at)}`)];
+        const buttons = [show];
+        if (open && rank >= 2) {
+          const field = (label, el) => h('label', {}, label, ' ', el);
+          const fUrl = h('input', { name: 'url', type: 'url', required: true, maxlength: '300', value: t.build_url });
+          const fFocus = h('textarea', { name: 'focus', required: true, rows: '3', maxlength: '600' }, t.focus);
+          const fPlat = h('input', { name: 'platforms', maxlength: '80', value: t.platforms || '' });
+          const fDay = h('input', { name: 'closes', type: 'date', value: dayOf(t.closes_at) });
+          const save = h('button', { class: 'btn', type: 'submit' }, 'შენახვა');
+          const ef = h('form', { class: 'reward-form', 'data-edit-form': '', hidden: true },
+            field('სატესტო ვერსიის ბმული (https)', fUrl), field('პლატფორმა', fPlat),
+            h('label', { class: 'wide' }, 'რა უნდა შემოწმდეს ', fFocus), field('ვადა', fDay), h('div', { class: 'row wide' }, save));
+          ef.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const res = editArgs(t.id, Object.fromEntries(new FormData(ef)));
+            if (res.error) { msg.className = 'msg err'; msg.textContent = res.error; return; }
+            act(save, msg, () => supabase.rpc('edit_playtest', res.args), again)();
+          });
+          const edit = h('button', { class: 'btn ghost', type: 'button', 'data-edit': '', 'aria-expanded': 'false' }, 'შესწორება');
+          edit.addEventListener('click', () => { ef.hidden = !ef.hidden; edit.setAttribute('aria-expanded', String(!ef.hidden)); });
+          const end = h('button', { class: 'btn ghost', type: 'button', 'data-close': '' }, 'დახურვა');
+          twice(end, msg, 'დახურვის შემდეგ ახალი ანგარიში აღარ მიიღება; გაგზავნილები რჩება. დააჭირე კიდევ ერთხელ.',
+            act(end, msg, () => supabase.rpc('close_playtest', { pid: t.id }), again));
+          buttons.push(edit, end);
+          parts.push(ef);
+        }
+        const item = h('article', { class: 'item', 'data-playtest': t.game_slug }, ...parts.slice(0, 3), h('div', { class: 'row' }, ...buttons), ...parts.slice(3), holder, msg);
+        if (openReports.has(t.id)) reportsBox(t, holder, again);
+        return item;
+      }));
+      if (!data.length) box.replaceChildren(h('p', { class: 'muted' }, rank >= 2 ? 'ტესტი ჯერ არ გახსნილა.' : 'ტესტი ჯერ არ არის.'));
+    }
+    if (rank >= 2) {
+      const form = $('[data-playtest-form]');
+      const fmsg = $('[data-playtest-msg]');
+      const send = form.querySelector('button[type="submit"]');
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const res = openArgs(Object.fromEntries(new FormData(form)));
+        if (res.error) { fmsg.className = 'msg err wide'; fmsg.textContent = res.error; return; }
+        act(send, fmsg, () => supabase.rpc('open_playtest', res.args), async () => {
+          form.reset(); forgetOpenTests();
+          await Promise.all([loadPlaytests(), loadLog()]);
+          fmsg.className = 'msg ok wide'; fmsg.textContent = 'ტესტი გაიხსნა და უკვე ჩანს თამაშის გვერდზე.';
+        })();
+      });
+      form.hidden = false;
+    }
+
     async function loadLog() {
       const box = $('[data-log]');
       const { data, error } = await supabase.from('mod_log')
@@ -297,11 +446,11 @@ import { url } from '../lib/url.js';
       box.replaceChildren(...data.map((l) => h('p', { class: 'small', 'data-log-row': l.action },
         h('span', { class: 'muted' }, `${fmtDate(l.created_at)} · `), h('span', { class: 'who' }, nameOf(l.actor_id)),
         ` — ${ACTION_NAMES[l.action] || l.action}: `,
-        h('span', { class: 'who' }, String(l.action).startsWith('reward_') ? (l.detail?.reward || 'ჯილდო') : nameOf(l.target_user)), describeLog(l, { roles: ROLE_NAMES, badges: BADGES }))));
+        h('span', { class: 'who' }, String(l.action).startsWith('playtest_') ? gameName(logSubject(l)) : logSubject(l) ?? nameOf(l.target_user)), describeLog(l, { roles: ROLE_NAMES, badges: BADGES }))));
       if (!data.length) box.replaceChildren(h('p', { class: 'muted' }, 'ჟურნალი ცარიელია.'));
     }
 
     $('[data-search]').addEventListener('submit', (e) => { e.preventDefault(); loadUsers(e.target.q.value.trim()); });
-    await Promise.all([loadReviews(), loadClaims(), loadUsers(), loadLog(), rank >= 2 && loadRewards()]);
+    await Promise.all([loadReviews(), loadClaims(), loadUsers(), loadLog(), rank >= 2 && loadRewards(), loadPlaytests()]);
   }
 </script>
