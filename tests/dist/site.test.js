@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import YAML from 'yaml';
+import { estimate, span, usd } from '../../src/lib/revenue.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const dist = path.join(root, 'dist');
@@ -141,6 +142,31 @@ describe('შიგთავსი', () => {
       expect(html).toContain('AI');
       expect(html).toContain(n.data.sourceUrl.replace(/&/g, '&amp;'));
     }
+  });
+
+  it('გაყიდვების შეფასება ჩანს ზუსტად იმ თამაშებზე, სადაც დათვლა შეიძლება, და მეთოდზე მიუთითებს', () => {
+    const stats = JSON.parse(fs.readFileSync(path.join(root, 'src/data/game-stats.json'), 'utf8'));
+    let shown = 0;
+    for (const g of games) {
+      const html = pages.find((p) => p.rel === `games/${g.slug}/index.html`).html;
+      const est = g.data.hideRevenue ? null : estimate(stats[g.slug]);
+      expect(html.includes('data-estimate'), g.slug).toBe(Boolean(est));
+      if (!est) continue;
+      shown++;
+      const box = html.slice(html.indexOf('data-estimate'));
+      expect(box, g.slug).toContain(`≈ ${span(est.copies)}`);
+      expect(box, g.slug).toContain(`≈ ${span(est.gross, usd)}`);
+      expect(box, g.slug).toContain(`≈ ${span(est.net, usd)}`);
+      expect(box, g.slug).toContain('/how-we-work/#revenue');
+      expect(box, g.slug).toContain('უხეში შეფასებაა და არა ნამდვილი მონაცემი');
+      expect(box, g.slug).toContain(`($${est.price.toFixed(2)}). ${est.shaky ? 'რევიუები ცოტაა, ამიტომ ცდომილება განსაკუთრებით დიდია. ' : ''}ნამდვილი რიცხვები მხოლოდ დეველოპერმა იცის.`);
+    }
+    expect(shown).toBeGreaterThan(0);
+    // მობილურ და უფასო თამაშებზე არასდროს.
+    for (const g of games.filter((x) => stats[x.slug]?.store !== 'steam' || stats[x.slug]?.free)) {
+      expect(pages.find((p) => p.rel === `games/${g.slug}/index.html`).html.includes('data-estimate'), g.slug).toBe(false);
+    }
+    expect(pages.find((p) => p.rel === 'how-we-work/index.html').html).toContain('id="revenue"');
   });
 
   it('თამაშების გვერდზე ყველა თამაში ჩანს და ყველას აქვს ფილტრის მონაცემები', () => {

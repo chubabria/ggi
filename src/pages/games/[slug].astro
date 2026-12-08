@@ -11,6 +11,7 @@ import { statusLabels, fmtDate } from '../../config.js';
 import { url, asset } from '../../lib/url.js';
 import { aiLabels } from '../../lib/facets.js';
 import { statsOf, storeSummary, relatedGames, STORE, num } from '../../lib/stats.js';
+import { estimate, span, usd } from '../../lib/revenue.js';
 import { getEntry } from 'astro:content';
 
 export async function getStaticPaths() {
@@ -21,6 +22,12 @@ const { game, related } = Astro.props;
 const g = game.data;
 const st = statsOf(game.id);
 const sum = storeSummary(st);
+const est = g.hideRevenue ? null : estimate(st);
+const estNote = est && [
+  `ეს უხეში შეფასებაა და არა ნამდვილი მონაცემი: გამოთვლილია Steam-ის ${num(est.reviews)} რევიუდან და სრული ფასიდან ($${est.price.toFixed(2)}).`,
+  est.shaky && 'რევიუები ცოტაა, ამიტომ ცდომილება განსაკუთრებით დიდია.',
+  'ნამდვილი რიცხვები მხოლოდ დეველოპერმა იცის.',
+].filter(Boolean).join(' ');
 const isFree = typeof st?.free === 'boolean' ? st.free : g.free;
 const priceKnown = typeof st?.free === 'boolean' || !g.priceUnknown;
 const platforms = st?.platforms?.length ? st.platforms : g.platforms;
@@ -135,6 +142,7 @@ const info = [
       <div class="prose"><Content /></div>
     </div>
 
+    <div class="aside-col">
     <aside class="info">
       <h2>ინფორმაცია</h2>
       <dl>
@@ -144,6 +152,20 @@ const info = [
       </dl>
       <p class="small muted">ინფორმაცია აღებულია მაღაზიის გვერდიდან და დეველოპერისგან.</p>
     </aside>
+    {est && (
+      <aside class="info" id="sales" data-estimate>
+        <h2>გაყიდვების შეფასება</h2>
+        <dl>
+          <div><dt>გაყიდული ასლები</dt><dd data-est="copies">≈ {span(est.copies)}</dd></div>
+          <div><dt>მყიდველებმა გადაიხადეს</dt><dd data-est="gross">≈ {span(est.gross, usd)}</dd></div>
+          <div><dt>Steam-ის წილისა და გადასახადების შემდეგ</dt><dd data-est="net">≈ {span(est.net, usd)}</dd></div>
+        </dl>
+        <p class="small muted">
+          {estNote} <a href={url('/how-we-work/#revenue')}>როგორ ვითვლით</a>
+        </p>
+      </aside>
+    )}
+    </div>
   </section>
 
   {related.length > 0 && (
@@ -220,13 +242,15 @@ const info = [
   .pos { color: var(--steam); }
   .neg { color: #e58a55; }
 
-  .info { flex: 1 1 380px; min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 20px 16px; }
+  .aside-col { flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
+  .info { min-width: 0; scroll-margin-top: 90px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 20px 16px; }
   .info h2 { margin: 14px 0 6px; font-size: 1.07rem; }
   .info dl { margin: 0; font-size: .93rem; }
   .info dl > div { display: flex; justify-content: space-between; gap: 16px; padding: 11px 0; border-bottom: 1px solid #22252e; }
   .info dl > div:last-child { border-bottom: 0; }
   .info dt { color: var(--muted); }
   .info dd { margin: 0; text-align: right; }
+  #sales dd { white-space: nowrap; color: var(--white); font-weight: 600; }
   .store-dd { display: inline-flex; align-items: center; gap: 8px; }
   .info p { margin: 10px 0 0; }
   .related { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }

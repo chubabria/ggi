@@ -63,3 +63,27 @@ test('თამაშის გვერდიდან სტუდიაზე
   await expect(page).toHaveURL(/\/studios\/anti-gaming-studio\/$/);
   await expect(page.locator('a.game')).toHaveCount(6);
 });
+
+test('Steam-ის ფასიან თამაშზე ჩანს გაყიდვების შეფასება და მეთოდის ახსნაზე გადადის', async ({ page }) => {
+  await page.goto('/games/mainframe-defenders/');
+  const box = page.locator('[data-estimate]');
+  await expect(box.getByRole('heading', { name: 'გაყიდვების შეფასება' })).toBeVisible();
+  await expect(box.locator('[data-est="copies"]')).toHaveText(/^≈ [\d ]+ – [\d ]+$/);
+  await expect(box.locator('[data-est="gross"]')).toHaveText(/^≈ \$[\d ]+ – \$[\d ]+$/);
+  await expect(box.locator('[data-est="net"]')).toHaveText(/^≈ \$[\d ]+ – \$[\d ]+$/);
+  await expect(box).toContainText('უხეში შეფასებაა და არა ნამდვილი მონაცემი');
+  // ბლოკი ეკრანს არ სცდება (მობილურზეც).
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(1);
+  await box.getByRole('link', { name: 'როგორ ვითვლით' }).click();
+  await expect(page).toHaveURL(/\/how-we-work\/#revenue$/);
+  await expect(page.locator('#revenue')).toBeInViewport();
+});
+
+test('მობილურ და გამოუსვლელ თამაშზე გაყიდვების შეფასება არ ჩანს', async ({ page }) => {
+  for (const slug of ['2048-village-builder', 'the-way-of-wrath']) {
+    await page.goto(`/games/${slug}/`);
+    await expect(page.locator('h1')).toBeVisible();
+    await expect(page.locator('[data-estimate]')).toHaveCount(0);
+  }
+});

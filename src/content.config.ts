@@ -43,6 +43,8 @@ const games = defineCollection({
     aiNote: z.string().optional(),
     // სტუდიის ფაილის სახელი src/content/studios/-დან (გაფართოების გარეშე).
     studio: z.string().optional(),
+    // true = გაყიდვების შეფასება ამ თამაშის გვერდზე არ ჩანს (მაგ. დეველოპერმა გვთხოვა).
+    hideRevenue: z.boolean().default(false),
     added: z.coerce.date(),
   }),
 });

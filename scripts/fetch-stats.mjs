@@ -1,4 +1,4 @@
-// თამაშების სტატისტიკა მაღაზიებიდან: Steam (რევიუების რაოდენობა და დადებითების წილი, ფასი, პლატფორმები)
+// თამაშების სტატისტიკა მაღაზიებიდან: Steam (რევიუების რაოდენობა და დადებითების წილი, მყიდველების რევიუები, ფასი, პლატფორმები)
 // App Store და Google Play (შეფასება და შემფასებელთა რაოდენობა). წერს src/data/game-stats.json-ს.
 // იყენებს მაღაზიების საჯარო მისამართებს; გასაღები არ სჭირდება. itch.io-ს შეფასება საჯაროდ არ აქვს.
 //
@@ -23,8 +23,9 @@ async function getJson(url) {
   try { return JSON.parse(text); } catch { throw new Error('პასუხი JSON არ არის'); }
 }
 // Steam-ის რევიუების შეჯამებას ორი მისამართი აქვს; ზოგ ქსელში პირველი მთავარ გვერდზე ამისამართებს.
-async function steamReviews(id) {
-  const q = 'json=1&language=all&purchase_type=all&num_per_page=0';
+// type: 'all' = ყველა რევიუ; 'steam' = მხოლოდ მათი, ვინც თამაში Steam-ზე იყიდა (გასაღებით გააქტიურებულის გარეშე).
+async function steamReviews(id, type = 'all') {
+  const q = `json=1&language=all&purchase_type=${type}&num_per_page=0`;
   let last;
   for (const p of ['appreviews', 'ajaxappreviews']) {
     try { const r = parseSteamReviews(await getJson(`https://store.steampowered.com/${p}/${id}?${q}`)); if (r) return r; } catch (e) { last = e; }
@@ -46,7 +47,10 @@ for (const g of games) {
       const reviews = await steamReviews(steam);
       let details = null;
       try { details = parseSteamDetails(await getJson(`https://store.steampowered.com/api/appdetails?appids=${steam}&cc=us&l=english`), steam); } catch { /* ფასი და პლატფორმა არასავალდებულოა */ }
-      fresh[g.slug] = { store: 'steam', ...reviews, ...(details || {}), checked: today };
+      // გაყიდვების შეფასებისთვის: რამდენი რევიუა Steam-ზე მყიდველებისგან. არასავალდებულოა.
+      let bought = null;
+      try { bought = (await steamReviews(steam, 'steam')).total; } catch { /* შეფასება მაშინ ყველა რევიუს დაეყრდნობა */ }
+      fresh[g.slug] = { store: 'steam', ...reviews, ...(bought != null && bought <= reviews.total ? { bought } : {}), ...(details || {}), checked: today };
     } else if (play) {
       // Google Play-ს API არ აქვს: ვკითხულობთ აპის საჯარო გვერდს (robots.txt ნებას რთავს) და მის სტრუქტურირებულ მონაცემს.
       const res = await fetch(`https://play.google.com/store/apps/details?id=${play}&hl=en&gl=US`, { headers: { 'user-agent': 'Mozilla/5.0 (compatible; ggi-stats-reader)', 'accept-language': 'en' }, signal: AbortSignal.timeout(20000) });

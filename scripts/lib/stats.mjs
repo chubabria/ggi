@@ -38,6 +38,8 @@ export function parseSteamDetails(json, appId) {
   const out = {};
   if (d.is_free === true) out.free = true;
   if (d.price_overview?.final_formatted) { out.price = String(d.price_overview.final_formatted); out.free = false; }
+  // სრული ფასი დოლარში (ფასდაკლების გარეშე): გაყიდვების შეფასება ამას ეყრდნობა და არა დღევანდელ ფასდაკლებულ ფასს.
+  if (d.price_overview?.currency === 'USD' && int(d.price_overview.initial) > 0) out.basePrice = d.price_overview.initial / 100;
   const p = d.platforms || {};
   const platforms = [p.windows && 'Windows', p.mac && 'macOS', p.linux && 'Linux'].filter(Boolean);
   if (platforms.length) out.platforms = platforms;
@@ -107,6 +109,8 @@ export function validateStats(stats, slugs) {
     if (s.percent != null && !(s.percent >= 0 && s.percent <= 100)) errors.push(`${at}: percent 0–100`);
     if (s.rating != null && !(s.rating >= 0 && s.rating <= 5)) errors.push(`${at}: rating 0–5`);
     if (s.positive != null && s.total != null && s.positive > s.total) errors.push(`${at}: positive > total`);
+    if (s.bought != null && (int(s.bought) == null || s.bought > (s.total ?? 0))) errors.push(`${at}: bought უნდა იყოს მთელი რიცხვი და არ აღემატებოდეს total-ს`);
+    if (s.basePrice != null && !(typeof s.basePrice === 'number' && s.basePrice > 0 && s.basePrice < 1000)) errors.push(`${at}: basePrice დადებითი რიცხვი უნდა იყოს`);
   }
   return errors;
 }
