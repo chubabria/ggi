@@ -169,6 +169,13 @@ describe('შიგთავსი', () => {
     expect(pages.find((p) => p.rel === 'how-we-work/index.html').html).toContain('id="revenue"');
   });
 
+  it('წესების გვერდზე საკონტაქტო ფრაზა სიტყვებს არ ეწებება', () => {
+    const text = pages.find((p) => p.rel === 'how-we-work/index.html').html.replace(/<[^>]+>/g, '');
+    expect(text).not.toMatch(/მოგვწერე\S/);
+    expect(text).not.toMatch(/ჯგუფში[^\s.:,]/);
+    expect(text).toContain('და შეფასებას მოვხსნით ან შევასწორებთ');
+  });
+
   it('თამაშების გვერდზე ყველა თამაში ჩანს და ყველას აქვს ფილტრის მონაცემები', () => {
     const html = pages.find((p) => p.rel === 'games/index.html').html;
     expect([...html.matchAll(/data-facets=/g)]).toHaveLength(games.length);
