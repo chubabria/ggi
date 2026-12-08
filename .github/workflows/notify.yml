@@ -3,6 +3,7 @@ name: Subscriber emails
 # დღეში ერთხელ, ყოველდღიური გამოქვეყნების (deploy.yml, 20:05 UTC) შემდეგ: ადარებს კატალოგს ბოლო გაშვებას
 # (scripts/notify-state.json) და სტუდიის გამომწერებს უგზავნის მეილს ახალ თამაშზე, ვაკანსიაზე ან ვიდეოზე.
 # გასაღებების გარეშე მეილი არ იგზავნება, მხოლოდ მდგომარეობა ინიშნება.
+# ბოლოს ბაზას ერთ მსუბუქ მოთხოვნას უგზავნის, რომ Supabase-ის უფასო პროექტი უმოქმედობით არ გაჩერდეს.
 on:
   schedule:
     - cron: "45 20 * * *"
@@ -22,6 +23,7 @@ jobs:
     env:
       SITE_URL: ${{ vars.SITE_URL }}
       SUPABASE_URL: ${{ vars.PUBLIC_SUPABASE_URL }}
+      SUPABASE_ANON_KEY: ${{ vars.PUBLIC_SUPABASE_ANON_KEY }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
       MAIL_FROM: ${{ vars.MAIL_FROM }}
@@ -40,3 +42,5 @@ jobs:
           git add scripts/notify-state.json
           git diff --cached --quiet || git commit -m "Update subscriber notification state"
           git push
+      - name: ბაზის გაღვიძება (უფასო პროექტი ერთი კვირის უმოქმედობაზე ჩერდება)
+        run: node scripts/ping-db.mjs
