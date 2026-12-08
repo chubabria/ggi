@@ -118,8 +118,11 @@ test.describe('გუნდის გვერდი: ადმინი', () =>
     await page.goto('/admin/');
     const row = userRow(page, 'gamer_one');
     await row.getByLabel('ბეჯი').selectOption('tester');
+    // მოქმედების შემდეგ სია თავიდან იხატება და არჩევანი ნულდება: ველოდებით ძველი ველის გაქრობას, თორემ არჩევანი იკარგება.
+    await row.getByLabel('ბეჯი').evaluate((el) => { el.dataset.old = '1'; });
     await row.getByRole('button', { name: 'ბეჯის მიცემა' }).click();
     await expect.poll(() => rpc(calls, 'set_badge')).toEqual([{ target: OTHER.id, b: 'tester', give: true }]);
+    await expect(page.locator('[data-old]')).toHaveCount(0);
     await userRow(page, 'gamer_one').getByLabel('ბეჯი').selectOption('donor');
     await userRow(page, 'gamer_one').getByRole('button', { name: 'ბეჯის წართმევა' }).click();
     await expect.poll(() => rpc(calls, 'set_badge')[1]).toEqual({ target: OTHER.id, b: 'donor', give: false });
