@@ -1,0 +1,131 @@
+---
+// ლიდერბორდი: ყველაზე მეტი ქულის მქონე წევრები ამ თვეში და ყველა დროის. სიას ბაზის leaderboard() ფუნქცია ითვლის;
+// აქ ჩანს მხოლოდ ადგილი, სახელი და ქულა. შესული წევრი თავის ადგილს სიის მიღმაც ხედავს.
+import Base from '../layouts/Base.astro';
+import { url } from '../lib/url.js';
+---
+<Base title="ლიდერბორდი" path="/leaderboard/" description="GGI-ს ყველაზე აქტიური წევრები: ვინ დააგროვა ყველაზე მეტი ქულა ამ თვეში და ყველა დროის განმავლობაში.">
+  <h1>ლიდერბორდი</h1>
+  <p class="muted lead">
+    წევრები, რომლებიც ქართულ თამაშებს ყველაზე მეტად ეხმარებიან: წერენ რევიუებს, ყიდულობენ და ტესტავენ თამაშებს, კითხულობენ და უყურებენ.
+    ვინ რაზე რამდენ ქულას იღებს, წერია <a href={url('/how-we-work/#points')}>წესებში</a>.
+  </p>
+
+  <div data-board data-profile-url={url('/profile/')} data-login-url={url('/login/')} data-rules-url={url('/how-we-work/#points')}>
+    <div class="periods" role="group" aria-label="პერიოდი">
+      <button type="button" class="chip" aria-pressed="true" data-period="month">ამ თვეში</button>
+      <button type="button" class="chip" aria-pressed="false" data-period="all">ყველა დროის</button>
+    </div>
+
+    <p class="panel me" data-me hidden></p>
+    <p class="muted" data-state role="status">იტვირთება…</p>
+
+    <div class="panel table-scroll" data-table hidden>
+      <table>
+        <thead>
+          <tr><th class="num place">ადგილი</th><th>წევრი</th><th data-level-col>დონე</th><th class="num">ქულა</th></tr>
+        </thead>
+        <tbody data-rows></tbody>
+      </table>
+    </div>
+    <p class="small muted" data-note hidden>თვე თბილისის დროით ითვლება და ყოველი თვის პირველ რიცხვში თავიდან იწყება. ყველა დროის ქულა არ იკარგება.</p>
+  </div>
+</Base>
+
+<style>
+  .lead { max-width: 720px; }
+  .periods { display: flex; flex-wrap: wrap; gap: 8px; margin: 24px 0 16px; }
+  .chip { font: 600 .93rem var(--font); color: var(--text); background: var(--panel2); border: 1px solid transparent; border-radius: 999px; padding: 10px 18px; min-height: 44px; cursor: pointer; }
+  .chip:hover { border-color: var(--line2); }
+  .chip[aria-pressed='true'] { background: var(--red); border-color: var(--red); color: var(--white); }
+  .chip:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
+  .chip:disabled { opacity: .5; cursor: default; }
+  .me { margin: 0 0 16px; padding: 14px 18px; }
+  .me :global(strong) { color: var(--white); }
+  [data-table] { padding: 6px 18px; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: .8rem; font-weight: 600; color: var(--muted); padding: 12px 8px; }
+  th.num { text-align: right; }
+  .place { width: 4.5rem; }
+  [data-board] :global(td) { padding: 12px 8px; border-top: 1px solid var(--line); }
+  [data-board] :global(td.place) { font-weight: 700; color: var(--muted); }
+  [data-board] :global(tr.top td.place) { color: var(--hot); }
+  [data-board] :global(td.who) { overflow-wrap: anywhere; }
+  [data-board] :global(td.who a) { font-weight: 600; }
+  [data-board] :global(td.who .handle) { display: block; font-size: .8rem; color: var(--muted); }
+  [data-board] :global(td.pts) { font-weight: 700; color: var(--white); }
+  [data-board] :global(tr.self td) { background: var(--panel2); }
+  [data-note] { margin-top: 12px; }
+</style>
+
+<script>
+  import { supabase, currentUser } from '../lib/supabase.js';
+  import { h } from '../lib/dom.js';
+  import { levelFor } from '../lib/levels.js';
+  import { num } from '../lib/stats.js';
+
+  const root = document.querySelector('[data-board]');
+  if (root) {
+    const $ = (s) => root.querySelector(s);
+    const state = $('[data-state]');
+    const me = $('[data-me]');
+    const table = $('[data-table]');
+    const buttons = [...root.querySelectorAll('[data-period]')];
+    const PERIODS = ['month', 'all'];
+    const say = (text, err = false) => { state.className = err ? 'msg err' : 'muted'; state.textContent = text; state.hidden = !text; };
+
+    if (!supabase) {
+      for (const b of buttons) b.disabled = true;
+      say('ლიდერბორდი რეგისტრაციის ჩართვის შემდეგ გამოჩნდება.');
+    } else {
+      const user = await currentUser();
+      let turn = 0;
+
+      const load = async (period) => {
+        const mine = ++turn;
+        for (const b of buttons) b.setAttribute('aria-pressed', String(b.dataset.period === period));
+        table.hidden = true; me.hidden = true; $('[data-note]').hidden = true;
+        say('იტვირთება…');
+        const [list, place] = await Promise.all([
+          supabase.rpc('leaderboard', { period, lim: 50 }),
+          user ? supabase.rpc('my_place', { period }) : Promise.resolve({ data: null, error: null }),
+        ]);
+        if (mine !== turn) return; // ამასობაში სხვა პერიოდი აირჩიეს
+        if (list.error || !Array.isArray(list.data)) return say('სია ვერ ჩაიტვირთა. სცადე გვერდის განახლება.', true);
+
+        const month = period === 'month';
+        $('[data-level-col]').hidden = month;
+        $('[data-rows]').replaceChildren(...list.data.map((r) => h('tr', { class: [r.place <= 3 && 'top', user && r.id === user.id && 'self'].filter(Boolean).join(' ') || null },
+          h('td', { class: 'num place' }, r.place),
+          h('td', { class: 'who' },
+            h('a', { href: `${root.dataset.profileUrl}?u=${encodeURIComponent(r.username)}` }, r.display_name || r.username),
+            r.display_name && h('span', { class: 'handle' }, `@${r.username}`)),
+          !month && h('td', {}, levelFor(r.points).name),
+          h('td', { class: 'num pts' }, num(r.points)))));
+        table.hidden = list.data.length === 0;
+        $('[data-note]').hidden = !month || list.data.length === 0;
+        say(list.data.length ? '' : month ? 'ამ თვეში ჯერ არავის დაუგროვებია ქულა. იყავი პირველი.' : 'ჯერ არავის აქვს ქულა.');
+
+        if (!user) {
+          me.replaceChildren('სიაში მოსახვედრად ', h('a', { href: root.dataset.loginUrl }, 'შედი ანგარიშში'), ' და დააგროვე ქულები.');
+        } else if (place.error) {
+          me.replaceChildren('შენი ადგილი ვერ წავიკითხეთ.');
+        } else if (place.data?.[0]) {
+          const p = place.data[0];
+          me.replaceChildren('შენი ადგილი: ', h('strong', {}, `${p.place}`), ` (${num(p.members)} წევრიდან) · `, h('strong', {}, `${num(p.points)} ქულა`), month ? ' ამ თვეში.' : '.');
+        } else {
+          me.replaceChildren(month ? 'ამ თვეში ჯერ ქულა არ გაქვს. ' : 'ჯერ ქულა არ გაქვს. ', h('a', { href: root.dataset.rulesUrl }, 'ნახე, რაზე გროვდება'), '.');
+        }
+        me.hidden = false;
+      };
+
+      for (const b of buttons) b.addEventListener('click', () => {
+        const p = b.dataset.period;
+        history.replaceState(null, '', p === 'month' ? location.pathname : `${location.pathname}?p=${p}`);
+        load(p);
+      });
+      const wanted = new URLSearchParams(location.search).get('p');
+      load(PERIODS.includes(wanted) ? wanted : 'month');
+    }
+  }
+</script>

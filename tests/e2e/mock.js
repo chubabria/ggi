@@ -64,7 +64,8 @@ export async function mockSupabase(page, { signedIn = false, db = {}, fail = {},
     if (method !== 'GET') {
       calls.push({ method, table, query: Object.fromEntries(url.searchParams), body });
       if (fail[table]) return json(fail[table].status || 400, fail[table]);
-      if (table.startsWith('rpc/')) return json(200, db[table] ?? null); // db['rpc/<name>'] = ფუნქციის პასუხი
+      // db['rpc/<name>'] = ფუნქციის პასუხი, ან ფუნქცია (body) => პასუხი, როცა პასუხი არგუმენტებზეა დამოკიდებული
+      if (table.startsWith('rpc/')) return json(200, (typeof db[table] === 'function' ? db[table](body) : db[table]) ?? null);
       return json(method === 'POST' ? 201 : 200, []);
     }
 
