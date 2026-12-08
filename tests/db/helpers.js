@@ -25,10 +25,17 @@ const SUPABASE_STUB = `
 // as(SERVICE, …) = სერვერის გასაღებით (service_role), როგორც მეილის სკრიპტი.
 export const SERVICE = Symbol('service_role');
 
-export async function createDb() {
+export async function createDb({ upTo = null, before = null } = {}) {
   const db = new PGlite();
   await db.exec(SUPABASE_STUB);
   await db.exec(fs.readFileSync(new URL('../../supabase/schema.sql', import.meta.url), 'utf8'));
+  // მერე მიგრაციები რიგით, როგორც ნამდვილ ბაზაზე. upTo-ით ტესტს შეუძლია ძველ ვერსიაზე გაჩერდეს.
+  const dir = new URL('../../supabase/migrations/', import.meta.url);
+  for (const f of fs.readdirSync(dir).filter((n) => n.endsWith('.sql')).sort()) {
+    if (upTo && f > upTo) break;
+    if (before) await before(db, f);
+    await db.exec(fs.readFileSync(new URL(f, dir), 'utf8'));
+  }
 
   // მოთხოვნა კონკრეტული მომხმარებლის სახელით (userId = null ნიშნავს სტუმარს).
   async function as(userId, sql, params = []) {

@@ -1,0 +1,176 @@
+---
+// გუნდის გვერდი: რევიუების მოდერაცია, ქულები და ბეჯები, როლები, მოქმედებების ჟურნალი.
+// ვის რა შეუძლია, წყვეტს ბაზა (supabase/migrations/002_roles.sql); აქ მხოლოდ ღილაკები ჩანს ან იმალება.
+import Base from '../layouts/Base.astro';
+import { url } from '../lib/url.js';
+---
+<Base title="გუნდის გვერდი" path="/admin/" description="GGI-ის გუნდის გვერდი: რევიუების მოდერაცია, ქულები, ბეჯები და როლები. მხოლოდ გუნდის წევრებისთვის.">
+  <div data-admin data-login-url={url('/login/')} data-games-url={url('/games/')}>
+    <h1>გუნდის გვერდი</h1>
+    <p class="muted" data-state role="status">იტვირთება…</p>
+
+    <div data-view hidden>
+      <p class="small muted">შენი როლი: <strong data-my-role></strong>. ყველა მოქმედება ჟურნალში იწერება.</p>
+
+      <section id="reviews">
+        <div class="section-head left"><h2>რევიუები</h2><span class="small muted">ბოლო 50</span></div>
+        <div class="list" data-reviews></div>
+      </section>
+
+      <section id="users">
+        <div class="section-head left"><h2>მომხმარებლები</h2></div>
+        <form class="search" data-search>
+          <label for="user-q">ძებნა სახელით</label>
+          <div class="row"><input id="user-q" name="q" maxlength="40" autocomplete="off" /><button class="btn ghost" type="submit">ძებნა</button></div>
+        </form>
+        <div class="list" data-users></div>
+      </section>
+
+      <section id="log">
+        <div class="section-head left"><h2>ჟურნალი</h2><span class="small muted">ბოლო 50 მოქმედება</span></div>
+        <div class="list" data-log></div>
+      </section>
+    </div>
+  </div>
+</Base>
+
+<style is:global>
+  [data-admin] section { margin-top: 36px; }
+  [data-admin] .section-head.left { justify-content: flex-start; gap: 12px; }
+  [data-admin] .list { display: grid; gap: 12px; }
+  [data-admin] .item { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; display: grid; gap: 10px; }
+  [data-admin] .item.hidden-review { border-color: var(--red); }
+  [data-admin] .item p { margin: 0; overflow-wrap: anywhere; }
+  [data-admin] .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  [data-admin] .row input, [data-admin] .row select { flex: 1 1 160px; min-width: 0; }
+  [data-admin] .row input[type="number"] { flex: 0 1 110px; }
+  [data-admin] .search { max-width: 520px; margin-bottom: 14px; }
+  [data-admin] .search label { display: block; font-size: .875rem; font-weight: 600; margin-bottom: 6px; }
+  [data-admin] .msg:empty { display: none; }
+  [data-admin] .who { font-weight: 600; color: var(--white); }
+</style>
+
+<script>
+  import { supabase, currentUser } from '../lib/supabase.js';
+  import { h, fmtDate } from '../lib/dom.js';
+  import { BADGES } from '../lib/levels.js';
+  import { ROLE_NAMES, ROLE_RANK, assignableRoles, ACTION_NAMES, describeLog } from '../lib/roles.js';
+
+  const root = document.querySelector('[data-admin]');
+  const $ = (s) => root.querySelector(s);
+  const state = $('[data-state]');
+  const FAIL = 'ვერ მოხერხდა. სცადე ცოტა ხანში.';
+  const ERR = { forbidden: 'ამის უფლება არ გაქვს.', 'not yourself': 'საკუთარ თავზე ეს მოქმედება არ შეიძლება.', 'reason required': 'ჩაწერე მიზეზი (3 სიმბოლოდან).', 'bad points': 'ქულა უნდა იყოს -500-დან 500-მდე და არა 0.', 'not found': 'ჩანაწერი ვერ მოიძებნა.' };
+  const explain = (error) => ERR[Object.keys(ERR).find((k) => (error?.message || '').includes(k))] || FAIL;
+
+  const user = supabase ? await currentUser() : null;
+  let rank = 0;
+  if (user) {
+    const { data } = await supabase.rpc('my_rank');
+    rank = Number(data) || 0;
+  }
+
+  if (!supabase) state.textContent = 'ანგარიშები ჯერ ჩართული არ არის.';
+  else if (!user) location.replace(root.dataset.loginUrl);
+  else if (rank < 1) state.textContent = 'ეს გვერდი მხოლოდ GGI-ის გუნდისთვისაა.';
+  else {
+    state.hidden = true;
+    $('[data-view]').hidden = false;
+    $('[data-my-role]').textContent = ROLE_NAMES[Object.keys(ROLE_RANK).find((r) => ROLE_RANK[r] === rank)];
+    const names = new Map();
+    const nameOf = (id) => names.get(id) || 'წაშლილი ანგარიში';
+    async function learn(ids) {
+      const need = [...new Set(ids)].filter((id) => id && !names.has(id));
+      if (!need.length) return;
+      const { data } = await supabase.from('profiles').select('id, username, display_name').in('id', need);
+      for (const p of data || []) names.set(p.id, p.display_name || p.username);
+    }
+    // ყველა ღილაკი ერთნაირად მუშაობს: გამორთვა → მოთხოვნა → შეტყობინება ან სიის განახლება.
+    const act = (btn, msg, call, after) => async (e) => {
+      e?.preventDefault();
+      btn.disabled = true; msg.className = 'msg'; msg.textContent = '';
+      const { error } = await call();
+      btn.disabled = false;
+      if (error) { msg.className = 'msg err'; msg.textContent = explain(error); return; }
+      await after();
+    };
+
+    async function loadReviews() {
+      const box = $('[data-reviews]');
+      const { data, error } = await supabase.from('reviews')
+        .select('id, game_slug, user_id, rating, body, status, created_at').order('created_at', { ascending: false }).limit(50);
+      if (error) return box.replaceChildren(h('p', { class: 'msg err' }, FAIL));
+      await learn(data.map((r) => r.user_id));
+      box.replaceChildren(...data.map((r) => {
+        const hidden = r.status === 'hidden';
+        const msg = h('p', { class: 'msg', role: 'status' });
+        const reason = h('input', { 'aria-label': 'დამალვის მიზეზი', placeholder: 'დამალვის მიზეზი', maxlength: '300' });
+        const btn = h('button', { class: hidden ? 'btn' : 'btn ghost', type: 'submit' }, hidden ? 'დაბრუნება' : 'დამალვა');
+        const form = h('form', { class: 'row' }, !hidden && reason, btn);
+        form.addEventListener('submit', act(btn, msg,
+          () => supabase.rpc('moderate_review', { rid: r.id, hide: !hidden, reason: hidden ? null : reason.value }),
+          () => Promise.all([loadReviews(), loadLog()])));
+        return h('article', { class: `item${hidden ? ' hidden-review' : ''}`, 'data-review': r.id },
+          h('p', { class: 'small muted' },
+            h('span', { class: 'who' }, nameOf(r.user_id)), ' · ',
+            h('a', { href: `${root.dataset.gamesUrl}${encodeURIComponent(r.game_slug)}/` }, r.game_slug),
+            ` · ${r.rating}/5 · ${fmtDate(r.created_at)}`, hidden && ' · ', hidden && h('span', { class: 'tag accent' }, 'დამალულია')),
+          h('p', {}, r.body), form, msg);
+      }));
+      if (!data.length) box.replaceChildren(h('p', { class: 'muted' }, 'რევიუები ჯერ არ არის.'));
+    }
+
+    async function loadUsers(q = '') {
+      const box = $('[data-users]');
+      const { data, error } = await supabase.rpc('staff_users', { q });
+      if (error) return box.replaceChildren(h('p', { class: 'msg err' }, FAIL));
+      const again = () => Promise.all([loadUsers(q), loadLog()]);
+      box.replaceChildren(...data.map((u) => {
+        const self = u.id === user.id;
+        const msg = h('p', { class: 'msg', role: 'status' });
+        const parts = [h('p', {}, h('span', { class: 'who' }, u.display_name || u.username), ` @${u.username}`,
+          ' · ', h('span', { class: 'tag' }, ROLE_NAMES[u.role] || u.role), ` · ${u.points} ქულა · ${u.reviews} რევიუ`, self && ' · შენ')];
+        if (rank >= 2 && !self) {
+          const pts = h('input', { type: 'number', min: '-500', max: '500', step: '1', required: true, 'aria-label': 'ქულა', placeholder: 'ქულა' });
+          const why = h('input', { required: true, minlength: '3', maxlength: '200', 'aria-label': 'ქულის მიზეზი', placeholder: 'რისთვის' });
+          const give = h('button', { class: 'btn ghost', type: 'submit' }, 'ქულის დარიცხვა');
+          const pf = h('form', { class: 'row', 'data-points-form': '' }, pts, why, give);
+          pf.addEventListener('submit', act(give, msg, () => supabase.rpc('award_points', { target: u.id, pts: Number(pts.value), why: why.value }), again));
+
+          const badge = h('select', { 'aria-label': 'ბეჯი' }, ...Object.entries(BADGES).map(([k, b]) => h('option', { value: k }, b.name)));
+          const bGive = h('button', { class: 'btn ghost', type: 'button' }, 'ბეჯის მიცემა');
+          const bTake = h('button', { class: 'btn ghost', type: 'button' }, 'ბეჯის წართმევა');
+          bGive.addEventListener('click', act(bGive, msg, () => supabase.rpc('set_badge', { target: u.id, b: badge.value, give: true }), again));
+          bTake.addEventListener('click', act(bTake, msg, () => supabase.rpc('set_badge', { target: u.id, b: badge.value, give: false }), again));
+          parts.push(pf, h('div', { class: 'row', 'data-badge-row': '' }, badge, bGive, bTake));
+
+          const roles = assignableRoles(rank, u.role);
+          if (roles.length) {
+            const sel = h('select', { 'aria-label': 'როლი' }, ...roles.map((r) => h('option', { value: r, selected: r === u.role }, ROLE_NAMES[r])));
+            const save = h('button', { class: 'btn ghost', type: 'submit' }, 'როლის შეცვლა');
+            const rf = h('form', { class: 'row', 'data-role-form': '' }, sel, save);
+            rf.addEventListener('submit', act(save, msg, () => supabase.rpc('set_role', { target: u.id, new_role: sel.value }), again));
+            parts.push(rf);
+          }
+        }
+        return h('article', { class: 'item', 'data-user': u.username }, ...parts, msg);
+      }));
+      if (!data.length) box.replaceChildren(h('p', { class: 'muted' }, 'ვერავინ მოიძებნა.'));
+    }
+
+    async function loadLog() {
+      const box = $('[data-log]');
+      const { data, error } = await supabase.from('mod_log')
+        .select('id, actor_id, action, target_user, detail, created_at').order('created_at', { ascending: false }).limit(50);
+      if (error) return box.replaceChildren(h('p', { class: 'msg err' }, FAIL));
+      await learn(data.flatMap((l) => [l.actor_id, l.target_user]));
+      box.replaceChildren(...data.map((l) => h('p', { class: 'small', 'data-log-row': l.action },
+        h('span', { class: 'muted' }, `${fmtDate(l.created_at)} · `), h('span', { class: 'who' }, nameOf(l.actor_id)),
+        ` — ${ACTION_NAMES[l.action] || l.action}: `, h('span', { class: 'who' }, nameOf(l.target_user)), describeLog(l, { roles: ROLE_NAMES, badges: BADGES }))));
+      if (!data.length) box.replaceChildren(h('p', { class: 'muted' }, 'ჟურნალი ცარიელია.'));
+    }
+
+    $('[data-search]').addEventListener('submit', (e) => { e.preventDefault(); loadUsers(e.target.q.value.trim()); });
+    await Promise.all([loadReviews(), loadUsers(), loadLog()]);
+  }
+</script>

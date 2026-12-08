@@ -7,5 +7,5 @@ export default defineConfig({
   site: 'https://ggi.ge',
   base: process.env.BASE_PATH || '/',
   // გაუქმების გვერდი მხოლოდ მეილის ბმულით იხსნება; საძიებო სისტემას არ სჭირდება.
-  integrations: [sitemap({ filter: (page) => !page.endsWith('/unsubscribe/') })],
+  integrations: [sitemap({ filter: (page) => !/\/(unsubscribe|admin)\/$/.test(page) })],
 });

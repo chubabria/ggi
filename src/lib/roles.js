@@ -1,0 +1,27 @@
+// როლები საიტზე. წესები იგივეა, რაც ბაზაში (supabase/migrations/002_roles.sql); ბოლო სიტყვა ბაზისაა,
+// აქ მხოლოდ იმას ვწყვეტთ, რომელი ღილაკი ჩანდეს.
+export const ROLE_RANK = { user: 0, moderator: 1, admin: 2, super_admin: 3 };
+export const ROLE_NAMES = { user: 'მომხმარებელი', moderator: 'მოდერატორი', admin: 'ადმინი', super_admin: 'სუპერ ადმინი' };
+
+// რომელ როლებზე შეუძლია გადაყვანა myRank საფეხურის მქონეს იმ ადამიანისა, ვისი როლიცაა targetRole.
+// ადმინი (2): მომხმარებელი ↔ მოდერატორი. სუპერ ადმინი (3): პლუს ადმინი. შენს ტოლს ან ზემდგომს ვერ ეხები.
+export function assignableRoles(myRank, targetRole) {
+  if (!(myRank >= 2) || !(targetRole in ROLE_RANK) || ROLE_RANK[targetRole] >= myRank) return [];
+  return ['user', 'moderator', 'admin'].filter((r) => ROLE_RANK[r] < myRank);
+}
+
+export const ACTION_NAMES = {
+  review_hide: 'დამალა რევიუ', review_restore: 'დააბრუნა რევიუ', points: 'ქულა', badge_give: 'მისცა ბეჯი', badge_take: 'წაართვა ბეჯი', role: 'შეცვალა როლი',
+};
+
+// ჟურნალის ჩანაწერის დეტალი ერთ სტრიქონად. უცნობ მნიშვნელობას ისე აჩვენებს, როგორც არის.
+export function describeLog(entry, { roles = ROLE_NAMES, badges = {} } = {}) {
+  const d = entry?.detail || {};
+  switch (entry?.action) {
+    case 'review_hide': return d.reason ? ` — მიზეზი: ${d.reason}` : '';
+    case 'points': return ` — ${d.points > 0 ? '+' : ''}${d.points}${d.reason ? ` (${d.reason})` : ''}`;
+    case 'badge_give': case 'badge_take': return ` — ${badges[d.badge]?.name || d.badge}`;
+    case 'role': return ` — ${roles[d.from] || d.from} → ${roles[d.to] || d.to}`;
+    default: return '';
+  }
+}

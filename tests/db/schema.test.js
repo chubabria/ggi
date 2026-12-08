@@ -23,7 +23,7 @@ describe('პროფილი', () => {
     expect(rows).toHaveLength(1);
     expect(rows[0].username).toMatch(/^user_[a-z0-9]{10}$/);
     expect(rows[0].display_name).toBe('Alice');
-    expect(rows[0].is_admin).toBe(false);
+    expect(rows[0].role).toBe('user');
   });
 
   it('ძალიან გრძელი სახელი 40 სიმბოლოზე იჭრება და რეგისტრაციას არ ტეხს', async () => {
@@ -45,8 +45,8 @@ describe('პროფილი', () => {
   });
 
   it('საკუთარ თავს ადმინად ვერ აქცევს', async () => {
-    await expect(t.as(alice, 'update public.profiles set is_admin = true where id = $1', [alice])).rejects.toThrow(/permission denied/);
-    expect((await t.admin('select is_admin from public.profiles where id = $1', [alice])).rows[0].is_admin).toBe(false);
+    await expect(t.as(alice, `update public.profiles set role = 'admin' where id = $1`, [alice])).rejects.toThrow(/permission denied/);
+    expect((await t.admin('select role from public.profiles where id = $1', [alice])).rows[0].role).toBe('user');
   });
 
   it('პროფილს ხელით ვერ ქმნის და ვერ შლის', async () => {
@@ -350,5 +350,216 @@ describe('სტუდიის გამოწერა', () => {
     await t.as(alice, 'select public.delete_my_account()');
     const { rows } = await t.admin('select count(*)::int as n from public.studio_follows');
     expect(rows[0].n).toBe(0);
+  });
+});
+
+describe('როლები', () => {
+  let mod, admin, boss;
+  const setRole = (id, role) => t.admin('update public.profiles set role = $2 where id = $1', [id, role]);
+  const roleOf = async (id) => (await t.admin('select role from public.profiles where id = $1', [id])).rows[0].role;
+  const rank = async (user) => (await t.as(user, 'select public.my_rank() as r')).rows[0].r;
+  const log = async () => (await t.admin('select actor_id, action, target_user, target_review, detail from public.mod_log order by id')).rows;
+
+  beforeEach(async () => {
+    mod = await t.signUp({ name: 'Mod' });
+    admin = await t.signUp({ name: 'Admin' });
+    boss = await t.signUp({ name: 'Boss' });
+    await setRole(mod, 'moderator');
+    await setRole(admin, 'admin');
+    await setRole(boss, 'super_admin');
+  });
+
+  it('საფეხურები: სტუმარი და წევრი 0, მოდერატორი 1, ადმინი 2, სუპერ ადმინი 3', async () => {
+    expect([await rank(null), await rank(alice), await rank(mod), await rank(admin), await rank(boss)]).toEqual([0, 0, 1, 2, 3]);
+  });
+
+  it('უცნობი როლი ბაზაში ვერ ჩაიწერება', async () => {
+    await expect(setRole(alice, 'god')).rejects.toThrow();
+  });
+
+  it('როლი საჯაროდ არ იკითხება: არც ცხრილიდან, არც ხედიდან', async () => {
+    await expect(t.as(null, 'select role from public.profiles')).rejects.toThrow(/permission denied/);
+    await expect(t.as(alice, 'select * from public.profiles')).rejects.toThrow(/permission denied/);
+    const { rows } = await t.as(null, 'select id, username, display_name, bio, created_at from public.profiles where id = $1', [admin]);
+    expect(rows).toHaveLength(1);
+    const { fields } = await t.as(null, 'select * from public.profile_stats limit 1');
+    expect(fields.map((f) => f.name)).not.toContain('role');
+  });
+
+  describe('რევიუს დამალვა', () => {
+    it('მოდერატორი მალავს მიზეზით და აბრუნებს; ორივე ჟურნალში იწერება', async () => {
+      const id = await review(alice);
+      await t.as(mod, 'select public.moderate_review($1, true, $2)', [id, '  სპამი  ']);
+      expect((await t.as(null, 'select id from public.review_feed')).rows).toEqual([]);
+      expect((await t.as(alice, 'select status from public.reviews where id = $1', [id])).rows[0].status).toBe('hidden'); // ავტორი საკუთარს ხედავს
+      expect((await t.as(bob, 'select id from public.reviews where id = $1', [id])).rows).toEqual([]);
+      expect((await points(alice)).points).toBe(0); // დამალული რევიუ ქულას არ იძლევა
+      await t.as(mod, 'select public.moderate_review($1, false)', [id]);
+      expect((await t.as(null, 'select id from public.review_feed')).rows).toHaveLength(1);
+      expect(await log()).toEqual([
+        { actor_id: mod, action: 'review_hide', target_user: alice, target_review: id, detail: { reason: 'სპამი' } },
+        { actor_id: mod, action: 'review_restore', target_user: alice, target_review: id, detail: {} },
+      ]);
+    });
+
+    it('წევრი და სტუმარი ვერ მალავს; ავტორი საკუთარ დამალულს ვერ აბრუნებს', async () => {
+      const id = await review(alice);
+      await expect(t.as(bob, 'select public.moderate_review($1, true, $2)', [id, 'არ მომწონს'])).rejects.toThrow(/forbidden/);
+      await expect(t.as(null, 'select public.moderate_review($1, true, $2)', [id, 'არ მომწონს'])).rejects.toThrow(/permission denied/);
+      await t.as(mod, 'select public.moderate_review($1, true, $2)', [id, 'სპამი']);
+      await expect(t.as(alice, 'select public.moderate_review($1, false)', [id])).rejects.toThrow(/forbidden/);
+      await expect(t.as(alice, `update public.reviews set status = 'published' where id = $1`, [id])).rejects.toThrow(/permission denied/);
+    });
+
+    it('დამალვას მიზეზი სჭირდება; არარსებული რევიუ შეცდომაა', async () => {
+      const id = await review(alice);
+      for (const bad of [null, '', '  ', 'ab', 'x'.repeat(301)]) {
+        await expect(t.as(mod, 'select public.moderate_review($1, true, $2)', [id, bad])).rejects.toThrow(/reason required/);
+      }
+      await expect(t.as(mod, 'select public.moderate_review(gen_random_uuid(), true, $1)', ['სპამი'])).rejects.toThrow(/not found/);
+      expect(await log()).toEqual([]);
+    });
+
+    it('გუნდი ხედავს დამალულ რევიუებს, წევრი ვერა', async () => {
+      const id = await review(alice);
+      await t.as(admin, 'select public.moderate_review($1, true, $2)', [id, 'სპამი']);
+      for (const staff of [mod, admin, boss]) {
+        expect((await t.as(staff, `select id from public.reviews where status = 'hidden'`)).rows).toEqual([{ id }]);
+      }
+      expect((await t.as(carol, `select id from public.reviews where status = 'hidden'`)).rows).toEqual([]);
+    });
+  });
+
+  describe('ქულები და ბეჯები', () => {
+    it('ადმინი არიცხავს და აკლებს ქულას მიზეზით; პროფილზე აისახება და ჟურნალში იწერება', async () => {
+      await t.as(admin, 'select public.award_points($1, 40, $2)', [alice, 'ტურნირის გამარჯვება']);
+      await t.as(boss, 'select public.award_points($1, -10, $2)', [alice, 'შესწორება']);
+      expect((await points(alice)).points).toBe(30);
+      expect((await log()).map((l) => [l.actor_id, l.action, l.target_user, l.detail.points])).toEqual([[admin, 'points', alice, 40], [boss, 'points', alice, -10]]);
+    });
+
+    it('მოდერატორი და წევრი ქულას ვერ არიცხავს; საკუთარ თავს ადმინიც ვერა', async () => {
+      await expect(t.as(mod, 'select public.award_points($1, 10, $2)', [alice, 'მიზეზი'])).rejects.toThrow(/forbidden/);
+      await expect(t.as(alice, 'select public.award_points($1, 10, $2)', [bob, 'მიზეზი'])).rejects.toThrow(/forbidden/);
+      await expect(t.as(admin, 'select public.award_points($1, 10, $2)', [admin, 'მიზეზი'])).rejects.toThrow(/not yourself/);
+      await expect(t.as(boss, 'select public.award_points($1, 10, $2)', [boss, 'მიზეზი'])).rejects.toThrow(/not yourself/);
+      await expect(t.as(alice, 'insert into public.point_awards (user_id, points, reason) values ($1, 999, $2)', [alice, 'x'])).rejects.toThrow(/permission denied/);
+    });
+
+    it('ქულის ზღვრები და მიზეზი', async () => {
+      for (const bad of [0, 501, -501, null]) {
+        await expect(t.as(admin, 'select public.award_points($1, $2, $3)', [alice, bad, 'მიზეზი'])).rejects.toThrow(/bad points/);
+      }
+      for (const bad of [null, '', 'ab', 'x'.repeat(201)]) {
+        await expect(t.as(admin, 'select public.award_points($1, 5, $2)', [alice, bad])).rejects.toThrow(/reason required/);
+      }
+      await expect(t.as(admin, 'select public.award_points(gen_random_uuid(), 5, $1)', ['მიზეზი'])).rejects.toThrow(/not found/);
+      expect((await points(alice)).points).toBe(0);
+    });
+
+    it('ბეჯის მიცემა და წართმევა', async () => {
+      await t.as(admin, 'select public.set_badge($1, $2, true)', [alice, 'tester']);
+      await t.as(admin, 'select public.set_badge($1, $2, true)', [alice, 'tester']); // მეორედ არ ორმაგდება
+      expect((await t.as(null, 'select badge from public.user_badges where user_id = $1', [alice])).rows).toEqual([{ badge: 'tester' }]);
+      await t.as(admin, 'select public.set_badge($1, $2, false)', [alice, 'tester']);
+      expect((await t.as(null, 'select badge from public.user_badges where user_id = $1', [alice])).rows).toEqual([]);
+      await expect(t.as(mod, 'select public.set_badge($1, $2, true)', [alice, 'tester'])).rejects.toThrow(/forbidden/);
+      await expect(t.as(admin, 'select public.set_badge($1, $2, true)', [admin, 'tester'])).rejects.toThrow(/not yourself/);
+      await expect(t.as(admin, 'select public.set_badge($1, $2, true)', [alice, '<b>bad</b>'])).rejects.toThrow(/bad badge/);
+    });
+  });
+
+  describe('როლის მინიჭება', () => {
+    it('ადმინი ნიშნავს და ხსნის მოდერატორს', async () => {
+      await t.as(admin, 'select public.set_role($1, $2)', [alice, 'moderator']);
+      expect(await roleOf(alice)).toBe('moderator');
+      expect(await rank(alice)).toBe(1);
+      await t.as(admin, 'select public.set_role($1, $2)', [alice, 'user']);
+      expect(await roleOf(alice)).toBe('user');
+      expect((await log()).map((l) => [l.action, l.detail])).toEqual([['role', { from: 'user', to: 'moderator' }], ['role', { from: 'moderator', to: 'user' }]]);
+    });
+
+    it('ადმინი ადმინს ვერ ნიშნავს და სხვა ადმინს ან სუპერ ადმინს ვერ ეხება', async () => {
+      const admin2 = await t.signUp();
+      await setRole(admin2, 'admin');
+      await expect(t.as(admin, 'select public.set_role($1, $2)', [alice, 'admin'])).rejects.toThrow(/forbidden/);
+      await expect(t.as(admin, 'select public.set_role($1, $2)', [admin2, 'user'])).rejects.toThrow(/forbidden/);
+      await expect(t.as(admin, 'select public.set_role($1, $2)', [boss, 'user'])).rejects.toThrow(/forbidden/);
+      expect([await roleOf(alice), await roleOf(admin2), await roleOf(boss)]).toEqual(['user', 'admin', 'super_admin']);
+    });
+
+    it('სუპერ ადმინი ნიშნავს და ხსნის ადმინს', async () => {
+      await t.as(boss, 'select public.set_role($1, $2)', [alice, 'admin']);
+      expect(await roleOf(alice)).toBe('admin');
+      await t.as(boss, 'select public.set_role($1, $2)', [admin, 'user']);
+      expect(await roleOf(admin)).toBe('user');
+    });
+
+    it('სუპერ ადმინობა საიტიდან არ ინიშნება, არც სხვა სუპერ ადმინი იხსნება', async () => {
+      const boss2 = await t.signUp();
+      await setRole(boss2, 'super_admin');
+      await expect(t.as(boss, 'select public.set_role($1, $2)', [alice, 'super_admin'])).rejects.toThrow(/bad role/);
+      await expect(t.as(boss, 'select public.set_role($1, $2)', [boss2, 'admin'])).rejects.toThrow(/forbidden/);
+    });
+
+    it('საკუთარ როლს ვერავინ იცვლის; მოდერატორი და წევრი როლებს ვერ ეხება', async () => {
+      for (const who of [admin, boss]) await expect(t.as(who, 'select public.set_role($1, $2)', [who, 'user'])).rejects.toThrow(/not yourself/);
+      await expect(t.as(mod, 'select public.set_role($1, $2)', [alice, 'moderator'])).rejects.toThrow(/forbidden/);
+      await expect(t.as(alice, 'select public.set_role($1, $2)', [alice, 'admin'])).rejects.toThrow(/forbidden/);
+      await expect(t.as(null, 'select public.set_role($1, $2)', [alice, 'admin'])).rejects.toThrow(/permission denied/);
+      await expect(t.as(admin, 'select public.set_role($1, $2)', [alice, 'god'])).rejects.toThrow(/bad role/);
+      await expect(t.as(admin, 'select public.set_role(gen_random_uuid(), $1)', ['moderator'])).rejects.toThrow(/not found/);
+    });
+
+    it('იგივე როლის ხელახლა მინიჭება ჟურნალს არ ავსებს', async () => {
+      await t.as(admin, 'select public.set_role($1, $2)', [alice, 'user']);
+      expect(await log()).toEqual([]);
+    });
+  });
+
+  describe('ჟურნალი და მომხმარებლების ძებნა', () => {
+    it('ჟურნალს მხოლოდ გუნდი კითხულობს და ვერავინ ცვლის', async () => {
+      await t.as(admin, 'select public.award_points($1, 5, $2)', [alice, 'მიზეზი']);
+      expect((await t.as(mod, 'select action from public.mod_log')).rows).toEqual([{ action: 'points' }]);
+      expect((await t.as(alice, 'select action from public.mod_log')).rows).toEqual([]);
+      await expect(t.as(null, 'select action from public.mod_log')).rejects.toThrow(/permission denied/);
+      for (const sql of ['delete from public.mod_log', `update public.mod_log set action = 'x'`, `insert into public.mod_log (action) values ('x')`]) {
+        await expect(t.as(boss, sql)).rejects.toThrow(/permission denied/);
+      }
+    });
+
+    it('ანგარიშის წაშლა ჟურნალს ტოვებს, სახელის გარეშე', async () => {
+      await t.as(admin, 'select public.award_points($1, 5, $2)', [alice, 'მიზეზი']);
+      await t.as(alice, 'select public.delete_my_account()');
+      expect((await log()).map((l) => [l.actor_id, l.target_user])).toEqual([[admin, null]]);
+    });
+
+    it('ძებნა: გუნდი ხედავს როლებს, ჯერ მაღალი როლი; წევრი ვერ იყენებს', async () => {
+      const all = (await t.as(mod, 'select * from public.staff_users()')).rows;
+      expect(all.slice(0, 3).map((u) => u.role)).toEqual(['super_admin', 'admin', 'moderator']);
+      expect(all).toHaveLength(6);
+      const found = (await t.as(mod, 'select username, display_name, role, points from public.staff_users($1)', ['ALI'])).rows;
+      expect(found).toEqual([{ username: expect.stringMatching(/^user_/), display_name: 'Alice', role: 'user', points: 0 }]);
+      expect((await t.as(mod, 'select * from public.staff_users($1)', ['%'])).rows).toEqual([]); // % ჩვეულებრივი სიმბოლოა
+      await expect(t.as(alice, 'select * from public.staff_users()')).rejects.toThrow(/forbidden/);
+      await expect(t.as(null, 'select * from public.staff_users()')).rejects.toThrow(/permission denied/);
+    });
+  });
+});
+
+describe('მიგრაცია 002 არსებულ ბაზაზე', () => {
+  it('ძველი ადმინი ადმინად რჩება, დანარჩენი წევრად; is_admin სვეტი ქრება', async () => {
+    let oldAdmin, plain;
+    const db = await createDb({
+      before: async (pg, file) => {
+        if (file !== '002_roles.sql') return;
+        oldAdmin = (await pg.query(`insert into auth.users default values returning id`)).rows[0].id;
+        plain = (await pg.query(`insert into auth.users default values returning id`)).rows[0].id;
+        await pg.query('update public.profiles set is_admin = true where id = $1', [oldAdmin]);
+      },
+    });
+    const { rows } = await db.admin('select id, role from public.profiles');
+    expect(Object.fromEntries(rows.map((r) => [r.id, r.role]))).toEqual({ [oldAdmin]: 'admin', [plain]: 'user' });
+    await expect(db.admin('select is_admin from public.profiles')).rejects.toThrow();
   });
 });
