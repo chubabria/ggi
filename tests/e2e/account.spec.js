@@ -11,6 +11,68 @@ test.describe('შესვლა', () => {
     await expect(page.getByText('ბმული გამოგზავნილია. შეამოწმე ელფოსტა.')).toBeVisible();
     const otp = calls.find((c) => c.path?.endsWith('/otp'));
     expect(otp.body.email).toBe('new@example.test');
+    expect(otp.body.gotrue_meta_security.captcha_token).toMatch(/^captcha-token-/);
+    expect(await page.evaluate(() => window.__captcha.sitekey)).toBe('test-site-key');
+  });
+
+  test('ქეფჩა: გვერდის გახსნაზე Cloudflare-ს არაფერი ეგზავნება, ფორმასთან შეხებისას ჩნდება', async ({ page }) => {
+    await mockSupabase(page);
+    const hits = [];
+    page.on('request', (r) => { if (r.url().includes('challenges.cloudflare.com')) hits.push(r.url()); });
+    await page.goto('/login/');
+    await expect(page.locator('#email')).toBeVisible();
+    await page.waitForTimeout(300);
+    expect(hits).toEqual([]);
+    await expect(page.locator('[data-captcha]')).toBeHidden();
+    await page.locator('#email').focus();
+    await expect(page.locator('[data-captcha]')).toHaveText('captcha');
+    expect(hits).toHaveLength(1);
+  });
+
+  test('ქეფჩა: ყოველ გაგზავნაზე ახალი გასაღები მიდის', async ({ page }) => {
+    const calls = await mockSupabase(page);
+    await page.goto('/login/');
+    for (const mail of ['a@example.test', 'b@example.test']) {
+      await page.locator('#email').fill(mail);
+      await page.getByRole('button', { name: 'გამომიგზავნე ბმული' }).click();
+      await expect.poll(() => calls.filter((c) => c.path?.endsWith('/otp')).length).toBe(mail[0] === 'a' ? 1 : 2);
+      await expect(page.getByRole('button', { name: 'გამომიგზავნე ბმული' })).toBeEnabled();
+    }
+    const tokens = calls.filter((c) => c.path?.endsWith('/otp')).map((c) => c.body.gotrue_meta_security.captcha_token);
+    expect(new Set(tokens).size).toBe(2);
+  });
+
+  test('ქეფჩა: თუ Cloudflare დაბლოკილია, მეილი არ იგზავნება და ჩანს ახსნა', async ({ page }) => {
+    const calls = await mockSupabase(page, { captcha: 'blocked' });
+    await page.goto('/login/');
+    await page.locator('#email').fill('new@example.test');
+    await page.getByRole('button', { name: 'გამომიგზავნე ბმული' }).click();
+    await expect(page.getByText(/შემოწმება ვერ გაიარა/)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'გამომიგზავნე ბმული' })).toBeEnabled();
+    expect(calls.filter((c) => c.path?.endsWith('/otp'))).toEqual([]);
+  });
+
+  test('ქეფჩა: თუ შემოწმება არ მთავრდება, მეილი არ იგზავნება', async ({ page }) => {
+    const calls = await mockSupabase(page, { captcha: 'stuck' });
+    await page.addInitScript(() => { window.GGI_CAPTCHA_MS = 300; });
+    await page.goto('/login/');
+    await page.locator('#email').fill('new@example.test');
+    await page.getByRole('button', { name: 'გამომიგზავნე ბმული' }).click();
+    await expect(page.getByText(/შემოწმება ვერ გაიარა/)).toBeVisible();
+    expect(calls.filter((c) => c.path?.endsWith('/otp'))).toEqual([]);
+  });
+
+  test('Google-ით შესვლა: ღილაკი Supabase-ის Google-ის გვერდზე გადადის და პროფილზე ბრუნდება', async ({ page }) => {
+    await mockSupabase(page);
+    await page.goto('/login/');
+    await expect(page.getByText('ან ელფოსტით')).toBeVisible();
+    const [req] = await Promise.all([
+      page.waitForRequest((r) => r.url().includes('/auth/v1/authorize')),
+      page.getByRole('button', { name: 'შესვლა Google-ით' }).click(),
+    ]);
+    const u = new URL(req.url());
+    expect(u.searchParams.get('provider')).toBe('google');
+    expect(u.searchParams.get('redirect_to')).toMatch(/\/profile\/$/);
   });
 
   test('არასწორი ელფოსტა ფორმას არ აგზავნის', async ({ page }) => {

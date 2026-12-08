@@ -30,8 +30,15 @@ Supabase-ის გარეშეც მუშაობს: რეგისტ�
    (სტუდიის გამოწერის დადასტურების ბმული სტუდიის გვერდზე ბრუნდება).
    `PUBLIC_SUPABASE_URL` და `PUBLIC_SUPABASE_ANON_KEY` ჩაწერე `.env`-ში (ლოკალურად) და
    GitHub-ის რეპოს Settings → Variables-ში (საიტისთვის).
-2. **შესვლა Google/Discord-ით** (არასავალდებულო). ჩართე პროვაიდერი Supabase-ში და დაამატე
-   `PUBLIC_AUTH_PROVIDERS=google,discord`. ელფოსტის ბმულით შესვლა თავისით მუშაობს.
+2. **შესვლა Google/Discord-ით** (არასავალდებულო). ელფოსტის ბმულით შესვლა თავისით მუშაობს. Google-ისთვის:
+   Google Cloud Console → APIs & Services → Credentials → OAuth client ID (Web application), Authorized redirect URI:
+   `<PUBLIC_SUPABASE_URL>/auth/v1/callback`. Client ID და Client Secret ჩაწერე Supabase-ში
+   (Authentication → Sign In / Providers → Google) და GitHub-ის Variables-ში დაამატე `PUBLIC_AUTH_PROVIDERS=google`.
+   **ქეფჩა** (Cloudflare Turnstile, იცავს მეილის გამგზავნ ფორმებს): Cloudflare → Turnstile → Add widget
+   (დომენები: საიტის დომენი და `localhost`). ჯერ Site Key ჩაწერე GitHub-ის Variables-ში `PUBLIC_TURNSTILE_SITE_KEY`
+   და დაელოდე საიტის ატვირთვას; მხოლოდ ამის შემდეგ ჩაწერე Secret Key Supabase-ში
+   (Authentication → Attack Protection → Enable Captcha protection → Turnstile). უკუღმა თუ იზამ, შესვლა გაითიშება,
+   სანამ საიტი განახლდება. Secret Key კოდში ან GitHub-ის Variables-ში არასდროს ჩაწერო.
 3. **როლები.** SQL Editor-ში გაუშვი `supabase/migrations/`-ის ფაილები რიგით. პირველ სუპერ ადმინს ნიშნავ იქვე:
    `update public.profiles set role = 'super_admin' where username = '<შენი username>';`
    დანარჩენი (მოდერატორი, ადმინი) ინიშნება საიტიდან: `/admin/`. იქვეა რევიუების დამალვა, ქულები, ბეჯები და ჟურნალი.

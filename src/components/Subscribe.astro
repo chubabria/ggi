@@ -17,6 +17,7 @@ const { slug, name } = Astro.props;
         <input id="sub-email" name="email" type="email" autocomplete="email" placeholder="name@example.com" required />
         <button class="btn" type="submit">გამოწერა</button>
       </div>
+      <div class="captcha" data-captcha hidden></div>
     </form>
     <div data-member hidden>
       <p class="sub-state" data-state></p>
@@ -37,6 +38,7 @@ const { slug, name } = Astro.props;
   .sub-act label { display: block; font-size: .875rem; font-weight: 600; margin-bottom: 6px; }
   .sub-row { display: flex; flex-wrap: wrap; gap: 10px; }
   .sub-row input { flex: 1 1 200px; min-width: 0; }
+  .captcha { margin-top: 10px; }
   .sub-state { color: var(--white); font-weight: 600; }
   .msg:empty { display: none; }
   @media (max-width: 520px) { .sub { padding: 20px; } }
@@ -44,6 +46,7 @@ const { slug, name } = Astro.props;
 
 <script>
   import { supabase, currentUser } from '../lib/supabase.js';
+  import { captcha, CAPTCHA_FAIL } from '../lib/captcha.js';
 
   const box = document.querySelector('[data-subscribe]');
   if (box) {
@@ -69,6 +72,7 @@ const { slug, name } = Astro.props;
         const form = $('[data-guest]');
         form.hidden = false;
         if (wanted) say('ბმული ვადაგასულია ან უკვე გამოყენებულია. ჩაწერე მისამართი და ახალს გამოგიგზავნით.', 'err');
+        const guard = captcha($('[data-captcha]'), form);
         form.addEventListener('submit', async (e) => {
           e.preventDefault();
           const email = form.email.value.trim();
@@ -76,7 +80,10 @@ const { slug, name } = Astro.props;
           btn.disabled = true;
           say('იგზავნება…');
           const back = `${location.origin}${location.pathname}?subscribe=1`;
-          const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: back } });
+          let captchaToken;
+          try { captchaToken = await guard.token(); } catch { btn.disabled = false; return say(CAPTCHA_FAIL, 'err'); }
+          const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: back, captchaToken } });
+          guard.reset();
           btn.disabled = false;
           if (error) return say('ბმული ვერ გაიგზავნა. შეამოწმე მისამართი და სცადე ცოტა ხანში.', 'err');
           form.reset();

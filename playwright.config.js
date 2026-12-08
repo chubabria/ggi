@@ -26,6 +26,7 @@ export default defineConfig({
       PUBLIC_SUPABASE_URL: FAKE_SUPABASE,
       PUBLIC_SUPABASE_ANON_KEY: 'test-anon-key',
       PUBLIC_AUTH_PROVIDERS: 'google',
+      PUBLIC_TURNSTILE_SITE_KEY: 'test-site-key', // Cloudflare-ის კოდს ტესტი თვითონ პასუხობს (mock.js)
       BASE_PATH: '/',
       VIDEOS_FILE: 'tests/e2e/fixtures/videos.json', // ნამდვილი სია შეიძლება ცარიელი იყოს; ტესტს საკუთარი აქვს
     },

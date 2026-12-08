@@ -21,8 +21,18 @@ export const profile = (over = {}) => ({
 
 // db: { review_feed: [...], profile_stats: [...], review_votes: [...], user_badges: [...] }
 // აბრუნებს `calls` მასივს: ყველა ჩაწერის მოთხოვნა (POST/PATCH/DELETE), რომ ტესტმა შეამოწმოს, რა გაიგზავნა.
-export async function mockSupabase(page, { signedIn = false, db = {}, fail = {} } = {}) {
+// captcha: 'ok' (ყალბი Turnstile მაშინვე ამოწმებს), 'stuck' (არასდროს ამთავრებს), 'blocked' (კოდი ვერ იტვირთება).
+const TURNSTILE = (mode) => `window.__captcha = { renders: 0, resets: 0 };
+window.turnstile = {
+  render(el, o) { window.__captcha.renders++; window.__captcha.sitekey = o.sitekey; el.textContent = 'captcha'; this.o = o; this.solve(); return 'w1'; },
+  reset() { window.__captcha.resets++; this.solve(); },
+  solve() { if (${JSON.stringify(mode)} === 'ok') setTimeout(() => this.o.callback('captcha-token-' + (window.__captcha.renders + window.__captcha.resets)), 0); },
+};`;
+
+export async function mockSupabase(page, { signedIn = false, db = {}, fail = {}, captcha = 'ok' } = {}) {
   const calls = [];
+  await page.route('https://challenges.cloudflare.com/**', (route) =>
+    captcha === 'blocked' ? route.abort() : route.fulfill({ status: 200, contentType: 'text/javascript', body: TURNSTILE(captcha) }));
   if (signedIn) {
     const exp = Math.floor(Date.now() / 1000) + 3600;
     const session = {

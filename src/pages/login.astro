@@ -13,11 +13,13 @@ import { url } from '../lib/url.js';
       <p class="muted" data-off hidden>რეგისტრაცია მალე ჩაირთვება.</p>
       <div data-on hidden>
         <div class="providers" data-providers></div>
+        <p class="or" data-or hidden>ან ელფოსტით</p>
         <form data-form>
           <div class="field">
             <label for="email">ელფოსტა</label>
             <input id="email" name="email" type="email" autocomplete="email" required />
           </div>
+          <div class="captcha" data-captcha hidden></div>
           <button class="btn" type="submit">გამომიგზავნე ბმული</button>
           <p class="msg" data-msg role="status"></p>
         </form>
@@ -35,12 +37,16 @@ import { url } from '../lib/url.js';
   .login { max-width: 460px; }
   .providers { display: grid; gap: 10px; margin-bottom: 16px; }
   .providers:empty { display: none; }
+  .or { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; color: var(--muted); font-size: .875rem; }
+  .or::before, .or::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
+  .captcha { margin-bottom: 14px; }
 </style>
 
 <script>
   import { supabase, providers, currentUser } from '../lib/supabase.js';
   import { h } from '../lib/dom.js';
   import { url } from '../lib/url.js';
+  import { captcha, CAPTCHA_FAIL } from '../lib/captcha.js';
 
   const box = document.querySelector('[data-login]');
   const msg = box.querySelector('[data-msg]');
@@ -60,11 +66,22 @@ import { url } from '../lib/url.js';
           onclick: () => supabase.auth.signInWithOAuth({ provider: p, options: { redirectTo: back } }),
         }, `შესვლა ${names[p] || p}-ით`)),
     );
-    box.querySelector('[data-form]').addEventListener('submit', async (e) => {
+    box.querySelector('[data-or]').hidden = providers.length === 0;
+    const form = box.querySelector('[data-form]');
+    const guard = captcha(box.querySelector('[data-captcha]'), form);
+    form.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const email = e.target.email.value.trim();
+      const email = form.email.value.trim();
+      const btn = form.querySelector('button');
+      btn.disabled = true;
       msg.className = 'msg'; msg.textContent = 'იგზავნება…';
-      const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: back } });
+      let captchaToken;
+      try { captchaToken = await guard.token(); } catch {
+        btn.disabled = false; msg.className = 'msg err'; msg.textContent = CAPTCHA_FAIL; return;
+      }
+      const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: back, captchaToken } });
+      guard.reset();
+      btn.disabled = false;
       msg.className = `msg ${error ? 'err' : 'ok'}`;
       msg.textContent = error
         ? 'ბმული ვერ გაიგზავნა. შეამოწმე მისამართი და სცადე ცოტა ხანში.'

@@ -31,6 +31,7 @@ test.describe('გამოწერა: სტუმარი', () => {
     const otp = calls.filter((c) => c.path?.endsWith('/otp'));
     expect(otp).toHaveLength(1);
     expect(otp[0].body.email).toBe('new@example.test');
+    expect(otp[0].body.gotrue_meta_security.captcha_token).toMatch(/^captcha-token-/);
     expect(otp[0].query.redirect_to).toMatch(new RegExp(`${PAGE}\\?subscribe=1$`));
     expect(otp[0].query.redirect_to).not.toContain('example.test'); // მისამართი ბმულში არ ჩადის
     expect(follows(calls, 'POST')).toEqual([]); // დადასტურებამდე გამოწერა არ იქმნება
@@ -52,6 +53,16 @@ test.describe('გამოწერა: სტუმარი', () => {
     await box(page).getByRole('button', { name: 'გამოწერა' }).click();
     await expect(box(page).getByText(/ბმული ვერ გაიგზავნა/)).toBeVisible();
     await expect(box(page).getByRole('button', { name: 'გამოწერა' })).toBeEnabled();
+  });
+
+  test('ქეფჩა: თუ Cloudflare დაბლოკილია, ბმული არ იგზავნება და ჩანს ახსნა', async ({ page }) => {
+    const calls = await mockSupabase(page, { captcha: 'blocked' });
+    await page.goto(PAGE);
+    await page.locator('#sub-email').fill('new@example.test');
+    await box(page).getByRole('button', { name: 'გამოწერა' }).click();
+    await expect(box(page).getByText(/შემოწმება ვერ გაიარა/)).toBeVisible();
+    await expect(box(page).getByRole('button', { name: 'გამოწერა' })).toBeEnabled();
+    expect(calls.filter((c) => c.path?.endsWith('/otp'))).toEqual([]);
   });
 
   test('ვადაგასული ბმულით დაბრუნებული სტუმარი ხედავს ახსნას და ფორმას', async ({ page }) => {
