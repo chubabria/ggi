@@ -17,7 +17,7 @@ import { url } from '../lib/url.js';
       <button type="button" class="chip" aria-pressed="false" data-period="all">ყველა დროის</button>
     </div>
 
-    <p class="panel me" data-me hidden></p>
+    <p class="panel my-place" data-me hidden></p>
     <p class="muted" data-state role="status">იტვირთება…</p>
 
     <div class="panel table-scroll" data-table hidden>
@@ -40,8 +40,8 @@ import { url } from '../lib/url.js';
   .chip[aria-pressed='true'] { background: var(--red); border-color: var(--red); color: var(--white); }
   .chip:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
   .chip:disabled { opacity: .5; cursor: default; }
-  .me { margin: 0 0 16px; padding: 14px 18px; }
-  .me :global(strong) { color: var(--white); }
+  .my-place { margin: 0 0 16px; padding: 14px 18px; }
+  .my-place :global(strong) { color: var(--white); }
   [data-table] { padding: 6px 18px; }
   table { width: 100%; border-collapse: collapse; }
   th { text-align: left; font-size: .8rem; font-weight: 600; color: var(--muted); padding: 12px 8px; }

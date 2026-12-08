@@ -36,6 +36,8 @@ test.describe('ლიდერბორდი: სტუმარი', () => {
     await mockSupabase(page, { db: db() });
     await page.goto('/leaderboard/');
     await expect(page.locator('[data-me]')).toContainText('სიაში მოსახვედრად');
+    // წინადადება ერთ ხაზად იკითხება: ბმული ტექსტის შუაშია და არა ცალკე სტრიქონზე.
+    expect(await page.locator('[data-me]').evaluate((el) => [getComputedStyle(el).display, getComputedStyle(el.querySelector('a')).display])).toEqual(['block', 'inline']);
     await page.locator('[data-me]').getByRole('link', { name: 'შედი ანგარიშში' }).click();
     await expect(page).toHaveURL(/\/login\/$/);
   });
