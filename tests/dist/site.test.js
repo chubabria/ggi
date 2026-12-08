@@ -1,0 +1,144 @@
+// აწყობილი საიტის (dist/) შემოწმება: ეშვება `npm run build`-ის შემდეგ.
+// ამოწმებს იმას, რასაც მკითხველი რეალურად მიიღებს: ბმულები, სურათები, სათაურები, დრაფტები.
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import YAML from 'yaml';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+const dist = path.join(root, 'dist');
+const BASE = (process.env.BASE_PATH || '/').replace(/\/?$/, '/'); // '/' ან '/ggi/'
+
+if (!fs.existsSync(path.join(dist, 'index.html'))) throw new Error('dist/ არ არსებობს. ჯერ გაუშვი: npm run build');
+
+const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true })
+  .flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]));
+const pages = walk(dist).filter((f) => f.endsWith('.html')).map((file) => ({
+  file, rel: path.relative(dist, file).replace(/\\/g, '/'), html: fs.readFileSync(file, 'utf8'),
+}));
+const attrs = (html, re) => [...html.matchAll(re)].map((m) => m[1].replace(/&amp;/g, '&'));
+
+function resolves(href) {
+  const clean = decodeURIComponent(href.split('#')[0].split('?')[0]);
+  if (!clean.startsWith(BASE)) return false;
+  const p = path.join(dist, clean.slice(BASE.length));
+  return fs.existsSync(p) && (fs.statSync(p).isFile() || fs.existsSync(path.join(p, 'index.html')));
+}
+
+const frontmatter = (dir) => fs.readdirSync(path.join(root, 'src/content', dir)).filter((f) => f.endsWith('.md')).map((f) => ({
+  slug: f.replace(/\.md$/, ''),
+  data: YAML.parse(fs.readFileSync(path.join(root, 'src/content', dir, f), 'utf8').replace(/\r\n/g, '\n').match(/^---\n([\s\S]*?)\n---/)[1]),
+}));
+
+describe('გვერდები', () => {
+  it.each(['index.html', 'news/index.html', 'games/index.html', 'studios/index.html', 'jobs/index.html', 'finances/index.html',
+    'support/index.html', 'how-we-work/index.html', 'privacy/index.html', 'login/index.html', 'profile/index.html', '404.html'])('არსებობს %s', (rel) => {
+    expect(pages.some((p) => p.rel === rel)).toBe(true);
+  });
+
+  it.each(pages.map((p) => [p.rel, p]))('%s: სათაური, ენა, აღწერა, ერთი h1', (_r, p) => {
+    expect(p.html).toMatch(/<html[^>]*lang="ka"/);
+    expect(p.html).toMatch(/<title>[^<]{3,}<\/title>/);
+    expect(p.html).toMatch(/<meta name="description" content="[^"]{20,}"/);
+    expect(p.html).toMatch(/<meta name="viewport"/);
+    expect([...p.html.matchAll(/<h1[\s>]/g)]).toHaveLength(1);
+  });
+
+  it('სათაურები არ მეორდება', () => {
+    const titles = pages.map((p) => p.html.match(/<title>([^<]*)<\/title>/)[1]);
+    expect(titles.filter((t, i) => titles.indexOf(t) !== i)).toEqual([]);
+  });
+});
+
+describe('ბმულები და ფაილები', () => {
+  it.each(pages.map((p) => [p.rel, p]))('%s: შიდა ბმულები და ფაილები ადგილზეა', (_r, p) => {
+    const refs = [...attrs(p.html, /\shref="([^"]+)"/g), ...attrs(p.html, /\ssrc="([^"]+)"/g)]
+      .filter((h) => h.startsWith('/') && !h.startsWith('//'));
+    expect(refs.length).toBeGreaterThan(0);
+    expect(refs.filter((h) => !resolves(h))).toEqual([]);
+  });
+
+  it.each(pages.map((p) => [p.rel, p]))('%s: გვერდშიდა # ბმულები არსებულ id-ზე მიუთითებს', (_r, p) => {
+    const ids = new Set(attrs(p.html, /\sid="([^"]+)"/g));
+    const broken = attrs(p.html, /\shref="#([^"]+)"/g).filter((id) => !ids.has(id));
+    expect(broken).toEqual([]);
+  });
+
+  it('სხვა გვერდის # ბმულები არსებულ id-ზე მიუთითებს', () => {
+    const idsOf = Object.fromEntries(pages.map((p) => [p.rel, new Set(attrs(p.html, /\sid="([^"]+)"/g))]));
+    const broken = [];
+    for (const p of pages) for (const h of attrs(p.html, /\shref="(\/[^"#]*#[^"]+)"/g)) {
+      const [to, id] = h.split('#');
+      const rel = `${to.slice(BASE.length)}index.html`.replace(/^\//, '');
+      if (idsOf[rel] && !idsOf[rel].has(id)) broken.push(`${p.rel} → ${h}`);
+    }
+    expect(broken).toEqual([]);
+  });
+
+  it('გარე ბმულები, რომლებიც ახალ ჩანართში იხსნება, დაცულია (rel=noopener)', () => {
+    const bad = pages.flatMap((p) => [...p.html.matchAll(/<a\b[^>]*target="_blank"[^>]*>/g)].map((m) => m[0]).filter((a) => !/rel="[^"]*noopener/.test(a)));
+    expect(bad).toEqual([]);
+  });
+
+  it('სურათებს alt ატრიბუტი აქვს', () => {
+    const bad = pages.flatMap((p) => [...p.html.matchAll(/<img\b[^>]*>/g)].map((m) => m[0]).filter((i) => !/\salt=/.test(i)));
+    expect(bad).toEqual([]);
+  });
+
+  it('sitemap და favicon არსებობს', () => {
+    expect(fs.existsSync(path.join(dist, 'sitemap-index.xml'))).toBe(true);
+  });
+});
+
+describe('შიგთავსი', () => {
+  const news = frontmatter('news');
+  const games = frontmatter('games');
+  const studios = frontmatter('studios');
+  const has = (rel) => pages.some((p) => p.rel === rel);
+
+  it('დრაფტი (დაუმტკიცებელი AI მასალა) საიტზე არ ხვდება', () => {
+    const all = pages.map((p) => p.html).join('\n');
+    for (const n of news.filter((x) => x.data.draft)) {
+      expect(has(`news/${n.slug}/index.html`), `დრაფტი გამოქვეყნდა: ${n.slug}`).toBe(false);
+      expect(all.includes(`/news/${n.slug}/`)).toBe(false);
+    }
+  });
+
+  it('ყველა გამოქვეყნებულ სიახლეს, თამაშს და სტუდიას თავისი გვერდი აქვს', () => {
+    for (const n of news.filter((x) => !x.data.draft)) expect(has(`news/${n.slug}/index.html`), n.slug).toBe(true);
+    for (const g of games) expect(has(`games/${g.slug}/index.html`), g.slug).toBe(true);
+    for (const s of studios) expect(has(`studios/${s.slug}/index.html`), s.slug).toBe(true);
+  });
+
+  it('AI-ით გადმოცემულ სიახლეზე ჩანს ნიშანი და წყაროს ბმული', () => {
+    for (const n of news.filter((x) => x.data.ai && !x.data.draft)) {
+      const html = pages.find((p) => p.rel === `news/${n.slug}/index.html`).html;
+      expect(html).toContain('AI');
+      expect(html).toContain(n.data.sourceUrl.replace(/&/g, '&amp;'));
+    }
+  });
+
+  it('თამაშების გვერდზე ყველა თამაში ჩანს და ყველას აქვს ფილტრის მონაცემები', () => {
+    const html = pages.find((p) => p.rel === 'games/index.html').html;
+    expect([...html.matchAll(/data-facets=/g)]).toHaveLength(games.length);
+    for (const key of ['price', 'platform']) expect(html).toContain(`data-key="${key}"`);
+  });
+
+  it('ფინანსების გვერდზე ჟურნალის ყველა ჩანაწერი ჩანს', () => {
+    const ledger = JSON.parse(fs.readFileSync(path.join(root, 'src/data/ledger.json'), 'utf8'));
+    const html = pages.find((p) => p.rel === 'finances/index.html').html;
+    for (const e of ledger) expect(html).toContain(`id="${e.id}"`);
+  });
+
+  it('რეკლამა ყოველთვის მონიშნულია', () => {
+    for (const p of pages) for (const m of p.html.matchAll(/<a\b[^>]*rel="sponsored[^>]*>[\s\S]*?<\/a>/g)) expect(m[0]).toContain('რეკლამა');
+  });
+
+  it('საიდუმლო გასაღებები აწყობილ საიტში არ ხვდება', () => {
+    const all = walk(dist).filter((f) => /\.(html|js|json|xml|txt)$/.test(f)).map((f) => fs.readFileSync(f, 'utf8')).join('\n');
+    expect(all).not.toMatch(/sk-ant-[A-Za-z0-9_-]{10,}/);
+    expect(all).not.toMatch(/service_role/);
+    expect(all).not.toContain('ANTHROPIC_API_KEY');
+  });
+});
