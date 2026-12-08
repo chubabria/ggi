@@ -1,6 +1,6 @@
 ---
-// გუნდის გვერდი: რევიუების მოდერაცია, ქულები და ბეჯები, როლები, ჯილდოები, ტესტირება, მოქმედებების ჟურნალი.
-// ვის რა შეუძლია, წყვეტს ბაზა (supabase/migrations/002_roles.sql, 006_rewards.sql, 007_playtests.sql); აქ მხოლოდ ღილაკები ჩანს ან იმალება.
+// გუნდის გვერდი: რევიუებისა და პოსტების მოდერაცია, ქულები და ბეჯები, როლები, ჯილდოები, ტესტირება, მოქმედებების ჟურნალი.
+// ვის რა შეუძლია, წყვეტს ბაზა (supabase/migrations/002_roles.sql, 006_rewards.sql, 007_playtests.sql, 008_posts.sql); აქ მხოლოდ ღილაკები ჩანს ან იმალება.
 import Base from '../layouts/Base.astro';
 import { allGames } from '../lib/content.js';
 import { LIMITS } from '../lib/playtests.js';
@@ -10,7 +10,7 @@ import { url } from '../lib/url.js';
 const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name })).sort((a, b) => a.name.localeCompare(b.name));
 ---
 <Base title="გუნდის გვერდი" path="/admin/" description="GGI-ის გუნდის გვერდი: რევიუების მოდერაცია, ქულები, ბეჯები და როლები. მხოლოდ გუნდის წევრებისთვის." noCapture>
-  <div data-admin data-login-url={url('/login/')} data-games-url={url('/games/')} data-profile-url={url('/profile/')} data-game-names={JSON.stringify(Object.fromEntries(games.map((g) => [g.slug, g.name])))}>
+  <div data-admin data-login-url={url('/login/')} data-games-url={url('/games/')} data-profile-url={url('/profile/')} data-post-url={url('/posts/view/')} data-game-names={JSON.stringify(Object.fromEntries(games.map((g) => [g.slug, g.name])))}>
     <h1>გუნდის გვერდი</h1>
     <p class="muted" data-state role="status">იტვირთება…</p>
 
@@ -20,6 +20,11 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name }))
       <section id="reviews">
         <div class="section-head left"><h2>რევიუები</h2><span class="small muted">ბოლო 50</span></div>
         <div class="list" data-reviews></div>
+      </section>
+
+      <section id="posts">
+        <div class="section-head left"><h2>პოსტები და კომენტარები</h2><span class="small muted">წევრების შეტყობინებები და დამალული ნაწერები</span></div>
+        <div class="list" data-content></div>
       </section>
 
       <section id="claims">
@@ -109,6 +114,8 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name }))
   [data-admin] .reward-form input, [data-admin] .reward-form select, [data-admin] textarea { width: 100%; min-width: 0; }
   [data-admin] .codes { display: grid; gap: 8px; }
   [data-admin] .pre { white-space: pre-wrap; }
+  [data-admin] .flag-reasons { margin: 4px 0 0; padding-left: 1.2em; color: var(--soft); }
+  [data-admin] .flag-reasons li { overflow-wrap: anywhere; }
   [data-admin] .reports { display: grid; gap: 10px; border-top: 1px solid var(--line); padding-top: 12px; }
   [data-admin] .report { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 14px; display: grid; gap: 8px; }
   [data-admin] .report dl { margin: 0; display: grid; gap: 8px; }
@@ -124,6 +131,7 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name }))
   import { KIND_NAMES, KIND_HELP, LEVEL_OPTIONS, rewardArgs, parseCodes, codesError } from '../lib/rewards.js';
   import { REPORT_STATUS, isBuildUrl, minutesText, dayOf, openArgs, editArgs, digest } from '../lib/playtests.js';
   import { forgetOpenTests } from '../lib/playtest-tags.js';
+  import { isPostId, queueParts, reasonText } from '../lib/posts.js';
 
   const root = document.querySelector('[data-admin]');
   const $ = (s) => root.querySelector(s);
@@ -191,6 +199,54 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name }))
           h('p', {}, r.body), form, msg);
       }));
       if (!data.length) box.replaceChildren(h('p', { class: 'muted' }, 'რევიუები ჯერ არ არის.'));
+    }
+
+    // პოსტები და კომენტარები: ჯერ ის, რაზეც წევრებმა შეატყობინეს (გადაწყვეტილება სჭირდება), მერე დამალული (დასაბრუნებლად).
+    async function loadContent() {
+      const box = $('[data-content]');
+      const { data, error } = await supabase.rpc('staff_content');
+      if (error || !Array.isArray(data)) return box.replaceChildren(h('p', { class: 'msg err' }, FAIL));
+      const again = () => Promise.all([loadContent(), loadLog()]);
+      const { flagged, hidden } = queueParts(data.filter((r) => isPostId(r.post_id)));
+      const card = (r) => {
+        const isPost = r.kind === 'post';
+        const off = r.status !== 'published';
+        const msg = h('p', { class: 'msg', role: 'status' });
+        const mod = (hide, reason) => supabase.rpc(isPost ? 'moderate_post' : 'moderate_comment', { [isPost ? 'pid' : 'cid']: isPost ? r.post_id : r.comment_id, hide, reason });
+        let controls;
+        if (off) {
+          const back = h('button', { class: 'btn', type: 'button', 'data-restore': '' }, 'დაბრუნება');
+          back.addEventListener('click', act(back, msg, () => mod(false, null), again));
+          controls = h('div', { class: 'row' }, back);
+        } else {
+          const reason = h('input', { 'aria-label': 'დამალვის მიზეზი', placeholder: 'დამალვის მიზეზი (ავტორი დაინახავს)', maxlength: '300' });
+          const hide = h('button', { class: 'btn', type: 'submit', 'data-hide': '' }, 'დამალვა');
+          const keep = h('button', { class: 'btn ghost', type: 'button', 'data-keep': '' }, 'რჩება');
+          controls = h('form', { class: 'row' }, reason, hide, keep);
+          controls.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const res = reasonText(reason.value);
+            if (res.error) { msg.className = 'msg err'; msg.textContent = res.error; return; }
+            act(hide, msg, () => mod(true, res.reason), again)();
+          });
+          keep.addEventListener('click', act(keep, msg,
+            () => supabase.rpc('dismiss_flags', { p_post: isPost ? r.post_id : null, p_comment: isPost ? null : r.comment_id }), again));
+        }
+        return h('article', { class: `item${off ? ' hidden-review' : ''}`, 'data-content-item': isPost ? r.post_id : r.comment_id, 'data-kind': r.kind },
+          h('p', { class: 'small muted' },
+            h('span', { class: 'tag' }, isPost ? 'პოსტი' : 'კომენტარი'), ' ',
+            h('a', { class: 'who', href: `${root.dataset.profileUrl}?u=${encodeURIComponent(r.username)}` }, r.display_name || r.username), ' · ',
+            h('a', { href: `${root.dataset.postUrl}?id=${r.post_id}` }, r.title), ` · ${fmtDate(r.at)}`,
+            off && ' · ', off && h('span', { class: 'tag accent' }, 'დამალულია')),
+          h('p', { class: 'pre' }, r.excerpt),
+          off && h('p', { class: 'small muted' }, `დამალვის მიზეზი: ${r.hidden_reason || 'მითითებული არ არის'}`),
+          Number(r.flags) > 0 && h('div', { class: 'small', 'data-flags': '' },
+            h('strong', {}, `შეტყობინება: ${r.flags}`),
+            h('ul', { class: 'flag-reasons' }, ...(Array.isArray(r.reasons) ? r.reasons : []).map((why) => h('li', {}, why)))),
+          controls, msg);
+      };
+      box.replaceChildren(...[...flagged, ...hidden].map(card));
+      if (!flagged.length && !hidden.length) box.replaceChildren(h('p', { class: 'muted' }, 'შეტყობინება და დამალული ნაწერი არ არის.'));
     }
 
     async function loadClaims() {
@@ -451,6 +507,6 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name }))
     }
 
     $('[data-search]').addEventListener('submit', (e) => { e.preventDefault(); loadUsers(e.target.q.value.trim()); });
-    await Promise.all([loadReviews(), loadClaims(), loadUsers(), loadLog(), rank >= 2 && loadRewards(), loadPlaytests()]);
+    await Promise.all([loadReviews(), loadContent(), loadClaims(), loadUsers(), loadLog(), rank >= 2 && loadRewards(), loadPlaytests()]);
   }
 </script>

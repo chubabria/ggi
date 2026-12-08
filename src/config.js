@@ -16,6 +16,7 @@ export const site = {
 export const nav = [
   { href: '/news/', label: 'სიახლეები' },
   { href: '/games/', label: 'თამაშები' },
+  { href: '/posts/', label: 'პოსტები' },
   { href: '/studios/', label: 'სტუდიები' },
   { href: '/jobs/', label: 'ვაკანსიები' },
   { href: '/finances/', label: 'ფინანსები' },

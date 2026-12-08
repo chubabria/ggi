@@ -16,6 +16,8 @@ export const ACTION_NAMES = {
   reward_create: 'დაამატა ჯილდო', reward_codes: 'დაამატა გასაღებები', reward_draw: 'ჩაატარა გათამაშება', reward_end: 'დახურა ჯილდო',
   playtest_open: 'გახსნა ტესტი', playtest_edit: 'შეასწორა ტესტი', playtest_close: 'დახურა ტესტი',
   report_useful: 'ჩათვალა სასარგებლოდ ანგარიში', report_reject: 'უარყო ანგარიში',
+  post_hide: 'დამალა პოსტი', post_restore: 'დააბრუნა პოსტი', comment_hide: 'დამალა კომენტარი', comment_restore: 'დააბრუნა კომენტარი',
+  flags_dismiss: 'დახურა შეტყობინებები',
 };
 const REWARD_KINDS = { claim: 'ვინც მოასწრებს', raffle: 'გათამაშება' }; // იგივეა, რაც src/lib/rewards.js-ში
 
@@ -24,6 +26,7 @@ export function logSubject(entry) {
   const a = String(entry?.action ?? '');
   if (a.startsWith('reward_')) return entry.detail?.reward || 'ჯილდო';
   if (a.startsWith('playtest_')) return entry.detail?.game || 'ტესტი';
+  if (a === 'flags_dismiss') return entry.detail?.comment ? 'კომენტარზე' : 'პოსტზე';
   return null;
 }
 
@@ -40,6 +43,9 @@ export function describeLog(entry, { roles = ROLE_NAMES, badges = {} } = {}) {
     case 'reward_codes': return ` — ${d.added} გასაღები`;
     case 'reward_draw': return ` — მონაწილე: ${d.entrants}, გამარჯვებული: ${d.winners}`;
     case 'reward_end': return ` — ${d.status === 'cancelled' ? 'გაუქმდა' : 'დასრულდა'}`;
+    case 'post_hide': case 'post_restore': return `${d.title ? ` — „${d.title}“` : ''}${d.reason ? ` — მიზეზი: ${d.reason}` : ''}`;
+    case 'comment_hide': return d.reason ? ` — მიზეზი: ${d.reason}` : '';
+    case 'flags_dismiss': return d.count ? ` — ${d.count} შეტყობინება, ნაწერი რჩება` : '';
     default: return '';
   }
 }

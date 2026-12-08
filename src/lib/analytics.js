@@ -55,9 +55,12 @@ export function start() {
 }
 
 // საკუთარი მოვლენა (ფილტრი, მაღაზიაზე გადასვლა, ნანახი ვიდეო…). თანხმობის გარეშე არაფერს აკეთებს.
-export function capture(name, props = {}) {
-  if (!allowed(state())) return;
-  start().then((ph) => ph?.capture(name, props));
+// leaving: მოვლენის შემდეგ გვერდი მაშინვე იცვლება (მაგ. პოსტის გამოქვეყნება). მაშინ მოვლენა რიგში არ ელოდება,
+// იგზავნება დაუყოვნებლივ sendBeacon-ით; გამომძახებელი ელოდება დაბრუნებულ დაპირებას (მაქსიმუმ 800 მწმ) და მერე გადადის.
+export function capture(name, props = {}, { leaving = false } = {}) {
+  if (!allowed(state())) return Promise.resolve();
+  const sent = start().then((ph) => { ph?.capture(name, props, leaving ? { transport: 'sendBeacon', send_instantly: true } : undefined); });
+  return leaving ? Promise.race([sent, soon(800)]) : sent;
 }
 
 // შესულია თუ არა ვიზიტორი: მხოლოდ კი/არა, ვინ არის, არ იგზავნება.

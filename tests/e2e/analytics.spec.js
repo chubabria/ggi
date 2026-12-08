@@ -338,6 +338,54 @@ test.describe('რას ვხედავთ: მოვლენები', ()
     for (const secret of [BUILD, 'secret-build', TEXT, 'GTX 1060', 'კარი არ იღება', USER.id]) expect(all).not.toContain(secret);
   });
 
+  test('პოსტები: მოწონება, კომენტარი და შეტყობინება ითვლება, ტექსტი არ მიდის', async ({ page }) => {
+    const PID = 'aaaaaaaa-0000-4000-8000-0000000000a1';
+    const COMMENT = 'საიდუმლო კომენტარის ტექსტი აქ';
+    const REASON = 'საიდუმლო მიზეზი';
+    const ph = await watch(page);
+    await mockSupabase(page, { signedIn: true, db: {
+      'rpc/post_get': [{ id: PID, kind: 'devlog', title: 'დემო მზადაა', body: 'პოსტის ტექსტი, რომელიც საჯაროა და ყველას უჩანს.', game_slug: 'hellven', username: 'gamer_one', display_name: 'გეიმერი',
+        created_at: '2026-10-01T10:00:00Z', edited_at: null, status: 'published', hidden_reason: null, comments: 0, likes: 3, liked: false, mine: false, flagged: false }],
+      'rpc/comment_list': [], 'rpc/my_rank': 0, 'rpc/like_post': 4, 'rpc/add_comment': PID, 'rpc/flag_content': 'ok', profile_stats: [profile()],
+    } });
+    await answered(page, 'yes');
+    await page.goto(`/posts/view/?id=${PID}`);
+    await expect.poll(() => names(ph), T).toContain('$pageview');
+    await page.locator('[data-like]').click();
+    await page.locator('#comment-body').fill(COMMENT);
+    await page.getByRole('button', { name: 'დაწერა' }).click();
+    await page.locator('[data-acts] [data-flag]').click();
+    await page.locator('[data-reason-form] input').fill(REASON);
+    await page.getByRole('button', { name: 'გაგზავნა' }).click();
+    const mine = () => ph.events.filter((e) => ['post_like', 'comment_add', 'content_flag'].includes(e.event)).map((e) => ({ event: e.event, kind: e.properties.kind, target: e.properties.target }));
+    await expect.poll(mine, T).toEqual([
+      { event: 'post_like', kind: 'devlog', target: undefined },
+      { event: 'comment_add', kind: 'devlog', target: undefined },
+      { event: 'content_flag', kind: undefined, target: 'post' },
+    ]);
+    await page.waitForTimeout(3500); // PostHog მოვლენებს ჯგუფად აგზავნის
+    const all = sent(ph);
+    for (const secret of [COMMENT, 'საიდუმლო', REASON, USER.id]) expect(all).not.toContain(secret);
+  });
+
+  test('პოსტის გამოქვეყნება ითვლება კატეგორიით; სათაური და ტექსტი არ მიდის', async ({ page }) => {
+    const PID = 'bbbbbbbb-0000-4000-8000-0000000000b2';
+    const ph = await watch(page);
+    await mockSupabase(page, { signedIn: true, db: { 'rpc/create_post': PID, 'rpc/post_get': [], profile_stats: [profile()] } });
+    await answered(page, 'yes');
+    await page.goto('/posts/new/?kind=question&game=hellven');
+    await expect.poll(() => names(ph), T).toContain('$pageview');
+    await page.locator('#post-title').fill('საიდუმლო სათაური პოსტისთვის');
+    await page.locator('#post-body').fill('საიდუმლო ტექსტი, რომელიც ანალიტიკაში არ უნდა მოხვდეს.');
+    await page.getByRole('button', { name: 'გამოქვეყნება' }).click();
+    await page.waitForURL(/\/posts\/view\//);
+    const mine = () => ph.events.filter((e) => e.event === 'post_create').map((e) => ({ kind: e.properties.kind, game: e.properties.game }));
+    await expect.poll(mine, T).toEqual([{ kind: 'question', game: 'hellven' }]);
+    await page.waitForTimeout(3500);
+    expect(names(ph)).not.toContain('$autocapture'); // ფორმის გვერდზე დაჭერები არ იწერება
+    expect(sent(ph)).not.toContain('საიდუმლო');
+  });
+
   test('სიახლის წაკითხვა ითვლება სტუმარზეც, ერთხელ', async ({ page }) => {
     const ph = await watch(page);
     await mockSupabase(page);

@@ -4,6 +4,7 @@ import Base from '../../layouts/Base.astro';
 import Reviews from '../../components/Reviews.astro';
 import OwnGame from '../../components/OwnGame.astro';
 import Playtest from '../../components/Playtest.astro';
+import GamePosts from '../../components/GamePosts.astro';
 import AdSlot from '../../components/AdSlot.astro';
 import GameCard from '../../components/GameCard.astro';
 import StoreIcon from '../../components/StoreIcon.astro';
@@ -142,6 +143,7 @@ const info = [
       )}
       <Reviews slug={game.id} />
       <div class="prose"><Content /></div>
+      <GamePosts slug={game.id} />
     </div>
 
     <div class="aside-col">

@@ -4,7 +4,8 @@ import { url } from '../lib/url.js';
 import { POINTS } from '../lib/levels.js';
 ---
 <Base title="პროფილი" path="/profile/" noCapture>
-  <div data-profile data-login-url={url('/login/')} data-games-url={url('/games/')} data-home-url={url('/')}>
+  <div data-profile data-login-url={url('/login/')} data-games-url={url('/games/')} data-home-url={url('/')}
+    data-posts-url={url('/posts/')} data-post-url={url('/posts/view/')} data-profile-url={url('/profile/')}>
     <p class="muted" data-state>იტვირთება…</p>
 
     <div data-view hidden>
@@ -34,6 +35,11 @@ import { POINTS } from '../lib/levels.js';
 
       <div class="section-head"><h2>რევიუები</h2></div>
       <div data-reviews></div>
+
+      <div data-posts-box hidden>
+        <div class="section-head"><h2>პოსტები</h2><a data-posts-all>ყველა პოსტი →</a></div>
+        <div class="post-list" data-posts></div>
+      </div>
 
       <div data-own hidden>
         <div data-invite hidden>
@@ -105,6 +111,8 @@ import { POINTS } from '../lib/levels.js';
   import { h, fmtDate } from '../lib/dom.js';
   import { levelFor, BADGES, POINTS } from '../lib/levels.js';
   import { inviteLink } from '../lib/invite.js';
+  import { feedArgs, filterQuery } from '../lib/posts.js';
+  import { postCard } from '../lib/post-card.js';
 
   const root = document.querySelector('[data-profile]');
   const $ = (s) => root.querySelector(s);
@@ -150,6 +158,16 @@ import { POINTS } from '../lib/levels.js';
             h('p', { class: 'review-body' }, r.body)))
         : [h('p', { class: 'muted' }, 'რევიუები ჯერ არ არის.')]),
     );
+
+    // ბოლო ხუთი პოსტი; დანარჩენი ლენტაში ჩანს ავტორის ფილტრით.
+    const d = root.dataset;
+    const { data: posts } = await supabase.rpc('post_feed', feedArgs({ author: p.username }, null, 5));
+    const cards = (Array.isArray(posts) ? posts : []).map((x) => postCard(x, { urls: { feed: d.postsUrl, view: d.postUrl, profile: d.profileUrl, games: d.gamesUrl }, level: 'h3' })).filter(Boolean);
+    if (cards.length) {
+      $('[data-posts]').replaceChildren(...cards);
+      $('[data-posts-all]').href = d.postsUrl + filterQuery({ author: p.username });
+      $('[data-posts-box]').hidden = false;
+    }
 
     if (own) {
       const form = $('[data-edit]');

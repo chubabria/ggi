@@ -354,3 +354,94 @@ describe('ანალიტიკა', () => {
     expect(privacy).toContain('საიტი არ იყენებს სარეკლამო ტრეკერებს');
   });
 });
+
+describe('პოსტები', () => {
+  const page = (rel) => pages.find((p) => p.rel === rel).html;
+  const games = frontmatter('games');
+  const unescape = (s) => s.replace(/&quot;/g, '"').replace(/&#34;/g, '"').replace(/&amp;/g, '&');
+  const KINDS = ['talk', 'question', 'devlog', 'team'];
+
+  it.each(['posts/index.html', 'posts/view/index.html', 'posts/new/index.html'])('არსებობს %s', (rel) => {
+    expect(pages.some((p) => p.rel === rel)).toBe(true);
+  });
+
+  it('მთავარ მენიუში ყველა გვერდზე არის „პოსტები“', () => {
+    for (const p of pages) {
+      const nav = p.html.match(/<nav aria-label="მთავარი მენიუ"[\s\S]*?<\/nav>/)[0];
+      expect(nav, p.rel).toMatch(new RegExp(`<a href="${BASE}posts/"[^>]*>პოსტები</a>`));
+    }
+    expect(page('posts/index.html')).toMatch(new RegExp(`<a href="${BASE}posts/" aria-current="page"[^>]*>პოსტები</a>`));
+  });
+
+  it('ლენტამ ყველა თამაშის სახელი იცის; კატეგორიები და ბმულები ადგილზეა', () => {
+    const html = page('posts/index.html');
+    const map = JSON.parse(unescape(html.match(/data-games="([^"]*)"/)[1]));
+    expect(Object.keys(map).sort()).toEqual(games.map((g) => g.slug).sort());
+    for (const g of games) expect(map[g.slug], g.slug).toBe(g.data.name);
+    const kinds = html.match(/<nav[^>]*data-kinds[\s\S]*?<\/nav>/)[0];
+    expect(attrs(kinds, /data-kind="([^"]*)"/g)).toEqual(['', ...KINDS]);
+    expect(attrs(kinds, /href="([^"]+)"/g)).toEqual([`${BASE}posts/`, ...KINDS.map((k) => `${BASE}posts/?kind=${k}`)]);
+    expect(html).toContain(`data-view-url="${BASE}posts/view/"`);
+    expect(html).toContain(`data-new-url="${BASE}posts/new/"`);
+    expect(html).toContain(`data-profile-url="${BASE}profile/"`);
+    expect(html).toContain(`href="${BASE}how-we-work/#posts"`);
+  });
+
+  it('პოსტის გვერდი აწყობისას ცარიელია: ტექსტი მხოლოდ ბაზიდან მოდის; კომენტარის ფორმა ანალიტიკისთვის დახურულია', () => {
+    const html = page('posts/view/index.html');
+    expect(html).toMatch(/<h1[^>]*data-title[^>]*><\/h1>/);
+    expect(html).toMatch(/<article[^>]*data-view[^>]*\shidden[\s>]/);
+    expect(html).toMatch(/<section[^>]*data-comments[^>]*\shidden[\s>]/);
+    expect(html).toMatch(/<div class="[^"]*\bph-no-capture\b[^"]*"[^>]*data-comment-box/);
+    expect(html).toMatch(/<textarea[^>]*name="body"[^>]*maxlength="2000"/);
+    expect(html.match(/<main[^>]*>/)[0]).not.toMatch(/ph-no-capture/);
+  });
+
+  it('დაწერის ფორმა: ოთხი კატეგორია, ყველა თამაში, ლიმიტები; გვერდი ანალიტიკისთვის დახურულია', () => {
+    const html = page('posts/new/index.html');
+    expect(html.match(/<main[^>]*>/)[0]).toMatch(/class="[^"]*\bph-no-capture\b/);
+    const form = html.match(/<form[^>]*data-form[\s\S]*?<\/form>/)[0];
+    expect(form).toMatch(/<form[^>]*\shidden[\s>]/);
+    expect(attrs(form, /<input type="radio" name="kind" value="([^"]+)"/g)).toEqual(KINDS);
+    expect(attrs(form, /<option value="([^"]*)"/g).sort()).toEqual(['', ...games.map((g) => g.slug)].sort());
+    expect(form).toMatch(/<input[^>]*name="title"[^>]*minlength="5"[^>]*maxlength="120"/);
+    expect(form).toMatch(/<textarea[^>]*name="body"[^>]*maxlength="8000"/);
+    expect(form).toContain('დღეში მაქსიმუმ 5 პოსტი');
+  });
+
+  it('დამხმარე გვერდები sitemap-ში არ არის, ლენტა არის', () => {
+    const maps = fs.readdirSync(dist).filter((f) => /^sitemap.*\.xml$/.test(f)).map((f) => fs.readFileSync(path.join(dist, f), 'utf8')).join('');
+    expect(maps).toMatch(/\/posts\/<\/loc>/);
+    expect(maps).not.toContain('/posts/view/');
+    expect(maps).not.toContain('/posts/new/');
+  });
+
+  it('ყველა თამაშის გვერდზე არის პოსტების დამალული ბლოკი თავისი თამაშით', () => {
+    for (const g of games) {
+      const html = page(`games/${g.slug}/index.html`);
+      const box = html.match(/<section[^>]*\sdata-game-posts[\s>][^>]*>/);
+      expect(box, g.slug).toBeTruthy();
+      expect(box[0], g.slug).toContain(`data-slug="${g.slug}"`);
+      expect(box[0], g.slug).toMatch(/\shidden[\s>]/);
+      expect(html, g.slug).toContain(`href="${BASE}posts/new/?game=${g.slug}"`);
+      expect(html, g.slug).toContain(`href="${BASE}posts/?game=${g.slug}"`);
+    }
+  });
+
+  it('პროფილსა და გუნდის გვერდზე პოსტების ადგილი არის', () => {
+    expect(page('profile/index.html')).toMatch(/<div[^>]*data-posts-box[^>]*\shidden[\s>]/);
+    expect(page('profile/index.html')).toContain(`data-post-url="${BASE}posts/view/"`);
+    expect(page('admin/index.html')).toMatch(/<section id="posts"[^>]*>/);
+    expect(page('admin/index.html')).toContain(`data-post-url="${BASE}posts/view/"`);
+  });
+
+  it('წესებში და კონფიდენციალურობაში წერია, რა შეიძლება, ვინ მალავს და რაზე ირიცხება ქულა', () => {
+    const rules = page('how-we-work/index.html');
+    expect(rules).toMatch(/<h2 id="posts"[^>]*>პოსტები და კომენტარები<\/h2>/);
+    expect(rules).toMatch(/ყოველი „მომწონს“, რომელსაც შენი[\s\S]{0,200}?ერთ პოსტზე მაქსიმუმ 20\)<\/td><td class="num"[^>]*>\+1<\/td>/);
+    for (const text of ['რა არ შეიძლება.', 'კრიტიკა შეიძლება.', 'დამალვა მიზეზით.', 'დღეში მაქსიმუმ 5 პოსტი და 50 კომენტარი', 'განხილვა, კითხვა, დევლოგი, ვეძებ გუნდს']) expect(rules, text).toContain(text);
+    const privacy = page('privacy/index.html');
+    expect(privacy).toContain('<strong>პოსტები და კომენტარები:</strong>');
+    expect(privacy).toMatch(/რევიუებს, შეფასებებს, პოსტებს, კომენტარებს, მოწონებებს/);
+  });
+});

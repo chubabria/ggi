@@ -1,0 +1,103 @@
+---
+// პოსტების ლენტა: წევრების ნაწერი ახლიდან ძველისკენ. რა ჩანს და ვის, წყვეტს ბაზა
+// (supabase/migrations/008_posts.sql); თამაშის სახელი კატალოგიდან მოდის აწყობისას.
+import Base from '../../layouts/Base.astro';
+import { allGames } from '../../lib/content.js';
+import { KINDS } from '../../lib/posts.js';
+import { url } from '../../lib/url.js';
+
+const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.name]));
+---
+<Base title="პოსტები" path="/posts/" description="ქართველი გეიმერებისა და გეიმდეველოპერების პოსტები: განხილვები, კითხვები, დევლოგები და გუნდის ძებნა.">
+  <h1>პოსტები</h1>
+  <p class="muted lead">
+    აქ წერს ყველა წევრი: დასვი კითხვა, გააზიარე, რას აკეთებ შენს თამაშზე, ან მოძებნე გუნდი.
+    პოსტი მაშინვე ქვეყნდება; წესები მოკლეა და <a href={url('/how-we-work/#posts')}>აქ წერია</a>.
+  </p>
+
+  <div data-feed data-games={JSON.stringify(games)} data-feed-url={url('/posts/')} data-view-url={url('/posts/view/')}
+    data-new-url={url('/posts/new/')} data-profile-url={url('/profile/')} data-games-url={url('/games/')}>
+    <div class="feed-bar">
+      <nav class="tags" aria-label="კატეგორიები" data-kinds>
+        <a class="tag" href={url('/posts/')} data-kind="">ყველა</a>
+        {Object.entries(KINDS).map(([k, name]) => <a class="tag" href={`${url('/posts/')}?kind=${k}`} data-kind={k}>{name}</a>)}
+      </nav>
+      <a class="btn" href={url('/posts/new/')} data-write>დაწერე პოსტი</a>
+    </div>
+
+    <p class="panel feed-filter" data-filter hidden></p>
+    <p class="muted" data-state role="status">იტვირთება…</p>
+    <div class="post-list" data-list></div>
+    <p class="feed-more"><button class="btn ghost" type="button" data-more hidden>მეტის ჩვენება</button></p>
+  </div>
+</Base>
+
+<style>
+  .lead { max-width: 720px; }
+  .feed-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 20px; margin: 24px 0 18px; }
+  .feed-bar .tag { min-height: 34px; padding: 6px 14px; font-size: .87rem; }
+  .feed-bar .tag[aria-current] { color: var(--white); background: var(--red); }
+  .feed-filter { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; padding: 12px 18px; margin: 0 0 14px; }
+  .feed-filter :global(strong) { color: var(--white); }
+  [data-state] { margin: 8px 0 14px; }
+  .feed-more { margin: 18px 0 0; }
+</style>
+
+<script>
+  import { supabase } from '../../lib/supabase.js';
+  import { h } from '../../lib/dom.js';
+  import { PAGE, readFilters, filterQuery, feedArgs } from '../../lib/posts.js';
+  import { postCard } from '../../lib/post-card.js';
+
+  const root = document.querySelector('[data-feed]');
+  if (root) {
+    const $ = (s) => root.querySelector(s);
+    const d = root.dataset;
+    const urls = { feed: d.feedUrl, view: d.viewUrl, profile: d.profileUrl, games: d.gamesUrl };
+    let games = {};
+    try { games = JSON.parse(d.games) || {}; } catch { games = {}; }
+    const state = $('[data-state]');
+    const list = $('[data-list]');
+    const more = $('[data-more]');
+    const say = (text, err = false) => { state.className = err ? 'msg err' : 'muted'; state.textContent = text; state.hidden = !text; };
+
+    const filters = readFilters(location.search);
+    // კატეგორიის ღილაკები ინარჩუნებს თამაშისა და ავტორის ფილტრს.
+    for (const a of root.querySelectorAll('[data-kinds] a')) {
+      const kind = a.dataset.kind || null;
+      a.href = d.feedUrl + filterQuery({ ...filters, kind });
+      if (kind === filters.kind) a.setAttribute('aria-current', 'true');
+    }
+    // ახალი პოსტი იმავე თამაშზე და კატეგორიაში იწყება, რასაც ვიზიტორი უყურებს.
+    $('[data-write]').href = d.newUrl + filterQuery({ kind: filters.kind, game: filters.game });
+
+    if (filters.game || filters.author) {
+      const note = $('[data-filter]');
+      note.replaceChildren(...[
+        filters.game && h('span', {}, 'თამაში: ', h('strong', {}, Object.hasOwn(games, filters.game) ? games[filters.game] : filters.game)),
+        filters.author && h('span', {}, 'ავტორი: ', h('strong', {}, `@${filters.author}`)),
+        h('a', { href: d.feedUrl + filterQuery({ kind: filters.kind }) }, 'ყველა პოსტის ჩვენება'),
+      ].filter(Boolean));
+      note.hidden = false;
+    }
+
+    let last = null;
+    async function load() {
+      more.disabled = true;
+      const { data, error } = await supabase.rpc('post_feed', feedArgs(filters, last));
+      more.disabled = false;
+      if (error || !Array.isArray(data)) { say('პოსტები ვერ ჩაიტვირთა. სცადე გვერდის განახლება.', true); return; }
+      list.append(...data.map((p) => postCard(p, { urls, games })).filter(Boolean));
+      if (data.length) last = data[data.length - 1].created_at;
+      more.hidden = data.length < PAGE;
+      if (list.children.length) say('');
+      else say(filters.kind || filters.game || filters.author ? 'ამ ფილტრით პოსტი ჯერ არ არის.' : 'პოსტი ჯერ არ არის. იყავი პირველი: დაწერე, რაზე მუშაობ ან რა გაინტერესებს.');
+    }
+
+    if (!supabase) say('პოსტები რეგისტრაციის ჩართვის შემდეგ გამოჩნდება.');
+    else {
+      more.addEventListener('click', load);
+      await load();
+    }
+  }
+</script>

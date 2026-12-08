@@ -1,0 +1,310 @@
+---
+// ერთი პოსტი და მისი კომენტარები: /posts/view/?id=<ნომერი>. გვერდი სტატიკურია, ტექსტი ბაზიდან მოდის
+// (supabase/migrations/008_posts.sql) და მხოლოდ ტექსტად ჩაიწერება. თამაშის სახელი კატალოგიდან მოდის აწყობისას.
+import Base from '../../layouts/Base.astro';
+import { allGames } from '../../lib/content.js';
+import { LIMITS } from '../../lib/posts.js';
+import { url } from '../../lib/url.js';
+
+const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.name]));
+---
+<Base title="პოსტი" path="/posts/view/" description="GGI-ს წევრის პოსტი და კომენტარები.">
+  <div data-post data-games={JSON.stringify(games)} data-feed-url={url('/posts/')} data-view-url={url('/posts/view/')}
+    data-new-url={url('/posts/new/')} data-profile-url={url('/profile/')} data-games-url={url('/games/')} data-login-url={url('/login/')}>
+    <nav class="crumbs" aria-label="ნავიგაცია"><a href={url('/posts/')}>← პოსტები</a></nav>
+    <p class="muted" data-state role="status">იტვირთება…</p>
+
+    <article class="post" data-view hidden>
+      <div data-tags></div>
+      <h1 data-title></h1>
+      <p class="small muted" data-meta></p>
+      <p class="notice" data-hidden-note hidden></p>
+      <div class="post-body" data-body></div>
+      <div class="acts" data-acts></div>
+      <div data-slot></div>
+      <p class="msg" data-msg role="status"></p>
+    </article>
+
+    <section class="comments" data-comments hidden>
+      <div class="section-head"><h2>კომენტარები</h2><span data-count></span></div>
+      <div data-comment-list></div>
+      <div class="panel comment-box ph-no-capture" data-comment-box>
+        <p class="muted" data-guest hidden>კომენტარის დასაწერად <a href={url('/login/')}>შედი ანგარიშში</a>.</p>
+        <form data-comment-form hidden>
+          <div class="field">
+            <label for="comment-body">შენი კომენტარი</label>
+            <textarea id="comment-body" name="body" maxlength={LIMITS.comment[1]} required></textarea>
+          </div>
+          <button class="btn" type="submit">დაწერა</button>
+          <p class="msg" data-comment-msg role="status"></p>
+        </form>
+      </div>
+    </section>
+  </div>
+</Base>
+
+<style>
+  .post { max-width: 760px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .post h1 { margin: 6px 0 0; font-size: clamp(1.6rem, 3.6vw, 2.2rem); overflow-wrap: anywhere; }
+  .post p { margin: 0; }
+  .post-body { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); font-size: 1.02rem; line-height: 1.65; margin: 8px 0; }
+  .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  [data-post] :global([aria-pressed='true']) { border-color: var(--accent); color: var(--hot); }
+  [data-post] :global(.reason-form) { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; }
+  [data-post] :global(.reason-form input) { flex: 1 1 260px; min-width: 0; }
+  [data-post] :global(.reason-form .msg) { flex-basis: 100%; margin: 0; }
+  [data-post] :global(.msg:empty) { display: none; }
+  .comments { max-width: 760px; }
+  [data-post] :global(.comment) { border-bottom: 1px solid var(--line); padding: 16px 0; }
+  [data-post] :global(.comment-head) { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; margin-bottom: 6px; }
+  [data-post] :global(.comment-body) { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 8px; }
+  [data-post] :global(.comment-acts) { display: flex; flex-wrap: wrap; gap: 8px; }
+  [data-post] :global(.comment-acts .btn) { min-height: 32px; padding: 0 12px; font-size: .82rem; }
+  [data-post] :global(.comment.is-hidden .comment-body) { color: var(--muted); }
+  .comment-box { margin-top: 20px; background: transparent; border-style: dashed; border-color: #343844; }
+  .comment-box p { margin: 0; }
+</style>
+
+<script>
+  import { supabase, currentUser } from '../../lib/supabase.js';
+  import { h } from '../../lib/dom.js';
+  import { capture } from '../../lib/analytics.js';
+  import { isPostId, segments, commentArgs, flagArgs, flagAnswer, reasonText, explain } from '../../lib/posts.js';
+  import { postTags, profileLink, when } from '../../lib/post-card.js';
+
+  const root = document.querySelector('[data-post]');
+  if (root) {
+    const $ = (s) => root.querySelector(s);
+    const d = root.dataset;
+    const urls = { feed: d.feedUrl, view: d.viewUrl, profile: d.profileUrl, games: d.gamesUrl };
+    let games = {};
+    try { games = JSON.parse(d.games) || {}; } catch { games = {}; }
+    const state = $('[data-state]');
+    const msg = $('[data-msg]');
+    const say = (text, err = false) => { state.className = err ? 'msg err' : 'muted'; state.textContent = text; state.hidden = !text; };
+    const tell = (el, text, kind = '') => { el.textContent = text; el.className = `msg ${kind}`; };
+    const id = new URLSearchParams(location.search).get('id');
+    const baseTitle = document.title;
+    let user = null;
+    let rank = 0;
+    let post = null;
+
+    // ტექსტი ნაწილებად: ბმული მხოლოდ http(s), ახალ ჩანართში და საძიებო სისტემისთვის „არ მიჰყვე“.
+    const rich = (body) => segments(body).map((s) =>
+      (s.href ? h('a', { href: s.href, target: '_blank', rel: 'nofollow ugc noopener noreferrer' }, s.text) : s.text));
+
+    // წაშლა ორი დაჭერით: პირველი ეკითხება, მეორე შლის.
+    function twice(btn, run) {
+      const label = btn.textContent;
+      let timer = null;
+      btn.addEventListener('click', async () => {
+        if (!btn.dataset.armed) {
+          btn.dataset.armed = '1';
+          btn.textContent = 'ნამდვილად წაიშალოს?';
+          timer = setTimeout(() => { delete btn.dataset.armed; btn.textContent = label; }, 5000);
+          return;
+        }
+        clearTimeout(timer);
+        btn.disabled = true;
+        await run();
+        btn.disabled = false;
+        delete btn.dataset.armed;
+        btn.textContent = label;
+      });
+      return btn;
+    }
+
+    // მიზეზის პატარა ფორმა ნაწერის ქვეშ: „შეატყობინე“ (წევრი) და „დამალვა“ (გუნდი).
+    function askReason(slot, { label, button, check, run }) {
+      const input = h('input', { maxlength: '300', required: true, 'aria-label': label, placeholder: label });
+      const note = h('p', { class: 'msg', role: 'status' });
+      const send = h('button', { class: 'btn small', type: 'submit' }, button);
+      const form = h('form', { class: 'reason-form ph-no-capture', 'data-reason-form': '' }, input, send,
+        h('button', { class: 'btn small ghost', type: 'button', onclick: () => slot.replaceChildren() }, 'გაუქმება'), note);
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const res = check(input.value);
+        if (res.error) { tell(note, res.error, 'err'); return; }
+        send.disabled = true;
+        const error = await run(res);
+        send.disabled = false;
+        if (error) tell(note, explain(error), 'err');
+      });
+      slot.replaceChildren(form);
+      input.focus();
+    }
+
+    // „შეატყობინე“ ღილაკი პოსტზე ან კომენტარზე. target = { post } ან { comment }.
+    function flagButton(target, already, slot, note) {
+      const btn = h('button', { class: 'btn ghost small', type: 'button', 'data-flag': '', disabled: already }, already ? 'შეტყობინებულია' : 'შეატყობინე');
+      btn.addEventListener('click', () => askReason(slot, {
+        label: 'რა წესს არღვევს?', button: 'გაგზავნა',
+        check: (v) => flagArgs(target, v),
+        run: async (res) => {
+          const { data, error } = await supabase.rpc('flag_content', res.args);
+          if (error) return error;
+          const said = flagAnswer(data);
+          slot.replaceChildren();
+          tell(note, said.text, said.ok ? 'ok' : 'err');
+          if (said.ok) { btn.disabled = true; btn.textContent = 'შეტყობინებულია'; capture('content_flag', { target: target.post ? 'post' : 'comment' }); }
+          return null;
+        },
+      }));
+      return btn;
+    }
+
+    // გუნდის ღილაკი: დამალვა მიზეზით ან დაბრუნება. fn = 'moderate_post' | 'moderate_comment'.
+    function modButton(fn, key, row, slot, note, after) {
+      if (row.status === 'published') {
+        return h('button', { class: 'btn ghost small', type: 'button', 'data-hide': '', onclick: () => askReason(slot, {
+          label: 'დამალვის მიზეზი (ავტორი დაინახავს)', button: 'დამალვა',
+          check: reasonText,
+          run: async (res) => {
+            const { error } = await supabase.rpc(fn, { [key]: row.id, hide: true, reason: res.reason });
+            if (error) return error;
+            await after();
+            return null;
+          },
+        }) }, 'დამალვა');
+      }
+      // საკუთარ დამალულ ნაწერს გუნდის წევრიც ვერ აბრუნებს.
+      if (row.mine) return null;
+      return h('button', { class: 'btn ghost small', type: 'button', 'data-restore': '', onclick: async (e) => {
+        const btn = e.currentTarget; // await-ის შემდეგ e.currentTarget ცარიელია
+        btn.disabled = true;
+        const { error } = await supabase.rpc(fn, { [key]: row.id, hide: false, reason: null });
+        if (error) { btn.disabled = false; tell(note, explain(error), 'err'); return; }
+        await after();
+      } }, 'დაბრუნება');
+    }
+
+    function renderPost() {
+      const p = post;
+      const hidden = p.status !== 'published';
+      document.title = `${p.title} — ${baseTitle}`;
+      $('[data-tags]').replaceChildren(postTags(p, { urls, games }));
+      $('[data-title]').textContent = p.title;
+      $('[data-meta]').replaceChildren(
+        profileLink(urls, p), ' · ', h('time', { datetime: p.created_at }, when(p.created_at)),
+        ...(p.edited_at ? [' · ', h('span', { 'data-edited': '' }, 'შესწორებულია')] : []));
+      const note = $('[data-hidden-note]');
+      note.hidden = !hidden;
+      note.textContent = hidden ? `ეს პოსტი დამალულია და სხვებს არ უჩანს. მიზეზი: ${p.hidden_reason || 'მითითებული არ არის'}` : '';
+      $('[data-body]').replaceChildren(...rich(p.body));
+
+      const slot = $('[data-slot]');
+      slot.replaceChildren();
+      const like = h('button', {
+        class: 'btn ghost small', type: 'button', 'data-like': '', 'aria-pressed': String(Boolean(p.liked)),
+        disabled: !user || p.mine || hidden,
+        title: !user ? 'მოსაწონებლად შედი ანგარიშში' : p.mine ? 'საკუთარ პოსტს ვერ მოიწონებ' : null,
+      }, `მომწონს · ${Number(p.likes) || 0}`);
+      like.addEventListener('click', async () => {
+        like.disabled = true;
+        const on = !p.liked;
+        const { data, error } = await supabase.rpc('like_post', { pid: p.id, p_on: on });
+        like.disabled = false;
+        if (error) { tell(msg, explain(error), 'err'); return; }
+        p.liked = on;
+        p.likes = Number(data) || 0;
+        like.setAttribute('aria-pressed', String(on));
+        like.textContent = `მომწონს · ${p.likes}`;
+        tell(msg, '');
+        if (on) capture('post_like', { kind: p.kind });
+      });
+
+      $('[data-acts]').replaceChildren(...[
+        like,
+        p.mine && h('a', { class: 'btn ghost small', href: `${d.newUrl}?edit=${p.id}`, 'data-edit': '' }, 'შესწორება'),
+        p.mine && twice(h('button', { class: 'btn ghost small', type: 'button', 'data-delete': '' }, 'წაშლა'), async () => {
+          const { data, error } = await supabase.rpc('delete_post', { pid: p.id });
+          if (error || data !== true) { tell(msg, error ? explain(error) : 'ვერ წაიშალა. განაახლე გვერდი.', 'err'); return; }
+          location.href = d.feedUrl;
+        }),
+        user && !p.mine && !hidden && flagButton({ post: p.id }, p.flagged, slot, msg),
+        rank >= 1 && modButton('moderate_post', 'pid', p, slot, msg, load),
+      ].filter(Boolean));
+    }
+
+    function comment(c) {
+      const hidden = c.status !== 'published';
+      const slot = h('div', {});
+      const note = h('p', { class: 'msg', role: 'status' });
+      const acts = [
+        c.mine && twice(h('button', { class: 'btn ghost', type: 'button', 'data-delete': '' }, 'წაშლა'), async () => {
+          const { data, error } = await supabase.rpc('delete_comment', { cid: c.id });
+          if (error || data !== true) { tell(note, error ? explain(error) : 'ვერ წაიშალა. განაახლე გვერდი.', 'err'); return; }
+          await loadComments();
+        }),
+        user && !c.mine && !hidden && flagButton({ comment: c.id }, c.flagged, slot, note),
+        rank >= 1 && modButton('moderate_comment', 'cid', c, slot, note, loadComments),
+      ].filter(Boolean);
+      return h('article', { class: hidden ? 'comment is-hidden' : 'comment', 'data-comment': c.id },
+        h('div', { class: 'comment-head' },
+          profileLink(urls, c),
+          h('time', { class: 'small muted', datetime: c.created_at }, when(c.created_at)),
+          hidden && h('span', { class: 'tag', 'data-hidden': '' }, `დამალულია: ${c.hidden_reason || 'მიზეზი მითითებული არ არის'}`)),
+        h('p', { class: 'comment-body' }, ...rich(c.body)),
+        acts.length ? h('div', { class: 'comment-acts' }, ...acts) : null,
+        slot, note);
+    }
+
+    async function loadComments() {
+      const box = $('[data-comment-list]');
+      const { data, error } = await supabase.rpc('comment_list', { pid: id });
+      if (error || !Array.isArray(data)) { box.replaceChildren(h('p', { class: 'msg err' }, 'კომენტარები ვერ ჩაიტვირთა.')); return; }
+      const shown = data.filter((c) => isPostId(c.id));
+      const live = shown.filter((c) => c.status === 'published').length;
+      $('[data-count]').textContent = live ? String(live) : '';
+      box.replaceChildren(...(shown.length ? shown.map(comment) : [h('p', { class: 'muted', 'data-empty': '' }, 'კომენტარი ჯერ არ არის.')]));
+    }
+
+    async function load() {
+      const { data, error } = await supabase.rpc('post_get', { pid: id });
+      if (error) { say('პოსტი ვერ ჩაიტვირთა. სცადე გვერდის განახლება.', true); return; }
+      post = Array.isArray(data) ? data[0] : null;
+      if (!post) {
+        $('[data-view]').hidden = true;
+        $('[data-comments]').hidden = true;
+        say('პოსტი ვერ მოიძებნა: შეიძლება წაიშალა ან დაიმალა.', true);
+        return;
+      }
+      say('');
+      renderPost();
+      $('[data-view]').hidden = false;
+      const open = post.status === 'published';
+      $('[data-comments]').hidden = false;
+      $('[data-comment-box]').hidden = !open;
+      $('[data-guest]').hidden = Boolean(user);
+      $('[data-comment-form]').hidden = !user;
+      await loadComments();
+    }
+
+    if (!supabase) say('პოსტები რეგისტრაციის ჩართვის შემდეგ გამოჩნდება.');
+    else if (!isPostId(id)) say('პოსტი ვერ მოიძებნა.', true);
+    else {
+      user = await currentUser();
+      if (user) rank = Number((await supabase.rpc('my_rank')).data) || 0;
+
+      const form = $('[data-comment-form]');
+      const note = $('[data-comment-msg]');
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const res = commentArgs(id, form.elements.body.value);
+        if (res.error) { tell(note, res.error, 'err'); return; }
+        const btn = form.querySelector('button[type="submit"]');
+        btn.disabled = true;
+        const { error } = await supabase.rpc('add_comment', res.args);
+        btn.disabled = false;
+        if (error) { tell(note, explain(error), 'err'); return; }
+        form.reset();
+        tell(note, '');
+        capture('comment_add', { kind: post?.kind });
+        await loadComments();
+      });
+
+      await load();
+      if (location.hash === '#comments') $('[data-comments]').scrollIntoView();
+    }
+  }
+</script>

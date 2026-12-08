@@ -1,0 +1,45 @@
+---
+// თამაშის გვერდზე: ბოლო პოსტები ამ თამაშზე და ბმული ახლის დასაწერად. ბლოკი ჩანს მხოლოდ მაშინ, როცა ბაზა პასუხობს.
+import { url } from '../lib/url.js';
+const { slug } = Astro.props;
+---
+<section class="game-posts" id="posts" data-game-posts data-slug={slug} hidden
+  data-feed-url={url('/posts/')} data-view-url={url('/posts/view/')} data-profile-url={url('/profile/')} data-games-url={url('/games/')}>
+  <div class="gp-head">
+    <h2>პოსტები ამ თამაშზე</h2>
+    <a href={`${url('/posts/')}?game=${slug}`} data-all hidden>ყველა პოსტი →</a>
+  </div>
+  <div class="post-list" data-list></div>
+  <p class="muted" data-empty hidden>ამ თამაშზე პოსტი ჯერ არ არის: დევლოგი, კითხვა ან შთაბეჭდილება პირველი შენ დაწერე.</p>
+  <p class="gp-act"><a class="btn ghost small" href={`${url('/posts/new/')}?game=${slug}`} data-write>დაწერე პოსტი ამ თამაშზე</a></p>
+</section>
+
+<style>
+  .game-posts { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
+  .gp-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; }
+  .gp-head h2 { margin: 0; }
+  .gp-head a { font-size: .93rem; font-weight: 600; }
+  .game-posts p { margin: 0; }
+</style>
+
+<script>
+  import { supabase } from '../lib/supabase.js';
+  import { feedArgs } from '../lib/posts.js';
+  import { postCard } from '../lib/post-card.js';
+
+  const root = document.querySelector('[data-game-posts]');
+  if (root && supabase) {
+    const d = root.dataset;
+    const SHOW = 3;
+    // ერთით მეტს ვითხოვთ, რომ ვიცოდეთ, არის თუ არა კიდევ.
+    const { data, error } = await supabase.rpc('post_feed', feedArgs({ game: d.slug }, null, SHOW + 1));
+    if (!error && Array.isArray(data)) {
+      const urls = { feed: d.feedUrl, view: d.viewUrl, profile: d.profileUrl, games: d.gamesUrl };
+      const cards = data.slice(0, SHOW).map((p) => postCard(p, { urls, level: 'h3' })).filter(Boolean);
+      root.querySelector('[data-list]').replaceChildren(...cards);
+      root.querySelector('[data-empty]').hidden = cards.length > 0;
+      root.querySelector('[data-all]').hidden = data.length <= SHOW;
+      root.hidden = false;
+    }
+  }
+</script>

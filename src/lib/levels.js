@@ -7,6 +7,9 @@ export const POINTS = {
   invite: 10,
   // ტესტის ანგარიში, რომელიც გუნდმა სასარგებლოდ მონიშნა. იგივეა supabase/migrations/007_playtests.sql-ში.
   test: 15,
+  // პოსტი: გამოქვეყნებაზე ქულა არ არის; ავტორს like ქულა ყოველ „მომწონს“-ზე, ერთ პოსტზე მაქსიმუმ likeCap.
+  // იგივეა supabase/migrations/008_posts.sql-ში.
+  like: 1, likeCap: 20,
   // აქტივობა: ერთი რამ ერთხელ ითვლება, დღეში ჯამში მაქსიმუმ dailyCap. იგივეა supabase/migrations/003_activity.sql-ში.
   watch: 2, read: 1, store: 1, visit: 1, dailyCap: 6,
 };

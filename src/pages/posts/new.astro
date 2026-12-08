@@ -1,0 +1,155 @@
+---
+// პოსტის დაწერა და შესწორება: /posts/new/ და /posts/new/?edit=<ნომერი>. წესებს ბაზა ამოწმებს
+// (supabase/migrations/008_posts.sql); ფორმა იგივეს ამოწმებს გაგზავნამდე, რომ შეცდომა მაშინვე ჩანდეს.
+import Base from '../../layouts/Base.astro';
+import { allGames } from '../../lib/content.js';
+import { KINDS, KIND_HINTS, LIMITS } from '../../lib/posts.js';
+import { url } from '../../lib/url.js';
+
+const games = (await allGames()).map((g) => ({ id: g.id, name: g.data.name })).sort((a, b) => a.name.localeCompare(b.name));
+---
+<Base title="დაწერე პოსტი" path="/posts/new/" description="დაწერე პოსტი GGI-ზე: განხილვა, კითხვა, დევლოგი ან გუნდის ძებნა." noCapture>
+  <div class="write" data-write data-view-url={url('/posts/view/')} data-feed-url={url('/posts/')}>
+    <nav class="crumbs" aria-label="ნავიგაცია"><a href={url('/posts/')}>← პოსტები</a></nav>
+    <h1 data-heading>დაწერე პოსტი</h1>
+    <p class="muted" data-state role="status">იტვირთება…</p>
+    <p class="muted" data-guest hidden>პოსტის დასაწერად <a href={url('/login/')}>შედი ანგარიშში</a>. რეგისტრაცია უფასოა.</p>
+
+    <form class="panel" data-form hidden>
+      <fieldset class="kinds">
+        <legend>კატეგორია</legend>
+        {Object.entries(KINDS).map(([k, name], i) => (
+          <label class="kind">
+            <input type="radio" name="kind" value={k} required checked={i === 0} />
+            <span><strong>{name}</strong><span class="small muted">{KIND_HINTS[k]}</span></span>
+          </label>
+        ))}
+      </fieldset>
+
+      <div class="field">
+        <label for="post-title">სათაური</label>
+        <input id="post-title" name="title" minlength={LIMITS.title[0]} maxlength={LIMITS.title[1]} required autocomplete="off" />
+      </div>
+
+      <div class="field">
+        <label for="post-game">თამაში (თუ პოსტი კონკრეტულ თამაშზეა)</label>
+        <select id="post-game" name="game">
+          <option value="">არცერთი</option>
+          {games.map((g) => <option value={g.id}>{g.name}</option>)}
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="post-body">ტექსტი</label>
+        <textarea id="post-body" name="body" maxlength={LIMITS.body[1]} required
+          placeholder={`მინიმუმ ${LIMITS.body[0]} სიმბოლო. ბმული ჩასვი მთლიანად (https://…) და თვითონ გახდება დასაჭერი.`}></textarea>
+        <p class="small muted count" data-count></p>
+      </div>
+
+      <p class="small muted">
+        პოსტი მაშინვე ქვეყნდება და ყველას უჩანს შენი სახელით. დღეში მაქსიმუმ {LIMITS.perDay} პოსტი.{' '}
+        <a href={url('/how-we-work/#posts')}>წესები</a>
+      </p>
+      <div class="acts">
+        <button class="btn" type="submit" data-submit>გამოქვეყნება</button>
+        <a class="btn ghost" href={url('/posts/')} data-cancel>გაუქმება</a>
+      </div>
+      <p class="msg" data-msg role="status"></p>
+    </form>
+  </div>
+</Base>
+
+<style>
+  .write { max-width: 760px; }
+  .write h1 { margin-top: 0; }
+  .kinds { border: 0; padding: 0; margin: 0 0 18px; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+  .kinds legend { font-size: .87rem; color: var(--soft); margin-bottom: 8px; padding: 0; }
+  .kind { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 12px 14px; border: 1px solid var(--line2); border-radius: 10px; cursor: pointer; }
+  .kind:has(input:checked) { border-color: var(--red); background: var(--panel2); }
+  .kind input { width: auto; margin-top: 4px; }
+  .kind > span { display: grid; gap: 2px; min-width: 0; }
+  .kind strong { color: var(--white); font-size: .95rem; }
+  #post-body { min-height: 260px; }
+  .count { margin: 6px 0 0; text-align: right; }
+  .acts { display: flex; flex-wrap: wrap; gap: 10px; }
+  form .msg:empty { display: none; }
+  form p { margin: 0 0 14px; }
+  form .msg { margin: 10px 0 0; }
+</style>
+
+<script>
+  import { supabase, currentUser } from '../../lib/supabase.js';
+  import { capture } from '../../lib/analytics.js';
+  import { LIMITS, isPostId, postArgs, editArgs, readFilters, explain } from '../../lib/posts.js';
+
+  const root = document.querySelector('[data-write]');
+  if (root) {
+    const $ = (s) => root.querySelector(s);
+    const state = $('[data-state]');
+    const form = $('[data-form]');
+    const msg = $('[data-msg]');
+    const count = $('[data-count]');
+    const submit = $('[data-submit]');
+    // ველებს elements-ით ვიღებთ: ფორმას საკუთარი title თვისებაც აქვს.
+    const el = form.elements;
+    const say = (text, err = false) => { state.className = err ? 'msg err' : 'muted'; state.textContent = text; state.hidden = !text; };
+    const tell = (text, kind = '') => { msg.textContent = text; msg.className = `msg ${kind}`; };
+    const q = new URLSearchParams(location.search);
+    const editId = q.get('edit');
+    const viewUrl = (id) => `${root.dataset.viewUrl}?id=${id}`;
+
+    const counter = () => { count.textContent = `${[...el.body.value.trim()].length} / ${LIMITS.body[1]}`; };
+    el.body.addEventListener('input', counter);
+
+    function fill(p) {
+      el.kind.value = p.kind;
+      el.title.value = p.title;
+      el.body.value = p.body;
+      // თამაში, რომელიც კატალოგში აღარ არის, სიაში არ ჩანს: პოსტი მის გარეშე შეინახება.
+      el.game.value = [...el.game.options].some((o) => o.value === p.game_slug) ? p.game_slug : '';
+      counter();
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const f = { kind: el.kind.value, title: el.title.value, body: el.body.value, game: el.game.value };
+      const res = editId ? editArgs(editId, f) : postArgs(f);
+      if (res.error) { tell(res.error, 'err'); return; }
+      submit.disabled = true;
+      tell('ინახება…');
+      const { data, error } = await supabase.rpc(editId ? 'edit_post' : 'create_post', res.args);
+      if (error || (!editId && !isPostId(data))) {
+        submit.disabled = false;
+        tell(error ? explain(error) : 'ვერ შეინახა. სცადე ცოტა ხანში.', 'err');
+        return;
+      }
+      if (!editId) await capture('post_create', { kind: res.args.p_kind, game: res.args.p_game || '' }, { leaving: true });
+      location.href = viewUrl(editId || data);
+    });
+
+    if (!supabase) say('პოსტები რეგისტრაციის ჩართვის შემდეგ გამოჩნდება.');
+    else if (!(await currentUser())) { say(''); $('[data-guest]').hidden = false; }
+    else if (editId) {
+      $('[data-heading]').textContent = 'პოსტის შესწორება';
+      submit.textContent = 'შენახვა';
+      const { data, error } = isPostId(editId) ? await supabase.rpc('post_get', { pid: editId }) : { data: [], error: null };
+      const p = Array.isArray(data) ? data[0] : null;
+      if (error) say('პოსტი ვერ ჩაიტვირთა. სცადე გვერდის განახლება.', true);
+      else if (!p || !p.mine) say('ეს პოსტი ვერ მოიძებნა ან შენი არ არის.', true);
+      else {
+        fill(p);
+        $('[data-cancel]').href = viewUrl(p.id);
+        say(p.status === 'published' ? '' : `ეს პოსტი დამალულია (${p.hidden_reason || 'მიზეზი მითითებული არ არის'}). შესწორება მას არ აბრუნებს: ამას გუნდი წყვეტს.`);
+        form.hidden = false;
+      }
+    } else {
+      // ლენტიდან მოსულს კატეგორია და თამაში უკვე არჩეული ხვდება: /posts/new/?kind=devlog&game=hellven
+      const pre = readFilters(location.search);
+      if (pre.kind) el.kind.value = pre.kind;
+      if (pre.game && [...el.game.options].some((o) => o.value === pre.game)) el.game.value = pre.game;
+      counter();
+      say('');
+      form.hidden = false;
+    }
+  }
+</script>
