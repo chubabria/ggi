@@ -13,7 +13,9 @@ export function assignableRoles(myRank, targetRole) {
 export const ACTION_NAMES = {
   review_hide: 'დამალა რევიუ', review_restore: 'დააბრუნა რევიუ', points: 'ქულა', badge_give: 'მისცა ბეჯი', badge_take: 'წაართვა ბეჯი', role: 'შეცვალა როლი',
   claim_approve: 'დაუდასტურა თამაში', claim_reject: 'უარყო თამაშის განაცხადი',
+  reward_create: 'დაამატა ჯილდო', reward_codes: 'დაამატა გასაღებები', reward_draw: 'ჩაატარა გათამაშება', reward_end: 'დახურა ჯილდო',
 };
+const REWARD_KINDS = { claim: 'ვინც მოასწრებს', raffle: 'გათამაშება' }; // იგივეა, რაც src/lib/rewards.js-ში
 
 // ჟურნალის ჩანაწერის დეტალი ერთ სტრიქონად. უცნობ მნიშვნელობას ისე აჩვენებს, როგორც არის.
 export function describeLog(entry, { roles = ROLE_NAMES, badges = {} } = {}) {
@@ -24,6 +26,10 @@ export function describeLog(entry, { roles = ROLE_NAMES, badges = {} } = {}) {
     case 'badge_give': case 'badge_take': return ` — ${badges[d.badge]?.name || d.badge}`;
     case 'claim_approve': case 'claim_reject': return d.game ? ` — ${d.game}` : '';
     case 'role': return ` — ${roles[d.from] || d.from} → ${roles[d.to] || d.to}`;
+    case 'reward_create': return ` — ${REWARD_KINDS[d.kind] || d.kind}, ${d.quantity} ცალი`;
+    case 'reward_codes': return ` — ${d.added} გასაღები`;
+    case 'reward_draw': return ` — მონაწილე: ${d.entrants}, გამარჯვებული: ${d.winners}`;
+    case 'reward_end': return ` — ${d.status === 'cancelled' ? 'გაუქმდა' : 'დასრულდა'}`;
     default: return '';
   }
 }

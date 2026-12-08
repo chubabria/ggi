@@ -39,6 +39,7 @@ test.describe('გუნდის გვერდი: წვდომა', () =>
     await expect(page.getByText('ეს გვერდი მხოლოდ GGI-ის გუნდისთვისაა.')).toBeVisible();
     await expect(page.locator('[data-view]')).toBeHidden();
     await expect(page.locator('[data-admin-link]')).toHaveCount(0);
+    await expect(page.locator('[data-auth]')).toHaveText('პროფილი0 ქულა'); // ზედმეტი ტექსტის (მაგ. „false“) გარეშე
   });
 
   test('გუნდის წევრს ზედა ზოლში უჩანს ბმული და გვერდი იხსნება', async ({ page }) => {

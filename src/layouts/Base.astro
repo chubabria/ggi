@@ -71,6 +71,7 @@ const here = Astro.url.pathname.replace(base, '') || '/';
         </div>
         <ul>
           <li><a href={url('/leaderboard/')}>ლიდერბორდი</a></li>
+          <li><a href={url('/rewards/')}>ჯილდოები</a></li>
           <li><a href={url('/how-we-work/')}>როგორ ვმუშაობთ</a></li>
           <li><a href={url('/finances/')}>საჯარო ფინანსები</a></li>
           <li><a href={url('/support/')}>მხარდაჭერა და რეკლამა</a></li>
@@ -102,12 +103,13 @@ const here = Astro.url.pathname.replace(base, '') || '/';
           // გუნდის წევრს (მოდერატორი და ზემოთ) ზედა ზოლში გუნდის გვერდის ბმულიც უჩანს.
           const { data: rank } = await supabase.rpc('my_rank');
           track('visit'); // დღეში ერთხელ ითვლება
-          box.replaceChildren(
+          // replaceChildren-ს false არ უნდა მიეწოდოს: ტექსტად „false“-ს დაწერს.
+          box.replaceChildren(...[
             Number(rank) >= 1 && h('a', { class: 'btn small ghost', href: url('/admin/'), 'data-admin-link': '' }, 'გუნდი'),
             h('a', { class: 'me', href: url('/profile/') },
               h('span', { class: 'me-name' }, p?.display_name || p?.username || 'პროფილი'),
               h('span', { class: 'me-points' }, `${p?.points ?? 0} ქულა`)),
-          );
+          ].filter(Boolean));
         }
       }
     </script>

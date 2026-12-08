@@ -1,6 +1,6 @@
 ---
-// გუნდის გვერდი: რევიუების მოდერაცია, ქულები და ბეჯები, როლები, მოქმედებების ჟურნალი.
-// ვის რა შეუძლია, წყვეტს ბაზა (supabase/migrations/002_roles.sql); აქ მხოლოდ ღილაკები ჩანს ან იმალება.
+// გუნდის გვერდი: რევიუების მოდერაცია, ქულები და ბეჯები, როლები, ჯილდოები, მოქმედებების ჟურნალი.
+// ვის რა შეუძლია, წყვეტს ბაზა (supabase/migrations/002_roles.sql, 006_rewards.sql); აქ მხოლოდ ღილაკები ჩანს ან იმალება.
 import Base from '../layouts/Base.astro';
 import { url } from '../lib/url.js';
 ---
@@ -31,6 +31,29 @@ import { url } from '../lib/url.js';
         <div class="list" data-users></div>
       </section>
 
+      <section id="rewards" data-rewards-admin hidden>
+        <div class="section-head left"><h2>ჯილდოები</h2><span class="small muted">ამატებს, ათამაშებს და ხურავს ადმინი</span></div>
+        <form class="item reward-form" data-reward-form>
+          <label>სათაური <input name="title" required minlength="3" maxlength="80" placeholder="მაგ. Hellven-ის Steam გასაღები" /></label>
+          <label>ვინ გვჩუქნის (არასავალდებულო) <input name="sponsor" maxlength="60" placeholder="სტუდიის სახელი" /></label>
+          <label class="wide">აღწერა (არასავალდებულო) <textarea name="description" maxlength="600" rows="2"></textarea></label>
+          <label>ტიპი
+            <select name="kind" data-kind></select>
+          </label>
+          <label>რაოდენობა <input name="quantity" type="number" min="1" max="500" step="1" value="1" required /></label>
+          <label>ვისთვის (დონე) <select name="min_points" data-level></select></label>
+          <label>მინიმუმ ქულა ამ თვეში <input name="min_month" type="number" min="0" max="10000" step="1" value="0" /></label>
+          <label>ვადა (არასავალდებულო) <input name="closes" type="date" /></label>
+          <label class="wide">რას ხედავს გამარჯვებული: როგორ მიიღოს ჯილდო
+            <textarea name="note" required minlength="3" maxlength="400" rows="2" placeholder="მაგ. გასაღები გააქტიურე Steam-ში: Games → Activate a Product"></textarea>
+          </label>
+          <p class="small muted wide" data-kind-help></p>
+          <div class="row wide"><button class="btn" type="submit">ჯილდოს დამატება</button></div>
+          <p class="msg wide" data-reward-msg role="status"></p>
+        </form>
+        <div class="list" data-reward-list></div>
+      </section>
+
       <section id="log">
         <div class="section-head left"><h2>ჟურნალი</h2><span class="small muted">ბოლო 50 მოქმედება</span></div>
         <div class="list" data-log></div>
@@ -53,6 +76,11 @@ import { url } from '../lib/url.js';
   [data-admin] .search label { display: block; font-size: .875rem; font-weight: 600; margin-bottom: 6px; }
   [data-admin] .msg:empty { display: none; }
   [data-admin] .who { font-weight: 600; color: var(--white); }
+  [data-admin] .reward-form { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 14px; }
+  [data-admin] .reward-form label { display: grid; gap: 6px; font-size: .875rem; font-weight: 600; }
+  [data-admin] .reward-form .wide { grid-column: 1 / -1; }
+  [data-admin] .reward-form input, [data-admin] .reward-form select, [data-admin] textarea { width: 100%; min-width: 0; }
+  [data-admin] .codes { display: grid; gap: 8px; }
 </style>
 
 <script>
@@ -60,12 +88,15 @@ import { url } from '../lib/url.js';
   import { h, fmtDate } from '../lib/dom.js';
   import { BADGES } from '../lib/levels.js';
   import { ROLE_NAMES, ROLE_RANK, assignableRoles, ACTION_NAMES, describeLog } from '../lib/roles.js';
+  import { KIND_NAMES, KIND_HELP, LEVEL_OPTIONS, rewardArgs, parseCodes, codesError } from '../lib/rewards.js';
 
   const root = document.querySelector('[data-admin]');
   const $ = (s) => root.querySelector(s);
   const state = $('[data-state]');
   const FAIL = 'ვერ მოხერხდა. სცადე ცოტა ხანში.';
-  const ERR = { forbidden: 'ამის უფლება არ გაქვს.', 'not yourself': 'საკუთარ თავზე ეს მოქმედება არ შეიძლება.', 'reason required': 'ჩაწერე მიზეზი (3 სიმბოლოდან).', 'bad points': 'ქულა უნდა იყოს -500-დან 500-მდე და არა 0.', 'not found': 'ჩანაწერი ვერ მოიძებნა.' };
+  const ERR = { forbidden: 'ამის უფლება არ გაქვს.', 'not yourself': 'საკუთარ თავზე ეს მოქმედება არ შეიძლება.', 'reason required': 'ჩაწერე მიზეზი (3 სიმბოლოდან).', 'bad points': 'ქულა უნდა იყოს -500-დან 500-მდე და არა 0.', 'not found': 'ჩანაწერი ვერ მოიძებნა.',
+    'bad reward': 'ჯილდოს მონაცემები არასწორია. შეამოწმე ველები.', 'too many codes': 'გასაღებები რაოდენობაზე მეტია.', 'bad code': 'გასაღებების სია ცარიელია ან გასაღები ძალიან გრძელია.',
+    'already ended': 'ეს ჯილდო უკვე დასრულებულია.', 'no entrants': 'გათამაშებაში ჯერ არავინ ჩაწერილა.' };
   const explain = (error) => ERR[Object.keys(ERR).find((k) => (error?.message || '').includes(k))] || FAIL;
 
   const user = supabase ? await currentUser() : null;
@@ -186,6 +217,77 @@ import { url } from '../lib/url.js';
       if (!data.length) box.replaceChildren(h('p', { class: 'muted' }, 'ვერავინ მოიძებნა.'));
     }
 
+    // ჯილდოები: მხოლოდ ადმინი და ზემოთ. შეუქცევად ღილაკებს (გათამაშება, დახურვა) მეორე დაჭერა სჭირდება.
+    const STATUS = { open: 'ღიაა', done: 'დასრულდა', cancelled: 'გაუქმდა' };
+    const twice = (btn, msg, warn, run) => {
+      let armed = false;
+      btn.addEventListener('click', async (e) => {
+        if (!armed) { armed = true; msg.className = 'msg'; msg.textContent = warn; btn.textContent = 'დადასტურება'; return; }
+        await run(e);
+      });
+    };
+    async function loadRewards() {
+      const box = $('[data-reward-list]');
+      const { data, error } = await supabase.rpc('staff_rewards');
+      if (error || !Array.isArray(data)) return box.replaceChildren(h('p', { class: 'msg err' }, FAIL));
+      const again = () => Promise.all([loadRewards(), loadLog()]);
+      box.replaceChildren(...data.map((r) => {
+        const msg = h('p', { class: 'msg', role: 'status' });
+        const raffle = r.kind === 'raffle';
+        const parts = [
+          h('p', {}, h('span', { class: 'who' }, r.title), ' · ', h('span', { class: 'tag' }, KIND_NAMES[r.kind] || r.kind), ' ',
+            h('span', { class: r.status === 'open' ? 'tag good' : 'tag' }, STATUS[r.status] || r.status),
+            ` · გაცემულია ${r.taken} / ${r.quantity}`, raffle && ` · ჩაწერილია ${r.entrants}`, ` · თავისუფალი გასაღები: ${r.codes_free}`),
+          h('p', { class: 'small muted' }, `გამარჯვებული ხედავს: ${r.winner_note || '—'}`, r.closes_at && ` · ვადა: ${fmtDate(r.closes_at)}`)];
+        if (r.status === 'open') {
+          const area = h('textarea', { rows: '3', 'aria-label': 'გასაღებები, თითო ხაზზე ერთი', placeholder: 'გასაღებები, თითო ხაზზე ერთი' });
+          const add = h('button', { class: 'btn ghost', type: 'submit' }, 'გასაღებების დამატება');
+          const cf = h('form', { class: 'codes', 'data-codes-form': '' }, area, h('div', { class: 'row' }, add));
+          cf.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const codes = parseCodes(area.value);
+            const bad = codesError(codes, r.quantity - r.taken - r.codes_free);
+            if (bad) { msg.className = 'msg err'; msg.textContent = bad; return; }
+            act(add, msg, () => supabase.rpc('add_reward_codes', { rid: r.id, codes }), again)();
+          });
+          const end = h('button', { class: 'btn ghost', type: 'button', 'data-end': '' }, 'დახურვა');
+          twice(end, msg, r.taken ? 'დახურვის შემდეგ დარჩენილი აღარ გაიცემა. დააჭირე კიდევ ერთხელ.' : 'ჯილდო გაუქმდება და გაუცემელი გასაღებები წაიშლება. დააჭირე კიდევ ერთხელ.',
+            act(end, msg, () => supabase.rpc('end_reward', { rid: r.id }), again));
+          const buttons = [end];
+          if (raffle) {
+            const draw = h('button', { class: 'btn', type: 'button', 'data-draw': '', disabled: r.entrants === 0 }, 'გათამაშება');
+            twice(draw, msg, `გათამაშება ერთხელ ტარდება და შედეგი აღარ იცვლება (მონაწილე: ${r.entrants}). დააჭირე კიდევ ერთხელ.`,
+              act(draw, msg, () => supabase.rpc('draw_reward', { rid: r.id }), again));
+            buttons.unshift(draw);
+          }
+          parts.push(cf, h('div', { class: 'row' }, ...buttons));
+        }
+        return h('article', { class: 'item', 'data-reward': r.id }, ...parts, msg);
+      }));
+      if (!data.length) box.replaceChildren(h('p', { class: 'muted' }, 'ჯილდოები ჯერ არ დამატებულა.'));
+    }
+    if (rank >= 2) {
+      const form = $('[data-reward-form]');
+      const fmsg = $('[data-reward-msg]');
+      const kind = $('[data-kind]');
+      kind.replaceChildren(...Object.entries(KIND_NAMES).map(([k, name]) => h('option', { value: k }, name)));
+      $('[data-level]').replaceChildren(...LEVEL_OPTIONS.map((o) => h('option', { value: String(o.value) }, o.label)));
+      const help = () => { $('[data-kind-help]').textContent = `${KIND_HELP[kind.value]} ჯილდო საჯაროდ ჩანს /rewards/ გვერდზე; ადმინი თვითონ ვერ იღებს.`; };
+      kind.addEventListener('change', help); help();
+      const send = form.querySelector('button[type="submit"]');
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const res = rewardArgs(Object.fromEntries(new FormData(form)));
+        if (res.error) { fmsg.className = 'msg err wide'; fmsg.textContent = res.error; return; }
+        act(send, fmsg, () => supabase.rpc('create_reward', res.args), async () => {
+          form.reset(); help();
+          await Promise.all([loadRewards(), loadLog()]);
+          fmsg.className = 'msg ok wide'; fmsg.textContent = 'ჯილდო დაემატა. გასაღებები დაამატე ქვემოთ.';
+        })();
+      });
+      $('[data-rewards-admin]').hidden = false;
+    }
+
     async function loadLog() {
       const box = $('[data-log]');
       const { data, error } = await supabase.from('mod_log')
@@ -194,11 +296,12 @@ import { url } from '../lib/url.js';
       await learn(data.flatMap((l) => [l.actor_id, l.target_user]));
       box.replaceChildren(...data.map((l) => h('p', { class: 'small', 'data-log-row': l.action },
         h('span', { class: 'muted' }, `${fmtDate(l.created_at)} · `), h('span', { class: 'who' }, nameOf(l.actor_id)),
-        ` — ${ACTION_NAMES[l.action] || l.action}: `, h('span', { class: 'who' }, nameOf(l.target_user)), describeLog(l, { roles: ROLE_NAMES, badges: BADGES }))));
+        ` — ${ACTION_NAMES[l.action] || l.action}: `,
+        h('span', { class: 'who' }, String(l.action).startsWith('reward_') ? (l.detail?.reward || 'ჯილდო') : nameOf(l.target_user)), describeLog(l, { roles: ROLE_NAMES, badges: BADGES }))));
       if (!data.length) box.replaceChildren(h('p', { class: 'muted' }, 'ჟურნალი ცარიელია.'));
     }
 
     $('[data-search]').addEventListener('submit', (e) => { e.preventDefault(); loadUsers(e.target.q.value.trim()); });
-    await Promise.all([loadReviews(), loadClaims(), loadUsers(), loadLog()]);
+    await Promise.all([loadReviews(), loadClaims(), loadUsers(), loadLog(), rank >= 2 && loadRewards()]);
   }
 </script>
