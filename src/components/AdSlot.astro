@@ -3,7 +3,7 @@
 // რეკლამა ყოველთვის მონიშნულია წარწერით „რეკლამა“.
 import { getCollection } from 'astro:content';
 import ads from '../data/ads.json';
-import { url } from '../lib/url.js';
+import { url, asset } from '../lib/url.js';
 import { pickAd } from '../lib/ads.js';
 
 const { position = 'feed', seed = 0 } = Astro.props; // position: top | side | feed
@@ -21,7 +21,7 @@ const game = games.length ? games[(seed + position.length) % games.length] : nul
 ) : game ? (
   <a class:list={['ad', 'house', `ad-${position}`]} href={url(`/games/${game.id}/`)}>
     <span class="ad-label">ქართული თამაში</span>
-    <img src={url(game.data.image)} alt="" loading="lazy" />
+    <img src={asset(game.data.image)} referrerpolicy="no-referrer" alt="" loading="lazy" />
     <span class="ad-body">
       <strong>{game.data.name}</strong>
       <span class="muted small">{game.data.developer}</span>
