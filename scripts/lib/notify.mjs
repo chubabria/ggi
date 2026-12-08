@@ -80,3 +80,14 @@ export function plan(news, subscribers, siteUrl) {
   }
   return out;
 }
+
+// საცდელი მეილი: ნამდვილი კატალოგიდან აღებული ნიმუში, რომ ნახო, როგორ გამოიყურება. გამომწერებს არ ეხება.
+// გაუქმების ბმული ნულოვანი გასაღებითაა: გვერდი იხსნება, მაგრამ არაფერს აუქმებს.
+export function sampleEmail(snap, siteUrl) {
+  const root = String(siteUrl || '').replace(/\/+$/, '');
+  const found = Object.values(snap).find((s) => s.items.length > 0);
+  if (!found) return null;
+  const unsubscribeUrl = `${root}/unsubscribe/?t=00000000-0000-4000-8000-000000000000`;
+  const mail = composeEmail({ ...found, items: found.items.slice(0, 3) }, unsubscribeUrl);
+  return { unsubscribeUrl, ...mail, subject: `[საცდელი] ${mail.subject}` };
+}

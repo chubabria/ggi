@@ -8,6 +8,11 @@ on:
   schedule:
     - cron: "45 20 * * *"
   workflow_dispatch:
+    inputs:
+      test:
+        description: "საცდელი მეილი: ერთი ნიმუში მხოლოდ NOTIFY_TEST_TO მისამართზე (გამომწერებს არ ეხება)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -27,6 +32,8 @@ jobs:
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
       MAIL_FROM: ${{ vars.MAIL_FROM }}
+      NOTIFY_TEST: ${{ inputs.test && '1' || '' }}
+      NOTIFY_TEST_TO: ${{ secrets.NOTIFY_TEST_TO }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

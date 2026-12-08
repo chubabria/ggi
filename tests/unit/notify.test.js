@@ -1,6 +1,6 @@
 // სტუდიის სიახლეების მეილები: რა ითვლება ახლად, ვის რა მიდის და როგორ გამოიყურება მეილი.
 import { describe, it, expect } from 'vitest';
-import { snapshot, diff, composeEmail, plan } from '../../scripts/lib/notify.mjs';
+import { snapshot, diff, composeEmail, plan, sampleEmail } from '../../scripts/lib/notify.mjs';
 
 const SITE = 'https://ggi.ge/';
 const T1 = '11111111-1111-4111-8111-111111111111';
@@ -151,5 +151,20 @@ describe('plan', () => {
     expect(plan({}, [{ studio_slug: 'anti', email: 'a@example.test', token: T1 }], SITE)).toEqual([]);
     expect(plan(news(), [], SITE)).toEqual([]);
     expect(plan(news(), null, SITE)).toEqual([]);
+  });
+});
+
+describe('sampleEmail', () => {
+  it('ნიმუში ნამდვილი კატალოგიდანაა, მონიშნულია საცდელად და ნამდვილ გამოწერას ვერ გააუქმებს', () => {
+    const m = sampleEmail(snapshot(data(), SITE), SITE);
+    expect(m.subject).toBe('[საცდელი] Anti-Gaming Studio: 3 სიახლე');
+    expect(m.html).toContain('https://ggi.ge/games/hellven/');
+    expect(m.unsubscribeUrl).toBe('https://ggi.ge/unsubscribe/?t=00000000-0000-4000-8000-000000000000');
+    expect(m.text).toContain(m.unsubscribeUrl);
+  });
+
+  it('ცარიელ კატალოგზე ნიმუში არ არის', () => {
+    expect(sampleEmail(snapshot({ studios: [{ slug: 'x', name: 'X' }] }, SITE), SITE)).toBeNull();
+    expect(sampleEmail({}, SITE)).toBeNull();
   });
 });
