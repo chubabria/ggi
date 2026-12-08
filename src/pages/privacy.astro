@@ -2,6 +2,7 @@
 import Base from '../layouts/Base.astro';
 import { url } from '../lib/url.js';
 import { site } from '../config.js';
+const analyticsOn = Boolean(import.meta.env.PUBLIC_POSTHOG_KEY);
 ---
 <Base title="კონფიდენციალურობა" path="/privacy/" description="რა მონაცემებს ინახავს GGI, რისთვის, და როგორ წაშალო შენი ანგარიში.">
   <article class="prose">
@@ -49,8 +50,31 @@ import { site } from '../config.js';
       და ბრაუზერის მონაცემები, Cloudflare-ის საკუთარი წესებით. სარეკლამო მიზნით ეს მონაცემები არ გამოიყენება.
     </p>
 
+    {analyticsOn && (
+      <>
+        <h2 id="analytics">ვიზიტების ანალიტიკა</h2>
+        <p>
+          ანალიტიკა ირთვება მხოლოდ მაშინ, თუ ბანერზე „თანახმა ვარ“-ს დააჭერ. მანამდე, და უარის შემთხვევაში, ანალიტიკის კოდი არც
+          იტვირთება და არაფერი იგზავნება. ვიყენებთ PostHog-ს, ევროკავშირში განთავსებული სერვერით.
+        </p>
+        <ul>
+          <li><strong>რას ვხედავთ:</strong> რომელ გვერდებს ხსნი, რამდენ ხანს რჩები და რამდენად ჩამოსქროლე, საიდან მოხვედი (წინა საიტი, ბმულის ნიშნულები), რას აჭერ (ფილტრები, მაღაზიის ბმულები, ვიდეოები), ბრაუზერის და მოწყობილობის ტიპს, დაახლოებით ადგილს (ქვეყანა, ქალაქი), რომელსაც PostHog IP მისამართიდან ადგენს, და შესული ხარ თუ არა (მხოლოდ კი ან არა).</li>
+          <li><strong>რას არ ვაკეთებთ:</strong> ვიზიტებს შენს ანგარიშს, სახელს ან ელფოსტას არ ვუკავშირებთ; ეკრანს არ ვიწერთ; ფორმებში ჩაწერილი ტექსტი არ იგზავნება; მისამართებიდან შესვლის კოდებს, გამოწერის გასაღებებს და მოწვევის კოდებს გაგზავნამდე ვშლით; მონაცემებს რეკლამისთვის არ ვიყენებთ და არავის ვაძლევთ.</li>
+          <li><strong>რა ინახება ბრაუზერში:</strong> PostHog-ის შემთხვევითი იდენტიფიკატორი (ქუქი და ადგილობრივი მეხსიერება), რომ განმეორებითი ვიზიტი ახალ ვიზიტორად არ ჩაითვალოს, და შენი პასუხი ბანერზე (ერთი წლით).</li>
+          <li><strong>როგორ გამორთო:</strong> ქვემოთ მოცემული ღილაკით, ნებისმიერ დროს; გამორთვისას PostHog-ის ჩანაწერები ბრაუზერიდან იშლება. თუ შენი ბრაუზერი აგზავნის სიგნალს „Global Privacy Control“, ბანერს არ გაჩვენებთ და ანალიტიკა გამორთული რჩება.</li>
+        </ul>
+        <p class="panel analytics-choice" data-analytics>
+          <span data-analytics-status>მდგომარეობის სანახავად საჭიროა JavaScript.</span>
+          <button class="btn small ghost" type="button" data-analytics-toggle hidden></button>
+        </p>
+      </>
+    )}
+
     <h2>სად ინახება</h2>
-    <p>ანგარიშები და რევიუები ინახება Supabase-ის ბაზაში. საიტი არ იყენებს სარეკლამო ტრეკერებს.</p>
+    <p>
+      ანგარიშები და რევიუები ინახება Supabase-ის ბაზაში. საიტი არ იყენებს სარეკლამო ტრეკერებს.
+      {analyticsOn && <>ვიზიტების ანალიტიკა, თუ დაგვთანხმდი, ინახება PostHog-ში (ევროკავშირის სერვერი); დაწვრილებით <a href="#analytics">ზემოთ</a>.</>}
+    </p>
 
     <h2>როგორ წაშალო</h2>
     <p>
@@ -68,3 +92,35 @@ import { site } from '../config.js';
     <p>{site.contactEmail ? <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a> : 'საკონტაქტო მისამართი მალე დაემატება.'}</p>
   </article>
 </Base>
+
+<style is:global>
+  .analytics-choice { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 14px 18px; }
+</style>
+
+<script>
+  import { state, accept, decline } from '../lib/analytics.js';
+
+  const box = document.querySelector('[data-analytics]');
+  if (box) {
+    const status = box.querySelector('[data-analytics-status]');
+    const btn = box.querySelector('[data-analytics-toggle]');
+    const show = () => {
+      const s = state();
+      const on = s.choice === 'yes';
+      status.textContent = on ? 'ანალიტიკა ჩართულია: დაგვთანხმდი.'
+        : s.choice === 'no' ? 'ანალიტიკა გამორთულია: უარი თქვი.'
+          : s.gpc ? 'ანალიტიკა გამორთულია: შენი ბრაუზერი ითხოვს, არ გითვალთვალონ.' : 'ანალიტიკა გამორთულია: ჯერ არ გიპასუხია.';
+      btn.textContent = on ? 'გამორთვა' : 'ჩართვა';
+      btn.hidden = false;
+    };
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      if (state().choice === 'yes') await decline(); else await accept();
+      btn.disabled = false;
+      const banner = document.querySelector('[data-consent]');
+      if (banner) banner.hidden = true;
+      show();
+    });
+    show();
+  }
+</script>

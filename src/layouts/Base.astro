@@ -6,13 +6,16 @@ import { site, nav } from '../config.js';
 import { url, base } from '../lib/url.js';
 import { allVideos } from '../lib/videos.js';
 
-const { title, description = site.description, path = '/', wide = false } = Astro.props;
+// noCapture: პირადი გვერდები (პროფილი, გუნდი, შესვლა). ანალიტიკა იქ მხოლოდ გვერდის ნახვას ითვლის, დაჭერებს არა.
+const { title, description = site.description, path = '/', wide = false, noCapture = false } = Astro.props;
 const fullTitle = title ? `${title} — ${site.name}` : `${site.name} — ${site.tagline}`;
 const canonical = site.origin + path;
 const year = new Date().getFullYear();
 // „ვიდეოები“ მენიუში ჩნდება მხოლოდ მაშინ, როცა ერთი ვიდეო მაინც არსებობს.
 const menu = (await allVideos()).length ? [...nav.slice(0, 1), { href: '/videos/', label: 'ვიდეოები' }, ...nav.slice(1)] : nav;
 const here = Astro.url.pathname.replace(base, '') || '/';
+// ვიზიტების ანალიტიკა ჩართულია მხოლოდ მაშინ, როცა აწყობისას PostHog-ის გასაღებია მითითებული.
+const analyticsOn = Boolean(import.meta.env.PUBLIC_POSTHOG_KEY);
 ---
 <!doctype html>
 <html lang="ka">
@@ -52,13 +55,13 @@ const here = Astro.url.pathname.replace(base, '') || '/';
             <a href={url(n.href)} aria-current={here.startsWith(n.href) ? 'page' : undefined}>{n.label}</a>
           ))}
         </nav>
-        <div class="auth" data-auth>
+        <div class="auth ph-no-capture" data-auth>
           <a class="btn small" href={url('/login/')}>შესვლა</a>
         </div>
       </div>
     </header>
 
-    <main id="main" class:list={['wrap', { wide }]}>
+    <main id="main" class:list={['wrap', { wide, 'ph-no-capture': noCapture }]}>
       <slot />
     </main>
 
@@ -82,9 +85,34 @@ const here = Astro.url.pathname.replace(base, '') || '/';
       </div>
     </footer>
 
+    {analyticsOn && (
+      <section class="consent" data-consent hidden aria-label="ვიზიტების ანალიტიკა">
+        <p>
+          გვინდა ვიცოდეთ, რა გამოგადგა საიტზე. თუ დაგვთანხმდები, ჩავრთავთ ვიზიტების ანალიტიკას: რომელ გვერდებს ხსნი, საიდან მოხვედი და რას აჭერ.
+          რეკლამისთვის არ გამოიყენება; უარზე არაფერი იგზავნება. <a href={url('/privacy/#analytics')}>დაწვრილებით</a>
+        </p>
+        <div class="consent-act">
+          {/* ორივე ღილაკი ერთნაირია: უარი ისეთივე ადვილი უნდა იყოს, როგორც თანხმობა */}
+          <button class="btn small ghost" type="button" data-consent-yes>თანახმა ვარ</button>
+          <button class="btn small ghost" type="button" data-consent-no>არა</button>
+        </div>
+      </section>
+    )}
+
     <script>
       import { supabase } from '../lib/supabase.js';
       import { url } from '../lib/url.js';
+      import { state as consentState, start, accept, decline, setMember } from '../lib/analytics.js';
+      import { needsBanner } from '../lib/privacy.js';
+
+      // ვიზიტების ანალიტიკა: იტვირთება მხოლოდ თანხმობით. ბანერი ჩანს, სანამ ვიზიტორი არ უპასუხებს.
+      const banner = document.querySelector('[data-consent]');
+      if (banner) {
+        banner.hidden = !needsBanner(consentState());
+        banner.querySelector('[data-consent-yes]').addEventListener('click', () => { banner.hidden = true; accept(); });
+        banner.querySelector('[data-consent-no]').addEventListener('click', () => { banner.hidden = true; decline(); });
+      }
+      start();
       import { h } from '../lib/dom.js';
       import { track } from '../lib/activity.js';
       import { storedRef, clearRef } from '../lib/invite.js';
@@ -93,6 +121,7 @@ const here = Astro.url.pathname.replace(base, '') || '/';
       if (supabase && box) {
         const { data } = await supabase.auth.getSession();
         const user = data.session?.user;
+        setMember(Boolean(user));
         if (user) {
           // შესულმა წევრმა ბმულით მოსვლა ერთხელ უნდა დაადასტუროს. ბაზის ნებისმიერი პასუხის შემდეგ კოდი იშლება;
           // ქსელის შეცდომაზე რჩება და შემდეგ გვერდზე ისევ ვცდით.
@@ -111,7 +140,7 @@ const here = Astro.url.pathname.replace(base, '') || '/';
               h('span', { class: 'me-points' }, `${p?.points ?? 0} ქულა`)),
           ].filter(Boolean));
         }
-      }
+      } else setMember(false);
     </script>
   </body>
 </html>
@@ -192,6 +221,10 @@ const here = Astro.url.pathname.replace(base, '') || '/';
   .toast { position: fixed; right: 20px; bottom: 20px; z-index: 50; padding: 10px 16px; border-radius: 10px; background: #14261c; border: 1px solid #2c5a3f; color: #6fd99a; font-weight: 700; opacity: 0; transform: translateY(8px); transition: opacity .2s, transform .2s; pointer-events: none; }
   .toast.on { opacity: 1; transform: none; }
   @media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+  .consent { position: fixed; left: 16px; right: 16px; bottom: 16px; z-index: 40; margin-inline: auto; max-width: 760px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 16px 18px; background: var(--panel2); border: 1px solid var(--line2); border-radius: var(--radius); box-shadow: 0 10px 30px rgba(0, 0, 0, .5); }
+  .consent[hidden] { display: none; }
+  .consent p { margin: 0; flex: 1 1 320px; font-size: .9rem; }
+  .consent-act { display: flex; flex-wrap: wrap; gap: 10px; }
   .me { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.2; color: var(--text); }
   .me-points { font: 600 .75rem var(--font); color: var(--hot); }
   @media (max-width: 720px) { .logo-text { display: none; } .top nav { order: 3; flex-basis: 100%; gap: 0 20px; } .auth { margin-left: auto; } }

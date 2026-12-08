@@ -14,7 +14,7 @@ const { slug, name } = Astro.props;
     <form data-guest hidden>
       <label for="sub-email">ელფოსტა</label>
       <div class="sub-row">
-        <input id="sub-email" name="email" type="email" autocomplete="email" placeholder="name@example.com" required />
+        <input id="sub-email" class="ph-no-capture" name="email" type="email" autocomplete="email" placeholder="name@example.com" required />
         <button class="btn" type="submit">გამოწერა</button>
       </div>
       <div class="captcha" data-captcha hidden></div>

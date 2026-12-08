@@ -59,6 +59,7 @@ const videos = await allVideos();
 
 <script>
   import { track } from '../lib/activity.js';
+  import { capture } from '../lib/analytics.js';
   import { watchGoal } from '../lib/video.js';
 
   // YouTube-ის ფლეერის კოდი იტვირთება ერთხელ, პირველ დაჭერაზე.
@@ -76,6 +77,7 @@ const videos = await allVideos();
     const id = card.dataset.video;
     const btn = card.querySelector('[data-play]');
     btn.addEventListener('click', async () => {
+      capture('video_play', { video: id });
       const holder = document.createElement('div');
       btn.replaceWith(holder);
       const YT = await loadApi();
@@ -94,6 +96,7 @@ const videos = await allVideos();
               done = true;
               clearInterval(timer);
               card.querySelector('[data-watched]').hidden = false;
+              capture('video_watched', { video: id });
               await track('watch', id);
             }, 1000);
           },

@@ -180,8 +180,12 @@ const info = [
 
 <script>
   import { track } from '../../lib/activity.js';
+  import { capture } from '../../lib/analytics.js';
   // მაღაზიაზე გადასვლა (ახალ ჩანართში იხსნება, ამიტომ მოთხოვნა ასწრებს გაგზავნას).
-  for (const a of document.querySelectorAll('[data-store-link]')) a.addEventListener('click', () => { track('store', a.dataset.storeLink); });
+  for (const a of document.querySelectorAll('[data-store-link]')) a.addEventListener('click', () => {
+    track('store', a.dataset.storeLink);
+    capture('store_click', { game: a.dataset.storeLink, store: (() => { try { return new URL(a.href).hostname; } catch { return ''; } })() });
+  });
 
   // გალერეა: პატარა სურათზე დაჭერა მთავარ სურათს ცვლის.
   for (const box of document.querySelectorAll('[data-gallery]')) {

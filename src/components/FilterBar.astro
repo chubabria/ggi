@@ -57,6 +57,7 @@ const more = shown.filter((g) => g.more);
 
 <script>
   import { matches, parseState, toSearch, toggle, activeCount } from '../lib/filter.js';
+  import { capture } from '../lib/analytics.js';
 
   for (const bar of document.querySelectorAll('[data-filter]')) {
     const groups = JSON.parse(bar.dataset.groups);
@@ -94,7 +95,12 @@ const more = shown.filter((g) => g.more);
 
     bar.addEventListener('click', (e) => {
       const chip = e.target.closest('.chip');
-      if (chip) { state = toggle(state, chip.dataset.key, chip.dataset.value); render(); return; }
+      if (chip) {
+        state = toggle(state, chip.dataset.key, chip.dataset.value);
+        render();
+        capture('filter', { key: chip.dataset.key, value: chip.dataset.value, on: (state[chip.dataset.key] || []).includes(chip.dataset.value) });
+        return;
+      }
       if (e.target.closest('[data-clear]')) { state = {}; render(); return; }
       if (e.target.closest('[data-more]')) setMore(morePanel.hidden);
     });

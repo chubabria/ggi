@@ -4,7 +4,7 @@
 import Base from '../layouts/Base.astro';
 import { url } from '../lib/url.js';
 ---
-<Base title="გუნდის გვერდი" path="/admin/" description="GGI-ის გუნდის გვერდი: რევიუების მოდერაცია, ქულები, ბეჯები და როლები. მხოლოდ გუნდის წევრებისთვის.">
+<Base title="გუნდის გვერდი" path="/admin/" description="GGI-ის გუნდის გვერდი: რევიუების მოდერაცია, ქულები, ბეჯები და როლები. მხოლოდ გუნდის წევრებისთვის." noCapture>
   <div data-admin data-login-url={url('/login/')} data-games-url={url('/games/')}>
     <h1>გუნდის გვერდი</h1>
     <p class="muted" data-state role="status">იტვირთება…</p>

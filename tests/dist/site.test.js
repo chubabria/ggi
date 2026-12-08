@@ -228,3 +228,70 @@ describe('მოწვევები', () => {
     expect(page('login/index.html')).toMatch(/<p class="panel invited"[^>]* data-invited hidden/);
   });
 });
+
+describe('ანალიტიკა', () => {
+  const rels = pages.map((p) => p.rel).sort();
+  const privacy = pages.find((p) => p.rel === 'privacy/index.html').html;
+  const on = /<h2 id="analytics"/.test(privacy); // აწყობისას PUBLIC_POSTHOG_KEY იყო თუ არა
+  const js = walk(path.join(dist, '_astro')).filter((f) => f.endsWith('.js')).map((file) => ({ name: path.basename(file), code: fs.readFileSync(file, 'utf8') }));
+  const chunks = js.filter((f) => f.code.includes('opt_out_useragent_filter')).map((f) => f.name);
+
+  it('თანხმობის ბანერი ან ყველა გვერდზეა (გასაღებით), ან არსად (გასაღების გარეშე)', () => {
+    const withBanner = pages.filter((p) => /data-consent\b/.test(p.html)).map((p) => p.rel).sort();
+    expect(withBanner).toEqual(on ? rels : []);
+  });
+
+  it('ბანერი თავიდან დამალულია (სკრიპტი აჩენს) და აქვს ორი ღილაკი და ბმული წესებზე', () => {
+    for (const p of pages.filter((x) => /data-consent\b/.test(x.html))) {
+      const box = p.html.match(/<section[^>]*\bdata-consent\b[^>]*>[\s\S]*?<\/section>/)?.[0] ?? '';
+      expect(box, p.rel).toMatch(/^<section[^>]*\bhidden\b/);
+      expect(box, p.rel).toMatch(/<button[^>]*data-consent-yes[^>]*>თანახმა ვარ<\/button>/);
+      expect(box, p.rel).toMatch(/<button[^>]*data-consent-no[^>]*>არა<\/button>/);
+      expect(attrs(box, /href="([^"]+)"/g), p.rel).toEqual([`${BASE}privacy/#analytics`]);
+    }
+  });
+
+  it('PostHog-ის კოდი ცალკე ფაილშია და არც ერთი გვერდი პირდაპირ არ ტვირთავს: მხოლოდ თანხმობის შემდეგ', () => {
+    expect(chunks).toHaveLength(1);
+    for (const p of pages) for (const c of chunks) expect(p.html.includes(c), `${p.rel} → ${c}`).toBe(false);
+    // სხვა ფაილები მას მხოლოდ import("…")-ით იძახებენ (მოთხოვნისას), არა თავიდანვე
+    const chunk = chunks[0];
+    const quoted = ['"', "'", '`'].map((q) => `${q}./${chunk}${q}`);
+    for (const f of js.filter((x) => x.name !== chunk)) {
+      const compact = f.code.replace(/\s+/g, '');
+      for (const q of quoted) {
+        expect(compact.includes(`from${q}`), f.name).toBe(false);
+        expect(compact.includes(`import${q}`), f.name).toBe(false);
+      }
+    }
+    expect(js.some((f) => quoted.some((q) => f.code.includes(`import(${q})`)))).toBe(true);
+  });
+
+  it('გვერდებში PostHog-ის მისამართი და გარე სკრიპტი არ წერია', () => {
+    for (const p of pages) {
+      expect(p.html, p.rel).not.toMatch(/posthog\.com/);
+      expect(attrs(p.html, /<script[^>]+src="([^"]+)"/g).filter((s) => !s.startsWith(BASE)), p.rel).toEqual([]);
+    }
+  });
+
+  it('პირად გვერდებზე დაჭერები არ იწერება (ph-no-capture), საჯაროზე იწერება', () => {
+    const main = (rel) => pages.find((p) => p.rel === rel).html.match(/<main[^>]*>/)[0];
+    for (const rel of ['profile/index.html', 'admin/index.html', 'login/index.html', 'unsubscribe/index.html']) expect(main(rel), rel).toMatch(/class="[^"]*\bph-no-capture\b/);
+    for (const rel of ['index.html', 'games/index.html', 'news/index.html', 'rewards/index.html', 'privacy/index.html']) expect(main(rel), rel).not.toMatch(/ph-no-capture/);
+    for (const p of pages) expect(p.html, p.rel).toMatch(/<div class="auth ph-no-capture"[^>]* data-auth/); // ზედა ზოლში წევრის სახელი ჩნდება
+    expect(pages.find((p) => p.rel === 'rewards/index.html').html).toMatch(/<section class="ph-no-capture"[^>]* data-mine hidden/);
+    expect(pages.find((p) => p.rel === 'login/index.html').html).toMatch(/<input id="email" class="ph-no-capture"/);
+  });
+
+  it('კონფიდენციალურობის გვერდი ანალიტიკაზე წერს მხოლოდ მაშინ, როცა ის ჩართულია', () => {
+    if (on) {
+      expect(privacy).toContain('ანალიტიკის კოდი არც');
+      expect(privacy).toMatch(/Global Privacy Control/);
+      expect(privacy).toMatch(/<button[^>]*data-analytics-toggle[^>]*hidden/);
+      expect(privacy).toMatch(/<span[^>]*data-analytics-status/);
+    } else {
+      expect(privacy).not.toMatch(/PostHog|data-analytics/);
+    }
+    expect(privacy).toContain('საიტი არ იყენებს სარეკლამო ტრეკერებს');
+  });
+});

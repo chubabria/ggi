@@ -38,6 +38,10 @@ jobs:
         run: npm run build && npm run test:dist
         env:
           BASE_PATH: /ggi
+      - name: იგივე ჩართული ანალიტიკით (თანხმობის ბანერი ყველა გვერდზე)
+        run: npm run build && npm run test:dist
+        env:
+          PUBLIC_POSTHOG_KEY: phc_ci_test_key
 
   browser:
     name: ბრაუზერის ტესტები (კომპიუტერი და ტელეფონი)

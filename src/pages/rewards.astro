@@ -15,7 +15,7 @@ import { url } from '../lib/url.js';
   <div data-rewards data-profile-url={url('/profile/')} data-login-url={url('/login/')} data-admin-url={url('/admin/#rewards')} data-rules-url={url('/how-we-work/#points')}>
     <p class="panel rw-me" data-me-line hidden></p>
 
-    <section data-mine hidden>
+    <section class="ph-no-capture" data-mine hidden>
       <div class="section-head"><h2>ჩემი ჯილდოები</h2></div>
       <div class="rw-list" data-mine-list></div>
     </section>
@@ -162,7 +162,7 @@ import { url } from '../lib/url.js';
             msg.className = `msg ${ok ? 'ok' : 'err'}`;
             msg.textContent = ok ? 'გასაღები დაკოპირდა.' : 'ვერ დაკოპირდა: მონიშნე გასაღები და დააკოპირე ხელით.';
           });
-          parts.push(h('div', { class: 'rw-code' }, h('code', { 'data-code': '' }, w.code), copy));
+          parts.push(h('div', { class: 'rw-code' }, h('code', { class: 'ph-no-capture', 'data-code': '' }, w.code), copy));
         }
         if (w.note) parts.push(h('p', { 'data-note': '' }, w.note));
         return h('article', { class: 'panel rw won', 'data-won': w.reward_id }, ...parts, msg);

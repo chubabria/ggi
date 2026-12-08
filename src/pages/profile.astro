@@ -3,7 +3,7 @@ import Base from '../layouts/Base.astro';
 import { url } from '../lib/url.js';
 import { POINTS } from '../lib/levels.js';
 ---
-<Base title="პროფილი" path="/profile/">
+<Base title="პროფილი" path="/profile/" noCapture>
   <div data-profile data-login-url={url('/login/')} data-games-url={url('/games/')} data-home-url={url('/')}>
     <p class="muted" data-state>იტვირთება…</p>
 
@@ -45,7 +45,7 @@ import { POINTS } from '../lib/levels.js';
             </p>
             <div class="invite-row">
               <label class="sr-only" for="invite-link">მოსაწვევი ბმული</label>
-              <input id="invite-link" data-invite-link readonly />
+              <input id="invite-link" class="ph-no-capture" data-invite-link readonly />
               <button class="btn" type="button" data-copy>კოპირება</button>
             </div>
             <p class="msg" data-copy-msg role="status"></p>

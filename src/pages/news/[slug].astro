@@ -35,6 +35,7 @@ const { Content } = await render(post);
 
 <script>
   import { track } from '../../lib/activity.js';
+  import { capture } from '../../lib/analytics.js';
   import { readSeconds } from '../../lib/reading.js';
 
   const article = document.querySelector('[data-read]');
@@ -46,6 +47,7 @@ const { Content } = await render(post);
       if (sent || !reachedEnd || spent < need) return;
       sent = true;
       clearInterval(timer);
+      capture('news_read', { news: article.dataset.read });
       await track('read', article.dataset.read);
     };
     const timer = setInterval(() => { if (!document.hidden) { spent += 500; check(); } }, 500);
