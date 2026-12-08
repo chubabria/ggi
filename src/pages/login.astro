@@ -9,6 +9,10 @@ import { url } from '../lib/url.js';
       პაროლი არ გჭირდება: ელფოსტაზე მოგივა ბმული. თუ ანგარიში არ გაქვს, პირველივე შესვლაზე შეიქმნება.
     </p>
 
+    <p class="panel invited" data-invited hidden>
+      GGI-ს წევრის მოწვევით მოხვედი. როცა პირველ რევიუს დაწერ ან თამაშის ფლობას დაგიდასტურებენ, მას ქულა დაერიცხება.
+    </p>
+
     <div class="panel" data-login>
       <p class="muted" data-off hidden>რეგისტრაცია მალე ჩაირთვება.</p>
       <div data-on hidden>
@@ -40,6 +44,7 @@ import { url } from '../lib/url.js';
   .or { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; color: var(--muted); font-size: .875rem; }
   .or::before, .or::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
   .captcha { margin-bottom: 14px; }
+  .invited { margin: 0 0 16px; padding: 14px 18px; font-size: .93rem; }
 </style>
 
 <script>
@@ -47,10 +52,13 @@ import { url } from '../lib/url.js';
   import { h } from '../lib/dom.js';
   import { url } from '../lib/url.js';
   import { captcha, CAPTCHA_FAIL } from '../lib/captcha.js';
+  import { refFromSearch, storedRef, withRef } from '../lib/invite.js';
 
   const box = document.querySelector('[data-login]');
   const msg = box.querySelector('[data-msg]');
-  const back = location.origin + url('/profile/');
+  // მომწვევის კოდი დასაბრუნებელ მისამართსაც მიჰყვება: მეილის ბმული სხვა ბრაუზერში რომ გაიხსნას, არ დაიკარგოს.
+  const ref = storedRef() || refFromSearch(location.search); // პირველი მომწვევი რჩება, როგორც captureRef-ში
+  const back = withRef(location.origin + url('/profile/'), ref);
   const names = { google: 'Google', discord: 'Discord' };
 
   if (!supabase) {
@@ -59,6 +67,7 @@ import { url } from '../lib/url.js';
     location.replace(url('/profile/'));
   } else {
     box.querySelector('[data-on]').hidden = false;
+    document.querySelector('[data-invited]').hidden = !ref;
     box.querySelector('[data-providers]').append(
       ...providers.map((p) =>
         h('button', {

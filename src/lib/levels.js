@@ -3,6 +3,8 @@ export const POINTS = {
   review: 5, helpful: 3,
   // დადასტურებული „მაქვს ეს თამაში“ (ამტკიცებს მოდერატორი).
   claim: 15,
+  // მოწვეული მეგობარი, რომელიც ჩაერთო (გამოაქვეყნა რევიუ ან დაუდასტურდა თამაში). იგივეა supabase/migrations/005_invites.sql-ში.
+  invite: 10,
   // აქტივობა: ერთი რამ ერთხელ ითვლება, დღეში ჯამში მაქსიმუმ dailyCap. იგივეა supabase/migrations/003_activity.sql-ში.
   watch: 2, read: 1, store: 1, visit: 1, dailyCap: 6,
 };

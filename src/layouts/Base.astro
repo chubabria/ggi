@@ -31,6 +31,12 @@ const here = Astro.url.pathname.replace(base, '') || '/';
     <meta property="og:url" content={canonical} />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
+    <script>
+      // მოწვევის ბმული (?ref=…): კოდს ვიმახსოვრებთ და მისამართს ვასუფთავებთ. ეს <head>-შია, რომ გვერდის
+      // სკრიპტებზე (ფილტრები, გამოწერა) ადრე გაეშვას: ისინი მისამართს თავიდან წერენ და კოდი დაიკარგებოდა.
+      import { captureRef } from '../lib/invite.js';
+      captureRef();
+    </script>
   </head>
   <body>
     <a class="skip" href="#main">გადადი შიგთავსზე</a>
@@ -80,12 +86,17 @@ const here = Astro.url.pathname.replace(base, '') || '/';
       import { url } from '../lib/url.js';
       import { h } from '../lib/dom.js';
       import { track } from '../lib/activity.js';
+      import { storedRef, clearRef } from '../lib/invite.js';
 
       const box = document.querySelector('[data-auth]');
       if (supabase && box) {
         const { data } = await supabase.auth.getSession();
         const user = data.session?.user;
         if (user) {
+          // შესულმა წევრმა ბმულით მოსვლა ერთხელ უნდა დაადასტუროს. ბაზის ნებისმიერი პასუხის შემდეგ კოდი იშლება;
+          // ქსელის შეცდომაზე რჩება და შემდეგ გვერდზე ისევ ვცდით.
+          const ref = storedRef();
+          if (ref) supabase.rpc('accept_invite', { code: ref }).then(({ error }) => { if (!error) clearRef(); });
           const { data: p } = await supabase
             .from('profile_stats').select('username, display_name, points').eq('id', user.id).maybeSingle();
           // გუნდის წევრს (მოდერატორი და ზემოთ) ზედა ზოლში გუნდის გვერდის ბმულიც უჩანს.

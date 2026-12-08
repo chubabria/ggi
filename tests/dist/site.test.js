@@ -199,3 +199,32 @@ describe('შიგთავსი', () => {
     expect(all).not.toContain('ANTHROPIC_API_KEY');
   });
 });
+
+describe('მოწვევები', () => {
+  const page = (rel) => pages.find((p) => p.rel === rel).html;
+
+  it('ყველა გვერდის <head>-ში არის სკრიპტი, რომელიც მოწვევის კოდს იჭერს (გვერდის სკრიპტებამდე)', () => {
+    const bad = [];
+    for (const p of pages) {
+      const head = p.html.split('</head>')[0];
+      const srcs = attrs(head, /<script type="module" src="([^"]+)"/g);
+      const inline = [...head.matchAll(/<script type="module">([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+      const code = [...inline, ...srcs.filter(resolves).map((s) => fs.readFileSync(path.join(dist, s.slice(BASE.length)), 'utf8'))].join('\n');
+      const follow = [...code.matchAll(/from\s*"\.\/([^"]+)"|import\s*"\.\/([^"]+)"/g)].map((m) => m[1] || m[2])
+        .map((f) => fs.readFileSync(path.join(dist, '_astro', f), 'utf8')).join('\n');
+      if (!/ggi-ref/.test(code + follow)) bad.push(p.rel);
+    }
+    expect(bad).toEqual([]);
+  });
+
+  it('წესებში, კონფიდენციალურობაში და პროფილზე წერია მოწვევის შესახებ', () => {
+    const rules = page('how-we-work/index.html');
+    expect(rules).toMatch(/მოწვეული მეგობარი[\s\S]{0,400}?<td class="num"[^>]*>\+10<\/td>/);
+    expect(rules).toContain('მოწვევაზე ქულა მხოლოდ რეგისტრაციით არ ირიცხება');
+    expect(page('privacy/index.html')).toMatch(/<strong>მოწვევა:<\/strong>/);
+    const profile = page('profile/index.html');
+    expect(profile).toMatch(/<div data-invite hidden[^>]*>/);
+    expect(profile).toContain('+10 ქულას მიიღებ');
+    expect(page('login/index.html')).toMatch(/<p class="panel invited"[^>]* data-invited hidden/);
+  });
+});

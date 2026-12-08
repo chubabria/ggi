@@ -1,9 +1,10 @@
 ---
 import Base from '../layouts/Base.astro';
 import { url } from '../lib/url.js';
+import { POINTS } from '../lib/levels.js';
 ---
 <Base title="პროფილი" path="/profile/">
-  <div data-profile data-login-url={url('/login/')} data-games-url={url('/games/')}>
+  <div data-profile data-login-url={url('/login/')} data-games-url={url('/games/')} data-home-url={url('/')}>
     <p class="muted" data-state>იტვირთება…</p>
 
     <div data-view hidden>
@@ -34,6 +35,23 @@ import { url } from '../lib/url.js';
       <div data-reviews></div>
 
       <div data-own hidden>
+        <div data-invite hidden>
+          <div class="section-head"><h2>მოიწვიე მეგობარი</h2></div>
+          <div class="panel invite">
+            <p>
+              გაუზიარე ეს ბმული. როცა შენი მოწვეული პირველ რევიუს გამოაქვეყნებს ან თამაშის ფლობას დაუდასტურებენ,
+              შენ +{POINTS.invite} ქულას მიიღებ (<a href={url('/how-we-work/#points')}>წესები</a>).
+            </p>
+            <div class="invite-row">
+              <label class="sr-only" for="invite-link">მოსაწვევი ბმული</label>
+              <input id="invite-link" data-invite-link readonly />
+              <button class="btn" type="button" data-copy>კოპირება</button>
+            </div>
+            <p class="msg" data-copy-msg role="status"></p>
+            <p class="small muted" data-invite-stats></p>
+          </div>
+        </div>
+
         <div class="section-head"><h2>პროფილის რედაქტირება</h2></div>
         <form class="panel edit" data-edit>
           <div class="field">
@@ -69,6 +87,12 @@ import { url } from '../lib/url.js';
   .stats .panel { display: flex; flex-direction: column; }
   .stats strong { font-size: 1.6rem; }
   .edit { max-width: 520px; }
+  .invite { max-width: 720px; display: flex; flex-direction: column; gap: 10px; }
+  .invite p { margin: 0; }
+  .invite-row { display: flex; flex-wrap: wrap; gap: 10px; }
+  .invite-row input { flex: 1 1 260px; min-width: 0; font-family: var(--mono, monospace); font-size: .87rem; }
+  .invite .msg:empty { display: none; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .account { display: flex; gap: 10px; margin-top: 16px; }
   .danger { color: var(--bad); }
   [data-profile] :global(.review) { border-bottom: 1px solid var(--line); padding: 14px 0; }
@@ -78,7 +102,8 @@ import { url } from '../lib/url.js';
 <script>
   import { supabase, currentUser } from '../lib/supabase.js';
   import { h, fmtDate } from '../lib/dom.js';
-  import { levelFor, BADGES } from '../lib/levels.js';
+  import { levelFor, BADGES, POINTS } from '../lib/levels.js';
+  import { inviteLink } from '../lib/invite.js';
 
   const root = document.querySelector('[data-profile]');
   const $ = (s) => root.querySelector(s);
@@ -132,6 +157,27 @@ import { url } from '../lib/url.js';
       form.username.value = p.username;
       form.bio.value = p.bio || '';
       $('[data-own]').hidden = false;
+
+      // მოსაწვევი ბმული და მისი შედეგი. ვინ მოვიდა, არ ჩანს: მხოლოდ რაოდენობა.
+      const { data: inv } = await supabase.rpc('my_invites');
+      const mine = inv?.[0];
+      if (mine?.code) {
+        const link = $('[data-invite-link]');
+        const copyMsg = $('[data-copy-msg]');
+        link.value = inviteLink(location.origin + root.dataset.homeUrl, mine.code);
+        $('[data-invite-stats]').textContent = mine.invited
+          ? `შენი ბმულით დარეგისტრირდა: ${mine.invited} · ჩაერთო: ${mine.active} · მოგიტანა ${mine.active * POINTS.invite} ქულა`
+          : 'შენი ბმულით ჯერ არავინ დარეგისტრირებულა.';
+        link.addEventListener('focus', () => link.select());
+        $('[data-copy]').addEventListener('click', async () => {
+          let ok = true;
+          try { await navigator.clipboard.writeText(link.value); } catch { ok = false; }
+          link.select();
+          copyMsg.className = `msg ${ok ? 'ok' : ''}`.trim();
+          copyMsg.textContent = ok ? 'ბმული დაკოპირდა.' : 'ვერ დაკოპირდა: მონიშნე ბმული და დააკოპირე ხელით.';
+        });
+        $('[data-invite]').hidden = false;
+      }
 
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
