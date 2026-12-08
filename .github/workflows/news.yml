@@ -1,0 +1,48 @@
+name: AI news drafts
+
+# დღეში სამჯერ კითხულობს წყაროებს და ამზადებს დრაფტებს (draft: true).
+# დრაფტი საიტზე არ ჩანს, სანამ ადამიანი draft-ს false-ად არ შეცვლის.
+on:
+  schedule:
+    - cron: "0 5,11,17 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: news
+  cancel-in-progress: false
+
+jobs:
+  drafts:
+    runs-on: ubuntu-latest
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      NEWS_MODEL: ${{ vars.NEWS_MODEL }}
+    steps:
+      - name: Skip when no API key is set
+        id: key
+        run: echo "ok=${{ env.ANTHROPIC_API_KEY != '' }}" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        if: steps.key.outputs.ok == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.key.outputs.ok == 'true'
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+        if: steps.key.outputs.ok == 'true'
+      - run: node scripts/fetch-news.mjs
+        if: steps.key.outputs.ok == 'true'
+      - name: შემოწმება ჩაწერამდე (გაფუჭებული დრაფტი რეპოში არ ხვდება)
+        if: steps.key.outputs.ok == 'true'
+        run: npx vitest run tests/data && npm run build && npm run test:dist
+      - name: Commit drafts
+        if: steps.key.outputs.ok == 'true'
+        run: |
+          git config user.name "ggi-news"
+          git config user.email "ggi-news@users.noreply.github.com"
+          git add src/content/news scripts/news-seen.json
+          git diff --cached --quiet || git commit -m "AI news drafts"
+          git push

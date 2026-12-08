@@ -1,0 +1,164 @@
+---
+import Base from '../layouts/Base.astro';
+import { url } from '../lib/url.js';
+---
+<Base title="პროფილი" path="/profile/">
+  <div data-profile data-login-url={url('/login/')} data-games-url={url('/games/')}>
+    <p class="muted" data-state>იტვირთება…</p>
+
+    <div data-view hidden>
+      <div class="head">
+        <div>
+          <h1 data-name></h1>
+          <p class="muted" data-handle></p>
+          <p data-bio></p>
+        </div>
+        <div class="panel level">
+          <span class="small muted">დონე <span data-level-n></span></span>
+          <strong data-level></strong>
+          <span data-points></span>
+          <span class="small muted" data-next></span>
+        </div>
+      </div>
+
+      <div class="grid stats">
+        <div class="panel"><strong data-reviews-n>0</strong><span class="muted small">რევიუ</span></div>
+        <div class="panel"><strong data-helpful-n>0</strong><span class="muted small">„სასარგებლოა“</span></div>
+      </div>
+
+      <div class="section-head"><h2>ბეჯები</h2></div>
+      <div class="tags" data-badges></div>
+
+      <div class="section-head"><h2>რევიუები</h2></div>
+      <div data-reviews></div>
+
+      <div data-own hidden>
+        <div class="section-head"><h2>პროფილის რედაქტირება</h2></div>
+        <form class="panel edit" data-edit>
+          <div class="field">
+            <label for="display_name">საჩვენებელი სახელი</label>
+            <input id="display_name" name="display_name" maxlength="40" />
+          </div>
+          <div class="field">
+            <label for="username">მომხმარებლის სახელი</label>
+            <input id="username" name="username" pattern="[a-z0-9_]{3,24}" required
+              title="3–24 სიმბოლო: პატარა ლათინური ასოები, ციფრები და _" />
+          </div>
+          <div class="field">
+            <label for="bio">ჩემ შესახებ</label>
+            <textarea id="bio" name="bio" maxlength="300"></textarea>
+          </div>
+          <button class="btn" type="submit">შენახვა</button>
+          <p class="msg" data-msg role="status"></p>
+        </form>
+        <p class="account">
+          <button class="btn ghost small" type="button" data-signout>გასვლა</button>
+          <button class="btn ghost small danger" type="button" data-delete>ანგარიშის წაშლა</button>
+        </p>
+      </div>
+    </div>
+  </div>
+</Base>
+
+<style>
+  .head { display: flex; gap: 24px; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; }
+  .level { display: flex; flex-direction: column; min-width: 220px; }
+  .level strong { font-size: 1.4rem; color: var(--accent); }
+  .stats { grid-template-columns: repeat(auto-fit, minmax(140px, 200px)); margin-top: 16px; }
+  .stats .panel { display: flex; flex-direction: column; }
+  .stats strong { font-size: 1.6rem; }
+  .edit { max-width: 520px; }
+  .account { display: flex; gap: 10px; margin-top: 16px; }
+  .danger { color: var(--bad); }
+  [data-profile] :global(.review) { border-bottom: 1px solid var(--line); padding: 14px 0; }
+  [data-profile] :global(.review-body) { white-space: pre-wrap; margin: 4px 0 0; overflow-wrap: anywhere; }
+</style>
+
+<script>
+  import { supabase, currentUser } from '../lib/supabase.js';
+  import { h, fmtDate } from '../lib/dom.js';
+  import { levelFor, BADGES } from '../lib/levels.js';
+
+  const root = document.querySelector('[data-profile]');
+  const $ = (s) => root.querySelector(s);
+  const state = $('[data-state]');
+  const wanted = new URLSearchParams(location.search).get('u');
+
+  async function show() {
+    if (!supabase) { state.textContent = 'პროფილები რეგისტრაციის ჩართვის შემდეგ გამოჩნდება.'; return; }
+    const user = await currentUser();
+    if (!wanted && !user) { location.replace(root.dataset.loginUrl); return; }
+
+    const q = supabase.from('profile_stats').select('*');
+    const { data: p } = await (wanted ? q.eq('username', wanted) : q.eq('id', user.id)).maybeSingle();
+    if (!p) { state.textContent = 'ასეთი პროფილი ვერ მოიძებნა.'; return; }
+
+    const own = user && user.id === p.id;
+    const lvl = levelFor(p.points);
+    document.title = `${p.display_name || p.username} — GGI`;
+    $('[data-name]').textContent = p.display_name || p.username;
+    $('[data-handle]').textContent = `@${p.username} · წევრია ${fmtDate(p.created_at)}-დან`;
+    $('[data-bio]').textContent = p.bio || '';
+    $('[data-level-n]').textContent = lvl.index;
+    $('[data-level]').textContent = lvl.name;
+    $('[data-points]').textContent = `${p.points} ქულა`;
+    $('[data-next]').textContent = lvl.next ? `შემდეგ დონემდე: ${lvl.toNext} ქულა (${lvl.next.name})` : 'უმაღლესი დონე';
+    $('[data-reviews-n]').textContent = p.reviews;
+    $('[data-helpful-n]').textContent = p.helpful;
+
+    const [{ data: badges }, { data: reviews }] = await Promise.all([
+      supabase.from('user_badges').select('badge').eq('user_id', p.id),
+      supabase.from('review_feed').select('*').eq('user_id', p.id).order('created_at', { ascending: false }),
+    ]);
+    $('[data-badges]').replaceChildren(
+      ...((badges || []).length
+        ? badges.map((b) => h('span', { class: 'tag accent', title: BADGES[b.badge]?.text }, BADGES[b.badge]?.name || b.badge))
+        : [h('span', { class: 'muted small' }, 'ბეჯები ჯერ არ არის.')]),
+    );
+    $('[data-reviews]').replaceChildren(
+      ...((reviews || []).length
+        ? reviews.map((r) => h('article', { class: 'review' },
+            h('a', { href: `${root.dataset.gamesUrl}${r.game_slug}/` }, r.game_slug),
+            h('span', { class: 'small muted' }, ` · ${r.rating} / 5 · სასარგებლოა: ${r.helpful} · ${fmtDate(r.created_at)}`),
+            h('p', { class: 'review-body' }, r.body)))
+        : [h('p', { class: 'muted' }, 'რევიუები ჯერ არ არის.')]),
+    );
+
+    if (own) {
+      const form = $('[data-edit]');
+      const msg = $('[data-msg]');
+      form.display_name.value = p.display_name || '';
+      form.username.value = p.username;
+      form.bio.value = p.bio || '';
+      $('[data-own]').hidden = false;
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const { error } = await supabase.from('profiles').update({
+          display_name: form.display_name.value.trim() || null,
+          username: form.username.value.trim().toLowerCase(),
+          bio: form.bio.value.trim() || null,
+        }).eq('id', user.id);
+        msg.className = `msg ${error ? 'err' : 'ok'}`;
+        msg.textContent = error
+          ? (error.code === '23505' ? 'ეს მომხმარებლის სახელი დაკავებულია.' : 'ვერ შეინახა. შეამოწმე ველები.')
+          : 'შენახულია.';
+        if (!error) setTimeout(() => location.reload(), 600);
+      });
+      $('[data-signout]').addEventListener('click', async () => {
+        await supabase.auth.signOut();
+        location.replace(root.dataset.loginUrl);
+      });
+      $('[data-delete]').addEventListener('click', async () => {
+        if (!confirm('ანგარიში, პროფილი და ყველა რევიუ წაიშლება. ეს შეუქცევადია. გავაგრძელო?')) return;
+        const { error } = await supabase.rpc('delete_my_account');
+        if (error) { alert('ანგარიში ვერ წაიშალა. სცადე თავიდან.'); return; }
+        await supabase.auth.signOut();
+        location.replace(root.dataset.loginUrl);
+      });
+    }
+    state.hidden = true;
+    $('[data-view]').hidden = false;
+  }
+  show();
+</script>

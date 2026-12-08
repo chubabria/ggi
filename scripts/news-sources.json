@@ -1,0 +1,6 @@
+[
+  { "name": "GamesIndustry.biz", "url": "https://www.gamesindustry.biz/feed", "max": 2 },
+  { "name": "Eurogamer", "url": "https://www.eurogamer.net/feed", "max": 2 },
+  { "name": "PC Gamer", "url": "https://www.pcgamer.com/rss/", "max": 2 },
+  { "name": "Game Developer", "url": "https://www.gamedeveloper.com/rss.xml", "max": 2 }
+]

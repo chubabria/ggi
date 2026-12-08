@@ -1,0 +1,66 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import GameCard from '../../components/GameCard.astro';
+import JobRow from '../../components/JobRow.astro';
+import { allStudios, allGames } from '../../lib/content.js';
+import { jobsOf } from '../../lib/jobs.js';
+import { originLabels, sizeLabels } from '../../lib/facets.js';
+import { fmtDate } from '../../config.js';
+import { url } from '../../lib/url.js';
+
+export async function getStaticPaths() {
+  return (await allStudios()).map((studio) => ({ params: { slug: studio.id }, props: { studio } }));
+}
+const { studio } = Astro.props;
+const s = studio.data;
+const { Content } = await render(studio);
+const games = (await allGames()).filter((g) => g.data.studio === studio.id);
+const jobs = jobsOf(studio.id);
+const facts = [
+  ['ტიპი', originLabels[s.origin]],
+  ['ქალაქი', s.city],
+  ['სათავო ოფისი', s.hqCountry],
+  ['დაარსდა', s.founded],
+  ['გუნდი', s.size && sizeLabels[s.size]],
+  ['პლატფორმები', s.platforms.join(', ')],
+].filter(([, v]) => v);
+---
+<Base title={s.name} description={s.summary} path={`/studios/${studio.id}/`}>
+  <p class="small muted"><a href={url('/studios/')}>← სტუდიები</a></p>
+  <h1>{s.name}</h1>
+  <p class="tags">{s.focus.map((f) => <a class="tag" href={`${url('/studios/')}?focus=${encodeURIComponent(f)}`}>{f}</a>)}</p>
+  <p class="prose">{s.summary}</p>
+  <dl class="facts panel">
+    {facts.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}
+  </dl>
+  <p class="links">
+    {s.website && <a class="btn" href={s.website} target="_blank" rel="noopener">საიტი</a>}
+    {s.careersUrl && <a class="btn ghost" href={s.careersUrl} target="_blank" rel="noopener">კარიერის გვერდი</a>}
+  </p>
+  <div class="prose"><Content /></div>
+
+  <div class="section-head"><h2>ვაკანსიები</h2><span>{jobs.length}</span></div>
+  <div class="panel">
+    {jobs.map((job) => <JobRow job={job} />)}
+    {!jobs.length && <p class="muted empty">ამ სტუდიის ღია ვაკანსია ახლა არ გვაქვს.</p>}
+  </div>
+
+  {games.length > 0 && (
+    <>
+      <div class="section-head"><h2>თამაშები</h2><span>{games.length}</span></div>
+      <div class="grid cards">{games.map((game) => <GameCard game={game} />)}</div>
+    </>
+  )}
+
+  <p class="small muted src">წყარო: {s.source}. დაემატა: {fmtDate(s.added)}. შეცდომაა? <a href={url('/how-we-work/#studios')}>შეგვატყობინე</a>.</p>
+</Base>
+
+<style>
+  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; margin: 0 0 18px; }
+  .facts dt { font: 600 .66rem var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--gray); margin-bottom: 4px; }
+  .facts dd { margin: 0; font-weight: 600; }
+  .links { display: flex; gap: 12px; flex-wrap: wrap; }
+  .empty { margin: 0; }
+  .src { margin-top: 32px; }
+</style>

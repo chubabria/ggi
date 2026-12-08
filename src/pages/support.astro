@@ -1,0 +1,48 @@
+---
+import Base from '../layouts/Base.astro';
+import GoalCard from '../components/GoalCard.astro';
+import { activeGoals } from '../lib/finance.js';
+import { site } from '../config.js';
+import { url } from '../lib/url.js';
+
+const slots = [
+  { name: 'ზედა ბანერი', where: 'მთავარი გვერდი, სათაურის ქვეშ' },
+  { name: 'გვერდითი ბლოკი', where: 'მთავარი გვერდი, მიზნის ქვეშ' },
+  { name: 'ბლოკი ლენტაში', where: 'სიახლეებს შორის და მასალის ბოლოს' },
+];
+---
+<Base title="მხარდაჭერა და რეკლამა" path="/support/" description="მხარი დაუჭირე GGI-ს კონკრეტულ მიზანს ან განათავსე რეკლამა. ყველა თანხა საჯაროა.">
+  <h1>მხარდაჭერა</h1>
+  <p class="muted prose">
+    GGI-ს ყოველ მიზანს აქვს კონკრეტული თანხა და ახსნა, რაზე დაიხარჯება. ყველა შემოწირულობა ჩნდება
+    <a href={url('/finances/')}>საჯარო ჟურნალში</a>, ხარჯი კი დოკუმენტებით ქვეყნდება.
+  </p>
+
+  <div class="grid goals">
+    {activeGoals.map((goal) => <GoalCard goal={goal} full />)}
+  </div>
+
+  <div class="section-head" id="ads"><h2>რეკლამა</h2></div>
+  <div class="prose">
+    <p>
+      სარეკლამო ადგილები ცოტაა და ყოველთვის მონიშნულია წარწერით „რეკლამა“. რეკლამა არ მოქმედებს რევიუებზე,
+      რეიტინგზე, კატალოგსა და სიახლეებზე. თანხა, რომელსაც რეკლამის განმთავსებელი იხდის, საჯარო ჟურნალში ჩანს.
+    </p>
+    <div class="panel table-scroll">
+      <table>
+        <thead><tr><th>ადგილი</th><th>სად ჩანს</th><th>ფასი</th></tr></thead>
+        <tbody>
+          {slots.map((s) => <tr><td>{s.name}</td><td>{s.where}</td><td>მოთხოვნით</td></tr>)}
+        </tbody>
+      </table>
+    </div>
+    <p class="small muted">სანამ ადგილი თავისუფალია, მას ქართული თამაში იკავებს.</p>
+    {site.contactEmail
+      ? <p>დაგვიკავშირდი: <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a></p>
+      : <p class="muted">საკონტაქტო მისამართი მალე დაემატება.</p>}
+  </div>
+</Base>
+
+<style>
+  .goals { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+</style>

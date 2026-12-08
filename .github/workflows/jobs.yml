@@ -1,0 +1,37 @@
+name: Job listings
+
+# დღეში ერთხელ კითხულობს სტუდიების კარიერის გვერდებს (scripts/job-sources.json) და ანახლებს src/data/jobs.json-ს.
+# ეშვება ყოველდღიურ გამოქვეყნებამდე (deploy.yml, 20:05 UTC), რომ ახალი სია იმავე დღეს გამოჩნდეს.
+on:
+  schedule:
+    - cron: "30 19 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: jobs
+  cancel-in-progress: false
+
+jobs:
+  jobs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node scripts/fetch-jobs.mjs
+      - name: შემოწმება ჩაწერამდე (არასწორი მონაცემი რეპოში არ ხვდება)
+        run: npx vitest run tests/data && npm run build && npm run test:dist
+      - name: Commit
+        run: |
+          git config user.name "ggi-jobs"
+          git config user.email "ggi-jobs@users.noreply.github.com"
+          git add src/data/jobs.json
+          git diff --cached --quiet || git commit -m "Update job listings"
+          git push

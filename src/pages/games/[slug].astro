@@ -1,0 +1,58 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Reviews from '../../components/Reviews.astro';
+import AdSlot from '../../components/AdSlot.astro';
+import { allGames } from '../../lib/content.js';
+import { statusLabels, fmtDate } from '../../config.js';
+import { url } from '../../lib/url.js';
+import { aiLabels } from '../../lib/facets.js';
+import { getEntry } from 'astro:content';
+
+export async function getStaticPaths() {
+  return (await allGames()).map((game) => ({ params: { slug: game.id }, props: { game } }));
+}
+const { game } = Astro.props;
+const g = game.data;
+const { Content } = await render(game);
+const studio = g.studio ? await getEntry('studios', g.studio) : null;
+---
+<Base title={g.name} description={g.summary} path={`/games/${game.id}/`}>
+  <p class="small muted"><a href={url('/games/')}>← კატალოგი</a></p>
+  <div class="game-top">
+    <img src={url(g.image)} alt={`${g.name} — კადრი თამაშიდან`} width="960" height="540" />
+    <div>
+      <h1>{g.name}</h1>
+      <p class="muted">
+        {studio ? <a href={url(`/studios/${studio.id}/`)}>{g.developer}</a> : g.developerUrl ? <a href={g.developerUrl} target="_blank" rel="noopener">{g.developer}</a> : g.developer}
+        · {g.genre} · {g.platforms.join(', ')}
+      </p>
+      <p class="tags">
+        <span class="tag">{statusLabels[g.status]}</span>
+        {g.playtest && <span class="tag accent">ტესტირება ღიაა</span>}
+        {g.free && <span class="tag good">უფასო</span>}
+        {g.ai && <span class="tag">{aiLabels[g.ai]}</span>}
+      </p>
+      {g.ai === 'used' && g.aiNote && <p class="small muted">AI: {g.aiNote}</p>}
+      <p>{g.summary}</p>
+      <a class="btn" href={g.storeUrl} target="_blank" rel="noopener">
+        {g.free ? 'ითამაშე' : g.status === 'released' ? 'იყიდე' : 'დაამატე Wishlist-ში'} · {g.storeName}
+      </a>
+      <p class="small muted rating" data-rating hidden></p>
+    </div>
+  </div>
+
+  <div class="prose"><Content /></div>
+
+  <Reviews slug={game.id} />
+
+  <p class="small muted">კატალოგში დაემატა: {fmtDate(g.added)}. ინფორმაცია აღებულია მაღაზიის გვერდიდან და დეველოპერისგან.</p>
+  <AdSlot position="feed" seed={4} />
+</Base>
+
+<style>
+  .game-top { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 24px; align-items: start; margin-bottom: 8px; }
+  .game-top img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border: 1px solid var(--line); clip-path: polygon(0 0, calc(100% - 28px) 0, 100% 28px, 100% 100%, 0 100%); }
+  .rating { margin-top: 12px; }
+  @media (max-width: 820px) { .game-top { grid-template-columns: 1fr; } }
+</style>

@@ -1,0 +1,69 @@
+// ყალბი Supabase ბრაუზერის ტესტებისთვის: იჭერს ყველა მოთხოვნას და პასუხობს მეხსიერებიდან.
+import { FAKE_SUPABASE } from '../../playwright.config.js';
+
+export const USER = { id: '11111111-1111-4111-8111-111111111111', email: 'tester@example.test' };
+export const OTHER = { id: '22222222-2222-4222-8222-222222222222' };
+export const XSS = '<img src=x onerror="window.__xss=1"><script>window.__xss=1</script>';
+
+const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'access-control-expose-headers': '*' };
+
+export const review = (over = {}) => ({
+  id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', game_slug: 'hellven', user_id: OTHER.id, rating: 4,
+  body: 'კარგი თამაშია, განსაკუთრებით მეორე სამყაროს მექანიკა მომეწონა.', created_at: '2026-12-01T10:00:00Z', updated_at: '2026-12-01T10:00:00Z',
+  username: 'gamer_one', display_name: 'გეიმერი', helpful: 2, ...over,
+});
+
+export const profile = (over = {}) => ({
+  id: USER.id, username: 'tester', display_name: 'ტესტერი', bio: 'ვთამაშობ ქართულ თამაშებს', created_at: '2026-11-01T10:00:00Z',
+  reviews: 3, helpful: 5, points: 30, ...over,
+});
+
+// db: { review_feed: [...], profile_stats: [...], review_votes: [...], user_badges: [...] }
+// აბრუნებს `calls` მასივს: ყველა ჩაწერის მოთხოვნა (POST/PATCH/DELETE), რომ ტესტმა შეამოწმოს, რა გაიგზავნა.
+export async function mockSupabase(page, { signedIn = false, db = {}, fail = {} } = {}) {
+  const calls = [];
+  if (signedIn) {
+    const exp = Math.floor(Date.now() / 1000) + 3600;
+    const session = {
+      access_token: `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: USER.id, role: 'authenticated', exp, email: USER.email })}.sig`,
+      refresh_token: 'refresh', token_type: 'bearer', expires_in: 3600, expires_at: exp,
+      user: { id: USER.id, aud: 'authenticated', role: 'authenticated', email: USER.email, app_metadata: {}, user_metadata: {}, created_at: '2026-11-01T10:00:00Z' },
+    };
+    await page.addInitScript((s) => {
+      if (!sessionStorage.getItem('__signed_out')) localStorage.setItem('sb-localhost-auth-token', JSON.stringify(s));
+    }, session);
+  }
+
+  await page.route(`${FAKE_SUPABASE}/**`, async (route) => {
+    const req = route.request();
+    const url = new URL(req.url());
+    const method = req.method();
+    const json = (status, body) => route.fulfill({ status, headers: { ...CORS, 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    if (method === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
+    let body = null;
+    try { body = req.postDataJSON(); } catch { body = null; }
+
+    if (url.pathname.startsWith('/auth/v1/')) {
+      calls.push({ method, path: url.pathname, body });
+      if (url.pathname.endsWith('/otp')) return fail.otp ? json(429, { error: 'rate limit' }) : json(200, {});
+      return json(200, {});
+    }
+
+    const table = url.pathname.replace('/rest/v1/', '');
+    if (method !== 'GET') {
+      calls.push({ method, table, query: Object.fromEntries(url.searchParams), body });
+      if (fail[table]) return json(fail[table].status || 400, fail[table]);
+      return json(method === 'POST' ? 201 : 200, table.startsWith('rpc/') ? null : []);
+    }
+
+    let rows = db[table] || [];
+    for (const [k, v] of url.searchParams) {
+      if (v.startsWith('eq.')) rows = rows.filter((r) => String(r[k]) === v.slice(3));
+    }
+    const single = (req.headers().accept || '').includes('vnd.pgrst.object');
+    if (single) return rows.length ? json(200, rows[0]) : json(406, { code: 'PGRST116', message: 'no rows' });
+    return json(200, rows);
+  });
+  return calls;
+}

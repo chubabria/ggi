@@ -1,0 +1,46 @@
+---
+// სარეკლამო ადგილი. თუ ამ პოზიციაზე გაყიდული რეკლამა არ არის, ადგილს ქართული თამაში იკავებს.
+// რეკლამა ყოველთვის მონიშნულია წარწერით „რეკლამა“.
+import { getCollection } from 'astro:content';
+import ads from '../data/ads.json';
+import { url } from '../lib/url.js';
+import { pickAd } from '../lib/ads.js';
+
+const { position = 'feed', seed = 0 } = Astro.props; // position: top | side | feed
+const ad = pickAd(ads, position);
+
+const games = await getCollection('games');
+const game = games.length ? games[(seed + position.length) % games.length] : null;
+---
+{ad ? (
+  <a class:list={['ad', `ad-${position}`]} href={ad.href} target="_blank" rel="sponsored noopener">
+    <span class="ad-label">რეკლამა · {ad.sponsor}</span>
+    {ad.image && <img src={url(ad.image)} alt={ad.title} loading="lazy" />}
+    <strong>{ad.title}</strong>
+  </a>
+) : game ? (
+  <a class:list={['ad', 'house', `ad-${position}`]} href={url(`/games/${game.id}/`)}>
+    <span class="ad-label">ქართული თამაში</span>
+    <img src={url(game.data.image)} alt="" loading="lazy" />
+    <span class="ad-body">
+      <strong>{game.data.name}</strong>
+      <span class="muted small">{game.data.developer}</span>
+    </span>
+  </a>
+) : null}
+
+<style>
+  .ad {
+    position: relative; display: flex; gap: 14px; align-items: center; color: var(--text);
+    background: var(--panel); border: 1px solid var(--line);
+    padding: 26px 14px 14px; overflow: hidden;
+  }
+  .ad:hover { text-decoration: none; border-color: var(--red); }
+  .ad::after { content: ""; position: absolute; right: 0; top: 0; width: 46px; height: 100%; background: repeating-linear-gradient(-60deg, transparent 0 8px, rgba(229,43,54,.5) 8px 12px); opacity: .5; }
+  .ad-label { position: absolute; top: 6px; left: 14px; font-size: .68rem; letter-spacing: .06em; color: var(--gray); }
+  .ad img { width: 120px; aspect-ratio: 16 / 9; object-fit: cover; flex: none; }
+  .ad-body { display: flex; flex-direction: column; }
+  .ad.ad-side { flex-direction: column; align-items: stretch; }
+  .ad.ad-side img { width: 100%; }
+  .ad.ad-top img { width: 160px; }
+</style>

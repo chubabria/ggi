@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel><title>Test</title>
+<item><title>Studio &amp; Publisher sign <b>deal</b></title><link>https://example.com/a</link>
+<description><![CDATA[<p>First&nbsp;paragraph.</p><script>alert(1)</script> It&#8217;s done.]]></description>
+<pubDate>Tue, 08 Dec 2026 10:00:00 GMT</pubDate></item>
+<item><title>Older story</title><link>https://example.com/b</link><description>Old</description>
+<pubDate>Mon, 01 Dec 2026 10:00:00 GMT</pubDate></item>
+<item><title>No date</title><link>https://example.com/c</link></item>
+<item><title>Bad link</title><link>javascript:alert(1)</link><pubDate>Tue, 08 Dec 2026 10:00:00 GMT</pubDate></item>
+<item><title></title><link>https://example.com/e</link><pubDate>Tue, 08 Dec 2026 10:00:00 GMT</pubDate></item>
+</channel></rss>

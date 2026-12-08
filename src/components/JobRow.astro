@@ -1,0 +1,25 @@
+---
+import { fmtDate } from '../config.js';
+import { url } from '../lib/url.js';
+const { job, studio, facets } = Astro.props;
+---
+<article class="job" data-facets={facets ? JSON.stringify(facets) : undefined}>
+  <div>
+    <h3><a href={job.url} target="_blank" rel="noopener">{job.title}</a></h3>
+    <p class="small muted">
+      {studio && <a href={url(`/studios/${studio.id}/`)}>{studio.data.name}</a>}
+      {job.location && <span> · {job.location}</span>}
+      <span> · ნანახია: <time datetime={job.firstSeen}>{fmtDate(job.firstSeen)}</time></span>
+    </p>
+  </div>
+  <a class="btn ghost small" href={job.url} target="_blank" rel="noopener">სტუდიის საიტზე →</a>
+</article>
+
+<style>
+  .job { display: flex; gap: 16px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 16px 0; border-bottom: 1px solid var(--line); }
+  .job:last-child { border-bottom: 0; }
+  .job h3 { margin: 0 0 4px; font-size: 1.05rem; }
+  .job h3 a { color: var(--text); }
+  .job h3 a:hover { color: var(--hot); text-decoration: none; }
+  .job p { margin: 0; }
+</style>

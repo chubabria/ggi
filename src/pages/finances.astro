@@ -1,0 +1,78 @@
+---
+import Base from '../layouts/Base.astro';
+import GoalCard from '../components/GoalCard.astro';
+import { entries, balances, activeGoals, goals } from '../lib/finance.js';
+import { money, fmtDate } from '../config.js';
+import { url } from '../lib/url.js';
+
+const bal = Object.entries(balances());
+const goalTitle = Object.fromEntries(goals.map((g) => [g.id, g.title]));
+---
+<Base title="საჯარო ფინანსები" path="/finances/" description="GGI-ს ყველა შემოსავალი და ხარჯი: თარიღი, თანხა, მიზანი და დოკუმენტი.">
+  <h1>საჯარო ფინანსები</h1>
+  <p class="muted prose">
+    აქ ჩანს ყველა თანხა, რომელიც GGI-ში შემოვიდა და დაიხარჯა. ჩანაწერი არ იშლება: შეცდომა სწორდება ახალი
+    ჩანაწერით. <a href={url('/how-we-work/#money')}>წესები</a>
+  </p>
+
+  <div class="section-head"><h2>ნაშთი</h2></div>
+  <div class="grid bal">
+    {bal.map(([cur, sum]) => (
+      <div class="panel"><span class="muted small">{cur}</span><strong>{money(sum, cur)}</strong></div>
+    ))}
+    {!bal.length && <div class="panel"><span class="muted small">ნაშთი</span><strong>{money(0, 'GEL')}</strong></div>}
+  </div>
+
+  <div class="section-head"><h2>მიზნები</h2><a class="small" href={url('/support/')}>მხარი დაუჭირე →</a></div>
+  <div class="grid goals">
+    {activeGoals.map((goal) => <GoalCard goal={goal} />)}
+  </div>
+
+  <div class="section-head"><h2>ჟურნალი</h2><span class="small muted">{entries.length} ჩანაწერი</span></div>
+  <div class="panel table-scroll">
+    {entries.length ? (
+      <table>
+        <thead>
+          <tr><th>თარიღი</th><th>ვისგან / ვისთვის</th><th>დანიშნულება</th><th>მიზანი</th><th class="num">თანხა</th><th>დოკუმენტი</th></tr>
+        </thead>
+        <tbody>
+          {entries.map((e) => (
+            <tr id={e.id}>
+              <td><time datetime={e.date}>{fmtDate(e.date)}</time></td>
+              <td>{e.party}</td>
+              <td>
+                {e.purpose}
+                {e.corrects && <span class="small muted"> · ასწორებს ჩანაწერს <a href={`#${e.corrects}`}>{e.corrects}</a></span>}
+                {e.note && <span class="small muted"> · {e.note}</span>}
+              </td>
+              <td>{e.goal ? goalTitle[e.goal] || e.goal : '—'}</td>
+              <td class:list={['num', e.type === 'income' ? 'in' : 'out']}>
+                {e.type === 'income' ? '+' : '−'}{money(e.amount, e.currency)}
+              </td>
+              <td>{e.doc ? <a href={url(e.doc)} target="_blank" rel="noopener">ნახვა</a> : '—'}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    ) : (
+      <p class="muted empty">ჯერ არც ერთი თანხა არ შემოსულა და არ დახარჯულა. პირველი ჩანაწერი აქ გამოჩნდება.</p>
+    )}
+  </div>
+
+  <div class="section-head"><h2>ივენთების ანგარიშები</h2></div>
+  <p class="muted prose">
+    მალე: ნებისმიერი ქართული გეიმინგ ივენთის ორგანიზატორი შეძლებს აქ დადოს თავისი ივენთის ანგარიში ჩეკებით,
+    ინვოისებით და ამონაწერებით.
+  </p>
+</Base>
+
+<style>
+  .bal { grid-template-columns: repeat(auto-fit, minmax(180px, 240px)); }
+  .bal .panel { display: flex; flex-direction: column; }
+  .bal strong { font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+  .goals { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+  .in { color: var(--good); }
+  .out { color: var(--bad); }
+  .empty { margin: 0; }
+  tr:target { background: var(--panel2); }
+</style>

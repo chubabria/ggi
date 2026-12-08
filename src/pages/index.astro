@@ -1,0 +1,113 @@
+---
+import Base from '../layouts/Base.astro';
+import AdSlot from '../components/AdSlot.astro';
+import GameCard from '../components/GameCard.astro';
+import NewsItem from '../components/NewsItem.astro';
+import GoalCard from '../components/GoalCard.astro';
+import { publishedNews, allGames } from '../lib/content.js';
+import { activeGoals } from '../lib/finance.js';
+import { POINTS } from '../lib/levels.js';
+import { url } from '../lib/url.js';
+import { site } from '../config.js';
+
+const news = (await publishedNews()).slice(0, 6);
+const games = (await allGames()).slice(0, 6);
+const goal = activeGoals[0];
+---
+<Base>
+  <section class="hero">
+    <div class="hero-art" aria-hidden="true">
+      <span class="stripe s1"></span><span class="stripe s2"></span><span class="stripe s3"></span>
+      <span class="dots"></span>
+      <svg class="ridge" viewBox="0 0 1200 220" preserveAspectRatio="none">
+        <polyline points="0,200 90,170 150,185 240,120 300,150 380,70 430,110 500,40 560,95 620,60 700,130 770,100 850,160 930,125 1010,175 1100,150 1200,190" />
+      </svg>
+    </div>
+    <div class="wrap hero-in">
+      <p class="label slashes hero-kicker">Georgian Game Industry</p>
+      <h1>Built in <em>Georgia</em>.<br />Played everywhere.</h1>
+      <p class="hero-ka">შექმნილი საქართველოში. ნათამაშები ყველგან.</p>
+      <p class="lead">
+        გეიმერები და გეიმდეველოპერები ერთ ადგილას. წაიკითხე სიახლეები ქართულად, ითამაშე ქართული თამაშები,
+        დაწერე რევიუ და დააგროვე ქულები.
+      </p>
+      <div class="hero-cta">
+        <a class="btn" href={url('/login/')}>შემოგვიერთდი</a>
+        <a class="btn ghost" href={url('/games/')}>ქართული თამაშები</a>
+      </div>
+    </div>
+  </section>
+
+  <AdSlot position="top" seed={0} />
+
+  <div class="cols">
+    <div>
+      <div class="section-head">
+        <h2>სიახლეები</h2>
+        <a class="small" href={url('/news/')}>ყველა →</a>
+      </div>
+      <div class="panel">
+        {news.map((post, i) => (
+          <>
+            <NewsItem post={post} />
+            {i === 2 && <div class="feed-ad"><AdSlot position="feed" seed={1} /></div>}
+          </>
+        ))}
+        {!news.length && <p class="muted">სიახლეები მალე გამოჩნდება.</p>}
+      </div>
+    </div>
+    <aside>
+      {goal && (
+        <>
+          <div class="section-head"><h2>მიზანი</h2><a class="small" href={url('/finances/')}>ფინანსები →</a></div>
+          <GoalCard goal={goal} />
+        </>
+      )}
+      <div class="side-ad"><AdSlot position="side" seed={2} /></div>
+    </aside>
+  </div>
+
+  <div class="section-head">
+    <h2>ქართული თამაშები</h2>
+    <a class="small" href={url('/games/')}>კატალოგი →</a>
+  </div>
+  <div class="grid cards">
+    {games.map((game) => <GameCard game={game} />)}
+  </div>
+
+  <div class="section-head"><h2>როგორ გროვდება ქულები</h2><a class="small" href={url('/how-we-work/')}>წესები →</a></div>
+  <div class="grid steps">
+    <div class="panel"><strong>+{POINTS.review}</strong><span>რევიუ ქართულ თამაშზე</span></div>
+    <div class="panel"><strong>+{POINTS.helpful}</strong><span>ყოველი „სასარგებლოა“, რომელსაც შენი რევიუ მიიღებს</span></div>
+    <div class="panel"><strong>ბეჯი</strong><span>კატალოგის შევსება, ტესტირება, გზამკვლევი, მხარდაჭერა</span></div>
+  </div>
+</Base>
+
+<style>
+  .hero { position: relative; margin-inline: calc(50% - 50vw); margin-bottom: 28px; overflow: hidden; border-bottom: 1px solid var(--line); background: radial-gradient(120% 140% at 85% 0%, #2a0b0f 0%, var(--black) 55%); }
+  .hero-in { position: relative; padding-block: 72px 80px; }
+  .hero-kicker { font-size: .72rem; color: var(--muted); margin-bottom: 18px; }
+  .hero h1 { font-size: clamp(2.3rem, 6.4vw, 4.6rem); text-transform: uppercase; letter-spacing: -.02em; line-height: 1; margin: 0 0 16px; }
+  .hero h1 em { font-style: normal; color: var(--red); }
+  .hero-ka { font-size: clamp(1rem, 2vw, 1.25rem); font-weight: 600; margin-bottom: 22px; }
+  .lead { max-width: 560px; color: var(--muted); margin-bottom: 26px; }
+  .hero-cta { display: flex; gap: 12px; flex-wrap: wrap; }
+  .hero-art { position: absolute; inset: 0; pointer-events: none; }
+  .stripe { position: absolute; top: -20%; height: 140%; transform: skewX(-32deg); background: var(--red); }
+  .s1 { right: 4%; width: 150px; }
+  .s2 { right: 19%; width: 44px; background: var(--hot); opacity: .85; }
+  .s3 { right: 25%; width: 12px; opacity: .6; }
+  .dots { position: absolute; right: 34%; top: 18%; width: 132px; height: 84px; background-image: radial-gradient(var(--gray) 1.2px, transparent 1.4px); background-size: 12px 12px; opacity: .5; }
+  .ridge { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 46%; }
+  .ridge polyline { fill: none; stroke: var(--gray); stroke-width: 1; vector-effect: non-scaling-stroke; opacity: .45; }
+  @media (max-width: 820px) { .s1 { right: -70px; width: 90px; opacity: .45; } .s2 { right: 40px; width: 14px; opacity: .35; } .s3, .dots { display: none; } .hero-in { padding-block: 48px 56px; } }
+
+  .cols { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 28px; }
+  @media (max-width: 820px) { .cols { grid-template-columns: 1fr; } }
+  .feed-ad { padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .side-ad { margin-top: 16px; }
+  .steps { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+  .steps .panel { display: flex; flex-direction: column; gap: 4px; }
+  .steps strong { font: 700 2rem var(--font); color: var(--red); line-height: 1.1; }
+  .steps span { color: var(--muted); font-size: .95rem; }
+</style>

@@ -1,0 +1,64 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  # ყოველდღიური აწყობა: ყოველთვიური მიზნების ზოლი ახალ თვეზე თავისით ნულდება.
+  schedule:
+    - cron: "5 20 * * *"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  # ჯერ ყველა ტესტი. თუ რომელიმე ჩავარდა, საიტი არ ქვეყნდება და ძველი ვერსია რჩება.
+  test:
+    uses: ./.github/workflows/ci.yml
+
+  # საიტი ქვეყნდება მხოლოდ მაშინ, როცა რეპოს ცვლადი PAGES_ENABLED=true (Settings → Variables). მანამდე მხოლოდ ტესტები ეშვება.
+  build:
+    needs: test
+    if: vars.PAGES_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - id: pages
+        uses: actions/configure-pages@v5
+      - run: npm ci
+      - run: npm run build
+        env:
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}
+          PUBLIC_SUPABASE_URL: ${{ vars.PUBLIC_SUPABASE_URL }}
+          PUBLIC_SUPABASE_ANON_KEY: ${{ vars.PUBLIC_SUPABASE_ANON_KEY }}
+          PUBLIC_AUTH_PROVIDERS: ${{ vars.PUBLIC_AUTH_PROVIDERS }}
+          PUBLIC_DONATE_URL: ${{ vars.PUBLIC_DONATE_URL }}
+          PUBLIC_CONTACT_EMAIL: ${{ vars.PUBLIC_CONTACT_EMAIL }}
+          PUBLIC_FB_GROUP_URL: ${{ vars.PUBLIC_FB_GROUP_URL }}
+      - name: გამოსაქვეყნებელი ვერსიის ბოლო შემოწმება
+        run: npm run test:dist
+        env:
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

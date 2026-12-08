@@ -1,0 +1,26 @@
+---
+import { url } from '../lib/url.js';
+import { fmtDate } from '../config.js';
+const { post } = Astro.props;
+const d = post.data;
+---
+<article class="news">
+  <div class="news-meta small muted">
+    <time datetime={d.date.toISOString()}>{fmtDate(d.date)}</time>
+    {d.ai && d.sourceName && <span>· წყარო: {d.sourceName}</span>}
+    {d.ai && <span class="tag">AI გადმოცემა</span>}
+  </div>
+  <h3><a href={url(`/news/${post.id}/`)}>{d.title}</a></h3>
+  {d.summary && <p class="muted">{d.summary}</p>}
+</article>
+
+<style>
+  .news { padding: 16px 0; border-bottom: 1px solid var(--line); }
+  .news:last-child { border-bottom: 0; }
+  .news-meta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 4px; }
+  .news h3 { margin: 0 0 4px; font-size: 1.1rem; }
+  .news h3 a { color: var(--text); }
+  .news h3 a:hover { color: var(--hot); text-decoration: none; }
+  .news-meta time { font-family: var(--mono); letter-spacing: .04em; }
+  .news p { margin: 0; font-size: .95rem; }
+</style>

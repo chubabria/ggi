@@ -1,0 +1,38 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import AdSlot from '../../components/AdSlot.astro';
+import { publishedNews } from '../../lib/content.js';
+import { fmtDate } from '../../config.js';
+import { url } from '../../lib/url.js';
+
+export async function getStaticPaths() {
+  return (await publishedNews()).map((post) => ({ params: { slug: post.id }, props: { post } }));
+}
+const { post } = Astro.props;
+const d = post.data;
+const { Content } = await render(post);
+---
+<Base title={d.title} description={d.summary} path={`/news/${post.id}/`}>
+  <article class="prose">
+    <p class="small muted"><a href={url('/news/')}>← სიახლეები</a></p>
+    <h1>{d.title}</h1>
+    <p class="small muted">
+      <time datetime={d.date.toISOString()}>{fmtDate(d.date)}</time>
+      {d.tags.length > 0 && <> · {d.tags.join(', ')}</>}
+    </p>
+    {d.ai && (
+      <p class="notice small">
+        ეს არის AI-ით მომზადებული მოკლე გადმოცემა, რომელიც გამოქვეყნებამდე ადამიანმა შეამოწმა.
+        {d.sourceUrl && <> სრული მასალა: <a href={d.sourceUrl} target="_blank" rel="noopener">{d.sourceName || 'წყარო'}</a>.</>}
+        {' '}შეცდომა შენიშნე? <a href={url('/how-we-work/#corrections')}>შეგვატყობინე</a>.
+      </p>
+    )}
+    <Content />
+  </article>
+  <div class="after"><AdSlot position="feed" seed={3} /></div>
+</Base>
+
+<style>
+  .after { max-width: 720px; margin-top: 32px; }
+</style>

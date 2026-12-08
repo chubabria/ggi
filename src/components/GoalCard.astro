@@ -1,0 +1,52 @@
+---
+import { money, fmtDate, site } from '../config.js';
+import { goalProgress } from '../lib/finance.js';
+import { url } from '../lib/url.js';
+
+const { goal, full = false } = Astro.props;
+const { raised, pct } = goalProgress(goal);
+---
+<section class="goal panel">
+  <div class="goal-head">
+    <h3>{goal.title}</h3>
+    <span class="tags">
+      <span class="tag">{goal.type === 'recurring' ? `ყოველთვიური` : 'ერთჯერადი'}</span>
+      {goal.sample && <span class="tag accent">ნიმუში</span>}
+    </span>
+  </div>
+  <p class="muted small">{goal.description}</p>
+  <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={pct} aria-label={`${goal.title}: შევსებულია ${pct}%`}>
+    <span style={`width:${pct}%`}></span>
+  </div>
+  <p class="goal-nums">
+    <strong>{money(raised, goal.currency)}</strong>
+    <span class="muted"> / {money(goal.target, goal.currency)}{goal.period ? ` ${goal.period}` : ''} · {pct}%</span>
+  </p>
+  {goal.deadline && <p class="muted small">ვადა: {fmtDate(goal.deadline)}</p>}
+  {full && (
+    <dl class="small">
+      <dt>რაზე იხარჯება</dt>
+      <dd>{goal.breakdown.join(' · ')}</dd>
+      <dt>თუ მიზანი ვერ შეივსო</dt>
+      <dd>{goal.ifUnmet}</dd>
+      <dt>ზედმეტი თანხა</dt>
+      <dd>{goal.surplus}</dd>
+    </dl>
+  )}
+  {full
+    ? site.donateUrl
+      ? <a class="btn" href={site.donateUrl} target="_blank" rel="noopener">მხარი დაუჭირე</a>
+      : <p class="muted small">ონლაინ გადახდა მალე ჩაირთვება.</p>
+    : <a class="small" href={url('/support/')}>მხარი დაუჭირე →</a>}
+</section>
+
+<style>
+  .goal h3 { margin: 0; }
+  .goal-head { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; flex-wrap: wrap; margin-bottom: 8px; }
+  .bar { height: 12px; background: var(--bg); border: 1px solid var(--line); overflow: hidden; margin: 12px 0 8px; transform: skewX(-20deg); }
+  .bar span { display: block; height: 100%; background: repeating-linear-gradient(90deg, var(--red) 0 10px, transparent 10px 13px); }
+  .goal-nums { margin: 0 0 10px; }
+  dl { margin: 0 0 14px; }
+  dt { color: var(--muted); margin-top: 8px; }
+  dd { margin: 0; }
+</style>

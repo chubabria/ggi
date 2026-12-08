@@ -1,0 +1,38 @@
+---
+import Base from '../../layouts/Base.astro';
+import GameCard from '../../components/GameCard.astro';
+import FilterBar from '../../components/FilterBar.astro';
+import { allGames } from '../../lib/content.js';
+import { gameFacets, priceLabels, aiLabels, playtestLabels } from '../../lib/facets.js';
+import { optionsFrom } from '../../lib/filter.js';
+import { statusLabels } from '../../config.js';
+import { url } from '../../lib/url.js';
+
+const games = (await allGames()).map((game) => ({ game, facets: gameFacets(game.data) }));
+const groups = [
+  { key: 'price', label: 'ფასი', options: optionsFrom(games, 'price', priceLabels) },
+  { key: 'platform', label: 'პლატფორმა', options: optionsFrom(games, 'platform'), keepSingle: true },
+  { key: 'ai', label: 'AI-ის ნიშანი', options: optionsFrom(games, 'ai', aiLabels), keepSingle: true },
+  { key: 'status', label: 'სტატუსი', options: optionsFrom(games, 'status', statusLabels), more: true },
+  { key: 'genre', label: 'ჟანრი', options: optionsFrom(games, 'genre'), more: true },
+  { key: 'playtest', label: 'ტესტირება', options: optionsFrom(games, 'playtest', playtestLabels), more: true, keepSingle: true },
+  { key: 'developer', label: 'დეველოპერი', options: optionsFrom(games, 'developer'), more: true },
+];
+---
+<Base title="ქართული თამაშები" path="/games/" description="ქართველი დეველოპერების თამაშების კატალოგი: რევიუები, სტატუსი და მაღაზიის ბმულები.">
+  <h1>ქართული თამაშები</h1>
+  <p class="muted">
+    კატალოგში მოხვედრა უფასოა და არ იყიდება. თამაში აკლია ან ინფორმაცია მოძველდა?
+    <a href={url('/how-we-work/#catalog')}>როგორ დავამატო</a>
+  </p>
+  <FilterBar groups={groups} target="#games" noun="თამაში" />
+  <div class="grid cards" id="games">
+    {games.map(({ game, facets }) => (
+      <div class="cell" data-facets={JSON.stringify(facets)}><GameCard game={game} /></div>
+    ))}
+  </div>
+</Base>
+
+<style>
+  .cell { display: grid; }
+</style>

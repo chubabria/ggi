@@ -1,0 +1,36 @@
+---
+import Base from '../../layouts/Base.astro';
+import JobRow from '../../components/JobRow.astro';
+import FilterBar from '../../components/FilterBar.astro';
+import { allStudios } from '../../lib/content.js';
+import { allJobs } from '../../lib/jobs.js';
+import { jobFacets, originLabels } from '../../lib/facets.js';
+import { optionsFrom } from '../../lib/filter.js';
+import { url } from '../../lib/url.js';
+
+const studios = Object.fromEntries((await allStudios()).map((s) => [s.id, s]));
+const jobs = allJobs.filter((j) => studios[j.studio]).map((job) => ({ job, studio: studios[job.studio], facets: jobFacets(job, studios[job.studio].data) }));
+const studioNames = Object.fromEntries(Object.values(studios).map((s) => [s.id, s.data.name]));
+const groups = [
+  { key: 'origin', label: 'სტუდია', options: optionsFrom(jobs, 'origin', originLabels) },
+  { key: 'studio', label: 'კომპანია', options: optionsFrom(jobs, 'studio', studioNames) },
+  { key: 'location', label: 'ადგილი', options: optionsFrom(jobs, 'location'), more: true },
+];
+---
+<Base title="ვაკანსიები" path="/jobs/" description="გეიმდევ ვაკანსიები საქართველოში: ქართული სტუდიები და უცხოური სტუდიების ადგილობრივი გუნდები.">
+  <h1>ვაკანსიები</h1>
+  <p class="muted prose">
+    ვაკანსიები ავტომატურად გროვდება სტუდიების საკუთარი საიტებიდან დღეში ერთხელ. აქ ჩანს მხოლოდ სათაური და ადგილი;
+    სრული ტექსტი და განაცხადი სტუდიის საიტზეა. ვაკანსიის განთავსება უფასოა.
+    <a href={url('/how-we-work/#studios')}>როგორ მუშაობს</a>
+  </p>
+  {jobs.length > 0 && <FilterBar groups={groups} target="#jobs" noun="ვაკანსია" />}
+  <div class="panel" id="jobs">
+    {jobs.map(({ job, studio, facets }) => <JobRow job={job} studio={studio} facets={facets} />)}
+    {!jobs.length && <p class="muted empty">ჯერ ვაკანსია არ არის. როგორც კი სტუდიების კარიერის გვერდებს დავამატებთ, აქ გამოჩნდება.</p>}
+  </div>
+</Base>
+
+<style>
+  .empty { margin: 0; }
+</style>

@@ -1,0 +1,124 @@
+// რეალური მონაცემთა ფაილების შემოწმება: ყოველი ცვლილება ჟურნალში, მიზნებში, რეკლამაში, თამაშებსა და სიახლეებში აქ გადის.
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import YAML from 'yaml';
+import { validateLedger, validateGoals, validateAds } from '../../src/lib/validate.js';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+const json = (p) => JSON.parse(fs.readFileSync(path.join(root, p), 'utf8'));
+const inPublic = (p) => p.startsWith('/') && !p.includes('..') && fs.existsSync(path.join(root, 'public', p));
+const isUrl = (s) => /^https?:\/\/\S+$/.test(s || '');
+
+function readCollection(dir) {
+  const full = path.join(root, 'src', 'content', dir);
+  return fs.readdirSync(full).filter((f) => f.endsWith('.md')).map((file) => {
+    const raw = fs.readFileSync(path.join(full, file), 'utf8').replace(/\r\n/g, '\n');
+    const m = raw.match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/);
+    return { file, slug: file.replace(/\.md$/, ''), data: m ? YAML.parse(m[1]) : null, body: m ? m[2].trim() : '' };
+  });
+}
+
+const goals = json('src/data/goals.json');
+const ledger = json('src/data/ledger.json');
+const ads = json('src/data/ads.json');
+
+describe('ფინანსური მონაცემები', () => {
+  it('goals.json სწორია', () => expect(validateGoals(goals)).toEqual([]));
+  it('ledger.json სწორია და ყველა დოკუმენტი ადგილზეა', () => {
+    expect(validateLedger(ledger, goals, { fileExists: inPublic })).toEqual([]);
+  });
+  it('ads.json სწორია', () => expect(validateAds(ads, { fileExists: inPublic })).toEqual([]));
+});
+
+describe('თამაშების კატალოგი', () => {
+  const games = readCollection('games');
+  it('კატალოგი ცარიელი არ არის', () => expect(games.length).toBeGreaterThan(0));
+  it.each(games.map((g) => [g.file, g]))('%s', (_f, g) => {
+    expect(g.data, 'frontmatter ვერ წაიკითხა').toBeTruthy();
+    // slug იგივე წესს უნდა აკმაყოფილებდეს, რასაც ბაზა ითხოვს რევიუსთვის (reviews.game_slug).
+    expect(g.slug).toMatch(/^[a-z0-9-]{1,80}$/);
+    for (const k of ['name', 'developer', 'genre', 'storeName', 'summary']) expect(g.data[k], k).toBeTruthy();
+    expect(['released', 'in-development', 'prototype']).toContain(g.data.status);
+    expect(isUrl(g.data.storeUrl), 'storeUrl').toBe(true);
+    if (g.data.developerUrl) expect(isUrl(g.data.developerUrl), 'developerUrl').toBe(true);
+    expect(inPublic(g.data.image), `სურათი ვერ მოიძებნა: ${g.data.image}`).toBe(true);
+  });
+});
+
+describe('სიახლეები', () => {
+  const news = readCollection('news');
+  it.each(news.map((n) => [n.file, n]))('%s', (_f, n) => {
+    expect(n.data, 'frontmatter ვერ წაიკითხა').toBeTruthy();
+    expect(n.slug).toMatch(/^[a-z0-9-]+$/);
+    expect(n.data.title).toBeTruthy();
+    expect(Number.isNaN(new Date(n.data.date).getTime())).toBe(false);
+    expect(n.body.length, 'ტექსტი ცარიელია').toBeGreaterThan(0);
+    // AI-ით გადმოცემულ მასალას წყარო ყოველთვის უნდა ჰქონდეს.
+    if (n.data.ai) {
+      expect(n.data.sourceName, 'AI მასალას წყაროს სახელი აკლია').toBeTruthy();
+      expect(isUrl(n.data.sourceUrl), 'AI მასალას წყაროს ბმული აკლია').toBe(true);
+    }
+  });
+});
+
+describe('სიახლეების წყაროები', () => {
+  const sources = json('scripts/news-sources.json');
+  it('ყველა წყაროს აქვს სახელი და https მისამართი', () => {
+    expect(sources.length).toBeGreaterThan(0);
+    for (const s of sources) { expect(s.name).toBeTruthy(); expect(s.url).toMatch(/^https:\/\//); }
+  });
+  it('news-seen.json სტრიქონების მასივია', () => {
+    const seen = json('scripts/news-seen.json');
+    expect(Array.isArray(seen)).toBe(true);
+    for (const u of seen) expect(typeof u).toBe('string');
+  });
+});
+
+describe('სტუდიები და ვაკანსიები', () => {
+  const studios = readCollection('studios');
+  const games = readCollection('games');
+  const ids = new Set(studios.map((s) => s.slug));
+  const jobs = json('src/data/jobs.json');
+  const sources = json('scripts/job-sources.json');
+
+  it.each(studios.map((s) => [s.file, s]))('სტუდია %s', (_f, s) => {
+    expect(s.data, 'frontmatter ვერ წაიკითხა').toBeTruthy();
+    expect(s.slug).toMatch(/^[a-z0-9-]{1,80}$/);
+    for (const k of ['name', 'summary', 'source']) expect(s.data[k], k).toBeTruthy();
+    expect(['georgian', 'foreign']).toContain(s.data.origin);
+    for (const k of ['website', 'careersUrl']) if (s.data[k]) expect(isUrl(s.data[k]), k).toBe(true);
+    if (s.data.logo) expect(inPublic(s.data.logo), `ლოგო ვერ მოიძებნა: ${s.data.logo}`).toBe(true);
+    if (s.data.size) expect(['1-5', '6-20', '21-50', '51-200', '200+']).toContain(s.data.size);
+  });
+
+  it('თამაშის studio ველი არსებულ სტუდიაზე მიუთითებს', () => {
+    for (const g of games) if (g.data.studio) expect(ids.has(g.data.studio), `${g.file}: სტუდია არ არსებობს: ${g.data.studio}`).toBe(true);
+  });
+
+  it('თამაშის AI ნიშანი მხოლოდ none ან used არის', () => {
+    for (const g of games) if (g.data.ai != null) expect(['none', 'used'], g.file).toContain(g.data.ai);
+  });
+
+  it('ვაკანსიების წყაროები სწორია და არსებულ სტუდიებზე მიუთითებს', () => {
+    for (const s of sources) {
+      expect(ids.has(s.studio), `სტუდია არ არსებობს: ${s.studio}`).toBe(true);
+      expect(['jsonld', 'greenhouse', 'lever', 'links']).toContain(s.type);
+      expect(s.url).toMatch(/^https:\/\//);
+      if (s.type === 'links') expect(() => new RegExp(s.linkPattern), 'linkPattern').not.toThrow(), expect(s.linkPattern).toBeTruthy();
+      if (s.match) expect(() => new RegExp(s.match)).not.toThrow();
+    }
+  });
+
+  it('jobs.json: ყოველ ვაკანსიას აქვს სათაური, http ბმული, თარიღი და არსებული სტუდია', () => {
+    expect(new Set(jobs.map((j) => j.id)).size).toBe(jobs.length);
+    for (const j of jobs) {
+      expect(j.id).toMatch(/^[a-f0-9]{12}$/);
+      expect(j.title).toBeTruthy();
+      expect(isUrl(j.url), j.url).toBe(true);
+      expect(j.firstSeen).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(ids.has(j.studio), `სტუდია არ არსებობს: ${j.studio}`).toBe(true);
+    }
+  });
+});

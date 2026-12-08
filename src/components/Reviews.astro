@@ -1,0 +1,163 @@
+---
+import { url } from '../lib/url.js';
+const { slug } = Astro.props;
+---
+<section class="reviews" data-reviews data-slug={slug}>
+  <div class="section-head"><h2>რევიუები</h2><span class="small muted" data-count></span></div>
+
+  <div class="panel" data-form-box>
+    <p class="muted" data-state>იტვირთება…</p>
+    <form data-form hidden>
+      <h3 data-form-title>დაწერე რევიუ</h3>
+      <fieldset class="stars">
+        <legend>შეფასება</legend>
+        {[1, 2, 3, 4, 5].map((n) => (
+          <label><input type="radio" name="rating" value={n} required /> {n}</label>
+        ))}
+      </fieldset>
+      <div class="field">
+        <label for="review-body">შენი აზრი</label>
+        <textarea id="review-body" name="body" minlength="30" maxlength="4000" required
+          placeholder="რა მოგეწონა, რა არა, ვის ურჩევდი? მინიმუმ 30 სიმბოლო."></textarea>
+      </div>
+      <button class="btn" type="submit">გამოქვეყნება</button>
+      <button class="btn ghost" type="button" data-delete hidden>წაშლა</button>
+      <p class="msg" data-msg role="status"></p>
+    </form>
+  </div>
+
+  <div data-list></div>
+  <template data-login-url={url('/login/')}></template>
+</section>
+
+<style>
+  .stars { border: 0; padding: 0; margin: 0 0 14px; display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+  .stars legend { font-weight: 600; font-size: .9rem; margin-bottom: 6px; padding: 0; }
+  .stars label { display: inline-flex; gap: 6px; align-items: center; margin: 0; font-weight: 500; }
+  .stars input { width: auto; }
+  .reviews :global(.review) { border-bottom: 1px solid var(--line); padding: 18px 0; }
+  .reviews :global(.review-head) { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; margin-bottom: 6px; }
+  .reviews :global(.review-rating) { color: var(--accent); font-weight: 700; }
+  .reviews :global(.review-body) { white-space: pre-wrap; margin: 0 0 10px; overflow-wrap: anywhere; }
+  .reviews :global(.vote[aria-pressed='true']) { border-color: var(--accent); color: var(--accent); }
+</style>
+
+<script>
+  import { supabase, currentUser } from '../lib/supabase.js';
+  import { h, fmtDate } from '../lib/dom.js';
+  import { url } from '../lib/url.js';
+
+  const root = document.querySelector('[data-reviews]');
+  const slug = root.dataset.slug;
+  const list = root.querySelector('[data-list]');
+  const state = root.querySelector('[data-state]');
+  const form = root.querySelector('[data-form]');
+  const msg = root.querySelector('[data-msg]');
+  const del = root.querySelector('[data-delete]');
+  const count = root.querySelector('[data-count]');
+  const ratingBox = document.querySelector('[data-rating]');
+  const loginUrl = root.querySelector('template').dataset.loginUrl;
+
+  let user = null;
+  let mine = null;
+
+  const say = (text, kind = '') => { msg.textContent = text; msg.className = `msg ${kind}`; };
+
+  async function load() {
+    const { data: rows, error } = await supabase
+      .from('review_feed').select('*').eq('game_slug', slug)
+      .order('helpful', { ascending: false }).order('created_at', { ascending: false });
+    if (error) { list.replaceChildren(h('p', { class: 'msg err' }, 'რევიუები ვერ ჩაიტვირთა.')); return; }
+
+    let voted = new Set();
+    if (user && rows.length) {
+      const { data: v } = await supabase.from('review_votes').select('review_id')
+        .eq('user_id', user.id).in('review_id', rows.map((r) => r.id));
+      voted = new Set((v || []).map((x) => x.review_id));
+    }
+
+    mine = user ? rows.find((r) => r.user_id === user.id) || null : null;
+    count.textContent = rows.length ? `${rows.length} რევიუ` : '';
+    if (ratingBox && rows.length) {
+      const avg = rows.reduce((s, r) => s + r.rating, 0) / rows.length;
+      ratingBox.textContent = `მოთამაშეების შეფასება: ${avg.toFixed(1)} / 5 (${rows.length} რევიუ)`;
+      ratingBox.hidden = false;
+    }
+
+    list.replaceChildren(
+      ...(rows.length
+        ? rows.map((r) => item(r, voted.has(r.id)))
+        : [h('p', { class: 'muted' }, 'ჯერ რევიუ არ არის. იყავი პირველი.')]),
+    );
+    fillForm();
+  }
+
+  function item(r, hasVoted) {
+    const own = user && r.user_id === user.id;
+    const btn = h('button', {
+      class: 'btn ghost small vote', type: 'button', 'aria-pressed': String(hasVoted),
+      disabled: own || !user,
+      title: !user ? 'შესაფასებლად შედი ანგარიშში' : own ? 'საკუთარ რევიუს ვერ შეაფასებ' : null,
+      onclick: () => vote(r.id, hasVoted),
+    }, `სასარგებლოა · ${r.helpful}`);
+    return h('article', { class: 'review' },
+      h('div', { class: 'review-head' },
+        h('span', { class: 'review-rating' }, `${r.rating} / 5`),
+        h('a', { href: `${url('/profile/')}?u=${encodeURIComponent(r.username)}` }, r.display_name || r.username),
+        h('time', { class: 'small muted', datetime: r.created_at }, fmtDate(r.created_at))),
+      h('p', { class: 'review-body' }, r.body),
+      btn);
+  }
+
+  async function vote(id, hasVoted) {
+    const q = supabase.from('review_votes');
+    const { error } = hasVoted
+      ? await q.delete().eq('review_id', id).eq('user_id', user.id)
+      : await q.insert({ review_id: id });
+    if (!error) load();
+  }
+
+  function fillForm() {
+    if (!user) return;
+    root.querySelector('[data-form-title]').textContent = mine ? 'შენი რევიუ' : 'დაწერე რევიუ';
+    del.hidden = !mine;
+    if (mine) {
+      form.body.value = mine.body;
+      form.rating.value = String(mine.rating);
+    }
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const payload = { rating: Number(form.rating.value), body: form.body.value.trim() };
+    if (payload.body.length < 30) return say('რევიუ მინიმუმ 30 სიმბოლო უნდა იყოს.', 'err');
+    say('ინახება…');
+    const { error } = mine
+      ? await supabase.from('reviews').update(payload).eq('id', mine.id)
+      : await supabase.from('reviews').insert({ ...payload, game_slug: slug });
+    if (error) return say('ვერ შეინახა. სცადე თავიდან.', 'err');
+    say(mine ? 'რევიუ განახლდა.' : 'რევიუ გამოქვეყნდა.', 'ok');
+    load();
+  });
+
+  del.addEventListener('click', async () => {
+    if (!mine || !confirm('წავშალო შენი რევიუ?')) return;
+    const { error } = await supabase.from('reviews').delete().eq('id', mine.id);
+    if (error) return say('ვერ წაიშალა.', 'err');
+    form.reset();
+    say('რევიუ წაიშალა.', 'ok');
+    load();
+  });
+
+  if (!supabase) {
+    state.textContent = 'რევიუების დაწერა რეგისტრაციის ჩართვის შემდეგ გახდება შესაძლებელი.';
+    list.replaceChildren();
+  } else {
+    user = await currentUser();
+    if (user) { state.hidden = true; form.hidden = false; }
+    else {
+      state.replaceChildren('რევიუს დასაწერად ', h('a', { href: loginUrl }, 'შედი ანგარიშში'), '.');
+    }
+    load();
+  }
+</script>

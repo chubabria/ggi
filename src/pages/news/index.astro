@@ -1,0 +1,29 @@
+---
+import Base from '../../layouts/Base.astro';
+import NewsItem from '../../components/NewsItem.astro';
+import AdSlot from '../../components/AdSlot.astro';
+import { publishedNews } from '../../lib/content.js';
+import { url } from '../../lib/url.js';
+
+const news = await publishedNews();
+---
+<Base title="სიახლეები" path="/news/" description="გეიმინგის სიახლეები ქართულად: მსოფლიო ამბები წყაროს ბმულით და ქართული სცენის ამბები.">
+  <h1>სიახლეები</h1>
+  <p class="muted">
+    მსოფლიო ამბებს AI გადმოსცემს მოკლედ, წყაროს ბმულით, და გამოქვეყნებამდე ადამიანი ამოწმებს.
+    <a href={url('/how-we-work/#news')}>როგორ მუშაობს</a>
+  </p>
+  <div class="panel">
+    {news.map((post, i) => (
+      <>
+        <NewsItem post={post} />
+        {i % 6 === 2 && <div class="feed-ad"><AdSlot position="feed" seed={i} /></div>}
+      </>
+    ))}
+    {!news.length && <p class="muted">სიახლეები მალე გამოჩნდება.</p>}
+  </div>
+</Base>
+
+<style>
+  .feed-ad { padding: 14px 0; border-bottom: 1px solid var(--line); }
+</style>

@@ -1,0 +1,69 @@
+import { defineCollection } from 'astro:content';
+import { glob } from 'astro/loaders';
+import { z } from 'astro/zod';
+
+const news = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/content/news' }),
+  schema: z.object({
+    title: z.string(),
+    date: z.coerce.date(),
+    summary: z.string().optional(),
+    tags: z.array(z.string()).default([]),
+    // AI-ით გადმოცემული მასალა: წყარო სავალდებულოა და გვერდზე ჩანს.
+    ai: z.boolean().default(false),
+    sourceName: z.string().optional(),
+    sourceUrl: z.string().url().optional(),
+    // draft: true ნიშნავს, რომ ადამიანს ჯერ არ დაუმტკიცებია. საიტზე არ ჩანს.
+    draft: z.boolean().default(false),
+  }),
+});
+
+const games = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/content/games' }),
+  schema: z.object({
+    name: z.string(),
+    developer: z.string(),
+    developerUrl: z.string().url().optional(),
+    genre: z.string(),
+    platforms: z.array(z.string()).default([]),
+    status: z.enum(['released', 'in-development', 'prototype']),
+    storeName: z.string(),
+    storeUrl: z.string().url(),
+    image: z.string(),
+    summary: z.string(),
+    summaryEn: z.string().optional(),
+    free: z.boolean().default(false),
+    playtest: z.boolean().default(false),
+    // AI-ის ნიშანი: 'none' = გენერაციული AI არ გამოუყენებიათ, 'used' = გამოიყენეს (aiNote-ში: სად). ცარიელი = არ ვიცით.
+    ai: z.enum(['none', 'used']).optional(),
+    aiNote: z.string().optional(),
+    // სტუდიის ფაილის სახელი src/content/studios/-დან (გაფართოების გარეშე).
+    studio: z.string().optional(),
+    added: z.coerce.date(),
+  }),
+});
+
+const studios = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/content/studios' }),
+  schema: z.object({
+    name: z.string(),
+    // georgian = ქართული სტუდია; foreign = უცხოური სტუდია, რომელსაც საქართველოში ოფისი ან გუნდი ჰყავს.
+    origin: z.enum(['georgian', 'foreign']),
+    city: z.string().optional(),
+    hqCountry: z.string().optional(),
+    founded: z.number().int().optional(),
+    size: z.enum(['1-5', '6-20', '21-50', '51-200', '200+']).optional(),
+    // თემები / მიმართულებები: რას აკეთებს სტუდია (მაგ. "PC თამაშები", "მობილური", "აუთსორსი", "არტი").
+    focus: z.array(z.string()).default([]),
+    platforms: z.array(z.string()).default([]),
+    website: z.string().url().optional(),
+    careersUrl: z.string().url().optional(),
+    logo: z.string().optional(),
+    summary: z.string(),
+    // საიდან არის ინფორმაცია (სტუდიის საიტი, თვითონ სტუდიამ მოგვაწოდა…). გვერდზე ჩანს.
+    source: z.string(),
+    added: z.coerce.date(),
+  }),
+});
+
+export const collections = { news, games, studios };

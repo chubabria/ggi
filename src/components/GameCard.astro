@@ -1,0 +1,29 @@
+---
+import { url } from '../lib/url.js';
+import { statusLabels } from '../config.js';
+import { aiLabels } from '../lib/facets.js';
+const { game } = Astro.props;
+const g = game.data;
+---
+<a class="game" href={url(`/games/${game.id}/`)}>
+  <img src={url(g.image)} alt="" loading="lazy" width="480" height="270" />
+  <div class="game-body">
+    <strong>{g.name}</strong>
+    <span class="muted small">{g.developer} · {g.genre}</span>
+    <span class="tags">
+      <span class="tag">{statusLabels[g.status]}</span>
+      {g.playtest && <span class="tag accent">ტესტირება ღიაა</span>}
+      {g.free && <span class="tag good">უფასო</span>}
+      {g.ai && <span class="tag" title={g.aiNote}>{aiLabels[g.ai]}</span>}
+    </span>
+  </div>
+</a>
+
+<style>
+  .game { display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); overflow: hidden; color: var(--text); clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%); transition: border-color .15s; }
+  .game:hover { text-decoration: none; border-color: var(--red); }
+  .game:hover strong { color: var(--hot); }
+  .game strong { font-size: 1.05rem; }
+  .game img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; height: auto; }
+  .game-body { display: flex; flex-direction: column; gap: 6px; padding: 14px; }
+</style>

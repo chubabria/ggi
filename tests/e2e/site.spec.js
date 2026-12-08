@@ -1,0 +1,65 @@
+import { test, expect } from '@playwright/test';
+import { mockSupabase } from './mock.js';
+
+const PAGES = ['/', '/news/', '/games/', '/games/hellven/', '/studios/', '/studios/anti-gaming-studio/', '/jobs/', '/finances/', '/support/', '/how-we-work/', '/privacy/', '/login/'];
+const menu = (page) => page.getByRole('navigation', { name: 'მთავარი მენიუ' });
+
+test.beforeEach(async ({ page }) => { await mockSupabase(page); });
+
+for (const path of PAGES) {
+  test(`${path}: იხსნება შეცდომების გარეშე და ეკრანს არ სცდება`, async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+    const res = await page.goto(path);
+    expect(res.status()).toBe(200);
+    await expect(page.locator('h1')).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow, 'ჰორიზონტალური გადახვევა').toBeLessThanOrEqual(0);
+    expect(errors).toEqual([]);
+  });
+}
+
+test('მენიუ ყველა მთავარ გვერდზე გადადის', async ({ page }) => {
+  await page.goto('/');
+  for (const [label, path] of [['სიახლეები', '/news/'], ['თამაშები', '/games/'], ['სტუდიები', '/studios/'], ['ვაკანსიები', '/jobs/'], ['ფინანსები', '/finances/'], ['მხარდაჭერა', '/support/']]) {
+    await menu(page).getByRole('link', { name: label, exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`${path}$`));
+    await expect(menu(page).getByRole('link', { name: label, exact: true })).toHaveAttribute('aria-current', 'page');
+  }
+});
+
+test('ზედა ზოლი გადახვევისას შიგთავსის ზემოთ რჩება', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => window.scrollTo(0, 900));
+  await page.waitForTimeout(200);
+  const onTop = await page.evaluate(() => {
+    const header = document.querySelector('header.top');
+    const r = header.getBoundingClientRect();
+    const el = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return Math.round(r.top) === 0 && header.contains(el);
+  });
+  expect(onTop).toBe(true);
+});
+
+test('არარსებული გვერდი 404-ს აჩვენებს', async ({ page }) => {
+  const res = await page.goto('/ar-arsebobs/');
+  expect(res.status()).toBe(404);
+  await expect(page.locator('h1')).toBeVisible();
+});
+
+test('სიახლის გვერდი იხსნება სიიდან', async ({ page }) => {
+  await page.goto('/news/');
+  const first = page.locator('article.news h3 a').first();
+  const title = (await first.textContent()).trim();
+  await first.click();
+  await expect(page.locator('h1')).toHaveText(title);
+});
+
+test('თამაშის გვერდიდან სტუდიაზე გადადის და იქ მისი თამაშები ჩანს', async ({ page }) => {
+  await page.goto('/games/hellven/');
+  await page.getByRole('main').getByRole('link', { name: 'Anti-Gaming Studio' }).first().click();
+  await expect(page).toHaveURL(/\/studios\/anti-gaming-studio\/$/);
+  await expect(page.locator('a.game')).toHaveCount(6);
+});

@@ -1,0 +1,38 @@
+// რა თვისებებით იფილტრება თითოეული ჩანაწერი. ერთ ადგილას, რომ გვერდი და ტესტი ერთსა და იმავეს იყენებდეს.
+export const priceLabels = { free: 'უფასო', paid: 'ფასიანი' };
+export const aiLabels = { none: 'AI-ის გარეშე', used: 'AI გამოყენებულია' };
+export const originLabels = { georgian: 'ქართული', foreign: 'უცხოური, საქართველოში' };
+export const hiringLabels = { yes: 'აქვს ვაკანსია' };
+export const playtestLabels = { yes: 'ტესტირება ღიაა' };
+export const sizeLabels = { '1-5': '1–5 ადამიანი', '6-20': '6–20', '21-50': '21–50', '51-200': '51–200', '200+': '200+' };
+
+export function gameFacets(g) {
+  return {
+    price: [g.free ? 'free' : 'paid'],
+    platform: g.platforms || [],
+    ai: g.ai ? [g.ai] : [],
+    status: [g.status],
+    genre: g.genre ? [g.genre] : [],
+    playtest: g.playtest ? ['yes'] : [],
+    developer: g.developer ? [g.developer] : [],
+  };
+}
+
+export function studioFacets(s, jobCount = 0) {
+  return {
+    origin: [s.origin],
+    focus: s.focus || [],
+    hiring: jobCount > 0 ? ['yes'] : [],
+    city: s.city ? [s.city] : [],
+    size: s.size ? [s.size] : [],
+    platform: s.platforms || [],
+  };
+}
+
+export function jobFacets(job, studio) {
+  return {
+    studio: [job.studio],
+    origin: studio ? [studio.origin] : [],
+    location: job.location ? [job.location] : [],
+  };
+}

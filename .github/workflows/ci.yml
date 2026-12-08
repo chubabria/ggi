@@ -1,0 +1,62 @@
+name: Tests
+
+# ეშვება ყოველ ცვლილებაზე (push ნებისმიერ ტოტზე main-ის გარდა, pull request) და გამოქვეყნებამდე (deploy.yml იძახებს).
+# main-ზე ტესტებს deploy.yml უშვებს: თუ რომელიმე ჩავარდა, საიტი არ ქვეყნდება.
+on:
+  pull_request:
+  push:
+    branches-ignore: [main]
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: ლოგიკა, მონაცემები, ბაზის წესები, აწყობა
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: ლოგიკის, მონაცემების და ბაზის წესების ტესტები
+        run: npm run test:unit
+      - name: საიტის აწყობა
+        run: npm run build
+      - name: აწყობილი საიტის შემოწმება (ბმულები, სათაურები, დრაფტები)
+        run: npm run test:dist
+      - name: იგივე ქვემისამართზე (GitHub Pages დომენის მიბმამდე)
+        run: npm run build && npm run test:dist
+        env:
+          BASE_PATH: /ggi
+
+  browser:
+    name: ბრაუზერის ტესტები (კომპიუტერი და ტელეფონი)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            playwright-report
+            test-results
+          retention-days: 7

@@ -1,0 +1,42 @@
+---
+import Base from '../../layouts/Base.astro';
+import StudioCard from '../../components/StudioCard.astro';
+import FilterBar from '../../components/FilterBar.astro';
+import { allStudios, allGames } from '../../lib/content.js';
+import { jobsOf } from '../../lib/jobs.js';
+import { studioFacets, originLabels, hiringLabels, sizeLabels } from '../../lib/facets.js';
+import { optionsFrom } from '../../lib/filter.js';
+import { url } from '../../lib/url.js';
+
+const games = await allGames();
+const studios = (await allStudios()).map((studio) => {
+  const jobCount = jobsOf(studio.id).length;
+  return { studio, jobCount, gameCount: games.filter((g) => g.data.studio === studio.id).length, facets: studioFacets(studio.data, jobCount) };
+});
+const groups = [
+  { key: 'origin', label: 'სტუდია', options: optionsFrom(studios, 'origin', originLabels), keepSingle: true },
+  { key: 'focus', label: 'თემა', options: optionsFrom(studios, 'focus'), keepSingle: true },
+  { key: 'hiring', label: 'ვაკანსიები', options: optionsFrom(studios, 'hiring', hiringLabels), keepSingle: true },
+  { key: 'city', label: 'ქალაქი', options: optionsFrom(studios, 'city'), more: true, keepSingle: true },
+  { key: 'size', label: 'გუნდის ზომა', options: optionsFrom(studios, 'size', sizeLabels), more: true, keepSingle: true },
+  { key: 'platform', label: 'პლატფორმა', options: optionsFrom(studios, 'platform'), more: true, keepSingle: true },
+];
+---
+<Base title="სტუდიები" path="/studios/" description="ქართული გეიმდევ სტუდიები და უცხოური სტუდიები, რომლებიც საქართველოში მუშაობენ: მიმართულებები, თამაშები და ვაკანსიები.">
+  <h1>სტუდიები</h1>
+  <p class="muted">
+    ქართული სტუდიები და უცხოური სტუდიები, რომლებსაც საქართველოში გუნდი ჰყავთ. სიაში მოხვედრა უფასოა და არ იყიდება.
+    <a href={url('/how-we-work/#studios')}>როგორ დავამატო სტუდია</a>
+  </p>
+  <FilterBar groups={groups} target="#studios" noun="სტუდია" />
+  <div class="grid cards" id="studios">
+    {studios.map(({ studio, jobCount, gameCount, facets }) => (
+      <div class="cell" data-facets={JSON.stringify(facets)}><StudioCard studio={studio} jobCount={jobCount} gameCount={gameCount} /></div>
+    ))}
+  </div>
+</Base>
+
+<style>
+  .cell { display: grid; }
+  .cards { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+</style>

@@ -1,0 +1,18 @@
+<html><head>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[
+ {"@type":"Organization","name":"X"},
+ {"@type":"JobPosting","title":"Senior Unity Developer","url":"/careers/unity-dev","jobLocation":{"@type":"Place","address":{"addressLocality":"Tbilisi","addressCountry":"GE"}}},
+ {"@type":["JobPosting"],"title":"QA &amp; Tools <b>Engineer</b>","url":"https://studio.example/careers/qa","jobLocation":[{"address":{"addressLocality":"Berlin","addressCountry":{"name":"Germany"}}}]},
+ {"@type":"JobPosting","title":"Bad link","url":"javascript:alert(1)"},
+ {"@type":"JobPosting","url":"/careers/no-title"}
+]}</script>
+<script type="application/ld+json">{ this is broken json </script>
+<script type="application/ld+json">{"@type":"JobPosting","title":"Remote Artist","url":"/careers/artist","jobLocationType":"TELECOMMUTE"}</script>
+</head><body>
+<a href="/careers/unity-dev" class="x">  Senior Unity   Developer </a>
+<a class="y" href='/careers/artist'><span>Remote</span> Artist</a>
+<a href="/about">About us</a>
+<a href="/careers/">Go</a>
+<a href="javascript:alert(1)/careers/x">Hack link</a>
+<a href="https://evil.example/careers/unity-dev">External copy</a>
+</body></html>
