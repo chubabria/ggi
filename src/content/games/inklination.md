@@ -7,7 +7,8 @@ status: "in-development"
 storeName: "itch.io"
 storeUrl: "https://nebitula.itch.io/inklination"
 image: "https://img.itch.zone/aW1nLzMyOTg2NTQ2LnBuZw==/original/ZUyh4q.png"
-summary: "A one-button ink platformer: swing on chains and climb ten pages of ruins before the rising ink catches you."
+summary: "ერთღილაკიანი მელნის პლატფორმერი: იქანავე ჯაჭვებზე და აძვერი ნანგრევების ათ გვერდზე, სანამ ამომავალი მელანი დაგეწევა."
+summaryEn: "A one-button ink platformer: swing on chains and climb ten pages of ruins before the rising ink catches you."
 free: false
 priceUnknown: true
 studio: "nebitula-games"

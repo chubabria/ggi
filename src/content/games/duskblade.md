@@ -7,7 +7,8 @@ status: "released"
 storeName: "itch.io"
 storeUrl: "https://pyparsu.itch.io/duskblade"
 image: "https://img.itch.zone/aW1nLzI4MTQ5MTgwLnBuZw==/original/b%2BOEGg.png"
-summary: "Spin through waves of enemies, get upgrades and dont die."
+summary: "იტრიალე მტრების ტალღებში, მიიღე გაუმჯობესებები და არ მოკვდე."
+summaryEn: "Spin through waves of enemies, get upgrades and dont die."
 free: false
 priceUnknown: true
 studio: "xebas-khebasi"
