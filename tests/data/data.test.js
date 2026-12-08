@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import YAML from 'yaml';
 import { validateLedger, validateGoals, validateAds } from '../../src/lib/validate.js';
+import { validateStats } from '../../scripts/lib/stats.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const json = (p) => JSON.parse(fs.readFileSync(path.join(root, p), 'utf8'));
@@ -121,5 +122,12 @@ describe('სტუდიები და ვაკანსიები', () =>
       expect(j.firstSeen).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       expect(ids.has(j.studio), `სტუდია არ არსებობს: ${j.studio}`).toBe(true);
     }
+  });
+});
+
+describe('მაღაზიების სტატისტიკა', () => {
+  it('game-stats.json სწორია და მხოლოდ არსებულ თამაშებს ეხება', () => {
+    const slugs = new Set(readCollection('games').map((g) => g.slug));
+    expect(validateStats(json('src/data/game-stats.json'), slugs)).toEqual([]);
   });
 });

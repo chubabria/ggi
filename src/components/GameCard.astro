@@ -2,8 +2,12 @@
 import { url, asset } from '../lib/url.js';
 import { statusLabels } from '../config.js';
 import { aiLabels } from '../lib/facets.js';
+import { statsOf, ratingLabel, ratingTone } from '../lib/stats.js';
 const { game } = Astro.props;
 const g = game.data;
+const st = statsOf(game.id);
+const rating = ratingLabel(st);
+const isFree = typeof st?.free === 'boolean' ? st.free : g.free;
 ---
 <a class="game" href={url(`/games/${game.id}/`)}>
   <img src={asset(g.image)} referrerpolicy="no-referrer" alt="" loading="lazy" width="480" height="270" />
@@ -13,9 +17,10 @@ const g = game.data;
     <span class="tags">
       <span class="tag">{statusLabels[g.status]}</span>
       {g.playtest && <span class="tag accent">ტესტირება ღიაა</span>}
-      {g.free && <span class="tag good">უფასო</span>}
+      {isFree && <span class="tag good">უფასო</span>}
       {g.ai && <span class="tag" title={g.aiNote}>{aiLabels[g.ai]}</span>}
     </span>
+    {rating && <span class={`rating small ${ratingTone(st)}`} data-store-rating>{rating}</span>}
   </div>
 </a>
 
@@ -25,5 +30,9 @@ const g = game.data;
   .game:hover strong { color: var(--hot); }
   .game strong { font-size: 1.05rem; }
   .game img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; height: auto; }
+  .rating { color: var(--muted); }
+  .rating.good { color: var(--good); }
+  .rating.mid { color: #d9a441; }
+  .rating.bad { color: var(--red); }
   .game-body { display: flex; flex-direction: column; gap: 6px; padding: 14px; }
 </style>

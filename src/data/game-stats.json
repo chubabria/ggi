@@ -1,0 +1,456 @@
+{
+  "a-difficult-game-about-letters": {
+    "store": "steam",
+    "total": 28,
+    "positive": 26,
+    "percent": 93,
+    "price": "$4.99",
+    "free": false,
+    "platforms": [
+      "Windows"
+    ],
+    "comingSoon": false,
+    "checked": "2026-12-08"
+  },
+  "ab-aeterno": {
+    "store": "steam",
+    "total": 0,
+    "positive": 0,
+    "percent": null,
+    "platforms": [
+      "Windows"
+    ],
+    "comingSoon": true,
+    "checked": "2026-12-08"
+  },
+  "aim-war-protocol": {
+    "store": "steam",
+    "total": 0,
+    "positive": 0,
+    "percent": null,
+    "platforms": [
+      "Windows"
+    ],
+    "comingSoon": true,
+    "checked": "2026-12-08"
+  },
+  "alter-world": {
+    "store": "steam",
+    "total": 601,
+    "positive": 411,
+    "percent": 68,
+    "price": "$0.49",
+    "free": false,
+    "platforms": [
+      "Windows",
+      "macOS",
+      "Linux"
+    ],
+    "comingSoon": false,
+    "checked": "2026-12-08"
+  },
+  "back-to-the-collis": {
+    "store": "steam",
+    "total": 0,
+    "positive": 0,
+    "percent": null,
+    "platforms": [
+      "Windows",
+      "macOS",
+      "Linux"
+    ],
+    "comingSoon": true,
+    "checked": "2026-12-08"
+  },
+  "besos-shawarma": {
+    "store": "steam",
+    "total": 124,
+    "positive": 113,
+    "percent": 91,
+    "price": "$2.99",
+    "free": false,
+    "platforms": [
+      "Windows"
+    ],
+    "comingSoon": false,
+    "checked": "2026-12-08"
+  },
+  "circularity": {
+    "store": "steam",
+    "total": 64,
+    "positive": 39,
+    "percent": 61,
+    "price": "$0.49",
+    "free": false,
+    "platforms": [
+      "Windows",
+      "macOS",
+      "Linux"
+    ],
+    "comingSoon": false,
+    "checked": "2026-12-08"
+  },
+  "draft": {
+    "store": "steam",
+    "total": 16,
+    "positive": 12,
+    "percent": 75,
+    "price": "$1.19",
+    "free": false,
+    "platforms": [
+      "Windows"
+    ],
+    "comingSoon": false,
+    "checked": "2026-12-08"
+  },
+  "drift-king": {
+    "store": "steam",
+    "total": 353,
+    "positive": 272,
+    "percent": 77,
+    "price": "$0.99",
+    "free": false,
+    "platforms": [
+      "Windows"
+    ],
+    "comingSoon": false,
+    "checked": "2026-12-08"
+  },
+  "dumbriel-magnificent-adventure-in-hell": {
+    "store": "steam",
+    "total": 0,
+    "positive": 0,
+    "percent": null,
+    "platforms": [
+      "Windows"
+    ],
+    "comingSoon": true,
+    "checked": "2026-12-08"
+  },
+  "escape-vortex": {
+    "store": "appstore",
+    "total": 6,
+    "rating": 4,
+    "free": true,
+    "checked": "2026-12-08"
+  },
+  "fearless-crew": {
+    "store": "steam",
+    "total": 0,
+    "positive": 0,
+    "percent": null,
+    "platforms": [
+      "Windows"
+    ],
+    "comingSoon": true,
+    "checked": "2026-12-08"
+  },
+  "gatekeeper-simulator-inner-circle": {
+    "store": "steam",
+    "total": 3,
+    "positive": 2,
+    "percent": 67,
+    "price": "$4.99",
+    "free": false,
+    "platforms": [
+      "Windows"
+    ],
+    "comingSoon": false,
+    "checked": "2026-12-08"
+  },
+  "geometry-men": {
+    "store": "appstore",
+    "total": 94,
+    "rating": 4,
+    "free": true,
+    "checked": "2026-12-08"
+  },
+  "glass-cannon": {
+    "store": "steam",
+    "total": 30,
+    "positive": 27,
+    "percent": 90,
+    "price": "$4.99",
+    "free": false,
+    "platforms": [
+      "Windows",
+      "macOS",
+      "Linux"
+    ],
+    "comingSoon": false,
+    "checked": "2026-12-08"
+  },
+  "gnomber": {
+    "store": "steam",
+    "total": 25,
+    "positive": 16,
+    "percent": 64,
+    "price": "$2.99",
+    "free": false,
+    "platforms": [
+      "Windows",
+      "macOS"
+    ],
+    "comingSoon": false,
+    "checked": "2026-12-08"
+  },
+  "i-am-ball": {
+    "store": "appstore",
+    "total": 59,
+    "rating": 3.7,
+    "free": true,
+    "checked": "2026-12-08"
+  },
+  "jelly-fish-bubble": {
+    "store": "appstore",
+    "total": 85,
+    "rating": 3.7,
+    "free": true,
+    "checked": "2026-12-08"
+  },
+  "jump-on-stack": {
+    "store": "appstore",
+    "total": 206,
+    "rating": 4.1,
+    "free": true,
+    "checked": "2026-12-08"
+  },
+  "lords-of-ravage": {
+    "store": "steam",
+    "total": 158,
+    "positive": 106,
+    "percent": 67,
+    "price": "$4.99",
+    "free": false,
+    "platforms": [
+      "Windows",
+      "Linux"
+    ],
+    "comingSoon": false,
+    "checked": "2026-12-08"
+  },
+  "mad-farm-vr": {
+    "store": "steam",
+    "total": 3,
+    "positive": 3,
+    "percent": 100,
+    "price": "$4.99",
+    "free": false,
+    "platforms": [
+      "Windows"
+    ],
+    "comingSoon": false,
+    "checked": "2026-12-08"
+  },
+  "mainframe-defenders": {
+    "store": "steam",
+    "total": 804,
+    "positive": 703,
+    "percent": 87,
+    "price": "$0.59",
+    "free": false,
+    "platforms": [
+      "Windows",
+      "Linux"
+    ],
+    "comingSoon": false,
+    "checked": "2026-12-08"
+  },
+  "man-pit": {
+    "store": "steam",
+    "total": 0,
+    "positive": 0,
+    "percent": null,
+    "price": "$2.99",
+    "free": false,
+    "platforms": [
+      "Windows"
+    ],
+    "comingSoon": false,
+    "checked": "2026-12-08"
+  },
+  "merge-horizons-village-builder": {
+    "store": "appstore",
+    "total": 3,
+    "rating": 5,
+    "free": true,
+    "checked": "2026-12-08"
+  },
+  "mother-dear": {
+    "store": "steam",
+    "total": 0,
+    "positive": 0,
+    "percent": null,
+    "platforms": [
+      "Windows"
+    ],
+    "comingSoon": true,
+    "checked": "2026-12-08"
+  },
+  "mountain-rescue-caucasus": {
+    "store": "steam",
+    "total": 0,
+    "positive": 0,
+    "percent": null,
+    "platforms": [
+      "Windows"
+    ],
+    "comingSoon": true,
+    "checked": "2026-12-08"
+  },
+  "plague-doctor-vs-the-profane": {
+    "store": "steam",
+    "total": 0,
+    "positive": 0,
+    "percent": null,
+    "platforms": [
+      "Windows"
+    ],
+    "comingSoon": true,
+    "checked": "2026-12-08"
+  },
+  "queue-queen": {
+    "store": "steam",
+    "total": 4,
+    "positive": 4,
+    "percent": 100,
+    "price": "$4.99",
+    "free": false,
+    "platforms": [
+      "Windows",
+      "macOS",
+      "Linux"
+    ],
+    "comingSoon": false,
+    "checked": "2026-12-08"
+  },
+  "realms-of-eternity": {
+    "store": "steam",
+    "total": 9,
+    "positive": 5,
+    "percent": 56,
+    "price": "$9.99",
+    "free": false,
+    "platforms": [
+      "Windows"
+    ],
+    "comingSoon": false,
+    "checked": "2026-12-08"
+  },
+  "retro-coder-2000": {
+    "store": "steam",
+    "total": 7,
+    "positive": 6,
+    "percent": 86,
+    "price": "$9.99",
+    "free": false,
+    "platforms": [
+      "Windows"
+    ],
+    "comingSoon": false,
+    "checked": "2026-12-08"
+  },
+  "roller-cactus": {
+    "store": "appstore",
+    "total": 6,
+    "rating": 5,
+    "free": true,
+    "checked": "2026-12-08"
+  },
+  "slice": {
+    "store": "steam",
+    "total": 60,
+    "positive": 57,
+    "percent": 95,
+    "price": "$1.99",
+    "free": false,
+    "platforms": [
+      "Windows",
+      "macOS",
+      "Linux"
+    ],
+    "comingSoon": false,
+    "checked": "2026-12-08"
+  },
+  "smash-down-blocks": {
+    "store": "appstore",
+    "total": 13,
+    "rating": 3.8,
+    "free": true,
+    "checked": "2026-12-08"
+  },
+  "sword-fish-3d": {
+    "store": "appstore",
+    "total": 5,
+    "rating": 4.2,
+    "free": true,
+    "checked": "2026-12-08"
+  },
+  "the-bunker-notes-horror-drama-visual-novel": {
+    "store": "steam",
+    "total": 75,
+    "positive": 58,
+    "percent": 77,
+    "price": "$0.87",
+    "free": false,
+    "platforms": [
+      "Windows"
+    ],
+    "comingSoon": false,
+    "checked": "2026-12-08"
+  },
+  "the-seven-enchantments": {
+    "store": "steam",
+    "total": 15,
+    "positive": 8,
+    "percent": 53,
+    "price": "$1.99",
+    "free": false,
+    "platforms": [
+      "Windows"
+    ],
+    "comingSoon": false,
+    "checked": "2026-12-08"
+  },
+  "the-way-of-wrath": {
+    "store": "steam",
+    "total": 0,
+    "positive": 0,
+    "percent": null,
+    "platforms": [
+      "Windows",
+      "macOS",
+      "Linux"
+    ],
+    "comingSoon": true,
+    "checked": "2026-12-08"
+  },
+  "upperland": {
+    "store": "appstore",
+    "total": 97,
+    "rating": 4,
+    "free": true,
+    "checked": "2026-12-08"
+  },
+  "water-planet": {
+    "store": "appstore",
+    "total": 2075,
+    "rating": 4.5,
+    "free": true,
+    "checked": "2026-12-08"
+  },
+  "where-embers-stay": {
+    "store": "appstore",
+    "total": 1,
+    "rating": 5,
+    "free": true,
+    "checked": "2026-12-08"
+  },
+  "zombie-basketball-feed-monster": {
+    "store": "appstore",
+    "total": 6,
+    "rating": 4.3,
+    "free": true,
+    "checked": "2026-12-08"
+  }
+}

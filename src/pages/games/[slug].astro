@@ -7,6 +7,7 @@ import { allGames } from '../../lib/content.js';
 import { statusLabels, fmtDate } from '../../config.js';
 import { url, asset } from '../../lib/url.js';
 import { aiLabels } from '../../lib/facets.js';
+import { statsOf, ratingLabel, ratingTone } from '../../lib/stats.js';
 import { getEntry } from 'astro:content';
 
 export async function getStaticPaths() {
@@ -14,6 +15,10 @@ export async function getStaticPaths() {
 }
 const { game } = Astro.props;
 const g = game.data;
+const st = statsOf(game.id);
+const rating = ratingLabel(st);
+const isFree = typeof st?.free === 'boolean' ? st.free : g.free;
+const platforms = st?.platforms?.length ? st.platforms : g.platforms;
 const { Content } = await render(game);
 const studio = g.studio ? await getEntry('studios', g.studio) : null;
 ---
@@ -25,18 +30,20 @@ const studio = g.studio ? await getEntry('studios', g.studio) : null;
       <h1>{g.name}</h1>
       <p class="muted">
         {studio ? <a href={url(`/studios/${studio.id}/`)}>{g.developer}</a> : g.developerUrl ? <a href={g.developerUrl} target="_blank" rel="noopener">{g.developer}</a> : g.developer}
-        · {g.genre} · {g.platforms.join(', ')}
+        · {g.genre}{platforms.length > 0 && ` · ${platforms.join(', ')}`}
       </p>
       <p class="tags">
         <span class="tag">{statusLabels[g.status]}</span>
         {g.playtest && <span class="tag accent">ტესტირება ღიაა</span>}
-        {g.free && <span class="tag good">უფასო</span>}
+        {isFree && <span class="tag good">უფასო</span>}
+        {st?.price && <span class="tag">{st.price}</span>}
         {g.ai && <span class="tag">{aiLabels[g.ai]}</span>}
       </p>
       {g.ai === 'used' && g.aiNote && <p class="small muted">AI: {g.aiNote}</p>}
       <p>{g.summary}</p>
+      {rating && <p class={`store-rating ${ratingTone(st)}`} data-store-rating><strong>{rating}</strong> <span class="small muted">· განახლდა {fmtDate(new Date(st.checked))}</span></p>}
       <a class="btn" href={g.storeUrl} target="_blank" rel="noopener">
-        {g.free ? 'ითამაშე' : g.status === 'released' ? 'იყიდე' : 'დაამატე Wishlist-ში'} · {g.storeName}
+        {isFree ? 'ითამაშე' : g.status === 'released' ? 'იყიდე' : 'დაამატე Wishlist-ში'} · {g.storeName}
       </a>
       <p class="small muted rating" data-rating hidden></p>
     </div>
@@ -51,6 +58,10 @@ const studio = g.studio ? await getEntry('studios', g.studio) : null;
 </Base>
 
 <style>
+  .store-rating strong { font-weight: 600; }
+  .store-rating.good strong { color: var(--good); }
+  .store-rating.mid strong { color: #d9a441; }
+  .store-rating.bad strong { color: var(--red); }
   .game-top { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 24px; align-items: start; margin-bottom: 8px; }
   .game-top img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border: 1px solid var(--line); clip-path: polygon(0 0, calc(100% - 28px) 0, 100% 28px, 100% 100%, 0 100%); }
   .rating { margin-top: 12px; }

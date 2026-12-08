@@ -7,10 +7,13 @@ export const hiringLabels = { yes: 'აქვს ვაკანსია' };
 export const playtestLabels = { yes: 'ტესტირება ღიაა' };
 export const sizeLabels = { '1-5': '1–5 ადამიანი', '6-20': '6–20', '21-50': '21–50', '51-200': '51–200', '200+': '200+' };
 
-export function gameFacets(g) {
+// stats: მაღაზიის მონაცემი (src/lib/stats.js). თუ არის, ფასსა და პლატფორმაზე ის უფრო ზუსტია, ვიდრე ხელით ჩაწერილი.
+export function gameFacets(g, stats = null) {
+  const s = stats || {};
+  const known = typeof s.free === 'boolean';
   return {
-    price: g.priceUnknown ? [] : [g.free ? 'free' : 'paid'],
-    platform: g.platforms || [],
+    price: known ? [s.free ? 'free' : 'paid'] : g.priceUnknown ? [] : [g.free ? 'free' : 'paid'],
+    platform: s.platforms?.length ? s.platforms : g.platforms || [],
     ai: g.ai ? [g.ai] : [],
     status: [g.status],
     genre: g.genre ? [g.genre] : [],

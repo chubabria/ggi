@@ -3,12 +3,13 @@ import Base from '../../layouts/Base.astro';
 import GameCard from '../../components/GameCard.astro';
 import FilterBar from '../../components/FilterBar.astro';
 import { allGames } from '../../lib/content.js';
+import { statsOf } from '../../lib/stats.js';
 import { gameFacets, priceLabels, aiLabels, playtestLabels } from '../../lib/facets.js';
 import { optionsFrom } from '../../lib/filter.js';
 import { statusLabels } from '../../config.js';
 import { url } from '../../lib/url.js';
 
-const games = (await allGames()).map((game) => ({ game, facets: gameFacets(game.data) }));
+const games = (await allGames()).map((game) => ({ game, facets: gameFacets(game.data, statsOf(game.id)) }));
 const groups = [
   { key: 'price', label: 'ფასი', options: optionsFrom(games, 'price', priceLabels) },
   { key: 'platform', label: 'პლატფორმა', options: optionsFrom(games, 'platform'), keepSingle: true },
