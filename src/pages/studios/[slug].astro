@@ -26,7 +26,7 @@ const facts = [
   ['პლატფორმები', s.platforms.join(', ')],
 ].filter(([, v]) => v);
 ---
-<Base title={s.name} description={s.summary} path={`/studios/${studio.id}/`}>
+<Base title={s.name} description={`${s.name} — სტუდია GGI-ის კატალოგში. ${s.summary}`} path={`/studios/${studio.id}/`}>
   <p class="small muted"><a href={url('/studios/')}>← სტუდიები</a></p>
   <h1>{s.name}</h1>
   <p class="tags">{s.focus.map((f) => <a class="tag" href={`${url('/studios/')}?focus=${encodeURIComponent(f)}`}>{f}</a>)}</p>

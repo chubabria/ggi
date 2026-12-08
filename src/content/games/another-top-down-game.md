@@ -1,0 +1,15 @@
+---
+name: "Another Top Down Game"
+developer: "Xebas / ხებასი"
+genre: "Indie"
+platforms: []
+status: "released"
+storeName: "itch.io"
+storeUrl: "https://sabexdev.itch.io/another-top-down-game"
+image: "https://img.itch.zone/aW1nLzEyMzU4MjIxLnBuZw==/original/wJYzpe.png"
+summary: "Shoot Your Way Through The FOODGEON"
+free: true
+studio: "xebas-khebasi"
+source: "GGC-ის საჯარო ბაზა (myggc.ge)"
+added: 2026-12-08
+---

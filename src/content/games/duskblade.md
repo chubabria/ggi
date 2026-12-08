@@ -1,0 +1,16 @@
+---
+name: "Duskblade"
+developer: "Xebas / ხებასი"
+genre: "Action"
+platforms: []
+status: "released"
+storeName: "itch.io"
+storeUrl: "https://pyparsu.itch.io/duskblade"
+image: "https://img.itch.zone/aW1nLzI4MTQ5MTgwLnBuZw==/original/b%2BOEGg.png"
+summary: "Spin through waves of enemies, get upgrades and dont die."
+free: false
+priceUnknown: true
+studio: "xebas-khebasi"
+source: "GGC-ის საჯარო ბაზა (myggc.ge)"
+added: 2026-12-08
+---

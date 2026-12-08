@@ -1,12 +1,12 @@
 ---
-import { url } from '../lib/url.js';
+import { url, asset } from '../lib/url.js';
 import { statusLabels } from '../config.js';
 import { aiLabels } from '../lib/facets.js';
 const { game } = Astro.props;
 const g = game.data;
 ---
 <a class="game" href={url(`/games/${game.id}/`)}>
-  <img src={url(g.image)} alt="" loading="lazy" width="480" height="270" />
+  <img src={asset(g.image)} referrerpolicy="no-referrer" alt="" loading="lazy" width="480" height="270" />
   <div class="game-body">
     <strong>{g.name}</strong>
     <span class="muted small">{g.developer} · {g.genre}</span>

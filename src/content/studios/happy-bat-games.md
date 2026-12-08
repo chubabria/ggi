@@ -1,0 +1,17 @@
+---
+name: "Happy Bat Games"
+origin: "georgian"
+kind: "company"
+city: "თბილისი"
+size: "6-20"
+focus: ["დეველოპმენტი","მობილური","PC თამაშები"]
+platforms: ["Android","Windows"]
+links:
+  "Facebook": "https://www.facebook.com/HappyBatGames/"
+  "LinkedIn": "https://www.linkedin.com/company/happy-bat"
+  "Google Play": "https://play.google.com/store/apps/developer?id=Happy+Bat"
+  "Steam": "https://store.steampowered.com/curator/33026336"
+summary: "თბილისური სტუდია, დაარსებული 2017 წელს. ქმნის ჰიბრიდულ და ჰიპერ-კაჟუალ მობილურ თამაშებს; ადრე VR თამაშებიც (VR Table Sports, Mad Farm)."
+source: "GGC-ის საჯარო ბაზა (myggc.ge)"
+added: 2026-12-08
+---

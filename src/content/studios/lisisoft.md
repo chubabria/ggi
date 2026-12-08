@@ -1,0 +1,18 @@
+---
+name: "LisiSoft"
+origin: "georgian"
+kind: "company"
+city: "თბილისი"
+founded: 2023
+size: "1-5"
+focus: ["დეველოპმენტი","PC თამაშები"]
+platforms: ["Windows"]
+website: "https://lisisoft.ge/"
+links:
+  "X": "https://x.com/nikolozung"
+  "Discord": "https://discord.gg/cJu4SVVtDx"
+  "Steam": "https://store.steampowered.com/developer/lisisoft"
+summary: "ქართული ინდი სტუდია"
+source: "GGC-ის საჯარო ბაზა (myggc.ge)"
+added: 2026-12-08
+---

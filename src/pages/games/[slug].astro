@@ -5,7 +5,7 @@ import Reviews from '../../components/Reviews.astro';
 import AdSlot from '../../components/AdSlot.astro';
 import { allGames } from '../../lib/content.js';
 import { statusLabels, fmtDate } from '../../config.js';
-import { url } from '../../lib/url.js';
+import { url, asset } from '../../lib/url.js';
 import { aiLabels } from '../../lib/facets.js';
 import { getEntry } from 'astro:content';
 
@@ -17,10 +17,10 @@ const g = game.data;
 const { Content } = await render(game);
 const studio = g.studio ? await getEntry('studios', g.studio) : null;
 ---
-<Base title={g.name} description={g.summary} path={`/games/${game.id}/`}>
+<Base title={g.name} description={`${g.name} (${g.developer}). ${g.summary}`} path={`/games/${game.id}/`}>
   <p class="small muted"><a href={url('/games/')}>← კატალოგი</a></p>
   <div class="game-top">
-    <img src={url(g.image)} alt={`${g.name} — კადრი თამაშიდან`} width="960" height="540" />
+    <img src={asset(g.image)} referrerpolicy="no-referrer" alt={`${g.name} — კადრი თამაშიდან`} width="960" height="540" />
     <div>
       <h1>{g.name}</h1>
       <p class="muted">

@@ -4,7 +4,7 @@ import StudioCard from '../../components/StudioCard.astro';
 import FilterBar from '../../components/FilterBar.astro';
 import { allStudios, allGames } from '../../lib/content.js';
 import { jobsOf } from '../../lib/jobs.js';
-import { studioFacets, originLabels, hiringLabels, sizeLabels } from '../../lib/facets.js';
+import { studioFacets, originLabels, hiringLabels, kindLabels, sizeLabels } from '../../lib/facets.js';
 import { optionsFrom } from '../../lib/filter.js';
 import { url } from '../../lib/url.js';
 
@@ -17,6 +17,7 @@ const groups = [
   { key: 'origin', label: 'სტუდია', options: optionsFrom(studios, 'origin', originLabels), keepSingle: true },
   { key: 'focus', label: 'თემა', options: optionsFrom(studios, 'focus'), keepSingle: true },
   { key: 'hiring', label: 'ვაკანსიები', options: optionsFrom(studios, 'hiring', hiringLabels), keepSingle: true },
+  { key: 'kind', label: 'ფორმა', options: optionsFrom(studios, 'kind', kindLabels), more: true, keepSingle: true },
   { key: 'city', label: 'ქალაქი', options: optionsFrom(studios, 'city'), more: true, keepSingle: true },
   { key: 'size', label: 'გუნდის ზომა', options: optionsFrom(studios, 'size', sizeLabels), more: true, keepSingle: true },
   { key: 'platform', label: 'პლატფორმა', options: optionsFrom(studios, 'platform'), more: true, keepSingle: true },

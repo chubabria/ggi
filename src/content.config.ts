@@ -33,6 +33,10 @@ const games = defineCollection({
     summary: z.string(),
     summaryEn: z.string().optional(),
     free: z.boolean().default(false),
+    // ფასი ჯერ უცნობია (მაგ. გამოუსვლელი თამაში): ფასის ფილტრში არ ხვდება.
+    priceUnknown: z.boolean().default(false),
+    // საიდან არის ჩანაწერი, თუ თვითონ დეველოპერს არ მოუწოდებია.
+    source: z.string().optional(),
     playtest: z.boolean().default(false),
     // AI-ის ნიშანი: 'none' = გენერაციული AI არ გამოუყენებიათ, 'used' = გამოიყენეს (aiNote-ში: სად). ცარიელი = არ ვიცით.
     ai: z.enum(['none', 'used']).optional(),
@@ -49,6 +53,8 @@ const studios = defineCollection({
     name: z.string(),
     // georgian = ქართული სტუდია; foreign = უცხოური სტუდია, რომელსაც საქართველოში ოფისი ან გუნდი ჰყავს.
     origin: z.enum(['georgian', 'foreign']),
+    // company = კომპანია, team = გუნდი, solo = სოლო დეველოპერი.
+    kind: z.enum(['company', 'team', 'solo']).optional(),
     city: z.string().optional(),
     hqCountry: z.string().optional(),
     founded: z.number().int().optional(),

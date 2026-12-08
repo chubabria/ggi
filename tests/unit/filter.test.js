@@ -66,9 +66,9 @@ describe('თვისებები', () => {
     expect(gameFacets({ free: true, status: 'prototype' })).toMatchObject({ price: ['free'], platform: [], ai: [], playtest: [] });
   });
   it('სტუდია: ტიპი, თემები, ვაკანსია', () => {
-    expect(studioFacets({ origin: 'foreign', focus: ['აუთსორსი'], city: 'თბილისი', size: '51-200', platforms: [] }, 3))
-      .toEqual({ origin: ['foreign'], focus: ['აუთსორსი'], hiring: ['yes'], city: ['თბილისი'], size: ['51-200'], platform: [] });
-    expect(studioFacets({ origin: 'georgian' }, 0)).toMatchObject({ hiring: [], focus: [], city: [] });
+    expect(studioFacets({ origin: 'foreign', kind: 'company', focus: ['აუთსორსი'], city: 'თბილისი', size: '51-200', platforms: [] }, 3))
+      .toEqual({ origin: ['foreign'], kind: ['company'], focus: ['აუთსორსი'], hiring: ['yes'], city: ['თბილისი'], size: ['51-200'], platform: [] });
+    expect(studioFacets({ origin: 'georgian' }, 0)).toMatchObject({ hiring: [], focus: [], city: [], kind: [] });
   });
   it('ვაკანსია', () => {
     expect(jobFacets({ studio: 'a', location: 'Tbilisi' }, { origin: 'foreign' })).toEqual({ studio: ['a'], origin: ['foreign'], location: ['Tbilisi'] });

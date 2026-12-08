@@ -2,13 +2,14 @@
 export const priceLabels = { free: 'უფასო', paid: 'ფასიანი' };
 export const aiLabels = { none: 'AI-ის გარეშე', used: 'AI გამოყენებულია' };
 export const originLabels = { georgian: 'ქართული', foreign: 'უცხოური, საქართველოში' };
+export const kindLabels = { company: 'კომპანია', team: 'გუნდი', solo: 'სოლო დეველოპერი' };
 export const hiringLabels = { yes: 'აქვს ვაკანსია' };
 export const playtestLabels = { yes: 'ტესტირება ღიაა' };
 export const sizeLabels = { '1-5': '1–5 ადამიანი', '6-20': '6–20', '21-50': '21–50', '51-200': '51–200', '200+': '200+' };
 
 export function gameFacets(g) {
   return {
-    price: [g.free ? 'free' : 'paid'],
+    price: g.priceUnknown ? [] : [g.free ? 'free' : 'paid'],
     platform: g.platforms || [],
     ai: g.ai ? [g.ai] : [],
     status: [g.status],
@@ -21,6 +22,7 @@ export function gameFacets(g) {
 export function studioFacets(s, jobCount = 0) {
   return {
     origin: [s.origin],
+    kind: s.kind ? [s.kind] : [],
     focus: s.focus || [],
     hiring: jobCount > 0 ? ['yes'] : [],
     city: s.city ? [s.city] : [],

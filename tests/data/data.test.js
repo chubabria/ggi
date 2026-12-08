@@ -43,7 +43,8 @@ describe('თამაშების კატალოგი', () => {
     expect(['released', 'in-development', 'prototype']).toContain(g.data.status);
     expect(isUrl(g.data.storeUrl), 'storeUrl').toBe(true);
     if (g.data.developerUrl) expect(isUrl(g.data.developerUrl), 'developerUrl').toBe(true);
-    expect(inPublic(g.data.image), `სურათი ვერ მოიძებნა: ${g.data.image}`).toBe(true);
+    // სურათი: საკუთარი ფაილი public-ში ან მაღაზიის ყდის https მისამართი.
+    expect(/^https:\/\//.test(g.data.image) || inPublic(g.data.image), `სურათი ვერ მოიძებნა: ${g.data.image}`).toBe(true);
   });
 });
 
