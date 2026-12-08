@@ -11,28 +11,26 @@ const isFree = typeof st?.free === 'boolean' ? st.free : g.free;
 ---
 <a class="game" href={url(`/games/${game.id}/`)}>
   <img src={asset(g.image)} referrerpolicy="no-referrer" alt="" loading="lazy" width="480" height="270" />
-  <div class="game-body">
-    <strong>{g.name}</strong>
-    <span class="muted small">{g.developer} · {g.genre}</span>
-    <span class="tags">
-      <span class="tag">{statusLabels[g.status]}</span>
-      {g.playtest && <span class="tag accent">ტესტირება ღიაა</span>}
-      {isFree && <span class="tag good">უფასო</span>}
-      {g.ai && <span class="tag" title={g.aiNote}>{aiLabels[g.ai]}</span>}
-    </span>
-    {rating && <span class={`rating small ${ratingTone(st)}`} data-store-rating>{rating}</span>}
-  </div>
+  <strong>{g.name}</strong>
+  <span class="meta">{g.developer} · {g.genre}{st?.price && ` · ${st.price}`}</span>
+  <span class="tags">
+    <span class:list={['tag', 'dot', { good: g.status === 'released' }]}>{statusLabels[g.status]}</span>
+    {g.playtest && <span class="tag accent">ტესტირება ღიაა</span>}
+    {isFree && <span class="tag good">უფასო</span>}
+    {g.ai && <span class="tag" title={g.aiNote}>{aiLabels[g.ai]}</span>}
+  </span>
+  {rating && <span class={`rating ${ratingTone(st)}`} data-store-rating>{rating}</span>}
 </a>
 
 <style>
-  .game { display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); overflow: hidden; color: var(--text); clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%); transition: border-color .15s; }
-  .game:hover { text-decoration: none; border-color: var(--red); }
-  .game:hover strong { color: var(--hot); }
-  .game strong { font-size: 1.05rem; }
-  .game img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; height: auto; }
-  .rating { color: var(--muted); }
+  .game { display: flex; flex-direction: column; gap: 8px; color: var(--text); min-width: 0; }
+  .game:hover { text-decoration: none; }
+  .game img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; height: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); transition: border-color .15s; }
+  .game:hover img { border-color: var(--line2); }
+  .game strong { font-weight: 600; color: var(--white); margin-top: 2px; }
+  .meta { font-size: .87rem; color: var(--muted); margin-top: -4px; }
+  .rating { font-size: .87rem; color: var(--muted); }
   .rating.good { color: var(--good); }
-  .rating.mid { color: #d9a441; }
-  .rating.bad { color: var(--red); }
-  .game-body { display: flex; flex-direction: column; gap: 6px; padding: 14px; }
+  .rating.mid { color: var(--warn); }
+  .rating.bad { color: var(--hot); }
 </style>

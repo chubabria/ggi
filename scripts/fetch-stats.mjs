@@ -1,13 +1,13 @@
 // თამაშების სტატისტიკა მაღაზიებიდან: Steam (რევიუების რაოდენობა და დადებითების წილი, ფასი, პლატფორმები)
-// და App Store (შეფასება და შემფასებელთა რაოდენობა). წერს src/data/game-stats.json-ს.
-// იყენებს მაღაზიების საჯარო მისამართებს; გასაღები არ სჭირდება. Google Play-სა და itch.io-ს ასეთი მისამართი არ აქვთ.
+// App Store და Google Play (შეფასება და შემფასებელთა რაოდენობა). წერს src/data/game-stats.json-ს.
+// იყენებს მაღაზიების საჯარო მისამართებს; გასაღები არ სჭირდება. itch.io-ს შეფასება საჯაროდ არ აქვს.
 //
 // გაშვება:  node scripts/fetch-stats.mjs         (წერს ფაილს)
 //           node scripts/fetch-stats.mjs --dry   (მხოლოდ აჩვენებს)
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { steamAppId, appStoreId, parseSteamReviews, parseSteamDetails, parseAppStore, mergeStats } from './lib/stats.mjs';
+import { steamAppId, appStoreId, googlePlayId, parseSteamReviews, parseSteamDetails, parseAppStore, parseGooglePlay, mergeStats } from './lib/stats.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const GAMES = path.join(here, '..', 'src', 'content', 'games');
@@ -39,14 +39,21 @@ const games = fs.readdirSync(GAMES).filter((f) => f.endsWith('.md')).map((f) => 
 const fresh = {};
 let failed = 0;
 for (const g of games) {
-  const steam = steamAppId(g.url), apple = appStoreId(g.url);
-  if (!steam && !apple) continue;
+  const steam = steamAppId(g.url), apple = appStoreId(g.url), play = googlePlayId(g.url);
+  if (!steam && !apple && !play) continue;
   try {
     if (steam) {
       const reviews = await steamReviews(steam);
       let details = null;
-      try { details = parseSteamDetails(await getJson(`https://store.steampowered.com/api/appdetails?appids=${steam}&cc=us&l=english&filters=basic,price_overview,platforms,release_date`), steam); } catch { /* ფასი და პლატფორმა არასავალდებულოა */ }
+      try { details = parseSteamDetails(await getJson(`https://store.steampowered.com/api/appdetails?appids=${steam}&cc=us&l=english`), steam); } catch { /* ფასი და პლატფორმა არასავალდებულოა */ }
       fresh[g.slug] = { store: 'steam', ...reviews, ...(details || {}), checked: today };
+    } else if (play) {
+      // Google Play-ს API არ აქვს: ვკითხულობთ აპის საჯარო გვერდს (robots.txt ნებას რთავს) და მის სტრუქტურირებულ მონაცემს.
+      const res = await fetch(`https://play.google.com/store/apps/details?id=${play}&hl=en&gl=US`, { headers: { 'user-agent': 'Mozilla/5.0 (compatible; ggi-stats-reader)', 'accept-language': 'en' }, signal: AbortSignal.timeout(20000) });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const r = parseGooglePlay(await res.text());
+      if (!r) throw new Error('გვერდზე მონაცემი ვერ მოიძებნა');
+      fresh[g.slug] = { store: 'googleplay', ...r, checked: today };
     } else {
       const m = /apps\.apple\.com\/([a-z]{2})\//.exec(g.url);
       const r = parseAppStore(await getJson(`https://itunes.apple.com/lookup?id=${apple}&country=${m ? m[1] : 'us'}`));

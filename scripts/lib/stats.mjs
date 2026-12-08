@@ -9,6 +9,16 @@ export function appStoreId(url) {
   return m ? m[1] : null;
 }
 
+export function googlePlayId(url) {
+  try {
+    const u = new URL(url);
+    if (u.hostname !== 'play.google.com' || u.pathname !== '/store/apps/details') return null;
+    const id = u.searchParams.get('id');
+    return id && /^[A-Za-z0-9._]+$/.test(id) ? id : null;
+  } catch { return null; }
+}
+
+const https = (u) => (typeof u === 'string' && /^https:\/\//.test(u) ? u : null);
 const int = (v) => (Number.isInteger(v) && v >= 0 ? v : null);
 
 // Steam-ის რევიუების შეჯამება: { query_summary: { total_positive, total_negative, total_reviews } }
@@ -32,6 +42,11 @@ export function parseSteamDetails(json, appId) {
   const platforms = [p.windows && 'Windows', p.mac && 'macOS', p.linux && 'Linux'].filter(Boolean);
   if (platforms.length) out.platforms = platforms;
   if (typeof d.release_date?.coming_soon === 'boolean') out.comingSoon = d.release_date.coming_soon;
+  if (d.release_date?.date && !out.comingSoon) out.released = String(d.release_date.date).slice(0, 40);
+  if (Array.isArray(d.publishers) && d.publishers[0]) out.publisher = String(d.publishers[0]).slice(0, 80);
+  const shots = (Array.isArray(d.screenshots) ? d.screenshots : [])
+    .map((x) => ({ thumb: https(x?.path_thumbnail), full: https(x?.path_full) })).filter((x) => x.thumb && x.full).slice(0, 3);
+  if (shots.length) out.shots = shots;
   return out;
 }
 
@@ -44,6 +59,29 @@ export function parseAppStore(json) {
   if (total != null) { out.total = total; if (total > 0 && typeof r.averageUserRating === 'number') out.rating = Math.round(r.averageUserRating * 10) / 10; }
   if (typeof r.price === 'number') { out.free = r.price === 0; if (r.price > 0 && r.formattedPrice) out.price = String(r.formattedPrice); }
   return Object.keys(out).length ? out : null;
+}
+
+// Google Play-ს გვერდი: სტრუქტურირებული მონაცემი <script type="application/ld+json"> (SoftwareApplication).
+export function parseGooglePlay(html) {
+  for (const m of String(html || '').matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)) {
+    let d;
+    try { d = JSON.parse(m[1]); } catch { continue; }
+    if (!d || d['@type'] !== 'SoftwareApplication') continue;
+    const out = { total: 0 };
+    const a = d.aggregateRating;
+    if (a) {
+      const total = int(Number(a.ratingCount)), rating = Number(a.ratingValue);
+      if (total != null) out.total = total;
+      if (out.total > 0 && rating >= 0 && rating <= 5) out.rating = Math.round(rating * 10) / 10;
+    }
+    const offer = Array.isArray(d.offers) ? d.offers[0] : d.offers;
+    if (offer && offer.price != null && !Number.isNaN(Number(offer.price))) {
+      out.free = Number(offer.price) === 0;
+      if (!out.free) out.price = `${offer.priceCurrency === 'USD' ? '$' : ''}${offer.price}${offer.priceCurrency && offer.priceCurrency !== 'USD' ? ' ' + offer.priceCurrency : ''}`;
+    }
+    return out;
+  }
+  return null;
 }
 
 // ახალი შედეგი ცვლის ძველს; რაც ვერ წავიკითხეთ, ძველი რჩება; კატალოგიდან წაშლილი თამაში ქრება.
@@ -62,7 +100,8 @@ export function validateStats(stats, slugs) {
   for (const [slug, s] of Object.entries(stats)) {
     const at = `game-stats.json → ${slug}`;
     if (slugs && !slugs.has(slug)) errors.push(`${at}: ასეთი თამაში კატალოგში არ არის`);
-    if (!['steam', 'appstore'].includes(s.store)) errors.push(`${at}: store უნდა იყოს steam ან appstore`);
+    if (!['steam', 'appstore', 'googleplay'].includes(s.store)) errors.push(`${at}: store უნდა იყოს steam, appstore ან googleplay`);
+    for (const x of s.shots || []) if (!https(x.thumb) || !https(x.full)) errors.push(`${at}: სკრინშოტის მისამართი https უნდა იყოს`);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(s.checked || '')) errors.push(`${at}: checked თარიღი აკლია`);
     if (s.total != null && int(s.total) == null) errors.push(`${at}: total არაუარყოფითი მთელი რიცხვი უნდა იყოს`);
     if (s.percent != null && !(s.percent >= 0 && s.percent <= 100)) errors.push(`${at}: percent 0–100`);

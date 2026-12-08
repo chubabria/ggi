@@ -3,7 +3,8 @@ import { url } from '../lib/url.js';
 const { slug } = Astro.props;
 ---
 <section class="reviews" data-reviews data-slug={slug}>
-  <div class="section-head"><h2>რევიუები</h2><span class="small muted" data-count></span></div>
+  <div class="ggi-head"><h3>GGI-ის რევიუები</h3><span class="small muted" data-count></span></div>
+  <p class="small muted rating" data-rating hidden></p>
 
   <div class="panel" data-form-box>
     <p class="muted" data-state>იტვირთება…</p>
@@ -31,6 +32,9 @@ const { slug } = Astro.props;
 </section>
 
 <style>
+  .ggi-head { display: flex; align-items: baseline; gap: 12px; margin: 10px 0 12px; }
+  .ggi-head h3 { margin: 0; font-size: 1.05rem; }
+  .reviews [data-form-box] { background: transparent; border-style: dashed; border-color: #343844; }
   .stars { border: 0; padding: 0; margin: 0 0 14px; display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
   .stars legend { font-weight: 600; font-size: .9rem; margin-bottom: 6px; padding: 0; }
   .stars label { display: inline-flex; gap: 6px; align-items: center; margin: 0; font-weight: 500; }

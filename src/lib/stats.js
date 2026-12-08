@@ -3,14 +3,14 @@ import stats from '../data/game-stats.json';
 // მაღაზიის მონაცემები თამაშზე (scripts/fetch-stats.mjs ანახლებს დღეში ერთხელ).
 export const statsOf = (slug) => stats[slug] || null;
 
-const num = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
-const STORE = { steam: 'Steam', appstore: 'App Store' };
+export const num = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+export const STORE = { steam: 'Steam', appstore: 'App Store', googleplay: 'Google Play' };
 
 // მოკლე წარწერა: „Steam: 87% დადებითი · 804 რევიუ“ ან „App Store: 4.5 / 5 · 2 075 შეფასება“. რევიუების გარეშე — null.
 export function ratingLabel(s) {
   if (!s || !s.total) return null;
   if (s.store === 'steam') return `${STORE.steam}: ${s.percent}% დადებითი · ${num(s.total)} რევიუ`;
-  if (s.store === 'appstore' && s.rating != null) return `${STORE.appstore}: ${s.rating} / 5 · ${num(s.total)} შეფასება`;
+  if (s.rating != null && STORE[s.store]) return `${STORE[s.store]}: ${s.rating} / 5 · ${num(s.total)} შეფასება`;
   return null;
 }
 
@@ -20,4 +20,35 @@ export function ratingTone(s) {
   const p = s.store === 'steam' ? s.percent : s.rating != null ? s.rating * 20 : null;
   if (p == null) return '';
   return p >= 70 ? 'good' : p >= 40 ? 'mid' : 'bad';
+}
+
+// თამაშის გვერდის ბლოკებისთვის: მოკლე ხაზი, დიდი რიცხვი, ზოლის სიგანე. რევიუების გარეშე — null.
+export function storeSummary(s) {
+  if (!s || !s.total) return null;
+  if (s.store === 'steam') {
+    if (s.percent == null) return null;
+    const neg = s.total - (s.positive ?? 0);
+    return {
+      short: `${s.percent}% დადებითი · ${num(s.total)} რევიუ`,
+      big: `${s.percent}%`, bigNote: `დადებითი · სულ ${num(s.total)} რევიუ`,
+      fill: s.percent, aria: `${num(s.positive ?? 0)} დადებითი, ${num(neg)} უარყოფითი`,
+    };
+  }
+  if (s.rating == null) return null;
+  return {
+    short: `${s.rating} / 5 · ${num(s.total)} შეფასება`,
+    big: String(s.rating), bigNote: `5-დან · სულ ${num(s.total)} შეფასება`,
+    fill: Math.round(s.rating * 20), aria: `შეფასება ${s.rating} 5-დან, ${num(s.total)} შემფასებელი`,
+  };
+}
+
+// „სხვა ქართული თამაშები“: ჯერ იმავე ჟანრის, მერე ყველაზე მეტი რევიუს მქონე. შედეგი ყოველ აწყობაზე ერთნაირია.
+export function relatedGames(games, current, n = 4) {
+  const total = (g) => statsOf(g.id)?.total || 0;
+  return games
+    .filter((g) => g.id !== current.id)
+    .sort((a, b) =>
+      (b.data.genre === current.data.genre) - (a.data.genre === current.data.genre)
+      || total(b) - total(a) || a.data.name.localeCompare(b.data.name))
+    .slice(0, n);
 }

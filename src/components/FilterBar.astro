@@ -38,18 +38,18 @@ const more = shown.filter((g) => g.more);
 </div>
 
 <style>
-  .filters { margin: 18px 0 20px; padding: 16px; background: var(--panel); border: 1px solid var(--line); }
+  .filters { margin: 18px 0 24px; padding: 18px 20px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
   .filter-set { display: flex; flex-wrap: wrap; gap: 14px 28px; margin-bottom: 14px; }
   .filter-group { border: 0; margin: 0; padding: 0; min-width: 0; }
-  .filter-group legend { font: 600 .66rem var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--gray); padding: 0; margin-bottom: 8px; }
+  .filter-group legend { font-size: .8rem; color: var(--muted); padding: 0; margin-bottom: 8px; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-  .chip { font: 500 .85rem var(--font); color: var(--text); background: var(--bg); border: 1px solid var(--line); padding: 6px 12px; cursor: pointer; display: inline-flex; gap: 8px; align-items: center; }
-  .chip:hover { border-color: var(--gray); }
+  .chip { font: 500 .85rem var(--font); color: var(--text); background: var(--panel2); border: 1px solid transparent; border-radius: 999px; padding: 6px 12px; cursor: pointer; display: inline-flex; gap: 8px; align-items: center; }
+  .chip:hover { border-color: var(--line2); }
   .chip[aria-pressed='true'] { background: var(--red); border-color: var(--red); color: var(--white); }
   .chip:focus-visible, .link-btn:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
-  .chip-n { font: 500 .7rem var(--mono); opacity: .6; }
+  .chip-n { font-size: .75rem; opacity: .6; }
   .filter-foot { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; }
-  .link-btn { font: 500 .8rem var(--mono); letter-spacing: .04em; color: var(--link, var(--hot)); background: none; border: 0; padding: 0; cursor: pointer; }
+  .link-btn { font: 600 .87rem var(--font); color: var(--link, var(--hot)); background: none; border: 0; padding: 0; cursor: pointer; }
   .link-btn:hover { text-decoration: underline; }
   [data-result] { margin-left: auto; }
   [data-empty] { margin: 14px 0 0; }

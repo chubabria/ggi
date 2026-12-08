@@ -67,6 +67,16 @@ const studios = defineCollection({
     // სხვა ბმულები: სახელი → მისამართი (Steam, itch.io, Instagram…).
     links: z.record(z.string(), z.string().url()).optional(),
     logo: z.string().optional(),
+    // YouTube ვიდეოები: ინტერვიუ/სტუმრობა (interview) ან სხვა ავტორის რევიუ სტუდიის თამაშზე (review).
+    videos: z.array(z.object({
+      kind: z.enum(['interview', 'review']),
+      title: z.string(),
+      url: z.string().url(),
+      channel: z.string(),
+      date: z.coerce.date().optional(),
+      guest: z.string().optional(),
+      game: z.string().optional(),
+    })).default([]),
     summary: z.string(),
     // საიდან არის ინფორმაცია (სტუდიის საიტი, თვითონ სტუდიამ მოგვაწოდა…). გვერდზე ჩანს.
     source: z.string(),

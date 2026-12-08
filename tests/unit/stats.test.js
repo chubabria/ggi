@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { steamAppId, appStoreId, parseSteamReviews, parseSteamDetails, parseAppStore, mergeStats, validateStats } from '../../scripts/lib/stats.mjs';
-import { ratingLabel, ratingTone } from '../../src/lib/stats.js';
+import { steamAppId, appStoreId, googlePlayId, parseSteamReviews, parseSteamDetails, parseAppStore, parseGooglePlay, mergeStats, validateStats } from '../../scripts/lib/stats.mjs';
+import { ratingLabel, ratingTone, storeSummary } from '../../src/lib/stats.js';
 import { gameFacets } from '../../src/lib/facets.js';
 
 describe('მაღაზიის იდენტიფიკატორი ბმულიდან', () => {
@@ -112,5 +112,64 @@ describe('ფილტრი მაღაზიის მონაცემე�
   it('მონაცემის გარეშე რჩება ხელით ჩაწერილი', () => {
     expect(gameFacets({ free: true, platforms: ['Android'], status: 'released' }, null)).toMatchObject({ price: ['free'], platform: ['Android'] });
     expect(gameFacets({ priceUnknown: true, status: 'released' }, { platforms: [] })).toMatchObject({ price: [], platform: [] });
+  });
+});
+
+describe('Google Play', () => {
+  const page = (ld) => `<html><script type="application/ld+json" nonce="x">${JSON.stringify(ld)}</script><script type="application/ld+json">{broken</script></html>`;
+  it('იდენტიფიკატორი ბმულიდან', () => {
+    expect(googlePlayId('https://play.google.com/store/apps/details?id=com.merge.builder.puzzle2048')).toBe('com.merge.builder.puzzle2048');
+    expect(googlePlayId('https://play.google.com/store/apps/details?id=a%26b')).toBeNull();
+    expect(googlePlayId('https://evil.example/store/apps/details?id=com.x')).toBeNull();
+    expect(googlePlayId('არა-ბმული')).toBeNull();
+  });
+  it('შეფასება და რაოდენობა სტრუქტურირებული მონაცემიდან', () => {
+    const ld = { '@type': 'SoftwareApplication', aggregateRating: { ratingValue: '4.3721', ratingCount: '4665' }, offers: [{ price: '0', priceCurrency: 'USD' }] };
+    expect(parseGooglePlay(page(ld))).toEqual({ total: 4665, rating: 4.4, free: true });
+  });
+  it('შეფასების გარეშე აპი', () => {
+    expect(parseGooglePlay(page({ '@type': 'SoftwareApplication', offers: [{ price: '0', priceCurrency: 'USD' }] }))).toEqual({ total: 0, free: true });
+  });
+  it('ფასიანი აპი', () => {
+    expect(parseGooglePlay(page({ '@type': 'SoftwareApplication', offers: [{ price: '2.99', priceCurrency: 'USD' }] }))).toEqual({ total: 0, free: false, price: '$2.99' });
+  });
+  it('სხვა გვერდი ან გაფუჭებული მონაცემი', () => {
+    expect(parseGooglePlay('<html>captcha</html>')).toBeNull();
+    expect(parseGooglePlay(page({ '@type': 'Organization' }))).toBeNull();
+    expect(parseGooglePlay(null)).toBeNull();
+  });
+  it('წარწერა', () => {
+    expect(ratingLabel({ store: 'googleplay', total: 4665, rating: 4.4 })).toBe('Google Play: 4.4 / 5 · 4 665 შეფასება');
+  });
+});
+
+describe('Steam-ის დამატებითი ველები', () => {
+  it('გამომცემელი, თარიღი და მხოლოდ https სკრინშოტები (მაქს. 3)', () => {
+    const shot = (n, proto = 'https') => ({ path_thumbnail: `${proto}://cdn.example/t${n}.jpg`, path_full: `${proto}://cdn.example/f${n}.jpg` });
+    const json = { 7: { success: true, data: { publishers: ['Pub'], release_date: { coming_soon: false, date: 'Jun 23, 2026' }, screenshots: [shot(1), shot(2, 'http'), shot(3), shot(4), shot(5)] } } };
+    const r = parseSteamDetails(json, '7');
+    expect(r.publisher).toBe('Pub');
+    expect(r.released).toBe('Jun 23, 2026');
+    expect(r.shots.map((x) => x.thumb)).toEqual(['https://cdn.example/t1.jpg', 'https://cdn.example/t3.jpg', 'https://cdn.example/t4.jpg']);
+  });
+  it('გამოუსვლელ თამაშს გამოშვების თარიღი არ ეწერება', () => {
+    expect(parseSteamDetails({ 7: { success: true, data: { release_date: { coming_soon: true, date: 'Coming soon' } } } }, '7').released).toBeUndefined();
+  });
+  it('შემოწმება იჭერს არა-https სკრინშოტს', () => {
+    expect(validateStats({ a: { store: 'steam', checked: '2026-12-08', shots: [{ thumb: 'http://x/t.jpg', full: 'https://x/f.jpg' }] } }, new Set(['a']))).toHaveLength(1);
+  });
+});
+
+describe('თამაშის გვერდის შეჯამება', () => {
+  it('Steam', () => {
+    expect(storeSummary({ store: 'steam', total: 3, positive: 2, percent: 67 })).toEqual({ short: '67% დადებითი · 3 რევიუ', big: '67%', bigNote: 'დადებითი · სულ 3 რევიუ', fill: 67, aria: '2 დადებითი, 1 უარყოფითი' });
+  });
+  it('შეფასება 5-დან', () => {
+    expect(storeSummary({ store: 'googleplay', total: 4665, rating: 4.4 })).toMatchObject({ short: '4.4 / 5 · 4 665 შეფასება', big: '4.4', fill: 88 });
+  });
+  it('რევიუების გარეშე ბლოკი არ ჩანს', () => {
+    expect(storeSummary({ store: 'steam', total: 0, percent: null })).toBeNull();
+    expect(storeSummary({ store: 'googleplay', total: 0 })).toBeNull();
+    expect(storeSummary(null)).toBeNull();
   });
 });

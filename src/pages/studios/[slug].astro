@@ -5,7 +5,7 @@ import GameCard from '../../components/GameCard.astro';
 import JobRow from '../../components/JobRow.astro';
 import { allStudios, allGames } from '../../lib/content.js';
 import { jobsOf } from '../../lib/jobs.js';
-import { originLabels, sizeLabels } from '../../lib/facets.js';
+import { originLabels, sizeLabels, kindLabels } from '../../lib/facets.js';
 import { fmtDate } from '../../config.js';
 import { url } from '../../lib/url.js';
 
@@ -17,51 +17,122 @@ const s = studio.data;
 const { Content } = await render(studio);
 const games = (await allGames()).filter((g) => g.data.studio === studio.id);
 const jobs = jobsOf(studio.id);
-const facts = [
-  ['ტიპი', originLabels[s.origin]],
-  ['ქალაქი', s.city],
-  ['სათავო ოფისი', s.hqCountry],
-  ['დაარსდა', s.founded],
-  ['გუნდი', s.size && sizeLabels[s.size]],
-  ['პლატფორმები', s.platforms.join(', ')],
-].filter(([, v]) => v);
+const releasedCount = games.filter((g) => g.data.status === 'released').length;
+const devCount = games.length - releasedCount;
+const interviews = s.videos.filter((v) => v.kind === 'interview');
+const videoReviews = s.videos.filter((v) => v.kind === 'review');
+const links = Object.entries(s.links || {});
+const kicker = [
+  s.kind === 'solo' ? kindLabels.solo : `${originLabels[s.origin]} ${s.kind === 'team' ? 'გუნდი' : 'სტუდია'}`,
+  s.city, s.hqCountry, s.founded && `დაარსდა ${s.founded}`, s.size && `გუნდი: ${sizeLabels[s.size]}`,
+].filter(Boolean);
+const tiles = [
+  [releasedCount, 'გამოშვებული თამაში', '#games', true],
+  [devCount, 'დამუშავების პროცესში', '#games', true],
+  [jobs.length, 'ღია ვაკანსია', '#jobs', jobs.length > 0],
+  [interviews.length, 'ინტერვიუ და სტუმრობა', '#interviews', interviews.length > 0],
+  [videoReviews.length, 'ვიდეო რევიუ YouTube-ზე', '#video-reviews', videoReviews.length > 0],
+].filter((t) => t[3]);
 ---
 <Base title={s.name} description={`${s.name} — სტუდია GGI-ის კატალოგში. ${s.summary}`} path={`/studios/${studio.id}/`}>
-  <p class="small muted"><a href={url('/studios/')}>← სტუდიები</a></p>
-  <h1>{s.name}</h1>
-  <p class="tags">{s.focus.map((f) => <a class="tag" href={`${url('/studios/')}?focus=${encodeURIComponent(f)}`}>{f}</a>)}</p>
-  <p class="prose">{s.summary}</p>
-  <dl class="facts panel">
-    {facts.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}
-  </dl>
-  <p class="links">
-    {s.website && <a class="btn" href={s.website} target="_blank" rel="noopener">საიტი</a>}
-    {s.careersUrl && <a class="btn ghost" href={s.careersUrl} target="_blank" rel="noopener">კარიერის გვერდი</a>}
-    {Object.entries(s.links || {}).map(([label, href]) => <a class="btn ghost" href={href} target="_blank" rel="noopener">{label}</a>)}
-  </p>
+  <nav class="crumbs" aria-label="ნავიგაციის ბილიკი">
+    <a href={url('/studios/')}>სტუდიები</a><span aria-hidden="true">/</span>
+    <span aria-current="page">{s.name}</span>
+  </nav>
+
+  <section class="hero">
+    {s.logo
+      ? <img class="logo-box" src={url(s.logo)} alt="" width="120" height="120" />
+      : <div class="logo-box display" aria-hidden="true">{s.name.replace(/[^\p{L}\p{N}]/gu, '').slice(0, 2).toUpperCase()}</div>}
+    <div class="hero-text">
+      <div class="small muted">{kicker.join(' · ')}</div>
+      <h1>{s.name}</h1>
+      <p>{s.summary}</p>
+      {s.focus.length > 0 && <p class="tags">{s.focus.map((f) => <a class="tag" href={`${url('/studios/')}?focus=${encodeURIComponent(f)}`}>{f}</a>)}</p>}
+    </div>
+    {(s.website || s.careersUrl || links.length > 0) && (
+      <div class="hero-links">
+        {s.website && <a class="btn" href={s.website} target="_blank" rel="noopener">ვებსაიტი</a>}
+        {s.careersUrl && <a class="btn ghost" href={s.careersUrl} target="_blank" rel="noopener">კარიერის გვერდი</a>}
+        {links.map(([label, href]) => (
+          <a class="btn ghost" href={href} target="_blank" rel="noopener">
+            {label === 'YouTube' && <svg aria-hidden="true" width="22" height="16" viewBox="0 0 28 20"><rect width="28" height="20" rx="5" fill="#FF0000"></rect><path d="M11.5 5.5v9l7.5-4.5z" fill="#FFFFFF"></path></svg>}
+            {label}
+          </a>
+        ))}
+      </div>
+    )}
+  </section>
+
+  <section class="tiles" aria-label="სტუდია ციფრებში">
+    {tiles.map(([n, label, href]) => (
+      <a class="tile" href={href}><span class="display">{n}</span><span class="small muted">{label}</span></a>
+    ))}
+  </section>
+
   <div class="prose"><Content /></div>
 
-  <div class="section-head"><h2>ვაკანსიები</h2><span>{jobs.length}</span></div>
-  <div class="panel">
-    {jobs.map((job) => <JobRow job={job} />)}
-    {!jobs.length && <p class="muted empty">ამ სტუდიის ღია ვაკანსია ახლა არ გვაქვს.</p>}
-  </div>
+  <section id="games">
+    <div class="section-head left"><h2>თამაშები</h2><span>{releasedCount} გამოშვებული{devCount > 0 && ` · ${devCount} მზადდება`}</span></div>
+    {games.length > 0
+      ? <div class="grid cards">{games.map((game) => <GameCard game={game} />)}</div>
+      : <p class="muted">ამ სტუდიის თამაში კატალოგში ჯერ არ არის.</p>}
+  </section>
 
-  {games.length > 0 && (
-    <>
-      <div class="section-head"><h2>თამაშები</h2><span>{games.length}</span></div>
-      <div class="grid cards">{games.map((game) => <GameCard game={game} />)}</div>
-    </>
-  )}
+  <section id="jobs">
+    <div class="section-head left"><h2>ვაკანსიები</h2><span>{jobs.length}</span></div>
+    <div class="panel">
+      {jobs.map((job) => <JobRow job={job} />)}
+      {!jobs.length && <p class="muted empty">ამ სტუდიის ღია ვაკანსია ახლა არ გვაქვს.</p>}
+    </div>
+  </section>
+
+  {[['interviews', 'ინტერვიუები და სტუმრობები', 'YouTube-არხები და გადაცემები, სადაც სტუდია სტუმრად იყო მიწვეული.', interviews, 'ინტერვიუ'],
+    ['video-reviews', 'ვიდეო რევიუები', 'სტუდიის თამაშების მიმოხილვები YouTube-ზე, სხვა ავტორებისგან.', videoReviews, 'რევიუ']].map(([id, title, note, list, badge]) => list.length > 0 && (
+    <section id={id}>
+      <div class="section-head stack"><h2>{title}</h2><p class="small muted">{note}</p></div>
+      <div class="grid videos">
+        {list.map((v) => (
+          <a class="video" href={v.url} target="_blank" rel="noopener">
+            <span class="video-thumb"><svg aria-hidden="true" width="56" height="40" viewBox="0 0 28 20"><rect width="28" height="20" rx="5" fill="#FF0000"></rect><path d="M11.5 5.5v9l7.5-4.5z" fill="#FFFFFF"></path></svg><span class="badge">{badge}</span></span>
+            <strong>{v.title}</strong>
+            <span class="small muted">{[v.channel, v.date && fmtDate(v.date)].filter(Boolean).join(' · ')}</span>
+            {v.guest && <span class="small soft">სტუმარი: {v.guest}</span>}
+            {v.game && <span class="small soft">თამაში: {v.game}</span>}
+          </a>
+        ))}
+      </div>
+    </section>
+  ))}
 
   <p class="small muted src">წყარო: {s.source}. დაემატა: {fmtDate(s.added)}. შეცდომაა? <a href={url('/how-we-work/#studios')}>შეგვატყობინე</a>.</p>
 </Base>
 
 <style>
-  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; margin: 0 0 18px; }
-  .facts dt { font: 600 .66rem var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--gray); margin-bottom: 4px; }
-  .facts dd { margin: 0; font-weight: 600; }
-  .links { display: flex; gap: 12px; flex-wrap: wrap; }
+  .hero { display: flex; flex-wrap: wrap; gap: 28px; align-items: center; padding: 28px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; }
+  .logo-box { flex: none; width: 120px; height: 120px; border: 1px solid var(--line); border-radius: 20px; object-fit: contain; background: repeating-linear-gradient(135deg, #171920 0 14px, #1b1e26 14px 28px); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 2.4rem; color: var(--hot); }
+  .hero-text { flex: 999 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+  .hero-text h1 { margin: 0; }
+  .hero-text p { margin: 0; max-width: 640px; color: var(--soft); }
+  .hero-links { flex: 1 1 200px; display: flex; flex-wrap: wrap; gap: 10px; }
+  .hero-links .btn { flex: 1 1 auto; padding: 0 18px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-top: 16px; }
+  .tile { display: flex; flex-direction: column; gap: 4px; padding: 20px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+  .tile:hover { text-decoration: none; border-color: var(--line2); }
+  .tile .display { font-weight: 700; font-size: 2.4rem; line-height: 1; color: var(--white); }
+  .prose:not(:empty) { margin-top: 28px; }
+  .section-head.left { justify-content: flex-start; }
+  .section-head.stack { flex-direction: column; gap: 4px; align-items: flex-start; }
+  .section-head.stack p { margin: 0; }
+  .cards { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+  .videos { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+  .video { display: flex; flex-direction: column; gap: 6px; color: var(--text); }
+  .video:hover { text-decoration: none; }
+  .video strong { color: var(--white); font-weight: 600; margin-top: 4px; }
+  .video-thumb { position: relative; aspect-ratio: 16 / 9; border: 1px solid var(--line); border-radius: 10px; display: flex; align-items: center; justify-content: center; background: repeating-linear-gradient(135deg, #171920 0 14px, #1b1e26 14px 28px); }
+  .badge { position: absolute; left: 10px; top: 10px; padding: 3px 8px; border-radius: 6px; background: var(--bg); font-size: .8rem; font-weight: 600; }
+  .soft { color: var(--soft); }
   .empty { margin: 0; }
-  .src { margin-top: 32px; }
+  .src { margin-top: 40px; }
+  @media (max-width: 520px) { .hero { padding: 20px; gap: 18px; } .logo-box { width: 84px; height: 84px; font-size: 1.7rem; border-radius: 16px; } }
 </style>
