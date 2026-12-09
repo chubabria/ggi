@@ -47,6 +47,7 @@ const { slug, name } = Astro.props;
 <script>
   import { supabase, currentUser } from '../lib/supabase.js';
   import { captcha, CAPTCHA_FAIL } from '../lib/captcha.js';
+  import { otpErrorText } from '../lib/auth-errors.js';
 
   const box = document.querySelector('[data-subscribe]');
   if (box) {
@@ -85,7 +86,7 @@ const { slug, name } = Astro.props;
           const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: back, captchaToken } });
           guard.reset();
           btn.disabled = false;
-          if (error) return say('ბმული ვერ გაიგზავნა. შეამოწმე მისამართი და სცადე ცოტა ხანში.', 'err');
+          if (error) return say(otpErrorText(error), 'err');
           form.reset();
           say('დასადასტურებელი ბმული გამოგიგზავნეთ. გახსენი მეილიდან და გამოწერა ჩაირთვება.', 'ok');
         });

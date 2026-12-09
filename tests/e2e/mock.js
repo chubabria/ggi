@@ -74,7 +74,7 @@ export async function mockSupabase(page, { signedIn = false, db = {}, fail = {},
 
     if (url.pathname.startsWith('/auth/v1/')) {
       calls.push({ method, path: url.pathname, query: Object.fromEntries(url.searchParams), body });
-      if (url.pathname.endsWith('/otp')) return fail.otp ? json(429, { error: 'rate limit' }) : json(200, {});
+      if (url.pathname.endsWith('/otp')) return fail.otp ? json(typeof fail.otp === 'number' ? fail.otp : 429, { code: fail.otp === 500 ? 'unexpected_failure' : 'over_email_send_rate_limit', msg: 'failed' }) : json(200, {});
       return json(200, {});
     }
 
@@ -116,6 +116,8 @@ export async function mockSupabase(page, { signedIn = false, db = {}, fail = {},
       return json(method === 'POST' ? 201 : 200, []);
     }
 
+    // fail['get/<ცხრილი>'] = true: წაკითხვა ვერ ხერხდება (ბაზა არ პასუხობს).
+    if (fail[`get/${table}`]) return json(500, { code: 'XX000', message: 'failed' });
     let rows = db[table] || [];
     for (const [k, v] of url.searchParams) {
       if (v.startsWith('eq.')) rows = rows.filter((r) => String(r[k]) === v.slice(3));

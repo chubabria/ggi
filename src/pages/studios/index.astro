@@ -8,6 +8,7 @@ import { allJobs, jobsOf } from '../../lib/jobs.js';
 import { originLabels, initials } from '../../lib/facets.js';
 import { TYPES, SORTS, ROLES, PLATFORM_ORDER, typeOf, platformGroups, compare, rolesIn } from '../../lib/studio-catalog.js';
 import { KINDS } from '../../lib/posts.js';
+import { kaCompare } from '../../lib/ka.js';
 import { fmtDate } from '../../config.js';
 import { url } from '../../lib/url.js';
 
@@ -26,7 +27,7 @@ const rows = studios.map((studio) => {
 }).sort(compare('new'));
 
 const count = (list) => { const m = new Map(); for (const v of list) m.set(v, (m.get(v) || 0) + 1); return m; };
-const byCount = (m) => [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ka')).map(([v]) => v);
+const byCount = (m) => [...m.entries()].sort((a, b) => b[1] - a[1] || kaCompare(a[0], b[0])).map(([v]) => v);
 const cities = byCount(count(rows.map((r) => r.city).filter(Boolean)));
 const present = new Set(rows.flatMap((r) => r.platforms));
 const platforms = [...PLATFORM_ORDER.filter((p) => present.has(p)), ...[...present].filter((p) => !PLATFORM_ORDER.includes(p)).sort()];

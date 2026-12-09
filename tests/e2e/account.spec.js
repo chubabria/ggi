@@ -92,6 +92,41 @@ test.describe('შესვლა', () => {
     await expect(page.getByText(/ბმული ვერ გაიგზავნა/)).toBeVisible();
   });
 
+  // QA 2.4: ლიმიტზე (429) „შეამოწმე მისამართი“ შეცდომაში შეიყვანდა.
+  test('ლიმიტი (429): ამბობს, რომ დაელოდოს; სხვა შეცდომაზე მისამართის შემოწმებას ურჩევს', async ({ page }) => {
+    await mockSupabase(page, { fail: { otp: 429 } });
+    await page.goto('/login/');
+    await page.locator('#email').fill('new@example.test');
+    await page.getByRole('button', { name: 'გამომიგზავნე ბმული' }).click();
+    await expect(page.locator('[data-msg]')).toContainText('დაელოდე ერთი წუთი');
+    await expect(page.locator('[data-msg]')).not.toContainText('შეამოწმე მისამართი');
+    await expect(page.getByRole('button', { name: 'გამომიგზავნე ბმული' })).toBeEnabled();
+  });
+  test('სხვა შეცდომა (500): მისამართის შემოწმებას ურჩევს', async ({ page }) => {
+    await mockSupabase(page, { fail: { otp: 500 } });
+    await page.goto('/login/');
+    await page.locator('#email').fill('new@example.test');
+    await page.getByRole('button', { name: 'გამომიგზავნე ბმული' }).click();
+    await expect(page.locator('[data-msg]')).toContainText('შეამოწმე მისამართი');
+  });
+
+  // QA 2.2: ვადაგასული ან მეორედ გახსნილი ბმული უხმოდ შესვლის გვერდზე აბრუნებდა.
+  test('ვადაგასული ბმული: შესვლის გვერდი ხსნის, რა მოხდა, და მისამართი სუფთავდება', async ({ page }) => {
+    await mockSupabase(page);
+    await page.goto('/profile/#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired');
+    await expect(page).toHaveURL(/\/login\/$/);
+    await expect(page.getByRole('alert')).toContainText('ვადაგასულია ან უკვე გამოყენებულია');
+    await expect(page.locator('#email')).toBeVisible();
+    await page.reload();
+    await expect(page.locator('[data-link-error]')).toBeHidden();
+  });
+  test('ჩვეულებრივ შესვლის გვერდზე ეს შეტყობინება არ ჩანს', async ({ page }) => {
+    await mockSupabase(page);
+    await page.goto('/login/');
+    await expect(page.locator('[data-on]')).toBeVisible();
+    await expect(page.locator('[data-link-error]')).toBeHidden();
+  });
+
   test('შესული წევრი პირდაპირ პროფილზე გადადის', async ({ page }) => {
     await mockSupabase(page, { signedIn: true, db: { profile_stats: [profile()] } });
     await page.goto('/login/');
@@ -123,6 +158,7 @@ test.describe('პროფილი', () => {
     await expect(page.locator('[data-badges]')).toContainText('პირველი რევიუ');
     await expect(page.locator('[data-badges]')).toContainText('unknown_future_badge');
     await expect(page.locator('[data-profile] [data-reviews] a')).toHaveAttribute('href', '/games/sunrise/');
+    await expect(page.locator('[data-profile] [data-reviews] a')).toHaveText('Sunrise'); // სახელი კატალოგიდან, არა მისამართის ნაწილი
     await expect(page.locator('#username')).toHaveValue('tester');
   });
 
@@ -168,6 +204,32 @@ test.describe('პროფილი', () => {
     await expect(page.locator('h1')).toContainText('<img');
     expect(await page.locator('[data-profile] img, [data-profile] script').count()).toBe(0);
     expect(await page.evaluate(() => window.__xss)).toBeUndefined();
+  });
+
+  // QA 2.5: რევიუებში თამაშის სახელის ნაცვლად მისამართის ნაწილი ჩანდა; პოსტებს თამაშის ნიშანი აკლდა.
+  test('რევიუ და პოსტი თამაშს სახელით აჩვენებს', async ({ page }) => {
+    const post = { id: '11111111-1111-4111-8111-111111111111', kind: 'talk', title: 'სათაური', body: 'ტექსტი პოსტისთვის', game_slug: 'hellven',
+      username: 'tester', display_name: 'ტესტერი', created_at: '2026-12-01T10:00:00Z', likes: 0, comments: 0, liked: false };
+    await mockSupabase(page, { signedIn: true, db: { ...db, review_feed: [review({ user_id: USER.id, game_slug: 'hellven' })], 'rpc/post_feed': [post] } });
+    await page.goto('/profile/');
+    await expect(page.locator('[data-profile] [data-reviews] a')).toHaveText('Hellven');
+    await expect(page.locator('[data-profile] [data-reviews] a')).toHaveAttribute('href', '/games/hellven/');
+    await expect(page.locator('[data-profile] [data-posts] [data-game="hellven"]')).toHaveText('Hellven');
+  });
+
+  // QA 2.1: Chrome-ს ქართული თარიღები არ აქვს; თარიღს საიტი თვითონ წერს.
+  test('გაწევრიანების თარიღი ქართულად წერია', async ({ page }) => {
+    await mockSupabase(page, { signedIn: true, db: { ...db, profile_stats: [profile({ created_at: '2026-12-09T12:00:00Z' })] } });
+    await page.goto('/profile/');
+    await expect(page.locator('[data-handle]')).toHaveText('@tester · წევრია 9 დეკემბერი, 2026-დან');
+  });
+
+  // QA 2.6: ბაზის შეცდომაზე „ასეთი პროფილი ვერ მოიძებნა“ ეწერა.
+  test('ბაზა არ პასუხობს: ამბობს, რომ ვერ ჩაიტვირთა, და არა რომ პროფილი არ არსებობს', async ({ page }) => {
+    await mockSupabase(page, { signedIn: true, db, fail: { 'get/profile_stats': true } });
+    await page.goto('/profile/?u=gamer_one');
+    await expect(page.locator('[data-state]')).toContainText('ვერ ჩაიტვირთა');
+    await expect(page.locator('[data-view]')).toBeHidden();
   });
 
   test('ანგარიშის წაშლა: ითხოვს დადასტურებას; უარზე არაფერი იშლება', async ({ page }) => {

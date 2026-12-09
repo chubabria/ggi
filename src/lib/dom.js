@@ -1,3 +1,4 @@
+import { kaDate } from './ka.js';
 // მომხმარებლის ტექსტი ყოველთვის textContent-ით ჩაიწერება და არასდროს innerHTML-ით.
 export function h(tag, props = {}, ...children) {
   const el = document.createElement(tag);
@@ -13,5 +14,4 @@ export function h(tag, props = {}, ...children) {
   }
   return el;
 }
-export const fmtDate = (d) =>
-  new Date(d).toLocaleDateString('ka-GE', { year: 'numeric', month: 'long', day: 'numeric' });
+export const fmtDate = (d) => kaDate(d);

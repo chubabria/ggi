@@ -2,9 +2,12 @@
 import Base from '../layouts/Base.astro';
 import { url } from '../lib/url.js';
 import { POINTS } from '../lib/levels.js';
+import { allGames } from '../lib/content.js';
+// თამაშის სახელები რევიუებისა და პოსტების ნიშნებისთვის (ბაზაში მხოლოდ მისამართის ნაწილი ინახება).
+const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.name]));
 ---
 <Base title="პროფილი" path="/profile/" noCapture>
-  <div data-profile data-login-url={url('/login/')} data-games-url={url('/games/')} data-home-url={url('/')}
+  <div data-profile data-games={JSON.stringify(games)} data-login-url={url('/login/')} data-games-url={url('/games/')} data-home-url={url('/')}
     data-posts-url={url('/posts/')} data-post-url={url('/posts/view/')} data-profile-url={url('/profile/')}>
     <p class="muted" data-state>იტვირთება…</p>
 
@@ -115,6 +118,7 @@ import { POINTS } from '../lib/levels.js';
   import { inviteLink } from '../lib/invite.js';
   import { feedArgs, filterQuery } from '../lib/posts.js';
   import { postCard } from '../lib/post-card.js';
+  import { authError } from '../lib/auth-errors.js';
 
   const root = document.querySelector('[data-profile]');
   const $ = (s) => root.querySelector(s);
@@ -124,11 +128,15 @@ import { POINTS } from '../lib/levels.js';
   async function show() {
     if (!supabase) { state.textContent = 'პროფილები რეგისტრაციის ჩართვის შემდეგ გამოჩნდება.'; return; }
     const user = await currentUser();
-    if (!wanted && !user) { location.replace(root.dataset.loginUrl); return; }
+    // შესვლის ბმული ვერ გამოდგა (ვადაგასული ან უკვე გამოყენებული): შესვლის გვერდი ამას ეტყვის.
+    if (!wanted && !user) { location.replace(root.dataset.loginUrl + (authError(location) ? '?e=link' : '')); return; }
 
     const q = supabase.from('profile_stats').select('*');
-    const { data: p } = await (wanted ? q.eq('username', wanted) : q.eq('id', user.id)).maybeSingle();
+    const { data: p, error: loadError } = await (wanted ? q.eq('username', wanted) : q.eq('id', user.id)).maybeSingle();
+    if (loadError) { state.textContent = 'პროფილი ვერ ჩაიტვირთა. შეამოწმე ინტერნეტი და განაახლე გვერდი.'; return; }
     if (!p) { state.textContent = 'ასეთი პროფილი ვერ მოიძებნა.'; return; }
+    let games = {};
+    try { games = JSON.parse(root.dataset.games) || {}; } catch { games = {}; }
 
     const own = user && user.id === p.id;
     const lvl = levelFor(p.points);
@@ -155,7 +163,7 @@ import { POINTS } from '../lib/levels.js';
     $('[data-reviews]').replaceChildren(
       ...((reviews || []).length
         ? reviews.map((r) => h('article', { class: 'review' },
-            h('a', { href: `${root.dataset.gamesUrl}${r.game_slug}/` }, r.game_slug),
+            h('a', { href: `${root.dataset.gamesUrl}${encodeURIComponent(r.game_slug)}/` }, Object.hasOwn(games, r.game_slug) ? games[r.game_slug] : r.game_slug),
             h('span', { class: 'small muted' }, ` · ${r.rating} / 5 · სასარგებლოა: ${r.helpful} · ${fmtDate(r.created_at)}`),
             h('p', { class: 'review-body' }, r.body)))
         : [h('p', { class: 'muted' }, 'რევიუები ჯერ არ არის.')]),
@@ -164,7 +172,7 @@ import { POINTS } from '../lib/levels.js';
     // ბოლო ხუთი პოსტი; დანარჩენი ლენტაში ჩანს ავტორის ფილტრით.
     const d = root.dataset;
     const { data: posts } = await supabase.rpc('post_feed', feedArgs({ author: p.username }, null, 5));
-    const cards = (Array.isArray(posts) ? posts : []).map((x) => postCard(x, { urls: { feed: d.postsUrl, view: d.postUrl, profile: d.profileUrl, games: d.gamesUrl }, level: 'h3' })).filter(Boolean);
+    const cards = (Array.isArray(posts) ? posts : []).map((x) => postCard(x, { urls: { feed: d.postsUrl, view: d.postUrl, profile: d.profileUrl, games: d.gamesUrl }, games, level: 'h3' })).filter(Boolean);
     if (cards.length) {
       $('[data-posts]').replaceChildren(...cards);
       $('[data-posts-all]').href = d.postsUrl + filterQuery({ author: p.username });
@@ -218,7 +226,7 @@ import { POINTS } from '../lib/levels.js';
         location.replace(root.dataset.loginUrl);
       });
       $('[data-delete]').addEventListener('click', async () => {
-        if (!confirm('ანგარიში, პროფილი, ყველა რევიუ და კომენტარებზე ატვირთული სურათები წაიშლება. ეს შეუქცევადია. გავაგრძელო?')) return;
+        if (!confirm('წაიშლება ანგარიში, პროფილი, რევიუები, პოსტები, კომენტარები, ხმები, ქულები და შენი ატვირთული სურათები. ეს შეუქცევადია. გავაგრძელო?')) return;
         // კომენტარებზე ატვირთულ სურათებს მხოლოდ პატრონი შლის, ამიტომ ისინი ანგარიშის წაშლამდე იშლება.
         const media = await supabase.rpc('my_comment_media');
         const files = Array.isArray(media.data) ? media.data.filter((f) => typeof f === 'string') : [];

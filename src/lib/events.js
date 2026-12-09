@@ -1,5 +1,6 @@
 // ივენთები და მათი ფინანსური ანგარიშები. წესებს ბაზა წყვეტს (supabase/migrations/009_events.sql); აქ მხოლოდ ის არის,
 // რა წარწერა ჩანდეს, ფორმების შემოწმება გაგზავნამდე, ჯამების დათვლა და ანგარიშის მდგომარეობა (ვადა).
+import { kaDate } from './ka.js';
 import { isPostId } from './posts.js';
 
 // ტიპები. გასაღებები იგივეა, რაც ბაზაში.
@@ -46,7 +47,7 @@ export const addDays = (day, n) => new Date(Date.parse(`${day}T00:00:00Z`) + n *
 // ბოლო დღე: ერთდღიან ივენთს ends_on არ აქვს.
 export const lastDay = (e) => e?.ends_on || e?.starts_on;
 // დღე სიტყვებით („20 დეკემბერი, 2026“). დღე UTC-ად იკითხება, რომ სხვა სასაათო სარტყელში წინა დღედ არ გადაიქცეს.
-export const fmtDay = (day) => (isDay(day) ? new Date(`${day}T00:00:00Z`).toLocaleDateString('ka-GE', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }) : '');
+export const fmtDay = (day) => (isDay(day) ? kaDate(`${day}T00:00:00Z`, { utc: true }) : '');
 // მოკლე თარიღი ცხრილისთვის: „2026-11-14“ → „14.11.2026“.
 export const shortDay = (day) => (isDay(day) ? day.split('-').reverse().join('.') : '');
 // „20 დეკემბერი, 2026 – 21 დეკემბერი, 2026“ ან ერთი დღე.

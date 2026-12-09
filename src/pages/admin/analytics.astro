@@ -119,6 +119,7 @@ import { PERIODS } from '../../lib/insights.js';
 
 <script>
   import { supabase, currentUser } from '../../lib/supabase.js';
+  import { kaDateTime } from '../../lib/ka.js';
   import { h } from '../../lib/dom.js';
   import {
     periodOf, sectionName, pctText, barWidth, niceMax, fmtDuration, shortDate, fillDays, funnelView, eventRows, sectionRows,
@@ -130,7 +131,7 @@ import { PERIODS } from '../../lib/insights.js';
   const state = $('[data-state]');
   const int = (n) => Number(n || 0).toLocaleString('en-US').replace(/,/g, ' ');
   const day = (iso) => shortDate(iso) + (String(iso).slice(0, 4) === String(new Date().getUTCFullYear()) ? '' : `.${String(iso).slice(0, 4)}`);
-  const when = (iso) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : d.toLocaleString('ka-GE', { dateStyle: 'medium', timeStyle: 'short' }); };
+  const when = (iso) => kaDateTime(iso);
 
   // ── ნაწილები ──────────────────────────────────────────────────────────────
   const tile = (label, value, note) => h('div', { class: 'tile', 'data-tile': '' },

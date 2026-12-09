@@ -51,7 +51,7 @@ test.describe('მოსაწვევი ბმული: სტუმარ�
     await expect(page.locator('[data-invited]')).toContainText('მოწვევით მოხვედი');
     await page.getByLabel('ელფოსტა').fill('new@example.test');
     await page.getByRole('button', { name: 'გამომიგზავნე ბმული' }).click();
-    await expect(page.locator('[data-msg]')).toHaveText('ბმული გამოგზავნილია. შეამოწმე ელფოსტა.');
+    await expect(page.locator('[data-msg]')).toContainText('ბმული გამოგზავნილია. შეამოწმე ელფოსტა.');
     const otp = calls.find((c) => c.path?.endsWith('/otp'));
     expect(otp.query.redirect_to).toMatch(new RegExp(`/profile/\\?ref=${CODE}$`));
   });
@@ -73,7 +73,7 @@ test.describe('მოსაწვევი ბმული: სტუმარ�
     await expect(page.locator('[data-invited]')).toBeHidden();
     await page.getByLabel('ელფოსტა').fill('new@example.test');
     await page.getByRole('button', { name: 'გამომიგზავნე ბმული' }).click();
-    await expect(page.locator('[data-msg]')).toHaveText('ბმული გამოგზავნილია. შეამოწმე ელფოსტა.');
+    await expect(page.locator('[data-msg]')).toContainText('ბმული გამოგზავნილია. შეამოწმე ელფოსტა.');
     expect(calls.find((c) => c.path?.endsWith('/otp')).query.redirect_to).toMatch(/\/profile\/$/);
   });
 });

@@ -3,6 +3,7 @@
 // მოსალოდნელი რიცხვები გვერდის მონაცემებიდან ითვლება (data-*), რომ კატალოგის გაზრდამ ტესტი არ გატეხოს.
 import { test, expect } from '@playwright/test';
 import { mockSupabase, profile, XSS } from './mock.js';
+import { kaCompare } from '../../src/lib/ka.js';
 
 const P = (n) => `aaaaaaaa-0000-4000-8000-00000000b0${String(n).padStart(2, '0')}`;
 const post = (n, over = {}) => ({
@@ -136,8 +137,14 @@ test.describe('სტუდიების კატალოგი', () => {
     const before = await shownNames(page);
     await page.locator('[data-sort]').selectOption('az');
     await expect(page).toHaveURL(/\?sort=az$/);
-    const expected = await page.evaluate((names) => [...names].sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase(), 'ka')), before);
-    expect(await shownNames(page)).toEqual(expected);
+    // რიგი ბრაუზერის ენის მონაცემებზე არ არის დამოკიდებული (QA 2.1): ჯერ ქართული სახელები, მერე ლათინური.
+    const expected = [...before].sort((a, b) => kaCompare(a.toLowerCase(), b.toLowerCase()));
+    const sorted = await shownNames(page);
+    expect(sorted).toEqual(expected);
+    const firstLatin = sorted.findIndex((n) => /^[a-z]/i.test(n));
+    const lastGeorgian = sorted.findLastIndex((n) => /^[ა-ჿ]/.test(n));
+    expect(lastGeorgian).toBeGreaterThan(-1);
+    expect(lastGeorgian).toBeLessThan(firstLatin);
     expect(expected).not.toEqual(before);
     await expect(clear(page)).toBeHidden();
     // „აქ არ ხარ?“ ბარათი ბოლოში რჩება.

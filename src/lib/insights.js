@@ -3,6 +3,8 @@
 //   ბაზა (staff_stats, supabase/migrations/012_staff_stats.sql): ყველა წევრი, ზუსტი რიცხვები;
 //   PostHog (supabase/functions/admin-analytics): ვიზიტორები, ვინც ანალიტიკას დათანხმდა, სტუმრების ჩათვლით.
 
+import { kaCompare } from './ka.js';
+
 export const PERIODS = [7, 30, 90];
 export const periodOf = (v) => (PERIODS.includes(Number(v)) ? Number(v) : 30);
 
@@ -154,7 +156,7 @@ export function sectionRows(sections, leave, exits) {
   for (const s of sections || []) Object.assign(row(s.section), { views: num(s.views), visitors: num(s.visitors) });
   for (const l of leave || []) Object.assign(row(l.section), { seconds: num(l.seconds), scroll: num(l.leaves) ? Math.min(100, Math.round(num(l.scroll) * 100)) : null });
   for (const e of exits || []) row(e.section).exits = num(e.exits);
-  return [...rows.values()].sort((a, b) => b.views - a.views || a.name.localeCompare(b.name, 'ka'));
+  return [...rows.values()].sort((a, b) => b.views - a.views || kaCompare(a.name, b.name));
 }
 
 // ── წევრები (ბაზა) ───────────────────────────────────────────────────────────

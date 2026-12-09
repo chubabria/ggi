@@ -9,6 +9,10 @@ import { url } from '../lib/url.js';
       პაროლი არ გჭირდება: ელფოსტაზე მოგივა ბმული. თუ ანგარიში არ გაქვს, პირველივე შესვლაზე შეიქმნება.
     </p>
 
+    <p class="panel notice-box" data-link-error role="alert" hidden>
+      შესვლის ბმული ვადაგასულია ან უკვე გამოყენებულია. გამოითხოვე ახალი: ჩაწერე ელფოსტა ქვემოთ.
+    </p>
+
     <p class="panel invited" data-invited hidden>
       GGI-ს წევრის მოწვევით მოხვედი. როცა პირველ რევიუს დაწერ ან თამაშის ფლობას დაგიდასტურებენ, მას ქულა დაერიცხება.
     </p>
@@ -44,7 +48,8 @@ import { url } from '../lib/url.js';
   .or { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; color: var(--muted); font-size: .875rem; }
   .or::before, .or::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
   .captcha { margin-bottom: 14px; }
-  .invited { margin: 0 0 16px; padding: 14px 18px; font-size: .93rem; }
+  .invited, .notice-box { margin: 0 0 16px; padding: 14px 18px; font-size: .93rem; }
+  .notice-box { border-color: var(--bad); }
 </style>
 
 <script>
@@ -53,6 +58,7 @@ import { url } from '../lib/url.js';
   import { url } from '../lib/url.js';
   import { captcha, CAPTCHA_FAIL } from '../lib/captcha.js';
   import { refFromSearch, storedRef, withRef } from '../lib/invite.js';
+  import { authError, otpMessage } from '../lib/auth-errors.js';
 
   const box = document.querySelector('[data-login]');
   const msg = box.querySelector('[data-msg]');
@@ -67,6 +73,12 @@ import { url } from '../lib/url.js';
     location.replace(url('/profile/'));
   } else {
     box.querySelector('[data-on]').hidden = false;
+    // მეილის ბმული ვადაგასულია ან მეორედ გაიხსნა: Supabase შეცდომით აბრუნებს (#error_code=otp_expired) და პროფილის
+    // გვერდი აქ ?e=link-ით გადმოამისამართებს. მისამართი სუფთავდება, რომ განახლებაზე შეტყობინება არ დარჩეს.
+    if (authError(location)) {
+      document.querySelector('[data-link-error]').hidden = false;
+      history.replaceState(null, '', location.pathname);
+    }
     document.querySelector('[data-invited]').hidden = !ref;
     box.querySelector('[data-providers]').append(
       ...providers.map((p) =>
@@ -92,9 +104,7 @@ import { url } from '../lib/url.js';
       guard.reset();
       btn.disabled = false;
       msg.className = `msg ${error ? 'err' : 'ok'}`;
-      msg.textContent = error
-        ? 'ბმული ვერ გაიგზავნა. შეამოწმე მისამართი და სცადე ცოტა ხანში.'
-        : 'ბმული გამოგზავნილია. შეამოწმე ელფოსტა.';
+      msg.textContent = otpMessage(error);
     });
   }
 </script>

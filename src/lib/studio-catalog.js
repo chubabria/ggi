@@ -1,3 +1,4 @@
+import { kaCompare } from './ka.js';
 // სტუდიების კატალოგი (/studios/): ტიპი, ძებნა, ქალაქი, პლატფორმა, დალაგება და „ახალი გუნდები და ღია როლები“.
 // სუფთა ფუნქციები: გვერდი აწყობისას და ბრაუზერში ერთსა და იმავეს იყენებს, ტესტიც.
 
@@ -67,7 +68,7 @@ export function matches(row, state) {
     && (!q || fold(row.name).includes(q));
 }
 export function compare(sort) {
-  const byName = (a, b) => fold(a.name).localeCompare(fold(b.name), 'ka');
+  const byName = (a, b) => kaCompare(fold(a.name), fold(b.name));
   if (sort === 'games') return (a, b) => (b.games || 0) - (a.games || 0) || byName(a, b);
   if (sort === 'az') return byName;
   return (a, b) => String(b.added || '').localeCompare(String(a.added || '')) || byName(a, b);
