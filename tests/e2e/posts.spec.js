@@ -328,7 +328,9 @@ test.describe('პოსტის გვერდი: წევრი', () => {
     await expect(menuOf(c)).toBeHidden();
     await c.locator('[data-reason-form] input').fill('შეურაცხყოფაა');
     await c.getByRole('button', { name: 'გაგზავნა' }).click();
-    await expect(c.locator('.msg')).toHaveText('გმადლობთ. გუნდი ნახავს.');
+    // კომენტარის საკუთარი შეტყობინება: სანამ ბაზა პასუხობს, ფორმის ცარიელი .msg-იც გვერდზეა, და ორი ელემენტი ტესტს მაშინვე აგდებს.
+    await expect(c.locator(':scope > .msg')).toHaveText('გმადლობთ. გუნდი ნახავს.');
+    await expect(c.locator('[data-reason-form]')).toHaveCount(0);
     await expect((await openMenu(c)).locator('[data-flag]')).toBeDisabled();
     await expect(menuOf(c).locator('[data-flag]')).toHaveText('შეტყობინებულია');
     expect(rpc(calls, 'flag_content')).toEqual([
