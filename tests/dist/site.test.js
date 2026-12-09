@@ -305,11 +305,59 @@ describe('გატესტე თამაში', () => {
     let tagged = 0;
     for (const [, facets, body] of cells) {
       const f = JSON.parse(unescape(facets));
-      expect(body.includes('data-demo-tag'), body.slice(0, 120)).toBe(f.demo.includes('yes'));
-      if (f.demo.includes('yes')) tagged++;
+      expect(body.includes('data-demo-tag'), body.slice(0, 120)).toBe(f.try.includes('demo'));
+      if (f.try.includes('demo')) tagged++;
     }
     expect(tagged).toBe(withDemo.length);
-    expect(/data-key="demo"[^>]*data-value="yes"|data-value="yes"[^>]*data-key="demo"/.test(catalog)).toBe(withDemo.length > 0);
+    expect(/data-key="try"[^>]*data-value="demo"|data-value="demo"[^>]*data-key="try"/.test(catalog)).toBe(withDemo.length > 0);
+  });
+
+  it('Steam Playtest: ტესტირების გვერდზე, თამაშის გვერდზე, ბარათზე და ფილტრში ზუსტად ის თამაშებია, რომლებზეც Steam-ზე ტესტი ღიაა', () => {
+    const stats = JSON.parse(fs.readFileSync(path.join(root, 'src/data/game-stats.json'), 'utf8'));
+    const withTest = games.filter((g) => stats[g.slug]?.playtest).map((g) => g.slug).sort();
+    const bySlug = Object.fromEntries(games.map((g) => [g.slug, g.data]));
+
+    const list = page('playtests/index.html');
+    // ყოველდღიურ განახლებაშიც ეშვება: თუ Steam-ზე არც ერთი ტესტი არ დარჩა, განყოფილება უბრალოდ ქრება.
+    expect(/<section[^>]*id="steam-playtests"/.test(list)).toBe(withTest.length > 0);
+    expect(list.includes('href="#steam-playtests"')).toBe(withTest.length > 0);
+    const cards = [...list.matchAll(/<article[^>]*data-steam-playtest="([^"]+)"[^>]*>/g)];
+    expect(cards.map((m) => m[1]).sort()).toEqual(withTest);
+    for (const m of cards) expect(m[0], m[1]).toContain(`data-mode="${stats[m[1]].playtest}"`);
+    const buttons = [...list.matchAll(/<a[^>]*data-steam-playtest-link="([^"]+)"[^>]*>/g)];
+    expect(buttons.map((m) => m[1]).sort()).toEqual(withTest);
+    for (const m of buttons) {
+      expect(m[0].replace(/&amp;/g, '&'), m[1]).toContain(`href="${bySlug[m[1]].storeUrl}"`);
+      expect(bySlug[m[1]].storeUrl, m[1]).toMatch(/^https:\/\/store\.steampowered\.com\/app\/\d+/);
+      expect(m[0], m[1]).toMatch(/target="_blank"/);
+      expect(m[0], m[1]).toMatch(/rel="noopener"/);
+      expect(m[0], m[1]).toContain('data-from="playtests"');
+    }
+    if (withTest.length) expect(list).toMatch(new RegExp(`<span[^>]*data-steam-count[^>]*>${withTest.length} თამაში</span>`));
+
+    for (const g of games) {
+      const html = pages.find((p) => p.rel === `games/${g.slug}/index.html`).html;
+      const mode = stats[g.slug]?.playtest || null;
+      const box = html.match(/<div[^>]*class="steam-test[^"]*"[^>]*>/);
+      expect(Boolean(box), g.slug).toBe(Boolean(mode));
+      expect(html.includes(`data-steam-playtest-link="${g.slug}"`), g.slug).toBe(Boolean(mode));
+      if (!mode) continue;
+      expect(box[0], g.slug).toContain(`data-steam-playtest="${mode}"`);
+      expect(html, g.slug).toContain(mode === 'open' ? 'Join the Playtest' : 'Request Access');
+      expect(html, g.slug).not.toContain(mode === 'open' ? 'Request Access' : 'Join the Playtest');
+    }
+
+    const catalog = page('games/index.html');
+    const cells = [...catalog.matchAll(/<div class="cell[^"]*"[^>]*data-facets="([^"]*)"[^>]*>([\s\S]*?)(?=<div class="cell|<\/main>)/g)];
+    let tagged = 0;
+    for (const [, facets, body] of cells) {
+      const f = JSON.parse(unescape(facets));
+      expect(body.includes('data-steam-playtest-tag'), body.slice(0, 120)).toBe(f.try.includes('playtest'));
+      if (f.try.includes('playtest')) tagged++;
+    }
+    expect(tagged).toBe(withTest.length);
+    expect(/data-key="try"[^>]*data-value="playtest"|data-value="playtest"[^>]*data-key="try"/.test(catalog)).toBe(withTest.length > 0);
+    expect(catalog).not.toContain('data-key="playtest"'); // ბაზის (GGI) ტესტები ფილტრში არ არის: ისინი ცალკე გვერდზეა
   });
 
   it('ანალიტიკის გვერდი: ბმული გუნდის გვერდიდან, სამი პერიოდი, მონაცემი და გასაღები გვერდში არ დევს', () => {

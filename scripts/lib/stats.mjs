@@ -63,6 +63,34 @@ export function carryDetails(old) {
   return Object.fromEntries(DETAIL_KEYS.filter((k) => old[k] !== undefined).map((k) => [k, old[k]]));
 }
 
+// Steam Playtest: მაღაზიის საჯარო API (IStoreBrowseService/GetItems) ერთ მოთხოვნაში ბევრ თამაშზე პასუხობს, გასაღების გარეშე.
+// პასუხი: { response: { store_items: [{ appid, success: 1, related_items: { playtests: [{ appid, is_open? }] } }] } }
+// playtests ჩანს მხოლოდ მაშინ, როცა თამაშის გვერდზე „Join the Playtest“ ბლოკია. is_open = ყველა მაშინვე ერთვება;
+// მის გარეშე = მოთამაშე ითხოვს წვდომას და დეველოპერი ტალღებად უშვებს.
+export const PLAYTEST_MODES = ['open', 'request'];
+export function playtestsUrl(appIds) {
+  const input = { ids: appIds.map((id) => ({ appid: Number(id) })), context: { language: 'english', country_code: 'US' }, data_request: { include_basic_info: true } };
+  return `https://api.steampowered.com/IStoreBrowseService/GetItems/v1?input_json=${encodeURIComponent(JSON.stringify(input))}`;
+}
+// აბრუნებს { '<appid>': 'open' | 'request' | null } მხოლოდ იმ თამაშებზე, რომლებზეც Steam-მა ნამდვილად უპასუხა.
+// რაზეც პასუხი არ მოვიდა, სიაში არ არის: იქ გუშინდელი მნიშვნელობა რჩება (fetch-stats.mjs).
+export function parseSteamPlaytests(json) {
+  const items = json?.response?.store_items;
+  if (!Array.isArray(items)) return null;
+  const out = {};
+  for (const it of items) {
+    if (!it || it.success !== 1 || !Number.isInteger(it.appid) || it.appid <= 0) continue;
+    const list = (Array.isArray(it.related_items?.playtests) ? it.related_items.playtests : []).filter((p) => Number.isInteger(p?.appid) && p.appid > 0);
+    out[String(it.appid)] = list.length ? (list.some((p) => p.is_open === true || p.is_open === 1) ? 'open' : 'request') : null;
+  }
+  return out;
+}
+// დღევანდელი პასუხი ცვლის გუშინდელს; თუ დღეს ამ თამაშზე პასუხი არ არის, გუშინდელი რჩება.
+export function playtestOf(fresh, appId, old) {
+  if (fresh && Object.hasOwn(fresh, String(appId))) return fresh[String(appId)];
+  return old?.store === 'steam' && PLAYTEST_MODES.includes(old.playtest) ? old.playtest : null;
+}
+
 export const steamAppUrl = (id) => (/^\d{1,10}$/.test(String(id ?? '')) ? `https://store.steampowered.com/app/${id}/` : null);
 
 // App Store-ის lookup: { results: [{ averageUserRating, userRatingCount, formattedPrice, price }] }
@@ -124,6 +152,7 @@ export function validateStats(stats, slugs) {
     if (s.positive != null && s.total != null && s.positive > s.total) errors.push(`${at}: positive > total`);
     if (s.bought != null && (int(s.bought) == null || s.bought > (s.total ?? 0))) errors.push(`${at}: bought უნდა იყოს მთელი რიცხვი და არ აღემატებოდეს total-ს`);
     if (s.demo != null && (typeof s.demo !== 'string' || !steamAppUrl(s.demo) || s.store !== 'steam')) errors.push(`${at}: demo უნდა იყოს Steam-ის აპის ნომერი (ციფრები) და მხოლოდ Steam-ის თამაშზე`);
+    if (s.playtest != null && (!PLAYTEST_MODES.includes(s.playtest) || s.store !== 'steam')) errors.push(`${at}: playtest უნდა იყოს open ან request და მხოლოდ Steam-ის თამაშზე`);
     if (s.basePrice != null && !(typeof s.basePrice === 'number' && s.basePrice > 0 && s.basePrice < 1000)) errors.push(`${at}: basePrice დადებითი რიცხვი უნდა იყოს`);
   }
   return errors;

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { steamAppId, appStoreId, googlePlayId, parseSteamReviews, parseSteamDetails, parseAppStore, parseGooglePlay, mergeStats, validateStats, carryDetails, steamAppUrl, DETAIL_KEYS } from '../../scripts/lib/stats.mjs';
-import { ratingLabel, ratingTone, storeSummary, demoUrl, demoGames } from '../../src/lib/stats.js';
+import { steamAppId, appStoreId, googlePlayId, parseSteamReviews, parseSteamDetails, parseAppStore, parseGooglePlay, mergeStats, validateStats, carryDetails, steamAppUrl, DETAIL_KEYS, playtestsUrl, parseSteamPlaytests, playtestOf, PLAYTEST_MODES } from '../../scripts/lib/stats.mjs';
+import { ratingLabel, ratingTone, storeSummary, demoUrl, demoGames, steamPlaytest, steamPlaytestGames, PLAYTEST_MODE } from '../../src/lib/stats.js';
 import { gameFacets } from '../../src/lib/facets.js';
 
 describe('მაღაზიის იდენტიფიკატორი ბმულიდან', () => {
@@ -235,10 +235,82 @@ describe('დემო Steam-იდან', () => {
     expect(demoGames([], () => null)).toEqual([]);
   });
 
-  it('ფილტრი: „აქვს დემო“ მხოლოდ დემოიან თამაშზე', () => {
-    expect(gameFacets({ status: 'released' }, { store: 'steam', demo: '42' }).demo).toEqual(['yes']);
-    expect(gameFacets({ status: 'released' }, { store: 'steam' }).demo).toEqual([]);
-    expect(gameFacets({ status: 'released' }, null).demo).toEqual([]);
-    expect(gameFacets({ status: 'released' }, { store: 'steam', demo: 'x' }).demo).toEqual([]);
+  it('ფილტრი „სცადე უფასოდ“: დემო და Steam Playtest მხოლოდ იმ თამაშზე, რომელსაც ნამდვილად აქვს', () => {
+    const f = (stats) => gameFacets({ status: 'released' }, stats).try;
+    expect(f({ store: 'steam', demo: '42' })).toEqual(['demo']);
+    expect(f({ store: 'steam', playtest: 'request' })).toEqual(['playtest']);
+    expect(f({ store: 'steam', demo: '42', playtest: 'open' })).toEqual(['demo', 'playtest']);
+    expect(f({ store: 'steam' })).toEqual([]);
+    expect(f(null)).toEqual([]);
+    expect(f({ store: 'steam', demo: 'x', playtest: 'maybe' })).toEqual([]);
+    expect(f({ store: 'googleplay', demo: '42', playtest: 'open' })).toEqual([]);
+  });
+});
+
+describe('Steam Playtest', () => {
+  const item = (appid, playtests, over = {}) => ({ item_type: 0, id: appid, appid, success: 1, name: 'X', related_items: playtests === undefined ? undefined : { playtests }, ...over });
+  const answer = (...items) => ({ response: { store_items: items } });
+
+  it('მოთხოვნა: ყველა თამაში ერთ მისამართში, რიცხვებად', () => {
+    const u = new URL(playtestsUrl(['3713680', '969330']));
+    expect(u.origin + u.pathname).toBe('https://api.steampowered.com/IStoreBrowseService/GetItems/v1');
+    expect([...u.searchParams.keys()]).toEqual(['input_json']); // გასაღები ან სხვა პარამეტრი არ მიდის
+    expect(JSON.parse(u.searchParams.get('input_json'))).toEqual({ ids: [{ appid: 3713680 }, { appid: 969330 }], context: { language: 'english', country_code: 'US' }, data_request: { include_basic_info: true } });
+  });
+
+  it('ყველასთვის ღია, მოთხოვნით და ტესტის გარეშე', () => {
+    expect(parseSteamPlaytests(answer(
+      item(3713680, [{ appid: 3787580, is_open: true }]),
+      item(5219000, [{ appid: 5465080 }]),
+      item(2500690, [{ appid: 1, is_open: false }]),
+      item(969330, undefined),
+      item(357280, []),
+      item(77, [{ appid: 5 }, { appid: 6, is_open: 1 }]),
+    ))).toEqual({ 3713680: 'open', 5219000: 'request', 2500690: 'request', 969330: null, 357280: null, 77: 'open' });
+  });
+  it('რაზეც Steam-მა ვერ უპასუხა, სიაში არ არის (იქ გუშინდელი დარჩება)', () => {
+    const got = parseSteamPlaytests(answer(item(1, [{ appid: 2 }], { success: 2 }), item(3, [{ appid: 4 }], { success: 0 }), null, {}, item('9', [{ appid: 2 }]), item(-4, [{ appid: 2 }]), item(10, [{ appid: 2 }])));
+    expect(got).toEqual({ 10: 'request' });
+  });
+  it('გაფუჭებული ჩანაწერი ტესტად არ ითვლება', () => {
+    expect(parseSteamPlaytests(answer(item(1, [{ appid: 'x' }, null, {}, { appid: -1 }]), item(2, 'yes'), item(3, { appid: 5 })))).toEqual({ 1: null, 2: null, 3: null });
+  });
+  it('გაფუჭებულ პასუხზე null', () => {
+    for (const bad of [null, undefined, {}, { response: {} }, { response: { store_items: 'x' } }, '<html>']) expect(parseSteamPlaytests(bad)).toBeNull();
+    expect(parseSteamPlaytests(answer())).toEqual({});
+  });
+
+  it('დღევანდელი პასუხი ცვლის გუშინდელს; პასუხის გარეშე გუშინდელი რჩება', () => {
+    const old = { store: 'steam', playtest: 'open' };
+    expect(playtestOf({ 10: 'request' }, '10', old)).toBe('request');
+    expect(playtestOf({ 10: null }, '10', old)).toBeNull(); // ტესტი დაიხურა
+    expect(playtestOf({ 11: 'open' }, '10', old)).toBe('open'); // ამ თამაშზე პასუხი არ მოსულა
+    expect(playtestOf(null, '10', old)).toBe('open'); // მოთხოვნა მთლიანად ჩავარდა
+    expect(playtestOf(null, '10', undefined)).toBeNull();
+    expect(playtestOf(null, '10', { store: 'steam', playtest: 'maybe' })).toBeNull();
+    expect(playtestOf(null, '10', { store: 'appstore', playtest: 'open' })).toBeNull();
+    expect(playtestOf({ toString: 'open' }, 'constructor', undefined)).toBeNull();
+  });
+
+  it('შემოწმება იჭერს არასწორ მნიშვნელობას', () => {
+    const base = { store: 'steam', total: 0, positive: 0, percent: null, checked: '2026-12-09' };
+    for (const playtest of PLAYTEST_MODES) expect(validateStats({ a: { ...base, playtest } }, new Set(['a']))).toEqual([]);
+    for (const playtest of ['closed', true, 1, '', 'https://x']) expect(validateStats({ a: { ...base, playtest } }, new Set(['a'])), String(playtest)).toHaveLength(1);
+    expect(validateStats({ a: { store: 'googleplay', total: 1, checked: '2026-12-09', playtest: 'open' } }, new Set(['a']))).toHaveLength(1);
+  });
+
+  it('საიტი: რეჟიმი მხოლოდ Steam-ის თამაშზე და მხოლოდ ცნობილი მნიშვნელობით; ყველა რეჟიმს წარწერა აქვს', () => {
+    expect(steamPlaytest({ store: 'steam', playtest: 'open' })).toBe('open');
+    expect(steamPlaytest({ store: 'steam', playtest: 'request' })).toBe('request');
+    for (const bad of [null, {}, { store: 'steam' }, { store: 'steam', playtest: 'toString' }, { store: 'steam', playtest: true }, { store: 'appstore', playtest: 'open' }]) expect(steamPlaytest(bad), JSON.stringify(bad)).toBeNull();
+    expect(Object.keys(PLAYTEST_MODE).sort()).toEqual([...PLAYTEST_MODES].sort());
+  });
+
+  it('სია: ჯერ ყველასთვის ღია, მერე მოთხოვნით, მერე სახელით', () => {
+    const game = (id, name) => ({ id, data: { name, status: 'in-development' } });
+    const stats = { a: { store: 'steam', playtest: 'request' }, b: { store: 'steam', playtest: 'open' }, c: { store: 'steam' }, d: { store: 'steam', playtest: 'open' }, e: { store: 'steam', playtest: 'request' } };
+    const list = steamPlaytestGames([game('a', 'Zed'), game('b', 'Mid'), game('c', 'None'), game('d', 'Alpha'), game('e', 'Beta')], (slug) => stats[slug] || null);
+    expect(list.map((x) => `${x.game.id}:${x.mode}`)).toEqual(['d:open', 'b:open', 'e:request', 'a:request']);
+    expect(steamPlaytestGames([], () => null)).toEqual([]);
   });
 });

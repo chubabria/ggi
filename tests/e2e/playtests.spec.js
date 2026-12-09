@@ -5,6 +5,7 @@ import { mockSupabase, USER, OTHER, XSS } from './mock.js';
 
 // დემოები ნამდვილი მონაცემიდან ითვლება (Steam-იდან ყოველდღე ახლდება), რომ სიის ცვლილებამ ტესტი არ გატეხოს.
 const STATS = JSON.parse(fs.readFileSync('src/data/game-stats.json', 'utf8'));
+const STEAM_TESTS = Object.entries(STATS).filter(([, s]) => s.store === 'steam' && ['open', 'request'].includes(s.playtest)).map(([slug, s]) => ({ slug, mode: s.playtest }));
 const DEMOS = Object.entries(STATS).filter(([, s]) => s.store === 'steam' && s.demo).map(([slug, s]) => ({ slug, url: `https://store.steampowered.com/app/${s.demo}/` }));
 
 const T1 = 'aaaaaaaa-0000-4000-8000-00000000000a';
@@ -297,12 +298,15 @@ test.describe('ტესტების გვერდი', () => {
   });
 
   // თუ ოდესმე Steam-ზე არც ერთი დემო არ დარჩა, განყოფილება ქრება და ეს ტესტები შესამოწმებელს ვეღარ პოულობს.
-  test.beforeEach(({}, info) => { test.skip(/დემო/.test(info.title) && DEMOS.length === 0, 'კატალოგში დღეს დემო არ არის'); });
+  test.beforeEach(({}, info) => {
+    test.skip(/დემო/.test(info.title) && DEMOS.length === 0, 'კატალოგში დღეს დემო არ არის');
+    test.skip(/Steam-ის ტესტ/.test(info.title) && STEAM_TESTS.length === 0, 'Steam-ზე დღეს ღია ტესტი არ არის');
+  });
 
   test('დემოები ბაზის გარეშეც ჩანს: ცარიელ სიაზეც და შეცდომაზეც', async ({ page }) => {
     await mockSupabase(page, { db: { 'rpc/playtest_list': [] } });
     await page.goto('/playtests/');
-    await expect(page.locator('[data-state]')).toHaveText('ამჟამად ღია ტესტი არ არის. როგორც კი დეველოპერი ვერსიას დადებს, აქ გამოჩნდება. მანამდე ითამაშე დემოები ქვემოთ.');
+    await expect(page.locator('[data-state]')).toHaveText(`GGI-ზე ამჟამად ღია ტესტი არ არის. როგორც კი დეველოპერი ვერსიას დადებს, აქ გამოჩნდება. მანამდე ნახე ${STEAM_TESTS.length ? 'Steam-ის ტესტები და ' : ''}დემოები ქვემოთ.`);
     const cards = page.locator('[data-demos] [data-demo]');
     await expect(cards).toHaveCount(DEMOS.length);
     await expect(page.getByRole('heading', { name: 'ითამაშე ახლავე: დემოები' })).toBeVisible();
@@ -353,14 +357,91 @@ test.describe('ტესტების გვერდი', () => {
     await expect(page.locator('#games [data-facets]:visible')).toHaveCount(n);
 
     await page.goto('/games/');
-    const chip = page.locator('.chip[data-key="demo"][data-value="yes"]');
-    await expect(chip).toContainText('აქვს დემო');
+    const chip = page.locator('.chip[data-key="try"][data-value="demo"]');
+    await expect(chip).toContainText('დემო');
     await chip.click();
-    await expect(page).toHaveURL(/\?demo=yes$/);
+    await expect(page).toHaveURL(/\?try=demo$/);
     const shown = page.locator('#games [data-facets]:visible');
     await expect(shown).toHaveCount(DEMOS.length);
     await expect(shown.locator('[data-demo-tag]')).toHaveCount(DEMOS.length);
     await expect(page.locator('#games [data-demo-tag]')).toHaveCount(DEMOS.length); // დანარჩენ ბარათებზე ნიშანი არ არის
+  });
+
+  test('Steam-ის ტესტები ბაზის გარეშეც ჩანს: რეჟიმი, ბმული თამაშის Steam-გვერდზე, ჯერ ყველასთვის ღია', async ({ page }) => {
+    await mockSupabase(page, { fail: { 'rpc/playtest_list': { status: 500, message: 'boom' } } });
+    await page.goto('/playtests/');
+    await expect(page.locator('[data-state]')).toHaveClass(/err/);
+    const cards = page.locator('[data-steam-playtests] [data-steam-playtest]');
+    await expect(cards).toHaveCount(STEAM_TESTS.length);
+    await expect(page.getByRole('heading', { name: 'Steam-ზე ღია ტესტები' })).toBeVisible();
+    await expect(page.locator('[data-steam-count]')).toHaveText(`${STEAM_TESTS.length} თამაში`);
+    for (const t of STEAM_TESTS) {
+      const card = page.locator(`[data-steam-playtest="${t.slug}"]`);
+      await expect(card).toHaveAttribute('data-mode', t.mode);
+      await expect(card.locator('.tag')).toHaveText(t.mode === 'open' ? 'ყველასთვის ღიაა' : 'წვდომა მოთხოვნით');
+      await expect(card.locator('h3 a')).toHaveAttribute('href', new RegExp(`/games/${t.slug}/$`));
+      const btn = card.locator('[data-steam-playtest-link]');
+      await expect(btn).toHaveAttribute('href', /^https:\/\/store\.steampowered\.com\/app\/\d+/);
+      await expect(btn).toHaveAttribute('target', '_blank');
+      await expect(btn).toHaveAttribute('rel', 'noopener');
+      await expect(btn).toHaveAccessibleName(/^შეუერთდი ტესტს Steam-ზე: .+/);
+    }
+    const modes = await cards.evaluateAll((els) => els.map((e) => e.dataset.mode !== 'open'));
+    expect(modes).toEqual([...modes].sort((a, b) => a - b));
+    await page.getByRole('link', { name: 'Steam-ზე ღია ტესტებს' }).click();
+    await expect(page.locator('#steam-playtests')).toBeInViewport();
+    const y = (sel) => page.locator(sel).evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+    if (DEMOS.length) expect(await y('[data-steam-playtests]')).toBeLessThan(await y('[data-demos]'));
+    await noOverflow(page);
+  });
+
+  test('Steam-ის ტესტი მეორედ არ ჩანს, თუ იმავე თამაშზე GGI-ის ტესტია ღია; ყველა დაფარულზე განყოფილება ქრება', async ({ page }) => {
+    const first = STEAM_TESTS[0].slug;
+    await mockSupabase(page, { db: { 'rpc/playtest_list': [item({ game_slug: first }), closed({ game_slug: STEAM_TESTS.at(-1).slug })] } });
+    await page.goto('/playtests/');
+    await expect(page.locator(`[data-open-list] [data-test="${first}"]`)).toBeVisible();
+    await expect(page.locator(`[data-steam-playtest="${first}"]`)).toBeHidden();
+    await expect(page.locator('[data-steam-playtests] [data-steam-playtest]:visible')).toHaveCount(STEAM_TESTS.length - 1);
+    if (STEAM_TESTS.length > 1) {
+      await expect(page.locator('[data-steam-count]')).toHaveText(`${STEAM_TESTS.length - 1} თამაში`);
+      await expect(page.locator(`[data-steam-playtest="${STEAM_TESTS.at(-1).slug}"]`)).toBeVisible(); // დასრულებული GGI ტესტი არ ფარავს
+    }
+    await noOverflow(page);
+
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+    await mockSupabase(page, { db: { 'rpc/playtest_list': STEAM_TESTS.map((t, i) => item({ id: `aaaaaaaa-0000-4000-8000-0000000000${String(10 + i)}`, game_slug: t.slug })) } });
+    await page.goto('/playtests/');
+    await expect(page.locator('[data-open-list] [data-test]')).toHaveCount(STEAM_TESTS.length);
+    await expect(page.locator('[data-steam-playtests]')).toBeHidden();
+  });
+
+  test('თამაშის გვერდი: Steam-ის ტესტის ღილაკი და ახსნა მხოლოდ იმ თამაშზე, რომელზეც ტესტი ღიაა', async ({ page }) => {
+    await mockSupabase(page, { db: { 'rpc/playtest_list': [] } });
+    for (const t of [STEAM_TESTS.find((x) => x.mode === 'open'), STEAM_TESTS.find((x) => x.mode === 'request')].filter(Boolean)) {
+      await page.goto(`/games/${t.slug}/`);
+      const box = page.locator('.steam-test');
+      await expect(box).toHaveAttribute('data-steam-playtest', t.mode);
+      await expect(box).toContainText(t.mode === 'open' ? 'ყველასთვის ღიაა' : 'მოთხოვნითაა');
+      const btn = box.locator('[data-steam-playtest-link]');
+      await expect(btn).toHaveText(/შეუერთდი Playtest-ს/);
+      await expect(btn).toHaveAttribute('href', await page.locator('[data-store-link]').getAttribute('href'));
+      await expect(btn).toHaveAttribute('target', '_blank');
+      await expect(btn).toHaveAttribute('rel', 'noopener');
+      await expect(page.locator('.side [data-steam-playtest-tag]')).toHaveText('Steam Playtest');
+      await noOverflow(page);
+    }
+    await page.goto('/games/hellven/');
+    await expect(page.getByRole('heading', { name: 'რევიუები', exact: true })).toBeVisible();
+    await expect(page.locator('.steam-test')).toHaveCount(0);
+    await expect(page.locator('[data-steam-playtest-tag]')).toHaveCount(0);
+
+    await page.goto('/games/');
+    const chip = page.locator('.chip[data-key="try"][data-value="playtest"]');
+    await expect(chip).toContainText('Steam Playtest');
+    await chip.click();
+    await expect(page).toHaveURL(/\?try=playtest$/);
+    await expect(page.locator('#games [data-facets]:visible')).toHaveCount(STEAM_TESTS.length);
+    await expect(page.locator('#games [data-facets]:visible [data-steam-playtest-tag]')).toHaveCount(STEAM_TESTS.length);
   });
 
   test('თამაშის გვერდი: დემოს ღილაკი მხოლოდ დემოიან თამაშზე', async ({ page }) => {

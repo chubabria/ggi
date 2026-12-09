@@ -12,7 +12,7 @@ import { allGames } from '../../lib/content.js';
 import { statusLabels, fmtDate } from '../../config.js';
 import { url, asset } from '../../lib/url.js';
 import { aiLabels } from '../../lib/facets.js';
-import { statsOf, storeSummary, relatedGames, demoUrl, STORE, num } from '../../lib/stats.js';
+import { statsOf, storeSummary, relatedGames, demoUrl, steamPlaytest, PLAYTEST_MODE, STORE, num } from '../../lib/stats.js';
 import { estimate, span, usd } from '../../lib/revenue.js';
 import { getEntry } from 'astro:content';
 
@@ -25,6 +25,7 @@ const g = game.data;
 const st = statsOf(game.id);
 const sum = storeSummary(st);
 const demo = demoUrl(st);
+const steamTest = steamPlaytest(st);
 const est = g.hideRevenue ? null : estimate(st);
 const estNote = est && [
   `ეს უხეში შეფასებაა და არა ნამდვილი მონაცემი: გამოთვლილია Steam-ის ${num(est.reviews)} რევიუდან და სრული ფასიდან ($${est.price.toFixed(2)}).`,
@@ -78,6 +79,7 @@ const info = [
         {platforms.map((p) => <span class="tag">{p}</span>)}
         <a class="tag accent" href="#playtest" data-playtest-here hidden>ტესტირება ღიაა</a>
         {isFree && <span class="tag good">უფასო</span>}
+        {steamTest && <span class="tag" data-steam-playtest-tag>Steam Playtest</span>}
         {demo && <span class="tag" data-demo-tag>დემო</span>}
         {g.ai && <span class="tag">{aiLabels[g.ai]}</span>}
       </div>
@@ -101,6 +103,19 @@ const info = [
             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h7v7M13 3 4 12"></path></svg>
           </a>
         </div>
+        {steamTest && (
+          <div class="steam-test" data-steam-playtest={steamTest}>
+            <a class="btn ghost demo-cta" href={g.storeUrl} target="_blank" rel="noopener" data-steam-playtest-link={game.id} data-from="game">
+              <StoreIcon store="steam" size={20} />შეუერთდი Playtest-ს
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h7v7M13 3 4 12"></path></svg>
+            </a>
+            <span class="small muted">
+              {steamTest === 'open'
+                ? 'Steam-ზე ტესტი ყველასთვის ღიაა: თამაშის გვერდზე დააჭირე „Join the Playtest“.'
+                : 'Steam-ზე ტესტი მოთხოვნითაა: თამაშის გვერდზე დააჭირე „Request Access“ და დეველოპერი შეგიშვებს, როცა ადგილი იქნება.'}
+            </span>
+          </div>
+        )}
         {demo && (
           <a class="btn ghost demo-cta" href={demo} target="_blank" rel="noopener" data-demo-link={game.id} data-demo-from="game">
             <StoreIcon store="steam" size={20} />ითამაშე უფასო დემო
@@ -204,6 +219,11 @@ const info = [
     capture('demo_click', { game: a.dataset.demoLink, from: a.dataset.demoFrom || '' });
   });
 
+  // Steam Playtest-ზე გადასვლა: ცალკე მოვლენა, რომ ჩანდეს, მიდიან თუ არა ტესტზე საიტიდან.
+  for (const a of document.querySelectorAll('[data-steam-playtest-link]')) a.addEventListener('click', () => {
+    capture('steam_playtest_click', { game: a.dataset.steamPlaytestLink, from: a.dataset.from || '' });
+  });
+
   // გალერეა: პატარა სურათზე დაჭერა მთავარ სურათს ცვლის.
   for (const box of document.querySelectorAll('[data-gallery]')) {
     const main = box.querySelector('[data-main]');
@@ -237,6 +257,8 @@ const info = [
   .price { font-weight: 700; font-size: 2rem; line-height: 1.1; color: var(--white); }
   .cta { flex: 1 1 200px; gap: 10px; text-align: center; }
   .demo-cta { gap: 10px; text-align: center; margin-top: -4px; }
+  .steam-test { display: flex; flex-direction: column; gap: 8px; }
+  .steam-test .btn { margin-top: -4px; }
   .buy-rating { border-top: 1px solid var(--line); padding-top: 16px; display: flex; flex-direction: column; gap: 8px; }
   .buy-rating-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; font-size: .87rem; }
   .buy-rating-row a { display: inline-flex; align-items: center; gap: 8px; color: var(--soft); }

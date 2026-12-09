@@ -62,7 +62,8 @@
         "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1625630/ss_81a3c7e9c743beaedc8306fdcb2b2af032694e3a.1920x1080.jpg?t=1764076011"
       }
     ],
-    "checked": "2026-12-09"
+    "checked": "2026-12-09",
+    "playtest": "open"
   },
   "abc-games-phonics-tracing": {
     "store": "googleplay",
@@ -416,7 +417,8 @@
       }
     ],
     "demo": "3335430",
-    "checked": "2026-12-09"
+    "checked": "2026-12-09",
+    "playtest": "request"
   },
   "eggcellent-vr": {
     "store": "steam",
@@ -918,7 +920,8 @@
         "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5219000/40f04e79f2b5f926364f52e7b7e66b178fce344c/ss_40f04e79f2b5f926364f52e7b7e66b178fce344c.1920x1080.jpg?t=1796230387"
       }
     ],
-    "checked": "2026-12-09"
+    "checked": "2026-12-09",
+    "playtest": "request"
   },
   "my-flower-shop": {
     "store": "googleplay",
@@ -1000,7 +1003,8 @@
         "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3713680/ee00aecf9365b6bf81f9ec79bf83804f70733e83/ss_ee00aecf9365b6bf81f9ec79bf83804f70733e83.1920x1080.jpg?t=1790697490"
       }
     ],
-    "checked": "2026-12-09"
+    "checked": "2026-12-09",
+    "playtest": "open"
   },
   "project-dark": {
     "store": "googleplay",

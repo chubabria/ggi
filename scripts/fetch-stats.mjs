@@ -1,4 +1,4 @@
-// თამაშების სტატისტიკა მაღაზიებიდან: Steam (რევიუების რაოდენობა და დადებითების წილი, მყიდველების რევიუები, ფასი, პლატფორმები, დემო)
+// თამაშების სტატისტიკა მაღაზიებიდან: Steam (რევიუების რაოდენობა და დადებითების წილი, მყიდველების რევიუები, ფასი, პლატფორმები, დემო, ღია Playtest)
 // App Store და Google Play (შეფასება და შემფასებელთა რაოდენობა). წერს src/data/game-stats.json-ს.
 // იყენებს მაღაზიების საჯარო მისამართებს; გასაღები არ სჭირდება. itch.io-ს შეფასება საჯაროდ არ აქვს.
 //
@@ -7,7 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { steamAppId, appStoreId, googlePlayId, parseSteamReviews, parseSteamDetails, parseAppStore, parseGooglePlay, mergeStats, carryDetails } from './lib/stats.mjs';
+import { steamAppId, appStoreId, googlePlayId, parseSteamReviews, parseSteamDetails, parseAppStore, parseGooglePlay, mergeStats, carryDetails, playtestsUrl, parseSteamPlaytests, playtestOf } from './lib/stats.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const GAMES = path.join(here, '..', 'src', 'content', 'games');
@@ -40,6 +40,22 @@ const games = fs.readdirSync(GAMES).filter((f) => f.endsWith('.md')).map((f) => 
 const old = fs.existsSync(FILE) ? JSON.parse(fs.readFileSync(FILE, 'utf8')) : {};
 const fresh = {};
 let failed = 0;
+
+// Steam Playtest: ერთი მოთხოვნა ყველა Steam-თამაშზე (50-50-ად). თუ ვერ წაიკითხა, გუშინდელი რჩება.
+let playtests = null;
+try {
+  const ids = games.map((g) => steamAppId(g.url)).filter(Boolean);
+  for (let i = 0; i < ids.length; i += 50) {
+    const part = parseSteamPlaytests(await getJson(playtestsUrl(ids.slice(i, i + 50))));
+    if (!part) throw new Error('პასუხში store_items არ არის');
+    playtests = { ...(playtests || {}), ...part };
+  }
+  console.log(`Steam Playtest: უპასუხა ${Object.keys(playtests || {}).length} თამაშზე, ღიაა ${Object.values(playtests || {}).filter(Boolean).length}`);
+} catch (err) {
+  playtests = null;
+  console.warn(`Steam Playtest: ვერ წაიკითხა (${err.message}); გუშინდელი რჩება`);
+}
+
 for (const g of games) {
   const steam = steamAppId(g.url), apple = appStoreId(g.url), play = googlePlayId(g.url);
   if (!steam && !apple && !play) continue;
@@ -52,6 +68,8 @@ for (const g of games) {
       let bought = null;
       try { bought = (await steamReviews(steam, 'steam')).total; } catch { /* შეფასება მაშინ ყველა რევიუს დაეყრდნობა */ }
       fresh[g.slug] = { store: 'steam', ...reviews, ...(bought != null && bought <= reviews.total ? { bought } : {}), ...(details || carryDetails(old[g.slug])), checked: today };
+      const playtest = playtestOf(playtests, steam, old[g.slug]);
+      if (playtest) fresh[g.slug].playtest = playtest;
     } else if (play) {
       // Google Play-ს API არ აქვს: ვკითხულობთ აპის საჯარო გვერდს (robots.txt ნებას რთავს) და მის სტრუქტურირებულ მონაცემს.
       const res = await fetch(`https://play.google.com/store/apps/details?id=${play}&hl=en&gl=US`, { headers: { 'user-agent': 'Mozilla/5.0 (compatible; ggi-stats-reader)', 'accept-language': 'en' }, signal: AbortSignal.timeout(20000) });

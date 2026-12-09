@@ -16,6 +16,17 @@ export function demoGames(games, of = statsOf) {
     .sort((a, b) => (a.game.data.status === 'released') - (b.game.data.status === 'released') || a.game.data.name.localeCompare(b.game.data.name));
 }
 
+// Steam Playtest: 'open' = ყველა მაშინვე ერთვება; 'request' = მოთამაშე ითხოვს წვდომას და დეველოპერი ტალღებად უშვებს.
+// შეერთება თამაშის საკუთარ Steam-გვერდზე ხდება, ამიტომ ცალკე ბმული არ გვჭირდება.
+export const PLAYTEST_MODE = { open: 'ყველასთვის ღიაა', request: 'წვდომა მოთხოვნით' };
+export const steamPlaytest = (s) => (s && s.store === 'steam' && Object.hasOwn(PLAYTEST_MODE, s.playtest) ? s.playtest : null);
+
+// თამაშები, რომლებსაც Steam-ზე ახლა Playtest აქვს: ჯერ ყველასთვის ღია, მერე მოთხოვნით, მერე სახელით.
+export function steamPlaytestGames(games, of = statsOf) {
+  return games.map((game) => ({ game, mode: steamPlaytest(of(game.id)) })).filter((x) => x.mode)
+    .sort((a, b) => (a.mode !== 'open') - (b.mode !== 'open') || a.game.data.name.localeCompare(b.game.data.name));
+}
+
 // მოკლე წარწერა: „Steam: 87% დადებითი · 804 რევიუ“ ან „App Store: 4.5 / 5 · 2 075 შეფასება“. რევიუების გარეშე — null.
 export function ratingLabel(s) {
   if (!s || !s.total) return null;

@@ -1,19 +1,21 @@
 ---
 // „გატესტე თამაში“: ღია და ახლახან დასრულებული ტესტების სია. რა არის ღია, ბაზამ იცის
 // (supabase/migrations/007_playtests.sql); თამაშის სახელი და სურათი კატალოგიდან მოდის აწყობისას.
-// დემოების სია ავტომატურია: Steam-ს ყოველდღე ვეკითხებით (scripts/fetch-stats.mjs), დეველოპერს არაფერი აქვს გასაკეთებელი.
+// Steam-ის Playtest-ებისა და დემოების სია ავტომატურია: Steam-ს ყოველდღე ვეკითხებით (scripts/fetch-stats.mjs),
+// დეველოპერს არაფერი აქვს გასაკეთებელი.
 import Base from '../layouts/Base.astro';
 import StoreIcon from '../components/StoreIcon.astro';
 import { allGames } from '../lib/content.js';
 import { POINTS, BADGES } from '../lib/levels.js';
 import { url, asset } from '../lib/url.js';
-import { statsOf, demoGames } from '../lib/stats.js';
+import { statsOf, demoGames, steamPlaytestGames, PLAYTEST_MODE } from '../lib/stats.js';
 import { gameFacets } from '../lib/facets.js';
 import { statusLabels } from '../config.js';
 
 const all = await allGames();
 const games = Object.fromEntries(all.map((g) => [g.id, { name: g.data.name, developer: g.data.developer, image: asset(g.data.image) }]));
 const demos = demoGames(all);
+const steamTests = steamPlaytestGames(all);
 const freeCount = all.filter((g) => gameFacets(g.data, statsOf(g.id)).price.includes('free')).length;
 ---
 <Base title="გატესტე თამაში" path="/playtests/" description="ქართული თამაშების ღია ტესტირება: ითამაშე სატესტო ვერსია გამოსვლამდე და დაწერე ანგარიში დეველოპერისთვის.">
@@ -22,7 +24,9 @@ const freeCount = all.filter((g) => gameFacets(g.data, statsOf(g.id)).price.incl
     ქართველი დეველოპერები აქ დებენ თამაშის სატესტო ვერსიას, სანამ გამოვა. ითამაშე და დაწერე, რა გაფუჭდა, რა იყო გაუგებარი და რა მოგეწონა:
     GGI-ს გუნდი ანგარიშს დეველოპერს გადასცემს. სასარგებლო ანგარიშზე +{POINTS.test} ქულა და ბეჯი „{BADGES.tester.name}“.
     დაწვრილებით <a href={url('/how-we-work/#playtests')}>წესებში</a>.
-    {demos.length > 0 && <>{' '}ქვემოთ ასევე ნახავ <a href="#demos">ყველა ქართული თამაშის დემოს</a>, რომელიც ახლავე შეგიძლია ითამაშო.</>}
+    {(steamTests.length > 0 || demos.length > 0) && <>{' '}ქვემოთ ასევე ნახავ{' '}
+      {steamTests.length > 0 && <a href="#steam-playtests">Steam-ზე ღია ტესტებს</a>}{steamTests.length > 0 && demos.length > 0 && ' და '}
+      {demos.length > 0 && <a href="#demos">ყველა ქართული თამაშის დემოს</a>}: სია თავისით ახლდება.</>}
   </p>
 
   <div data-playtests data-games={JSON.stringify(games)} data-games-url={url('/games/')}>
@@ -32,6 +36,31 @@ const freeCount = all.filter((g) => gameFacets(g.data, statsOf(g.id)).price.incl
       <div class="section-head"><h2>ახლა ღიაა</h2></div>
       <div class="pt-list" data-open-list></div>
     </section>
+
+    {steamTests.length > 0 && (
+      <section id="steam-playtests" data-steam-playtests>
+        <div class="section-head"><h2>Steam-ზე ღია ტესტები</h2><span data-steam-count>{steamTests.length} თამაში</span></div>
+        <p class="muted demo-lead">
+          ეს თამაშები ჯერ არ გამოსულა და დეველოპერი Steam-ზე ტესტერებს იღებს (Steam Playtest). შეერთება უფასოა და თამაშის Steam-გვერდზე ხდება.
+          სია თავისით ახლდება დღეში ერთხელ. აქ ქულა არ ირიცხება: ქულა GGI-ის ტესტის ანგარიშზეა.
+        </p>
+        <div class="grid demo-grid">
+          {steamTests.map(({ game, mode }) => (
+            <article class="demo" data-steam-playtest={game.id} data-mode={mode}>
+              <a class="demo-img" href={url(`/games/${game.id}/`)} tabindex="-1" aria-hidden="true">
+                <img src={asset(game.data.image)} referrerpolicy="no-referrer" alt="" loading="lazy" width="480" height="270" />
+              </a>
+              <h3><a href={url(`/games/${game.id}/`)}>{game.data.name}</a></h3>
+              <span class="small muted">{game.data.developer} · {game.data.genre}</span>
+              <span class="tags"><span class:list={['tag', 'dot', { good: mode === 'open' }]}>{PLAYTEST_MODE[mode]}</span></span>
+              <a class="btn small ghost" href={game.data.storeUrl} target="_blank" rel="noopener" data-steam-playtest-link={game.id} data-from="playtests" aria-label={`შეუერთდი ტესტს Steam-ზე: ${game.data.name}`}>
+                <StoreIcon store="steam" size={16} />შეუერთდი Steam-ზე
+              </a>
+            </article>
+          ))}
+        </div>
+      </section>
+    )}
 
     {demos.length > 0 && (
       <section id="demos" data-demos>
@@ -79,10 +108,11 @@ const freeCount = all.filter((g) => gameFacets(g.data, statsOf(g.id)).price.incl
   .lead { max-width: 720px; }
   [data-state] { margin-top: 24px; }
   .dev { margin-top: 48px; max-width: 720px; }
-  #demos { scroll-margin-top: 90px; }
+  #demos, #steam-playtests { scroll-margin-top: 90px; }
   .demo-lead { max-width: 720px; margin-top: 0; }
   .demo-grid { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
   .demo { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .demo[hidden] { display: none; }
   .demo-img img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
   .demo h3 { margin: 2px 0 0; font-size: 1rem; overflow-wrap: anywhere; }
   .demo h3 a { color: var(--white); }
@@ -115,6 +145,9 @@ const freeCount = all.filter((g) => gameFacets(g.data, statsOf(g.id)).price.incl
   // დემოზე გადასვლა (ახალ ჩანართში იხსნება). ბაზა აქ საჭირო არ არის: სია აწყობისას იწერება.
   for (const a of document.querySelectorAll('[data-demo-link]')) a.addEventListener('click', () => {
     capture('demo_click', { game: a.dataset.demoLink, from: a.dataset.demoFrom || '' });
+  });
+  for (const a of document.querySelectorAll('[data-steam-playtest-link]')) a.addEventListener('click', () => {
+    capture('steam_playtest_click', { game: a.dataset.steamPlaytestLink, from: a.dataset.from || '' });
   });
 
   const root = document.querySelector('[data-playtests]');
@@ -168,7 +201,17 @@ const freeCount = all.filter((g) => gameFacets(g.data, statsOf(g.id)).price.incl
         $('[data-past-list]').replaceChildren(...past.map(pastCard));
         $('[data-open]').hidden = open.length === 0;
         $('[data-past]').hidden = past.length === 0;
-        say(open.length ? '' : `ამჟამად ღია ტესტი არ არის. როგორც კი დეველოპერი ვერსიას დადებს, აქ გამოჩნდება.${$('[data-demos]') ? ' მანამდე ითამაშე დემოები ქვემოთ.' : ''}`);
+        // თამაში, რომელსაც აქ ანგარიშიანი ტესტი აქვს ღია, Steam-ის სიაში მეორედ არ ჩანს.
+        const steam = $('[data-steam-playtests]');
+        if (steam) {
+          const taken = new Set(open.map((t) => t.game_slug));
+          let left = 0;
+          for (const card of steam.querySelectorAll('[data-steam-playtest]')) { card.hidden = taken.has(card.dataset.steamPlaytest); if (!card.hidden) left++; }
+          steam.hidden = left === 0;
+          steam.querySelector('[data-steam-count]').textContent = `${left} თამაში`;
+        }
+        const below = [steam && !steam.hidden && 'Steam-ის ტესტები', $('[data-demos]') && 'დემოები'].filter(Boolean).join(' და ');
+        say(open.length ? '' : `GGI-ზე ამჟამად ღია ტესტი არ არის. როგორც კი დეველოპერი ვერსიას დადებს, აქ გამოჩნდება.${below ? ` მანამდე ნახე ${below} ქვემოთ.` : ''}`);
       }
     }
   }

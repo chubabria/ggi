@@ -2,7 +2,7 @@
 import { url, asset } from '../lib/url.js';
 import { statusLabels } from '../config.js';
 import { aiLabels } from '../lib/facets.js';
-import { statsOf, ratingLabel, ratingTone, demoUrl } from '../lib/stats.js';
+import { statsOf, ratingLabel, ratingTone, demoUrl, steamPlaytest } from '../lib/stats.js';
 const { game } = Astro.props;
 const g = game.data;
 const st = statsOf(game.id);
@@ -17,6 +17,7 @@ const isFree = typeof st?.free === 'boolean' ? st.free : g.free;
     <span class:list={['tag', 'dot', { good: g.status === 'released' }]}>{statusLabels[g.status]}</span>
     <span class="tag accent" data-playtest-tag={game.id} hidden>ტესტირება ღიაა</span>
     {isFree && <span class="tag good">უფასო</span>}
+    {steamPlaytest(st) && <span class="tag" data-steam-playtest-tag>Steam Playtest</span>}
     {demoUrl(st) && <span class="tag" data-demo-tag>დემო</span>}
     {g.ai && <span class="tag" title={g.aiNote}>{aiLabels[g.ai]}</span>}
   </span>
