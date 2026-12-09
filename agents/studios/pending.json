@@ -1,0 +1,67 @@
+[
+  {
+    "name": "Error Games",
+    "missing": "მეორე დამოუკიდებელი წყარო საქართველოსთან კავშირზე: ყველა ნაპოვნი გვერდი ისევ entrepreneur.com-ია ან იგივე პრესრელიზი; 504042-ზე სტუდიის სახელი საერთოდ არ წერია",
+    "tried": [
+      "https://www.entrepreneur.com/ka/business-news/error-games-ma-200-000-laris/505839",
+      "https://www.marketer.ge/alchemist-404-roguelike-deckbuilder/",
+      "https://store.steampowered.com/app/5232950/Alchemist_404/",
+      "https://www.entrepreneur.com/ka/business-news/alchemist-404-pirveli-qartuli/504042"
+    ],
+    "date": "2026-12-09"
+  },
+  {
+    "name": "Surreal Genesis",
+    "missing": "მეორე დამოუკიდებელი წყარო საქართველოსთან კავშირზე: ძებნა მხოლოდ აგრეგატორებს აბრუნებს (rawg, vgdb, idownload), რომლებიც Steam-ის აღწერას იმეორებენ; sgfounder.itch.io სხვა დეველოპერია (Steader)",
+    "tried": [
+      "https://store.steampowered.com/app/2772720/",
+      "https://rawg.io/games/veiled-tales",
+      "https://www.vgdb.co/games/veiled-tales",
+      "https://idownload.it.com/game/2772720",
+      "https://sgfounder.itch.io"
+    ],
+    "date": "2026-12-09"
+  },
+  {
+    "name": "Colourplay Games",
+    "missing": "მეორე დამოუკიდებელი წყარო საქართველოსთან კავშირზე: itch.io-ზე თვითონ წერს „Georgian Indie horror game Studio“, Steam-ის გვერდზე ადგილი არ წერია, everybodywiki-ს გვერდს სკრიპტი ვერ ხსნის (HTTP 403), საკუთარი საიტი ცარიელ ტექსტს აბრუნებს",
+    "tried": [
+      "https://colourplay-games.itch.io/",
+      "https://itch.io/post/10967322",
+      "https://store.steampowered.com/app/5046500/",
+      "https://en.everybodywiki.com/Colourplay_Games",
+      "https://colourplaygames.42web.io/",
+      "https://www.youtube.com/@ColourplayGames"
+    ],
+    "date": "2026-12-09"
+  },
+  {
+    "name": "Morein4",
+    "missing": "მეორე დამოუკიდებელი წყარო საქართველოსთან კავშირზე და რომელიმე გამოშვებული ან გამოცხადებული თამაში: ნაპოვნია მხოლოდ საკუთარი Steam Community პროფილი („MOREIN4 LLC T'bilisi, Georgia“)",
+    "tried": [
+      "https://steamcommunity.com/id/morein4/",
+      "https://morein4.com"
+    ],
+    "date": "2026-12-09"
+  },
+  {
+    "name": "Lemondo",
+    "missing": "რევიუმ არ გაატარა (active): ბოლო სამი წლის მტკიცებულება, რომ სტუდია არსებობს და თამაშებზე მუშაობს. ერთადერთი დათარიღებული წყარო 2014 წლის პრესრელიზია, cbinsights და dexigner უთარიღო კატალოგებია. ადგილი (თბილისი), თამაშები და 2010 წელი დადასტურებულია.",
+    "tried": [
+      "https://www.24-7pressrelease.com/press-release/379425/lemondo-entertainment-launches-new-ios-game",
+      "https://www.cbinsights.com/company/lemondo-entertainment",
+      "https://www.dexigner.com/directory/loc/Georgia"
+    ],
+    "date": "2026-12-09"
+  },
+  {
+    "name": "Onyx Wings Studio",
+    "missing": "რევიუმ არ გაატარა (active): ბოლო სამი წლის მტკიცებულება, რომ სტუდია არსებობს და თამაშებზე მუშაობს. ერთადერთი თამაში Mistcaller 2023 წლის 12 თებერვალს გამოვიდა და სამივე წყარო იმ გამოსვლაზეა. ადგილი (საქართველო) და თამაში დადასტურებულია.",
+    "tried": [
+      "https://cbw.ge/startup/georgian-game-mistcaller-published-on-major-gaming-platform-steam",
+      "https://adventuregamehotspot.com/announcement/276/mistcaller-cleared-for-launch-on-windows-pc",
+      "https://store.steampowered.com/app/2253360/"
+    ],
+    "date": "2026-12-09"
+  }
+]

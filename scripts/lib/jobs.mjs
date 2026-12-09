@@ -55,7 +55,8 @@ export function parseLever(data) {
 export function parseLinks(html, baseUrl, linkPattern) {
   const re = new RegExp(linkPattern);
   const out = [];
-  for (const m of String(html).matchAll(/<a\b[^>]*?href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
+  // კომენტარში ჩასმული (გამორთული) ბმულები გვერდზე არ ჩანს და არც ჩვენ ვკითხულობთ.
+  for (const m of String(html).replace(/<!--[\s\S]*?-->/g, '').matchAll(/<a\b[^>]*?href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
     const url = absolute(m[1], baseUrl);
     const title = decode(m[2]);
     if (url && re.test(url) && title.length >= 3) out.push(job(title, url));

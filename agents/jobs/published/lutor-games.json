@@ -1,0 +1,19 @@
+{
+  "studio": "lutor-games",
+  "found": "2026-12-09",
+  "careersUrl": "https://lutorgames.com/career/",
+  "sources": [
+    {
+      "type": "links",
+      "url": "https://lutorgames.com/career/",
+      "linkPattern": "/career/\\?job=.+"
+    }
+  ],
+  "checked": "2026-12-09",
+  "seenJobs": [
+    {
+      "title": "Unity Developer",
+      "url": "https://lutorgames.com/career/?job=unitydeveloper"
+    }
+  ]
+}

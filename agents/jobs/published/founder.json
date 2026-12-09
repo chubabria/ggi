@@ -1,0 +1,23 @@
+{
+  "studio": "founder",
+  "found": "2026-12-09",
+  "careersUrl": "https://fndr.ge/careers",
+  "sources": [
+    {
+      "type": "links",
+      "url": "https://fndr.ge/careers",
+      "linkPattern": "/career/[^/]+/$"
+    }
+  ],
+  "checked": "2026-12-09",
+  "seenJobs": [
+    {
+      "title": "Senior Unity Developer",
+      "url": "https://fndr.ge/career/senior-unity-developer/"
+    },
+    {
+      "title": "Game Designer",
+      "url": "https://fndr.ge/career/game-designer/"
+    }
+  ]
+}
