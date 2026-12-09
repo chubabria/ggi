@@ -1,5 +1,8 @@
+import { demoUrl } from './stats.js';
+
 // რა თვისებებით იფილტრება თითოეული ჩანაწერი. ერთ ადგილას, რომ გვერდი და ტესტი ერთსა და იმავეს იყენებდეს.
 export const priceLabels = { free: 'უფასო', paid: 'ფასიანი' };
+export const demoLabels = { yes: 'აქვს დემო' };
 export const aiLabels = { none: 'AI-ის გარეშე', used: 'AI გამოყენებულია' };
 export const originLabels = { georgian: 'ქართული', foreign: 'უცხოური, საქართველოში' };
 export const kindLabels = { company: 'კომპანია', team: 'გუნდი', solo: 'სოლო დეველოპერი' };
@@ -13,6 +16,7 @@ export function gameFacets(g, stats = null) {
   return {
     price: known ? [s.free ? 'free' : 'paid'] : g.priceUnknown ? [] : [g.free ? 'free' : 'paid'],
     platform: s.platforms?.length ? s.platforms : g.platforms || [],
+    demo: demoUrl(s) ? ['yes'] : [],
     ai: g.ai ? [g.ai] : [],
     status: [g.status],
     genre: g.genre ? [g.genre] : [],

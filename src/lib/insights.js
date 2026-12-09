@@ -20,6 +20,7 @@ export const sectionName = (s) => SECTIONS[s] ?? SERVICE_SECTIONS[s] ?? `/${s}/`
 export const EVENTS = {
   filter: 'ფილტრის ჩართვა (თამაშები, სტუდიები, ვაკანსიები)',
   store_click: 'მაღაზიაზე გადასვლა თამაშის გვერდიდან',
+  demo_click: 'დემოზე გადასვლა (თამაშის ან ტესტირების გვერდიდან)',
   news_read: 'სიახლის ბოლომდე წაკითხვა',
   video_play: 'ვიდეოს ჩართვა',
   video_watched: 'ვიდეოს ყურება',

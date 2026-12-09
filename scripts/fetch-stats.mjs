@@ -1,4 +1,4 @@
-// თამაშების სტატისტიკა მაღაზიებიდან: Steam (რევიუების რაოდენობა და დადებითების წილი, მყიდველების რევიუები, ფასი, პლატფორმები)
+// თამაშების სტატისტიკა მაღაზიებიდან: Steam (რევიუების რაოდენობა და დადებითების წილი, მყიდველების რევიუები, ფასი, პლატფორმები, დემო)
 // App Store და Google Play (შეფასება და შემფასებელთა რაოდენობა). წერს src/data/game-stats.json-ს.
 // იყენებს მაღაზიების საჯარო მისამართებს; გასაღები არ სჭირდება. itch.io-ს შეფასება საჯაროდ არ აქვს.
 //
@@ -7,7 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { steamAppId, appStoreId, googlePlayId, parseSteamReviews, parseSteamDetails, parseAppStore, parseGooglePlay, mergeStats } from './lib/stats.mjs';
+import { steamAppId, appStoreId, googlePlayId, parseSteamReviews, parseSteamDetails, parseAppStore, parseGooglePlay, mergeStats, carryDetails } from './lib/stats.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const GAMES = path.join(here, '..', 'src', 'content', 'games');
@@ -37,6 +37,7 @@ const games = fs.readdirSync(GAMES).filter((f) => f.endsWith('.md')).map((f) => 
   const m = /^storeUrl:\s*"?([^"\n]+)"?\s*$/m.exec(fs.readFileSync(path.join(GAMES, f), 'utf8'));
   return { slug: f.replace(/\.md$/, ''), url: m ? m[1] : '' };
 });
+const old = fs.existsSync(FILE) ? JSON.parse(fs.readFileSync(FILE, 'utf8')) : {};
 const fresh = {};
 let failed = 0;
 for (const g of games) {
@@ -46,11 +47,11 @@ for (const g of games) {
     if (steam) {
       const reviews = await steamReviews(steam);
       let details = null;
-      try { details = parseSteamDetails(await getJson(`https://store.steampowered.com/api/appdetails?appids=${steam}&cc=us&l=english`), steam); } catch { /* ფასი და პლატფორმა არასავალდებულოა */ }
+      try { details = parseSteamDetails(await getJson(`https://store.steampowered.com/api/appdetails?appids=${steam}&cc=us&l=english`), steam); } catch { /* ფასი, პლატფორმა და დემო არასავალდებულოა: ქვემოთ გუშინდელი რჩება */ }
       // გაყიდვების შეფასებისთვის: რამდენი რევიუა Steam-ზე მყიდველებისგან. არასავალდებულოა.
       let bought = null;
       try { bought = (await steamReviews(steam, 'steam')).total; } catch { /* შეფასება მაშინ ყველა რევიუს დაეყრდნობა */ }
-      fresh[g.slug] = { store: 'steam', ...reviews, ...(bought != null && bought <= reviews.total ? { bought } : {}), ...(details || {}), checked: today };
+      fresh[g.slug] = { store: 'steam', ...reviews, ...(bought != null && bought <= reviews.total ? { bought } : {}), ...(details || carryDetails(old[g.slug])), checked: today };
     } else if (play) {
       // Google Play-ს API არ აქვს: ვკითხულობთ აპის საჯარო გვერდს (robots.txt ნებას რთავს) და მის სტრუქტურირებულ მონაცემს.
       const res = await fetch(`https://play.google.com/store/apps/details?id=${play}&hl=en&gl=US`, { headers: { 'user-agent': 'Mozilla/5.0 (compatible; ggi-stats-reader)', 'accept-language': 'en' }, signal: AbortSignal.timeout(20000) });
@@ -71,7 +72,6 @@ for (const g of games) {
   }
   await sleep(400);
 }
-const old = fs.existsSync(FILE) ? JSON.parse(fs.readFileSync(FILE, 'utf8')) : {};
 const merged = mergeStats(old, fresh, games.map((g) => g.slug));
 console.log(`\nწაკითხულია ${Object.keys(fresh).length}, ვერ წაიკითხა ${failed}, სულ ფაილში ${Object.keys(merged).length}`);
 if (!DRY) fs.writeFileSync(FILE, JSON.stringify(merged, null, 2) + '\n');

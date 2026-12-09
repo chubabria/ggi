@@ -1,6 +1,10 @@
 // ანალიტიკა ადმინისთვის (/admin/analytics/): ვინ ხედავს, რა იხატება, რა იგზავნება სერვერულ ფუნქციაში და რა ხდება, როცა რამე არ მუშაობს.
 import { test, expect } from '@playwright/test';
 import { mockSupabase, XSS } from './mock.js';
+import { EVENTS } from '../../src/lib/insights.js';
+
+// მოვლენების რაოდენობა სიიდან ითვლება: ახალი მოვლენის დამატება ამ ტესტს არ ტეხს.
+const ALL_EVENTS = Object.keys(EVENTS).length;
 
 const day = (back) => new Date(Date.now() - back * 864e5).toISOString().slice(0, 10);
 const visits = (over = {}) => ({
@@ -120,12 +124,12 @@ test.describe('ანალიტიკა: ადმინი', () => {
   test('რას აკეთებენ: გამოუყენებელი მოქმედებაც ჩანს და მონიშნულია', async ({ page }) => {
     await mockSupabase(page, { signedIn: true, db: db(2) });
     await page.goto('/admin/analytics/');
-    await expect(page.locator('[data-event]')).toHaveCount(14);
+    await expect(page.locator('[data-event]')).toHaveCount(ALL_EVENTS);
     await expect(page.locator('[data-event]').first()).toHaveAttribute('data-event', 'filter');
     await expect(page.locator('[data-event="filter"] .num').first()).toHaveText('9');
     await expect(page.locator('[data-event="comment_add"] .tag')).toHaveCount(0);
     await expect(page.locator('[data-event="post_create"]')).toContainText('არ გამოუყენებიათ');
-    await expect(page.locator('[data-event] .tag.quiet')).toHaveCount(12);
+    await expect(page.locator('[data-event] .tag.quiet')).toHaveCount(ALL_EVENTS - 2); // ყველა, გარდა ორისა, რომელიც მონაცემში გამოიყენეს
   });
 
   test('განყოფილებები: ნახვა, დრო, სქროლი და გასვლა; გაუხსნელი განყოფილება მონიშნულია', async ({ page }) => {

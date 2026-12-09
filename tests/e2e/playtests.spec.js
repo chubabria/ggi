@@ -1,6 +1,11 @@
 // „გატესტე თამაში“: თამაშის გვერდის ბლოკი (სტუმარი, წევრი), ტესტების სია, ბარათის ნიშანი და მართვა გუნდის გვერდზე.
 import { test, expect } from '@playwright/test';
+import fs from 'node:fs';
 import { mockSupabase, USER, OTHER, XSS } from './mock.js';
+
+// დემოები ნამდვილი მონაცემიდან ითვლება (Steam-იდან ყოველდღე ახლდება), რომ სიის ცვლილებამ ტესტი არ გატეხოს.
+const STATS = JSON.parse(fs.readFileSync('src/data/game-stats.json', 'utf8'));
+const DEMOS = Object.entries(STATS).filter(([, s]) => s.store === 'steam' && s.demo).map(([slug, s]) => ({ slug, url: `https://store.steampowered.com/app/${s.demo}/` }));
 
 const T1 = 'aaaaaaaa-0000-4000-8000-00000000000a';
 const T2 = 'bbbbbbbb-0000-4000-8000-00000000000b';
@@ -289,6 +294,93 @@ test.describe('ტესტების გვერდი', () => {
     await page.goto('/playtests/');
     await expect(page.locator('[data-state]')).toHaveText('ტესტების სია ვერ ჩაიტვირთა. სცადე გვერდის განახლება.');
     await expect(page.locator('[data-state]')).toHaveClass(/err/);
+  });
+
+  // თუ ოდესმე Steam-ზე არც ერთი დემო არ დარჩა, განყოფილება ქრება და ეს ტესტები შესამოწმებელს ვეღარ პოულობს.
+  test.beforeEach(({}, info) => { test.skip(/დემო/.test(info.title) && DEMOS.length === 0, 'კატალოგში დღეს დემო არ არის'); });
+
+  test('დემოები ბაზის გარეშეც ჩანს: ცარიელ სიაზეც და შეცდომაზეც', async ({ page }) => {
+    await mockSupabase(page, { db: { 'rpc/playtest_list': [] } });
+    await page.goto('/playtests/');
+    await expect(page.locator('[data-state]')).toHaveText('ამჟამად ღია ტესტი არ არის. როგორც კი დეველოპერი ვერსიას დადებს, აქ გამოჩნდება. მანამდე ითამაშე დემოები ქვემოთ.');
+    const cards = page.locator('[data-demos] [data-demo]');
+    await expect(cards).toHaveCount(DEMOS.length);
+    await expect(page.getByRole('heading', { name: 'ითამაშე ახლავე: დემოები' })).toBeVisible();
+    await expect(page.locator('[data-demos] .section-head span')).toHaveText(`${DEMOS.length} თამაში`);
+    for (const d of DEMOS) {
+      const card = page.locator(`[data-demo="${d.slug}"]`);
+      await expect(card.locator('h3 a')).toHaveAttribute('href', new RegExp(`/games/${d.slug}/$`));
+      const btn = card.locator('[data-demo-link]');
+      await expect(btn).toHaveAttribute('href', d.url);
+      await expect(btn).toHaveAttribute('target', '_blank');
+      await expect(btn).toHaveAttribute('rel', 'noopener');
+      await expect(btn).toHaveAccessibleName(/^ითამაშე დემო: .+/);
+    }
+    // გამოუსვლელი თამაშები სიის თავშია.
+    const order = await cards.evaluateAll((els) => els.map((e) => e.querySelector('.tag').classList.contains('good')));
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    await page.getByRole('link', { name: 'ყველა ქართული თამაშის დემოს' }).click();
+    await expect(page).toHaveURL(/#demos$/);
+    await expect(page.locator('#demos')).toBeInViewport();
+    await noOverflow(page);
+
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+    await mockSupabase(page, { fail: { 'rpc/playtest_list': { status: 500, message: 'boom' } } });
+    await page.goto('/playtests/');
+    await expect(page.locator('[data-state]')).toHaveClass(/err/);
+    await expect(page.locator('[data-demos] [data-demo]')).toHaveCount(DEMOS.length);
+  });
+
+  test('ღია ტესტი დემოებზე მაღლაა, დასრულებული დაბლა', async ({ page }) => {
+    await mockSupabase(page, { db: { 'rpc/playtest_list': [item(), closed({ game_slug: 'sunrise' })] } });
+    await page.goto('/playtests/');
+    await expect(page.locator('[data-open-list] [data-test]')).toHaveCount(1);
+    await expect(page.locator('[data-state]')).toBeHidden();
+    const y = (sel) => page.locator(sel).evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+    expect(await y('[data-open]')).toBeLessThan(await y('[data-demos]'));
+    expect(await y('[data-demos]')).toBeLessThan(await y('[data-past]'));
+    await noOverflow(page);
+  });
+
+  test('უფასო თამაშების ბმული კატალოგს უფასოზე ფილტრავს; „აქვს დემო“ ფილტრი დემოიან თამაშებს ტოვებს', async ({ page }) => {
+    await mockSupabase(page, { db: { 'rpc/playtest_list': [] } });
+    await page.goto('/playtests/');
+    const free = page.locator('[data-free-games] a');
+    const n = Number((await free.textContent()).match(/\d+/)[0]);
+    expect(n).toBeGreaterThan(0);
+    await free.click();
+    await expect(page).toHaveURL(/\/games\/\?price=free$/);
+    await expect(page.locator('#games [data-facets]:visible')).toHaveCount(n);
+
+    await page.goto('/games/');
+    const chip = page.locator('.chip[data-key="demo"][data-value="yes"]');
+    await expect(chip).toContainText('აქვს დემო');
+    await chip.click();
+    await expect(page).toHaveURL(/\?demo=yes$/);
+    const shown = page.locator('#games [data-facets]:visible');
+    await expect(shown).toHaveCount(DEMOS.length);
+    await expect(shown.locator('[data-demo-tag]')).toHaveCount(DEMOS.length);
+    await expect(page.locator('#games [data-demo-tag]')).toHaveCount(DEMOS.length); // დანარჩენ ბარათებზე ნიშანი არ არის
+  });
+
+  test('თამაშის გვერდი: დემოს ღილაკი მხოლოდ დემოიან თამაშზე', async ({ page }) => {
+    await mockSupabase(page, { db: { 'rpc/playtest_list': [] } });
+    const d = DEMOS[0];
+    await page.goto(`/games/${d.slug}/`);
+    const btn = page.locator('[data-demo-link]');
+    await expect(btn).toHaveCount(1);
+    await expect(btn).toHaveText(/ითამაშე უფასო დემო/);
+    await expect(btn).toHaveAttribute('href', d.url);
+    await expect(btn).toHaveAttribute('target', '_blank');
+    await expect(btn).toHaveAttribute('rel', 'noopener');
+    await expect(page.locator('.side [data-demo-tag]')).toHaveText('დემო');
+    expect(await btn.getAttribute('href')).not.toBe(await page.locator('[data-store-link]').getAttribute('href'));
+    await noOverflow(page);
+
+    await page.goto('/games/hellven/'); // itch.io-ზეა: დემოს Steam არ იცის
+    await expect(page.getByRole('heading', { name: 'რევიუები', exact: true })).toBeVisible();
+    await expect(page.locator('[data-demo-link]')).toHaveCount(0);
+    await expect(page.locator('.side [data-demo-tag]')).toHaveCount(0);
   });
 
   test('წესების გვერდზე არის ტესტირების განყოფილება და ქულა', async ({ page }) => {

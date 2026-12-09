@@ -34,6 +34,7 @@
         "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3440890/ac3d863d08c6bffc11dd9a029bbf643c385b342c/ss_ac3d863d08c6bffc11dd9a029bbf643c385b342c.1920x1080.jpg?t=1763623752"
       }
     ],
+    "demo": "3523220",
     "checked": "2026-12-09"
   },
   "ab-aeterno": {
@@ -65,7 +66,7 @@
   },
   "abc-games-phonics-tracing": {
     "store": "googleplay",
-    "total": 32042,
+    "total": 32044,
     "rating": 4.7,
     "free": true,
     "checked": "2026-12-09"
@@ -145,7 +146,7 @@
   },
   "baby-games-for-1-3-year-olds": {
     "store": "googleplay",
-    "total": 123215,
+    "total": 123222,
     "rating": 4.5,
     "free": true,
     "checked": "2026-12-09"
@@ -173,7 +174,7 @@
   },
   "baby-puzzle-games-for-toddlers": {
     "store": "googleplay",
-    "total": 45749,
+    "total": 45753,
     "rating": 4.7,
     "free": true,
     "checked": "2026-12-09"
@@ -212,6 +213,7 @@
         "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2333220/1e0ac632fe33839297c3da4eb6ce979fe762fbb9/ss_1e0ac632fe33839297c3da4eb6ce979fe762fbb9.1920x1080.jpg?t=1796374459"
       }
     ],
+    "demo": "3684420",
     "checked": "2026-12-09"
   },
   "bakery-manager": {
@@ -223,14 +225,14 @@
   },
   "balloon-pop-kids-learning-game": {
     "store": "googleplay",
-    "total": 46620,
+    "total": 46619,
     "rating": 4.3,
     "free": true,
     "checked": "2026-12-09"
   },
   "bebi-baby-games-for-2-4y-kids": {
     "store": "googleplay",
-    "total": 244156,
+    "total": 244160,
     "rating": 4.6,
     "free": true,
     "checked": "2026-12-09"
@@ -308,7 +310,7 @@
   },
   "coloring-games-for-kids-2-5-y": {
     "store": "googleplay",
-    "total": 35173,
+    "total": 35176,
     "rating": 4.3,
     "free": true,
     "checked": "2026-12-09"
@@ -379,6 +381,7 @@
         "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1469690/ss_4f65191e28e70de751a021b3ffae219c4e27afd8.1920x1080.jpg?t=1774212626"
       }
     ],
+    "demo": "1624250",
     "checked": "2026-12-09"
   },
   "drown-land": {
@@ -410,6 +413,38 @@
       {
         "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2500690/adb2bf5b033bb6d5ab9941e67ee2e17017cb74cb/ss_adb2bf5b033bb6d5ab9941e67ee2e17017cb74cb.600x338.jpg?t=1790115148",
         "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2500690/adb2bf5b033bb6d5ab9941e67ee2e17017cb74cb/ss_adb2bf5b033bb6d5ab9941e67ee2e17017cb74cb.1920x1080.jpg?t=1790115148"
+      }
+    ],
+    "demo": "3335430",
+    "checked": "2026-12-09"
+  },
+  "eggcellent-vr": {
+    "store": "steam",
+    "total": 1,
+    "positive": 0,
+    "percent": 0,
+    "bought": 1,
+    "price": "$2.99",
+    "free": false,
+    "basePrice": 2.99,
+    "platforms": [
+      "Windows"
+    ],
+    "comingSoon": false,
+    "released": "Dec 26, 2018",
+    "publisher": "Happy Bat",
+    "shots": [
+      {
+        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/727840/ss_4c301cf54a685729804fe9535d951b9824b840a3.600x338.jpg?t=1545843604",
+        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/727840/ss_4c301cf54a685729804fe9535d951b9824b840a3.1920x1080.jpg?t=1545843604"
+      },
+      {
+        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/727840/ss_71220abcec273189bfb7a156f013aef6d4aca79f.600x338.jpg?t=1545843604",
+        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/727840/ss_71220abcec273189bfb7a156f013aef6d4aca79f.1920x1080.jpg?t=1545843604"
+      },
+      {
+        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/727840/ss_80d053250552bf4565682e7ffc52288be8c7be06.600x338.jpg?t=1545843604",
+        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/727840/ss_80d053250552bf4565682e7ffc52288be8c7be06.1920x1080.jpg?t=1545843604"
       }
     ],
     "checked": "2026-12-09"
@@ -446,6 +481,7 @@
         "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4644500/cc9b80bad760a06bf8d7419c538a05e91b961b71/ss_cc9b80bad760a06bf8d7419c538a05e91b961b71.1920x1080.jpg?t=1796744786"
       }
     ],
+    "demo": "5321240",
     "checked": "2026-12-09"
   },
   "fish-eat-fish-go-feed-to-grow": {
@@ -456,7 +492,7 @@
   },
   "fun-dinosaur-games-for-kids": {
     "store": "googleplay",
-    "total": 2629,
+    "total": 2631,
     "rating": 4.7,
     "free": true,
     "checked": "2026-12-09"
@@ -750,6 +786,7 @@
         "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/679720/ss_56a761b0e0b0e6fb443241d4332495aeacd540fe.1920x1080.jpg?t=1524572706"
       }
     ],
+    "demo": "768160",
     "checked": "2026-12-09"
   },
   "mainframe-defenders": {
@@ -853,6 +890,7 @@
         "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2292700/ss_14ece42c1f33b8309a2181e24d79ad8bea6e66eb.1920x1080.jpg?t=1725891901"
       }
     ],
+    "demo": "2333730",
     "checked": "2026-12-09"
   },
   "mountain-rescue-caucasus": {
@@ -901,6 +939,33 @@
     "total": 21,
     "rating": 3.6,
     "free": true,
+    "checked": "2026-12-09"
+  },
+  "one-more-bite": {
+    "store": "steam",
+    "total": 0,
+    "positive": 0,
+    "percent": null,
+    "bought": 0,
+    "platforms": [
+      "Windows"
+    ],
+    "comingSoon": true,
+    "publisher": "Mtatsminda Studio",
+    "shots": [
+      {
+        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5681920/645762ae12e5da40492ddffee8478f35179888eb/ss_645762ae12e5da40492ddffee8478f35179888eb.600x338.jpg?t=1796673178",
+        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5681920/645762ae12e5da40492ddffee8478f35179888eb/ss_645762ae12e5da40492ddffee8478f35179888eb.1920x1080.jpg?t=1796673178"
+      },
+      {
+        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5681920/2cd6eaf91738ab5a57440ea62b1a9d2f3826edaf/ss_2cd6eaf91738ab5a57440ea62b1a9d2f3826edaf.600x338.jpg?t=1796673178",
+        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5681920/2cd6eaf91738ab5a57440ea62b1a9d2f3826edaf/ss_2cd6eaf91738ab5a57440ea62b1a9d2f3826edaf.1920x1080.jpg?t=1796673178"
+      },
+      {
+        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5681920/4c382b44a595410163d0913d2c8765d48e5a5eb6/ss_4c382b44a595410163d0913d2c8765d48e5a5eb6.600x338.jpg?t=1796673178",
+        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5681920/4c382b44a595410163d0913d2c8765d48e5a5eb6/ss_4c382b44a595410163d0913d2c8765d48e5a5eb6.1920x1080.jpg?t=1796673178"
+      }
+    ],
     "checked": "2026-12-09"
   },
   "pet-games-for-kids": {
@@ -1016,10 +1081,10 @@
   },
   "retro-coder-2000": {
     "store": "steam",
-    "total": 7,
-    "positive": 7,
+    "total": 8,
+    "positive": 8,
     "percent": 100,
-    "bought": 4,
+    "bought": 5,
     "price": "$9.99",
     "free": false,
     "basePrice": 9.99,
@@ -1043,6 +1108,7 @@
         "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5418530/36974894cdc0c128d4570dd33da5dd276c9cbb26/ss_36974894cdc0c128d4570dd33da5dd276c9cbb26.1920x1080.jpg?t=1795860281"
       }
     ],
+    "demo": "5472480",
     "checked": "2026-12-09"
   },
   "roller-cactus": {
@@ -1161,6 +1227,7 @@
         "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1811190/89d1b2b6d008ac14459ab48f0f3c2c5d263cff48/ss_89d1b2b6d008ac14459ab48f0f3c2c5d263cff48.1920x1080.jpg?t=1796408036"
       }
     ],
+    "demo": "4423080",
     "checked": "2026-12-09"
   },
   "the-seven-enchantments": {
@@ -1221,6 +1288,7 @@
         "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/969330/ss_dda2eee5c0a25a36989f21bf0120abe0fd225e85.1920x1080.jpg?t=1796740972"
       }
     ],
+    "demo": "1320480",
     "checked": "2026-12-09"
   },
   "toddler-space-learning-games": {
@@ -1235,6 +1303,33 @@
     "total": 2123,
     "rating": 3.5,
     "free": true,
+    "checked": "2026-12-09"
+  },
+  "unobserved": {
+    "store": "steam",
+    "total": 0,
+    "positive": 0,
+    "percent": null,
+    "bought": 0,
+    "platforms": [
+      "Windows"
+    ],
+    "comingSoon": true,
+    "publisher": "Revolt Entertainment",
+    "shots": [
+      {
+        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5471960/3c39f1618784fa16af119f793cdcc8dfcab1fd07/ss_3c39f1618784fa16af119f793cdcc8dfcab1fd07.600x338.jpg?t=1794442876",
+        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5471960/3c39f1618784fa16af119f793cdcc8dfcab1fd07/ss_3c39f1618784fa16af119f793cdcc8dfcab1fd07.1920x1080.jpg?t=1794442876"
+      },
+      {
+        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5471960/9051ff77ea92cb4d173ba7643df048414d3cf4b8/ss_9051ff77ea92cb4d173ba7643df048414d3cf4b8.600x338.jpg?t=1794442876",
+        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5471960/9051ff77ea92cb4d173ba7643df048414d3cf4b8/ss_9051ff77ea92cb4d173ba7643df048414d3cf4b8.1920x1080.jpg?t=1794442876"
+      },
+      {
+        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5471960/6d54f48b90bdd25e199128c93eaae7767636a0e3/ss_6d54f48b90bdd25e199128c93eaae7767636a0e3.600x338.jpg?t=1794442876",
+        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5471960/6d54f48b90bdd25e199128c93eaae7767636a0e3/ss_6d54f48b90bdd25e199128c93eaae7767636a0e3.1920x1080.jpg?t=1794442876"
+      }
+    ],
     "checked": "2026-12-09"
   },
   "upperland": {

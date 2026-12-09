@@ -1,12 +1,20 @@
 ---
 // „გატესტე თამაში“: ღია და ახლახან დასრულებული ტესტების სია. რა არის ღია, ბაზამ იცის
 // (supabase/migrations/007_playtests.sql); თამაშის სახელი და სურათი კატალოგიდან მოდის აწყობისას.
+// დემოების სია ავტომატურია: Steam-ს ყოველდღე ვეკითხებით (scripts/fetch-stats.mjs), დეველოპერს არაფერი აქვს გასაკეთებელი.
 import Base from '../layouts/Base.astro';
+import StoreIcon from '../components/StoreIcon.astro';
 import { allGames } from '../lib/content.js';
 import { POINTS, BADGES } from '../lib/levels.js';
 import { url, asset } from '../lib/url.js';
+import { statsOf, demoGames } from '../lib/stats.js';
+import { gameFacets } from '../lib/facets.js';
+import { statusLabels } from '../config.js';
 
-const games = Object.fromEntries((await allGames()).map((g) => [g.id, { name: g.data.name, developer: g.data.developer, image: asset(g.data.image) }]));
+const all = await allGames();
+const games = Object.fromEntries(all.map((g) => [g.id, { name: g.data.name, developer: g.data.developer, image: asset(g.data.image) }]));
+const demos = demoGames(all);
+const freeCount = all.filter((g) => gameFacets(g.data, statsOf(g.id)).price.includes('free')).length;
 ---
 <Base title="გატესტე თამაში" path="/playtests/" description="ქართული თამაშების ღია ტესტირება: ითამაშე სატესტო ვერსია გამოსვლამდე და დაწერე ანგარიში დეველოპერისთვის.">
   <h1>გატესტე თამაში</h1>
@@ -14,6 +22,7 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, { name: g.
     ქართველი დეველოპერები აქ დებენ თამაშის სატესტო ვერსიას, სანამ გამოვა. ითამაშე და დაწერე, რა გაფუჭდა, რა იყო გაუგებარი და რა მოგეწონა:
     GGI-ს გუნდი ანგარიშს დეველოპერს გადასცემს. სასარგებლო ანგარიშზე +{POINTS.test} ქულა და ბეჯი „{BADGES.tester.name}“.
     დაწვრილებით <a href={url('/how-we-work/#playtests')}>წესებში</a>.
+    {demos.length > 0 && <>{' '}ქვემოთ ასევე ნახავ <a href="#demos">ყველა ქართული თამაშის დემოს</a>, რომელიც ახლავე შეგიძლია ითამაშო.</>}
   </p>
 
   <div data-playtests data-games={JSON.stringify(games)} data-games-url={url('/games/')}>
@@ -23,6 +32,36 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, { name: g.
       <div class="section-head"><h2>ახლა ღიაა</h2></div>
       <div class="pt-list" data-open-list></div>
     </section>
+
+    {demos.length > 0 && (
+      <section id="demos" data-demos>
+        <div class="section-head"><h2>ითამაშე ახლავე: დემოები</h2><span>{demos.length} თამაში</span></div>
+        <p class="muted demo-lead">
+          უფასო დემოები Steam-ზე. სია თავისით ახლდება დღეში ერთხელ: როგორც კი კატალოგის თამაშს დემო გამოუჩნდება, აქ დაემატება.
+          თუ დემო მოგეწონა, დაამატე თამაში Wishlist-ში: გამოუსვლელ თამაშს ეს ყველაზე მეტად ეხმარება.
+        </p>
+        <div class="grid demo-grid">
+          {demos.map(({ game, demo }) => (
+            <article class="demo" data-demo={game.id}>
+              <a class="demo-img" href={url(`/games/${game.id}/`)} tabindex="-1" aria-hidden="true">
+                <img src={asset(game.data.image)} referrerpolicy="no-referrer" alt="" loading="lazy" width="480" height="270" />
+              </a>
+              <h3><a href={url(`/games/${game.id}/`)}>{game.data.name}</a></h3>
+              <span class="small muted">{game.data.developer} · {game.data.genre}</span>
+              <span class="tags"><span class:list={['tag', 'dot', { good: game.data.status === 'released' }]}>{statusLabels[game.data.status]}</span></span>
+              <a class="btn small ghost" href={demo} target="_blank" rel="noopener" data-demo-link={game.id} data-demo-from="playtests" aria-label={`ითამაშე დემო: ${game.data.name}`}>
+                <StoreIcon store="steam" size={16} />ითამაშე დემო
+              </a>
+            </article>
+          ))}
+        </div>
+        {freeCount > 0 && (
+          <p class="muted" data-free-games>
+            სრულად უფასო თამაშებიც არის: <a href={`${url('/games/')}?price=free`}>{freeCount} უფასო თამაში კატალოგში →</a>
+          </p>
+        )}
+      </section>
+    )}
 
     <section data-past hidden>
       <div class="section-head"><h2>დასრულებული</h2><span>ბოლო ნახევარი წელი</span></div>
@@ -40,6 +79,15 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, { name: g.
   .lead { max-width: 720px; }
   [data-state] { margin-top: 24px; }
   .dev { margin-top: 48px; max-width: 720px; }
+  #demos { scroll-margin-top: 90px; }
+  .demo-lead { max-width: 720px; margin-top: 0; }
+  .demo-grid { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+  .demo { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .demo-img img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+  .demo h3 { margin: 2px 0 0; font-size: 1rem; overflow-wrap: anywhere; }
+  .demo h3 a { color: var(--white); }
+  .demo .btn { gap: 8px; margin-top: auto; align-self: flex-start; }
+  [data-free-games] { margin-top: 20px; }
   .dev strong { color: var(--white); }
   .pt-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
   [data-playtests] :global(.pt-card) { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; min-width: 0; }
@@ -62,6 +110,12 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, { name: g.
   import { h, fmtDate } from '../lib/dom.js';
   import { num } from '../lib/stats.js';
   import { REPORT_STATUS, phase } from '../lib/playtests.js';
+  import { capture } from '../lib/analytics.js';
+
+  // დემოზე გადასვლა (ახალ ჩანართში იხსნება). ბაზა აქ საჭირო არ არის: სია აწყობისას იწერება.
+  for (const a of document.querySelectorAll('[data-demo-link]')) a.addEventListener('click', () => {
+    capture('demo_click', { game: a.dataset.demoLink, from: a.dataset.demoFrom || '' });
+  });
 
   const root = document.querySelector('[data-playtests]');
   if (root) {
@@ -114,7 +168,7 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, { name: g.
         $('[data-past-list]').replaceChildren(...past.map(pastCard));
         $('[data-open]').hidden = open.length === 0;
         $('[data-past]').hidden = past.length === 0;
-        say(open.length ? '' : 'ამჟამად ღია ტესტი არ არის. როგორც კი დეველოპერი ვერსიას დადებს, აქ გამოჩნდება.');
+        say(open.length ? '' : `ამჟამად ღია ტესტი არ არის. როგორც კი დეველოპერი ვერსიას დადებს, აქ გამოჩნდება.${$('[data-demos]') ? ' მანამდე ითამაშე დემოები ქვემოთ.' : ''}`);
       }
     }
   }

@@ -62,7 +62,7 @@ describe('ვარიანტები მონაცემებიდან
 describe('თვისებები', () => {
   it('თამაში: ფასი, პლატფორმა, AI, დამალული ჯგუფები', () => {
     const f = gameFacets({ free: false, platforms: ['Windows'], status: 'released', genre: 'Horror', developer: 'X', ai: 'used' });
-    expect(f).toEqual({ price: ['paid'], platform: ['Windows'], ai: ['used'], status: ['released'], genre: ['Horror'], developer: ['X'] });
+    expect(f).toEqual({ price: ['paid'], platform: ['Windows'], demo: [], ai: ['used'], status: ['released'], genre: ['Horror'], developer: ['X'] });
     expect(gameFacets({ free: true, status: 'prototype' })).toMatchObject({ price: ['free'], platform: [], ai: [] });
   });
   it('სტუდია: ტიპი, თემები, ვაკანსია', () => {
