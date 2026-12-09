@@ -1,4 +1,4 @@
-// კვირეული მეთვალყურე: ამოწმებს Steam-ზე იმ სტუდიებს და თამაშებს, რომლებიც უკვე კატალოგშია.
+// კვირეული მეთვალყურე: ამოწმებს მაღაზიებში (Steam, Google Play, itch.io) იმ სტუდიებს და თამაშებს, რომლებიც უკვე კატალოგშია.
 // AI-ს არ იყენებს. პოულობს: ახალ თამაშებს იმავე დეველოპერისგან, გამოსულ თამაშებს, გამქრალ გვერდებს, დეველოპერის განცხადებებს.
 //
 //   node scripts/watch-catalog.mjs scan         ამოწმებს მაღაზიას და წერს agents/watch/findings.json-ს
@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { steamAppId } from './lib/stats.mjs';
 import { searchAppIds, steamGame, sharesDeveloper, ownDeveloperNames, steamNews, checkText, gameFile, gameSlug, setStatus, newsDraft } from './lib/watch.mjs';
 import { QUESTIONS, fingerprint, reviewProblems } from './lib/review.mjs';
+import { storeKey, sameGame, findingId, studioStorePages, playUrl, playDeveloperApps, playGame, itchProfileGames, itchGame } from './lib/stores.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const GAMES = path.join(root, 'src/content/games');
@@ -34,6 +35,16 @@ async function getJson(url) {
   return JSON.parse(await res.text());
 }
 
+// Google Play და itch.io: მზა API არ აქვთ, ვკითხულობთ გვერდს. status 404 = გვერდი აღარ არსებობს.
+async function getPage(url) {
+  const res = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36', 'accept-language': 'en-US,en;q=0.9' }, signal: AbortSignal.timeout(25000) });
+  if (res.status === 404) return { status: 404, html: '' };
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return { status: 200, html: await res.text() };
+}
+const playPage = (pkg, gl) => getPage(`${playUrl(pkg)}&hl=en&gl=${gl}`);
+const MAX_NEW_PER_STUDIO = 5; // ერთ გაშვებაზე ერთი სტუდიიდან: დიდი გამომცემელი კატალოგს არ უნდა ავსებდეს
+
 const list = (p) => p.map((x) => `    - ${x}`).join('\n');
 const items = (f) => [...f.newGames, ...f.news];
 
@@ -43,9 +54,10 @@ if (cmd === 'scan') {
   const studios = new Map(fs.readdirSync(STUDIOS).filter((f) => f.endsWith('.md')).map((f) => [f.slice(0, -3), fm(path.join(STUDIOS, f), 'name')]));
   const games = fs.readdirSync(GAMES).filter((f) => f.endsWith('.md')).map((f) => {
     const file = path.join(GAMES, f);
-    return { slug: f.slice(0, -3), name: fm(file, 'name'), studio: fm(file, 'studio'), status: fm(file, 'status'), appId: steamAppId(fm(file, 'storeUrl')) };
+    return { slug: f.slice(0, -3), name: fm(file, 'name'), studio: fm(file, 'studio'), status: fm(file, 'status'), appId: steamAppId(fm(file, 'storeUrl')), storeUrl: fm(file, 'storeUrl'), key: storeKey(fm(file, 'storeUrl')) };
   });
   const inCatalog = new Set(games.map((g) => g.appId).filter(Boolean));
+  const known = new Set(games.map((g) => g.key).filter(Boolean));
   const out = { date: today, statusChanges: [], deadPages: [], newGames: [], news: [], aliasesToConfirm: [], unreadable: [] };
   const devs = new Map(); // სტუდია → დეველოპერის სახელები Steam-ზე (მისი უკვე ცნობილი თამაშებიდან)
 
@@ -86,12 +98,69 @@ if (cmd === 'scan') {
       }
     }
   }
+  // ── Google Play და itch.io ────────────────────────────────────────────────
+  for (const g of games.filter((x) => /^(gp|itch):/.test(x.key ?? ''))) {
+    try {
+      if (g.key.startsWith('gp:')) {
+        const pkg = g.key.slice(3);
+        // Play 404-ს იმ ქვეყანაშიც აბრუნებს, სადაც აპი უბრალოდ არ იყიდება: გაქრობად ვთვლით მხოლოდ მაშინ, თუ არც აშშ-ში ჩანს და არც საქართველოში.
+        if ((await playPage(pkg, 'US')).status === 404 && (await playPage(pkg, 'GE')).status === 404) out.deadPages.push({ game: g.slug, name: g.name, url: playUrl(pkg) });
+      } else {
+        const page = await getPage(g.storeUrl);
+        if (page.status === 404) { out.deadPages.push({ game: g.slug, name: g.name, url: g.storeUrl }); continue; }
+        const facts = itchGame(page.html, g.storeUrl);
+        if (config.statusChanges && facts && g.status !== 'released' && facts.status === 'released') out.statusChanges.push({ game: g.slug, name: g.name, from: g.status, to: 'released', released: null, url: facts.storeUrl });
+      }
+    } catch (err) { out.unreadable.push(`${g.slug}: ${err.message}`); }
+    await sleep(400);
+  }
+  if (config.newGames) {
+    // ახალ თამაშს ვეძებთ მხოლოდ იმ სტუდიის საკუთარ გვერდზე (ბმული მის ფაილში წერია), რომელსაც კატალოგში უკვე აქვს თამაში.
+    const withGames = new Set(games.map((g) => g.studio).filter(Boolean));
+    const fresh = (key) => !known.has(key) && !seen.games.includes(key) && !out.newGames.some((n) => n.facts.key === key);
+    for (const studio of [...studios.keys()].filter((s) => withGames.has(s))) {
+      const pagesOf = studioStorePages(fs.readFileSync(path.join(STUDIOS, `${studio}.md`), 'utf8'));
+      let added = 0;
+      const mine = games.filter((g) => g.studio === studio).map((g) => g.name);
+      const add = (facts, page) => {
+        // იგივე თამაში კატალოგში უკვე დევს სხვა მაღაზიის ბმულით: მეორე ბარათი არ იქმნება.
+        if (mine.some((n) => sameGame(n, facts.name)) || out.newGames.some((n) => n.studio === studio && sameGame(n.facts.name, facts.name))) return;
+        added++; out.newGames.push({ id: findingId(facts.key), kind: 'game', studio, studioName: studios.get(studio), matchedDeveloper: page, facts });
+      };
+      for (const dev of pagesOf.play) {
+        try {
+          const page = await getPage(`${dev}${dev.includes('hl=') ? '' : '&hl=en&gl=US'}`);
+          if (page.status === 404) { out.unreadable.push(`${studio}: დეველოპერის გვერდი აღარ არის: ${dev}`); continue; }
+          for (const pkg of playDeveloperApps(page.html).filter((p) => fresh(`gp:${p}`))) {
+            if (added >= MAX_NEW_PER_STUDIO) { out.unreadable.push(`${studio}: Google Play-ზე კიდევ არის ახალი თამაშები, შემდეგ გაშვებაზე`); break; }
+            await sleep(400);
+            const facts = playGame((await playPage(pkg, 'US')).html, pkg);
+            if (facts) add(facts, dev);
+          }
+        } catch (err) { out.unreadable.push(`${studio} (Google Play): ${err.message}`); }
+        await sleep(400);
+      }
+      for (const profile of pagesOf.itch) {
+        try {
+          const page = await getPage(profile);
+          if (page.status === 404) { out.unreadable.push(`${studio}: itch.io-ს გვერდი აღარ არის: ${profile}`); continue; }
+          for (const url of itchProfileGames(page.html, profile).filter((u) => fresh(storeKey(u)))) {
+            if (added >= MAX_NEW_PER_STUDIO) { out.unreadable.push(`${studio}: itch.io-ზე კიდევ არის ახალი თამაშები, შემდეგ გაშვებაზე`); break; }
+            await sleep(400);
+            const facts = itchGame((await getPage(url)).html, url);
+            if (facts) add(facts, profile);
+          }
+        } catch (err) { out.unreadable.push(`${studio} (itch.io): ${err.message}`); }
+        await sleep(400);
+      }
+    }
+  }
   fs.mkdirSync(BOX, { recursive: true });
   fs.writeFileSync(FINDINGS, JSON.stringify(out, null, 2) + '\n');
   console.log(`გამოვიდა: ${out.statusChanges.length} · გვერდი გაქრა: ${out.deadPages.length} · ახალი თამაში: ${out.newGames.length} · სიახლე: ${out.news.length} · ვერ წაიკითხა: ${out.unreadable.length}`);
   for (const s of out.statusChanges) console.log(`  გამოვიდა: ${s.name} (${s.released})`);
   for (const d of out.deadPages) console.log(`  გვერდი გაქრა: ${d.name} ${d.url}`);
-  for (const n of out.newGames) console.log(`  ახალი თამაში: ${n.facts.name} — ${n.studioName} [${n.id}]`);
+  for (const n of out.newGames) console.log(`  ახალი თამაში (${n.facts.store ?? 'Steam'}): ${n.facts.name} — ${n.studioName} [${n.id}]`);
   for (const a of out.aliasesToConfirm) console.log(`  დასადასტურებელი სახელი: Steam-ზე „${a.developer}“ წერია ${a.studioName}-ის თამაშზე`);
   for (const n of out.news) console.log(`  სიახლე: ${n.game}: ${n.title} [${n.id}]`);
 } else if (cmd === 'check' || cmd === 'for-review' || cmd === 'apply') {
@@ -114,7 +183,7 @@ if (cmd === 'scan') {
     const bundle = { finding: it, text };
     if (cmd === 'check') { console.log(`✓ ${it.id}${text.skip ? ` (გამოტოვებულია: ${text.reason})` : ''}`); continue; }
     if (cmd === 'for-review') { if (!text.skip) console.log(JSON.stringify({ id: it.id, sha: fingerprint(bundle), questions: QUESTIONS.watch, source: it, georgianText: text }, null, 1)); continue; }
-    const mark = () => { (it.kind === 'game' ? seen.games : seen.news).push(it.kind === 'game' ? it.facts.appId : it.gid); fs.rmSync(path.join(TEXTS, `${it.id}.json`), { force: true }); fs.rmSync(path.join(REVIEWS, `${it.id}.json`), { force: true }); };
+    const mark = () => { (it.kind === 'game' ? seen.games : seen.news).push(it.kind === 'game' ? (it.facts.key ?? it.facts.appId) : it.gid); fs.rmSync(path.join(TEXTS, `${it.id}.json`), { force: true }); fs.rmSync(path.join(REVIEWS, `${it.id}.json`), { force: true }); };
     if (text.skip) { mark(); console.log(`– ${it.id}: გამოტოვებულია (${text.reason})`); continue; }
     const review = readJson(path.join(REVIEWS, `${it.id}.json`), null);
     // სიახლე, რომელსაც გადამმოწმებელმა უარი უთხრა, ყოველ კვირას თავიდან არ უნდა მოვიდეს.

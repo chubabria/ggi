@@ -6,7 +6,6 @@ city: "თბილისი"
 founded: 1999
 focus: ["დეველოპმენტი","PC თამაშები"]
 platforms: ["Windows"]
-website: "https://steamdeck.com/en/verified"
 links:
   "Instagram": "https://www.instagram.com/wise.bu"
   "Discord": "https://discord.gg/G8ZAqEJgu"
