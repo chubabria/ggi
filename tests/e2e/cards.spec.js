@@ -299,7 +299,7 @@ test.describe('კაბინეტი: ჩემი ბარათები',
     await expect(team.locator('[data-diff]')).toContainText('სახელი: Sunrise → Sunrise 2');
 
     const queued = mine(page, 'hellven');
-    await expect(queued.locator('[data-card-status]')).toHaveText('დამტკიცებულია: საიტზე გამოჩნდება დაახლოებით ერთ საათში');
+    await expect(queued.locator('[data-card-status]')).toHaveText('დამტკიცებულია: საიტზე გამოჩნდება რამდენიმე საათში');
     await expect(queued.locator('button')).toHaveCount(0);
     await expect(game(page, 'hellven').locator('[data-card-state="queued"]')).toBeVisible();
     // დამტკიცებული და ჯერ გამოუქვეყნებელი ვერსია ფორმაშიც ჩანს, რომ შემდეგმა შესწორებამ ის არ დაკარგოს.
@@ -359,7 +359,7 @@ test.describe('კაბინეტი: ჩემი ბარათები',
     await expect(g.locator('[data-soon]')).toHaveText('მალე გამოჩნდება');
     await expect(g.locator('h3 a')).toHaveCount(0);
     await expect(g.locator('[data-start], [data-test-state]')).toHaveCount(0);
-    await expect(g).toContainText('კატალოგში გამოჩნდება დაახლოებით ერთ საათში');
+    await expect(g).toContainText('კატალოგში გამოჩნდება რამდენიმე საათში');
     await g.locator('[data-card-edit]').click();
     await expect(g.locator('[data-card-form] [name="name"]')).toHaveValue('Night Shift');
     await expect(g.locator('[data-card-form] [data-cover-preview]')).toHaveAttribute('src', coverSrc(COVER));
@@ -367,7 +367,7 @@ test.describe('კაბინეტი: ჩემი ბარათები',
     await send(g.locator('[data-card-form]'));
     await expect.poll(() => args(calls, 'submit_card').length).toBe(1);
     expect(args(calls, 'submit_card')[0]).toMatchObject({ p_game: 'night-shift', p_new: false, p_cover: null, p_card: { status: 'released' } });
-    await expect(mine(page, 'night-shift').locator('[data-card-status]')).toHaveText('დამტკიცებულია: საიტზე გამოჩნდება დაახლოებით ერთ საათში');
+    await expect(mine(page, 'night-shift').locator('[data-card-status]')).toHaveText('დამტკიცებულია: საიტზე გამოჩნდება რამდენიმე საათში');
     // არსებულ თამაშზე ტესტის ღილაკი ადგილზეა.
     await expect(game(page, 'hellven').locator('[data-start]')).toBeVisible();
   });
@@ -390,6 +390,56 @@ const adminDb = (rank, over = {}) => ({
   ...over,
 });
 const queue = (page, n) => page.locator('[data-card-queue] article').nth(n);
+
+// QA 4.2: რა გადაიტანა და რა გამოტოვა გადამტანმა სკრიპტმა, საიტმა /dev/imported.json-იდან იცის.
+const imported = (page, state) => page.route('**/dev/imported.json', (route) => route.fulfill({ json: { done: [], skipped: {}, ...state } }));
+
+test.describe('კაბინეტი: გადატანის ჩანაწერი', () => {
+  test('ჩანაცვლებული ძველი შესწორება „საიტზეა“ და არა სამუდამოდ რიგში', async ({ page }) => {
+    const db = { 'rpc/my_studios': [claim()], 'rpc/dev_playtests': [], 'rpc/my_cards': [] };
+    await mockSupabase(page, { signedIn: true, db });
+    await imported(page, { done: [S2] });
+    await page.goto('/dev/');
+    const hellven = await liveCard(page, 'hellven');
+    // ძველი შესწორება (სხვა სახელით) გადავიდა, მერე ახალმა ჩაანაცვლა: საიტის ტექსტს აღარ ემთხვევა.
+    db['rpc/my_cards'] = [sub({ id: S2, kind: 'edit', game_slug: 'hellven', cover: null, status: 'approved', decided_at: '2026-12-05T10:00:00Z', card: { ...hellven, name: 'Hellven (ძველი სახელი)' } })];
+    await page.reload();
+    const row = mine(page, 'hellven');
+    await expect(row.locator('[data-card-status]')).toHaveText('საიტზეა');
+    await expect(row.locator('h3 a')).toHaveAttribute('href', /\/games\/hellven\/$/);
+    await expect(game(page, 'hellven').locator('[data-card-state]')).toHaveCount(0);
+    // ფორმა საიტის ახლანდელი ბარათით ივსება და არა ძველი შესწორებით.
+    await game(page, 'hellven').locator('[data-card-edit]').click();
+    await expect(game(page, 'hellven').locator('[data-card-form] [name="name"]')).toHaveValue(hellven.name);
+  });
+
+  test('გამოტოვებული ახალი თამაში: „ვერ გადავიდა“ მიზეზით, „მალე გამოჩნდება“ აღარ წერია', async ({ page }) => {
+    const approvedNew = sub({ status: 'approved', decided_at: '2026-12-09T10:00:00Z' });
+    await mockSupabase(page, { signedIn: true, db: { 'rpc/my_studios': [claim({ games: ['hellven', 'night-shift'] })], 'rpc/dev_playtests': [], 'rpc/my_cards': [approvedNew] } });
+    await imported(page, { skipped: { [S1]: 'ყდის ფაილი საცავში აღარ არის <img src=x onerror="window.__xss=1">' } });
+    await page.goto('/dev/');
+    const g = game(page, 'night-shift');
+    await expect(g.locator('[data-stuck]')).toHaveText('ვერ გადავიდა');
+    await expect(g.locator('[data-soon]')).toHaveCount(0);
+    await expect(g.locator('[data-card-state="failed"]')).toContainText('საიტზე ვერ გადავიდა: ყდის ფაილი საცავში აღარ არის');
+    await expect(g).not.toContainText('კატალოგში გამოჩნდება');
+    const row = mine(page, 'night-shift');
+    await expect(row.locator('[data-card-status]')).toHaveText('დამტკიცებულია, მაგრამ საიტზე ვერ გადავიდა');
+    await expect(row.locator('[data-card-fail]')).toContainText('მიზეზი: ყდის ფაილი საცავში აღარ არის');
+    await expect(row.locator('h3 a')).toHaveCount(0);
+    await noXss(page);
+    await noOverflow(page);
+  });
+
+  test('ჩანაწერი ვერ ჩაიტვირთა: კაბინეტი მუშაობს, ეტაპი შედარებით დგინდება', async ({ page }) => {
+    const approvedNew = sub({ status: 'approved', decided_at: '2026-12-09T10:00:00Z' });
+    await mockSupabase(page, { signedIn: true, db: { 'rpc/my_studios': [claim({ games: ['hellven', 'night-shift'] })], 'rpc/dev_playtests': [], 'rpc/my_cards': [approvedNew] } });
+    await page.route('**/dev/imported.json', (route) => route.fulfill({ status: 500, body: 'x' }));
+    await page.goto('/dev/');
+    await expect(game(page, 'night-shift').locator('[data-soon]')).toHaveText('მალე გამოჩნდება');
+    await expect(mine(page, 'night-shift').locator('[data-card-status]')).toHaveText('დამტკიცებულია: საიტზე გამოჩნდება რამდენიმე საათში');
+  });
+});
 
 test.describe('გუნდის გვერდი: თამაშის ბარათები', () => {
   test('მოდერატორი განყოფილებას ვერ ხედავს', async ({ page }) => {
@@ -456,6 +506,34 @@ test.describe('გუნდის გვერდი: თამაშის ბ�
     await expect(log.locator('[data-log-row="card_approve"]')).toContainText('დაუმტკიცა თამაშის ბარათი: გეიმერი — Night Shift (ახალი თამაში)');
     await expect(log.locator('[data-log-row="card_reject"]')).toContainText('უარყო თამაშის ბარათი: გეიმერი — Hellven (შესწორება) — მიზეზი: აღწერა რეკლამაა');
     await noXss(page);
+    await noOverflow(page);
+  });
+
+  test('დამტკიცებულზე ჩანს, საიტზეა, რიგშია თუ ვერ გადავიდა; გადატანის ხელით გაშვების ბმული', async ({ page }) => {
+    const db = adminDb(2, { 'rpc/staff_cards': [] });
+    await mockSupabase(page, { signedIn: true, db });
+    await imported(page, { done: [S2], skipped: { [S3]: 'სტუდია კატალოგში არ არის: ghost-studio' } });
+    await page.goto('/admin/');
+    const hellven = await liveCard(page, 'hellven');
+    db['rpc/staff_cards'] = [
+      staffCard({ id: S1, status: 'approved', decided_at: '2026-12-09T12:00:00Z' }),
+      staffCard({ id: S2, kind: 'edit', game_slug: 'hellven', cover: null, status: 'approved', decided_at: '2026-12-08T12:00:00Z', card: { ...hellven, name: 'Hellven (ძველი)' } }),
+      staffCard({ id: S3, game_slug: 'ghost-game', status: 'approved', decided_at: '2026-12-07T12:00:00Z', card: card({ name: 'Ghost' }) }),
+      staffCard({ id: S4, game_slug: 'old-game', status: 'rejected', reason: 'ყდა ამ თამაშის არ არის', decided_at: '2026-12-06T10:00:00Z', card: card({ name: 'ძველი' }) }),
+    ];
+    await page.reload();
+    const box = page.locator('[data-cards-admin]');
+    const row = (slug) => box.locator(`[data-card="${slug}"]`);
+    await expect(row('night-shift').locator('[data-card-phase]')).toHaveText('საიტზე ჯერ არ არის');
+    await expect(row('hellven').locator('[data-card-phase]')).toHaveText('საიტზეა');
+    await expect(row('ghost-game').locator('[data-card-phase]')).toHaveText('ვერ გადავიდა');
+    await expect(row('ghost-game').locator('[data-card-fail]')).toContainText('გადატანა ვერ მოხერხდა: სტუდია კატალოგში არ არის: ghost-studio');
+    await expect(row('old-game').locator('[data-card-phase]')).toHaveCount(0);
+    await expect(row('night-shift').locator('[data-card-fail]')).toHaveCount(0);
+    const run = box.locator('[data-run-import]');
+    await expect(run).toHaveAttribute('href', 'https://github.com/chubabria/ggi/actions/workflows/cards.yml');
+    await expect(run).toHaveAttribute('rel', /noopener/);
+    await expect(box).toContainText('რამდენიმე საათში');
     await noOverflow(page);
   });
 

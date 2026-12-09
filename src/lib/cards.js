@@ -6,7 +6,8 @@ export const GENRES = ['Action', 'Adventure', 'Arcade', 'Card', 'Casual', 'Educa
   'Platformer', 'Puzzle', 'Racing', 'Rhythm', 'Roguelike', 'RPG', 'Sandbox', 'Shooter', 'Simulation', 'Sports',
   'Stealth', 'Strategy', 'Survival', 'Tower Defense', 'Visual Novel'];
 export const PLATFORMS = ['Windows', 'macOS', 'Linux', 'Android', 'iOS', 'Web', 'Switch', 'Xbox', 'PlayStation', 'VR'];
-export const STATUS = { released: 'გამოსულია', 'in-development': 'მზადდება', prototype: 'პროტოტიპი' };
+// წარწერები იგივეა, რაც კატალოგში (src/config.js → statusLabels); ამას ტესტი ამოწმებს.
+export const STATUS = { released: 'გამოშვებულია', 'in-development': 'მზადდება', prototype: 'პროტოტიპი' };
 export const AI = { '': 'არ ვაცხადებ', none: 'გენერაციული AI არ გამოგვიყენებია', used: 'გამოვიყენეთ გენერაციული AI' };
 export const PRICE = { paid: 'ფასიანია', free: 'უფასოა', unknown: 'ფასი ჯერ უცნობია' };
 export const CARD_STATUS = { pending: 'განიხილება', approved: 'დამტკიცებულია', rejected: 'უარყოფილია' };
@@ -273,25 +274,45 @@ export function explainCoverUpload(error) {
 // ── კაბინეტის სიები ─────────────────────────────────────────────────────────
 // ერთი თამაშის მდგომარეობა კაბინეტში. subs: my_cards-ის პასუხი; live: კატალოგის ბარათი (cardOf) ან null.
 //   pending: განსახილველი განაცხადი; queued: დამტკიცებული, რომელიც საიტზე ჯერ არ ასახულა;
+//   failed: დამტკიცებული, რომელიც გადამტანმა სკრიპტმა გამოტოვა (state-ის მიხედვით);
 //   base: რით ივსება შესწორების ფორმა (განსახილველი → დამტკიცებული და ჯერ გამოუქვეყნებელი → საიტის ბარათი).
-export function gameCards(subs, slug, live) {
+export function gameCards(subs, slug, live, state = null) {
   const mine = (Array.isArray(subs) ? subs : []).filter((s) => s?.game_slug === slug);
   const pending = mine.find((s) => s.status === 'pending') || null;
   const approved = mine.filter((s) => s.status === 'approved').sort((a, b) => String(b.decided_at || '').localeCompare(String(a.decided_at || '')));
-  const queued = approved.length && cardPhase(approved[0], live) === 'queued' ? approved[0] : null;
-  return { pending, queued, base: pending?.card || queued?.card || live || null };
+  const last = approved.length ? cardPhase(approved[0], live, state) : '';
+  const queued = last === 'queued' ? approved[0] : null;
+  return { pending, queued, failed: last === 'failed' ? approved[0] : null, base: pending?.card || queued?.card || live || null };
 }
+// რამდენ ხანში ჩნდება დამტკიცებული ბარათი საიტზე. გადატანა GitHub-ის განრიგით ეშვება (cards.yml, საათში ერთხელ),
+// განრიგი კი ხშირად რამდენიმე საათით აგვიანებს, ამიტომ „ერთ საათს“ არ ვპირდებით.
+export const SOON = 'რამდენიმე საათში';
 export const PHASE_TEXT = {
   pending: 'განიხილება',
   rejected: 'უარყოფილია',
-  queued: 'დამტკიცებულია: საიტზე გამოჩნდება დაახლოებით ერთ საათში',
+  queued: `დამტკიცებულია: საიტზე გამოჩნდება ${SOON}`,
+  failed: 'დამტკიცებულია, მაგრამ საიტზე ვერ გადავიდა',
   live: 'საიტზეა',
 };
 
+// scripts/cards-imported.json-ის შიგთავსი უსაფრთხო ფორმით: { done: [id…], skipped: { id: მიზეზი } }.
+export function importState(raw) {
+  const s = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+  const skipped = {};
+  if (s.skipped && typeof s.skipped === 'object' && !Array.isArray(s.skipped)) for (const [id, why] of Object.entries(s.skipped)) skipped[id] = String(why ?? '').slice(0, 200);
+  return { done: Array.isArray(s.done) ? s.done.filter((id) => typeof id === 'string') : [], skipped };
+}
+// რატომ ვერ გადავიდა ბარათი ('' თუ გადავიდა ან ჯერ რიგშია).
+export const failReason = (sub, state) => (state && sub && Object.hasOwn(state.skipped, sub.id) ? state.skipped[sub.id] : '');
+
 // განაცხადი ბარათად გადაიქცა? დამტკიცებული ბარათი საიტზე მაშინ ჩანს, როცა სკრიპტი მას რეპოში გადაიტანს და საიტი აეწყობა.
-// live: კატალოგის ახლანდელი ბარათი (cardOf) ან null. აბრუნებს 'pending' | 'rejected' | 'queued' | 'live'.
-export function cardPhase(sub, live) {
+// live: კატალოგის ახლანდელი ბარათი (cardOf) ან null. state: რა გადაიტანა და რა გამოტოვა სკრიპტმა (importState) ან null.
+// აბრუნებს 'pending' | 'rejected' | 'queued' | 'failed' | 'live'. სკრიპტის ჩანაწერს ვენდობით პირველ რიგში: გადატანილი
+// ბარათი „საიტზეა“ მაშინაც, როცა მოგვიანებით სხვა შესწორებამ ჩაანაცვლა (ტექსტი საიტისას აღარ ემთხვევა).
+export function cardPhase(sub, live, state = null) {
   if (sub?.status !== 'approved') return sub?.status === 'rejected' ? 'rejected' : 'pending';
+  if (state && Object.hasOwn(state.skipped, sub.id)) return 'failed';
+  if (state && state.done.includes(sub.id)) return 'live';
   if (!live) return 'queued';
   return cardDiff(live, sub.card).length ? 'queued' : 'live';
 }

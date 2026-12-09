@@ -2,7 +2,7 @@
 name: "Cubert&#039;s Clean Sweep"
 developer: "Xebas / ხებასი"
 genre: "Puzzle"
-platforms: []
+platforms: ["Windows", "Web"]
 status: "released"
 storeName: "itch.io"
 storeUrl: "https://sabexdev.itch.io/cuberts-clean-sweep"

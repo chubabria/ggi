@@ -1084,3 +1084,32 @@ describe('თამაშის გვერდი: ტექსტები (QA
     expect([...seen].sort()).toEqual(['buy', 'play', 'see', 'wishlist']);
   });
 });
+
+describe('დეველოპერის კაბინეტი (QA 4)', () => {
+  it('გადატანის ჩანაწერი საიტზე დევს და რეპოს ფაილს ემთხვევა', () => {
+    const built = JSON.parse(fs.readFileSync(path.join(dist, 'dev/imported.json'), 'utf8'));
+    const repo = JSON.parse(fs.readFileSync(path.resolve('scripts/cards-imported.json'), 'utf8'));
+    expect(Object.keys(built).sort()).toEqual(['done', 'skipped']);
+    expect(built.done).toEqual(repo.done || []);
+    expect(Object.keys(built.skipped)).toEqual(Object.keys(repo.skipped || {}));
+  });
+
+  it('კაბინეტმა და გუნდის გვერდმა იციან, სად არის ჩანაწერი; „ერთ საათს“ არ ვპირდებით', () => {
+    for (const rel of ['dev/index.html', 'admin/index.html']) {
+      const html = pages.find((p) => p.rel === rel).html;
+      expect(html, rel).toMatch(/data-imported-url="[^"]*\/dev\/imported\.json"/);
+      expect(html, rel).not.toContain('ერთ საათში');
+    }
+    expect(pages.find((p) => p.rel === 'how-we-work/index.html').html).not.toContain('ერთ საათში');
+  });
+
+  it('სტუდიების სია ფორმაში: ქართული სახელები ლათინურზე წინ, როგორც კატალოგში', () => {
+    const html = pages.find((p) => p.rel === 'dev/index.html').html;
+    const form = html.slice(html.indexOf('data-claim-form'));
+    const names = [...form.slice(0, form.indexOf('</select>')).matchAll(/<option value="[^"]+"[^>]*>([^<]+)<\/option>/g)].map((m) => m[1]);
+    expect(names.length).toBeGreaterThan(20);
+    const firstLatin = names.findIndex((n) => /^[A-Za-z]/.test(n));
+    const lastGeorgian = names.findLastIndex((n) => /^[\u10d0-\u10ff]/.test(n));
+    if (lastGeorgian >= 0 && firstLatin >= 0) expect(lastGeorgian).toBeLessThan(firstLatin);
+  });
+});

@@ -2,7 +2,7 @@
 name: "The Liftman"
 developer: "Xebas / ხებასი"
 genre: "Simulation"
-platforms: []
+platforms: ["Web"]
 status: "released"
 storeName: "itch.io"
 storeUrl: "https://sabexdev.itch.io/the-liftman"

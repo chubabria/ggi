@@ -282,7 +282,7 @@ describe('კაბინეტის სიები', () => {
 
   it('ერთი თამაშის მდგომარეობა და რით ივსება ფორმა', () => {
     const live = card();
-    expect(gameCards([], 'hellven', live)).toEqual({ pending: null, queued: null, base: live });
+    expect(gameCards([], 'hellven', live)).toEqual({ pending: null, queued: null, failed: null, base: live });
     const p = sub();
     const old = sub({ id: S2, status: 'approved', decided_at: '2026-12-01T10:00:00Z', card: card({ name: 'შუალედური' }) });
     expect(gameCards([p, old, sub({ game_slug: 'other' })], 'hellven', live)).toMatchObject({ pending: p, queued: old, base: p.card });
@@ -292,7 +292,7 @@ describe('კაბინეტის სიები', () => {
     // ორი დამტკიცებულიდან ბოლო ითვლება.
     const newer = sub({ id: S1, status: 'approved', decided_at: '2026-12-05T10:00:00Z' });
     expect(gameCards([old, newer], 'hellven', live).queued).toBe(newer);
-    expect(gameCards(null, 'hellven', null)).toEqual({ pending: null, queued: null, base: null });
+    expect(gameCards(null, 'hellven', null)).toEqual({ pending: null, queued: null, failed: null, base: null });
   });
 
   it('ჟურნალი და ანალიტიკა იცნობს ბარათებს', () => {
@@ -410,5 +410,68 @@ describe('რეპოში გადატანა (scripts/lib/cards.mjs)', 
     expect(checkCover(new Uint8Array(COVER_LIMITS.bytes + 1)).error).toBe('ყდა ზღვარზე დიდია');
     expect(checkCover(new TextEncoder().encode('<html><script>alert(1)</script></html>')).error).toBe('ყდა სურათი არ არის');
     expect(coverFile('night-shift', 'webp')).toBe('/img/games/night-shift.webp');
+  });
+});
+
+// QA 4: დამტკიცებული ბარათის ეტაპი გადამტანი სკრიპტის ჩანაწერით (scripts/cards-imported.json).
+describe('ეტაპი გადატანის ჩანაწერით', async () => {
+  const { importState, failReason, SOON } = await import('../../src/lib/cards.js');
+  const { statusLabels } = await import('../../src/config.js');
+  const A = 'aaaaaaaa-2222-4000-8000-00000000000a';
+  const B = 'bbbbbbbb-2222-4000-8000-00000000000b';
+  const base = { name: 'Hellven', genre: 'Action', platforms: ['Windows'], status: 'released', storeUrl: 'https://store.steampowered.com/app/1/', summary: 'ა'.repeat(30), summaryEn: '',
+    free: false, priceUnknown: false, ai: '', aiNote: '', hideRevenue: false };
+  const approved = (id, over = {}, at = '2026-12-09T10:00:00Z') => ({ id, game_slug: 'hellven', kind: 'edit', status: 'approved', decided_at: at, card: { ...base, ...over } });
+
+  it('importState: უცნობ ფორმას ცარიელ ჩანაწერად კითხულობს', () => {
+    expect(importState(null)).toEqual({ done: [], skipped: {} });
+    expect(importState([])).toEqual({ done: [], skipped: {} });
+    expect(importState({ done: 'x', skipped: [] })).toEqual({ done: [], skipped: {} });
+    expect(importState({ done: [A, 5, null], skipped: { [B]: 'ყდა ცარიელია', x: null } })).toEqual({ done: [A], skipped: { [B]: 'ყდა ცარიელია', x: '' } });
+    expect(importState({ skipped: { [B]: 'ა'.repeat(500) } }).skipped[B]).toHaveLength(200);
+  });
+
+  it('გადატანილი ბარათი საიტზეა, თუნდაც მერე სხვა შესწორებამ ჩაანაცვლოს', () => {
+    const first = approved(A, { name: 'Hellven 2' }, '2026-12-08T10:00:00Z');
+    const second = approved(B, { name: 'Hellven 3' });
+    const live = { ...base, name: 'Hellven 3' };
+    const state = importState({ done: [A, B] });
+    // ჩანაწერის გარეშე ძველი ვერსია სამუდამოდ „რიგში“ რჩებოდა: ტექსტი საიტისას აღარ ემთხვევა.
+    expect(cardPhase(first, live)).toBe('queued');
+    expect(cardPhase(first, live, state)).toBe('live');
+    expect(cardPhase(second, live, state)).toBe('live');
+    expect(gameCards([first, second], 'hellven', live, state)).toMatchObject({ queued: null, failed: null, base: live });
+  });
+
+  it('გამოტოვებული ბარათი: „ვერ გადავიდა“ მიზეზით, რიგში აღარ ითვლება', () => {
+    const s = approved(A, { name: 'Hellven 2' });
+    const state = importState({ skipped: { [A]: 'ყდის ფაილი საცავში აღარ არის' } });
+    expect(cardPhase(s, base, state)).toBe('failed');
+    expect(cardPhase({ ...s, kind: 'new' }, null, state)).toBe('failed');
+    expect(failReason(s, state)).toBe('ყდის ფაილი საცავში აღარ არის');
+    expect(failReason(s, importState({}))).toBe('');
+    expect(failReason(s, null)).toBe('');
+    expect(gameCards([s], 'hellven', base, state)).toMatchObject({ queued: null, failed: s, base });
+    expect(PHASE_TEXT.failed).toMatch(/ვერ გადავიდა/);
+  });
+
+  it('ჩანაწერში არ არის: ეტაპი ისევ საიტის ბარათთან შედარებით დგინდება', () => {
+    const state = importState({ done: [B] });
+    expect(cardPhase(approved(A, { name: 'Hellven 2' }), base, state)).toBe('queued');
+    expect(cardPhase(approved(A), base, state)).toBe('live');
+    expect(cardPhase({ ...approved(A), status: 'pending' }, base, importState({ done: [A] }))).toBe('pending');
+    expect(cardPhase({ ...approved(A), status: 'rejected' }, base, importState({ skipped: { [A]: 'x' } }))).toBe('rejected');
+  });
+
+  it('„ერთ საათს“ არსად ვპირდებით: განრიგი აგვიანებს', () => {
+    expect(SOON).toBe('რამდენიმე საათში');
+    expect(PHASE_TEXT.queued).toContain(SOON);
+    for (const f of ['src/pages/dev.astro', 'src/pages/admin.astro', 'src/pages/how-we-work.astro', 'src/lib/cards.js']) {
+      expect(fs.readFileSync(f, 'utf8'), f).not.toMatch(/ერთ საათში/);
+    }
+  });
+
+  it('ეტაპის წარწერები ფორმაში იგივეა, რაც კატალოგში', () => {
+    expect(STATUS).toEqual(statusLabels);
   });
 });

@@ -14,6 +14,8 @@ export const site = {
   donateUrl: env.PUBLIC_DONATE_URL || '',
   contactEmail: env.PUBLIC_CONTACT_EMAIL || '',
   fbGroupUrl: env.PUBLIC_FB_GROUP_URL || '',
+  // რეპო GitHub-ზე: გუნდის გვერდი აქედან აჩვენებს, სად გაეშვება ბარათების გადატანა ხელით.
+  repoUrl: 'https://github.com/chubabria/ggi',
 };
 
 // icon: ზედა მენიუს ხატულა (src/layouts/Base.astro-ს ICONS).

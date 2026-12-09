@@ -9,10 +9,13 @@ import fileConfig from '../../agents/config.json';
 import { LIMITS } from '../lib/playtests.js';
 import { catalogMap, REASON } from '../lib/dev.js';
 import { url } from '../lib/url.js';
+import { site } from '../config.js';
+import { SOON } from '../lib/cards.js';
+import { kaCompare } from '../lib/ka.js';
 
 // თამაშების სია ტესტის ფორმისთვის და სახელებისთვის (slug → სახელი).
 // სტუდიები აგენტების განყოფილებისთვის: რომელ სტუდიას რა სახელით იცნობს მაღაზია.
-const studios = (await allStudios()).map((s) => ({ slug: s.id, name: s.data.name })).sort((a, b) => a.name.localeCompare(b.name));
+const studios = (await allStudios()).map((s) => ({ slug: s.id, name: s.data.name })).sort((a, b) => kaCompare(a.name, b.name));
 // studio: თამაშის ფაილის studio ველი; ბაზას აქედან ეცნობება, რომელი თამაში რომელ სტუდიას ეკუთვნის (დეველოპერების განყოფილება).
 const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, studio: g.data.studio })).sort((a, b) => a.name.localeCompare(b.name));
 ---
@@ -123,9 +126,11 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
         <div class="list" data-studio-claims></div>
       </section>
 
-      <section id="cards" data-cards-admin hidden data-cards-url={url('/dev/cards.json')} data-reason-max={REASON[1]}>
+      <section id="cards" data-cards-admin hidden data-cards-url={url('/dev/cards.json')} data-imported-url={url('/dev/imported.json')} data-reason-max={REASON[1]}>
         <div class="section-head left"><h2>თამაშის ბარათები</h2><span class="small muted">დეველოპერების გაგზავნილი ახალი თამაშები და შესწორებები; ამტკიცებს ადმინი</span></div>
-        <p class="small muted">დამტკიცებული ბარათი საიტზე თავისით ჩნდება დაახლოებით ერთ საათში. დამტკიცებამდე გახსენი ბმული და შეამოწმე:
+        <p class="small muted">დამტკიცებული ბარათი საიტზე თავისით ჩნდება {SOON}: გადატანა GitHub-ის განრიგით ეშვება და ხშირად აგვიანებს.
+          თუ მალე გინდა, <a href={`${site.repoUrl}/actions/workflows/cards.yml`} target="_blank" rel="noopener noreferrer" data-run-import>გაუშვი ხელით</a> (ღილაკი „Run workflow“).
+          დამტკიცებამდე გახსენი ბმული და შეამოწმე:
           თამაში ნამდვილად ამ სტუდიისაა, აღწერა სიმართლეს შეესაბამება და რეკლამა არ არის, ყდა ამ თამაშის სურათია.</p>
         <div class="list" data-card-queue></div>
       </section>
@@ -220,7 +225,7 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
   import { KIND_NAMES, KIND_HELP, LEVEL_OPTIONS, rewardArgs, parseCodes, codesError } from '../lib/rewards.js';
   import { REPORT_STATUS, isBuildUrl, minutesText, dayOf, openArgs, editArgs, digest } from '../lib/playtests.js';
   import { CLAIM_STATUS, claimGroups, reasonArg } from '../lib/dev.js';
-  import { KIND as CARD_KIND, CARD_STATUS, reviewRows, cardGroups, coverUrl, isCardUrl, storeName } from '../lib/cards.js';
+  import { KIND as CARD_KIND, CARD_STATUS, PHASE_TEXT, reviewRows, cardGroups, coverUrl, isCardUrl, storeName, cardPhase, importState, failReason } from '../lib/cards.js';
   import { forgetOpenTests } from '../lib/playtest-tags.js';
   import { isPostId, queueParts, reasonText } from '../lib/posts.js';
   import { SPEC, clean, fromForm, aliasesText, changes } from '../lib/agent-settings.js';
@@ -789,10 +794,12 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
     // ── თამაშის ბარათები (დეველოპერების გაგზავნილი) ──
     const cardBox = $('[data-cards-admin]');
     let cardCatalog = null; // კატალოგის ახლანდელი ბარათები: შესწორებას ამას ვადარებთ
+    let cardImports = null; // რა გადაიტანა და რა გამოტოვა გადამტანმა სკრიპტმა
     async function loadCards() {
       const box = $('[data-card-queue]');
       if (!cardCatalog) {
         try { const res = await fetch(cardBox.dataset.cardsUrl); if (res.ok) cardCatalog = await res.json(); } catch { /* შედარების გარეშე: ყველა ველი ჩანს */ }
+        try { const res = await fetch(cardBox.dataset.importedUrl); if (res.ok) cardImports = importState(await res.json()); } catch { /* ეტაპი შედარებით დადგინდება */ }
       }
       const { data, error } = await supabase.rpc('staff_cards');
       if (error || !Array.isArray(data)) return box.replaceChildren(h('p', { class: 'msg err' }, FAIL));
@@ -803,13 +810,17 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
         const msg = h('p', { class: 'msg', role: 'status' });
         const live = cardCatalog && Object.hasOwn(cardCatalog, s.game_slug) ? cardCatalog[s.game_slug] : null;
         const rows = reviewRows(s, live);
+        // დამტკიცებულზე: უკვე საიტზეა, რიგშია, თუ გადამტანმა გამოტოვა (მაშინ მიზეზიც ჩანს).
+        const phase = s.status === 'approved' ? cardPhase(s, live, cardImports) : '';
         const src = coverUrl(supabaseUrl, s.cover);
         const link = s.card?.storeUrl;
         const parts = [
           h('p', {},
             h('strong', {}, s.card?.name || s.game_slug), ' ',
             h('span', { class: 'tag' }, CARD_KIND[s.kind] || s.kind), ' ',
-            h('span', { class: s.status === 'approved' ? 'tag good' : 'tag', 'data-card-status': s.status }, CARD_STATUS[s.status] || s.status)),
+            h('span', { class: s.status === 'approved' ? 'tag good' : 'tag', 'data-card-status': s.status }, CARD_STATUS[s.status] || s.status),
+            phase && ' ', phase && h('span', { class: phase === 'live' ? 'tag good' : 'tag', 'data-card-phase': phase }, phase === 'queued' ? 'საიტზე ჯერ არ არის' : phase === 'failed' ? 'ვერ გადავიდა' : PHASE_TEXT[phase])),
+          phase === 'failed' && h('p', { class: 'msg err', 'data-card-fail': '' }, `გადატანა ვერ მოხერხდა: ${failReason(s, cardImports)}. გაასწორე მიზეზი და წაშალე ეს ჩანაწერი scripts/cards-imported.json-ის „skipped“-იდან: შემდეგ გაშვებაზე თავიდან სცდის.`),
           h('p', { class: 'small muted' },
             h('a', { class: 'who', href: `${root.dataset.profileUrl}?u=${encodeURIComponent(s.username)}` }, s.display_name || s.username), ` @${s.username} → `,
             h('a', { class: 'who', href: `${devBox.dataset.studiosUrl}${encodeURIComponent(s.studio_slug)}/` }, studioName(s.studio_slug)),

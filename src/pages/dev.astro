@@ -8,12 +8,14 @@ import { LIMITS } from '../lib/playtests.js';
 import { NOTE } from '../lib/dev.js';
 import { GENRES, PLATFORMS, STATUS, AI, PRICE, LIMITS as CARD } from '../lib/cards.js';
 import { url } from '../lib/url.js';
+import { kaCompare } from '../lib/ka.js';
+import { SOON } from '../lib/cards.js';
 
-const studios = (await allStudios()).map((s) => ({ slug: s.id, name: s.data.name })).sort((a, b) => a.name.localeCompare(b.name));
+const studios = (await allStudios()).map((s) => ({ slug: s.id, name: s.data.name })).sort((a, b) => kaCompare(a.name, b.name));
 const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.name]));
 ---
 <Base title="დეველოპერის კაბინეტი" path="/dev/" noCapture description="ქართველი დეველოპერებისთვის: დაადასტურე სტუდია, დაამატე და შეასწორე შენი თამაშის ბარათი, ტესტი თვითონ გახსენი და ანგარიშები აქვე წაიკითხე.">
-  <div data-dev data-login-url={url('/login/')} data-games-url={url('/games/')} data-studios-url={url('/studios/')} data-profile-url={url('/profile/')} data-cards-url={url('/dev/cards.json')}
+  <div data-dev data-login-url={url('/login/')} data-games-url={url('/games/')} data-studios-url={url('/studios/')} data-profile-url={url('/profile/')} data-cards-url={url('/dev/cards.json')} data-imported-url={url('/dev/imported.json')}
     data-studios={JSON.stringify(studios)} data-games={JSON.stringify(games)}>
     <h1>დეველოპერის კაბინეტი</h1>
     <p class="muted lead">
@@ -36,7 +38,7 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
       </section>
 
       <section id="new-card" data-new-card hidden>
-        <div class="section-head left"><h2>ახალი თამაშის დამატება</h2><span class="small muted">ბარათს ადმინი ამოწმებს; საიტზე ჩნდება დამტკიცებიდან დაახლოებით ერთ საათში</span></div>
+        <div class="section-head left"><h2>ახალი თამაშის დამატება</h2><span class="small muted">ბარათს ადმინი ამოწმებს; საიტზე ჩნდება დამტკიცებიდან {SOON}</span></div>
         <div data-new-slot></div>
       </section>
 
@@ -167,7 +169,7 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
   import { forgetOpenTests } from '../lib/playtest-tags.js';
   import { CLAIM_STATUS, FAIL, claimArgs, claimAnswer, explain, ownedGames, claimable, testsOf } from '../lib/dev.js';
   import { COVER_BUCKET, KIND, PHASE_TEXT, slugify, submitArgs, explain as explainCard, explainCoverUpload, coverCheck, prepareCover, coverPath, coverUrl,
-    priceOf, cardDiff, cardPhase, gameCards } from '../lib/cards.js';
+    priceOf, cardDiff, cardPhase, gameCards, importState, failReason, SOON } from '../lib/cards.js';
 
   const root = document.querySelector('[data-dev]');
   const $ = (s) => root.querySelector(s);
@@ -214,6 +216,8 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
     // ვერ ჩაიტვირთა: მაშინ კაბინეტის დანარჩენი ნაწილი (ტესტები) მაინც მუშაობს.
     let catalog = null;
     let cardsOn = false;
+    // რა გადაიტანა და რა გამოტოვა გადამტანმა სკრიპტმა. თუ ვერ ჩაიტვირთა, ეტაპს საიტის ბარათთან შედარებით ვადგენთ.
+    let imported = null;
     async function getCatalog() {
       if (catalog) return catalog;
       try {
@@ -221,6 +225,10 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
         const data = res.ok ? await res.json() : null;
         if (data && typeof data === 'object') catalog = data;
       } catch { /* ქვემოთ: ბარათების ნაწილი გამოირთვება */ }
+      try {
+        const res = await fetch(root.dataset.importedUrl);
+        if (res.ok) imported = importState(await res.json());
+      } catch { /* ეტაპი შედარებით დადგინდება */ }
       return catalog;
     }
     const liveOf = (slug) => (catalog && Object.hasOwn(catalog, slug) ? catalog[slug] : null);
@@ -237,8 +245,8 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
       if (pick) form.append(h('label', {}, 'სტუდია', h('select', { name: 'studio', required: true })));
       form.append($('[data-card-fields]').content.cloneNode(true),
         h('p', { class: 'small muted wide' }, isNew
-          ? 'ბარათს ადმინი ამოწმებს და საიტზე ჩნდება დამტკიცებიდან დაახლოებით ერთ საათში. თამაშის ფაილს GGI არ ინახავს: მიუთითე მაღაზიის ან თამაშის გვერდი. ყდა უნდა იყოს შენი თამაშის სურათი, რომლის გამოქვეყნების უფლება გაქვს.'
-          : 'შესწორებას ადმინი ამოწმებს და საიტზე ჩნდება დამტკიცებიდან დაახლოებით ერთ საათში. ყდას ნუ შეცვლი, თუ ძველი გინდა დარჩეს.'),
+          ? `ბარათს ადმინი ამოწმებს და საიტზე ჩნდება დამტკიცებიდან ${SOON}. თამაშის ფაილს GGI არ ინახავს: მიუთითე მაღაზიის ან თამაშის გვერდი. ყდა უნდა იყოს შენი თამაშის სურათი, რომლის გამოქვეყნების უფლება გაქვს.`
+          : `შესწორებას ადმინი ამოწმებს და საიტზე ჩნდება დამტკიცებიდან ${SOON}. ყდას ნუ შეცვლი, თუ ძველი გინდა დარჩეს.`),
         h('div', { class: 'row wide' }, send), msg);
       const fail = (text) => { msg.className = 'msg err wide'; msg.textContent = text; };
       // მისამართი სახელის შემდეგ დგას: სახელიდან თვითონ ივსება.
@@ -360,15 +368,17 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
       // თამაში საიტზე მხოლოდ მაშინ არის, როცა საიტი მისი ბარათით აეწყო: ახლახან დამტკიცებული ახალი თამაში ჯერ არ ჩანს.
       const onSite = Object.hasOwn(games, game);
       const live = liveOf(game);
-      const mineCards = gameCards(cards, game, live);
+      const mineCards = gameCards(cards, game, live, imported);
+      const stuck = cardsOn ? mineCards.failed : null; // დამტკიცდა, მაგრამ გადამტანმა გამოტოვა
       const head = onSite
         ? h('h3', {}, h('a', { href: `${root.dataset.gamesUrl}${encodeURIComponent(game)}/#playtest` }, gameName(game)), ' ',
           h('span', { class: open ? 'tag good' : 'tag', 'data-test-state': open ? 'open' : 'none' }, open ? 'ტესტი ღიაა' : 'ტესტი არ არის'))
-        : h('h3', {}, gameName(game), ' ', h('span', { class: 'tag', 'data-soon': '' }, 'მალე გამოჩნდება'));
+        : h('h3', {}, gameName(game), ' ', stuck ? h('span', { class: 'tag', 'data-stuck': '' }, 'ვერ გადავიდა') : h('span', { class: 'tag', 'data-soon': '' }, 'მალე გამოჩნდება'));
       const parts = [head, h('p', { class: 'small muted' }, studioName(studio)),
-        !onSite && h('p', { class: 'small muted' }, 'ბარათი დამტკიცებულია და კატალოგში გამოჩნდება დაახლოებით ერთ საათში. მერე აქვე ტესტსაც გახსნი.'),
+        !onSite && !stuck && h('p', { class: 'small muted' }, `ბარათი დამტკიცებულია და კატალოგში გამოჩნდება ${SOON}. მერე აქვე ტესტსაც გახსნი.`),
+        stuck && h('p', { class: 'small', 'data-card-state': 'failed' }, `ბარათი დამტკიცდა, მაგრამ საიტზე ვერ გადავიდა: ${failReason(stuck, imported)}. მოგვწერე და გავასწორებთ.`),
         cardsOn && mineCards.pending && h('p', { class: 'small', 'data-card-state': 'pending' }, 'ბარათის შესწორება განიხილება. ხელახლა გაგზავნა წინა ვერსიას ჩაანაცვლებს.'),
-        cardsOn && onSite && !mineCards.pending && mineCards.queued && h('p', { class: 'small', 'data-card-state': 'queued' }, 'ბარათის შესწორება დამტკიცებულია: საიტზე გამოჩნდება დაახლოებით ერთ საათში.')];
+        cardsOn && onSite && !mineCards.pending && mineCards.queued && h('p', { class: 'small', 'data-card-state': 'queued' }, `ბარათის შესწორება დამტკიცებულია: საიტზე გამოჩნდება ${SOON}.`)];
       const buttons = [];
       const extra = [];
       const cardParts = () => {
@@ -435,15 +445,16 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
     function subCard(s) {
       const msg = h('p', { class: 'msg', role: 'status' });
       const live = liveOf(s.game_slug);
-      const phase = cardPhase(s, live);
+      const phase = cardPhase(s, live, imported);
       const name = s.card?.name || s.game_slug;
       const later = cards.some((x) => x !== s && x.game_slug === s.game_slug && x.status !== 'rejected');
       const parts = [
-        h('h3', {}, phase === 'live' ? h('a', { href: `${root.dataset.gamesUrl}${encodeURIComponent(s.game_slug)}/` }, name) : name, ' ',
+        h('h3', {}, phase === 'live' && live ? h('a', { href: `${root.dataset.gamesUrl}${encodeURIComponent(s.game_slug)}/` }, name) : name, ' ',
           h('span', { class: 'tag' }, KIND[s.kind] || s.kind), ' ',
           h('span', { class: phase === 'live' || phase === 'queued' ? 'tag good' : 'tag', 'data-card-status': phase }, PHASE_TEXT[phase])),
         h('p', { class: 'small muted' }, `${studioName(s.studio_slug)} · /games/${s.game_slug}/ · ${fmtDate(s.updated_at || s.created_at)}`, !s.mine && ' · გაგზავნა თანაგუნდელმა'),
         phase === 'rejected' && s.reason && h('p', { class: 'small' }, `მიზეზი: ${s.reason}`),
+        phase === 'failed' && h('p', { class: 'small', 'data-card-fail': '' }, `მიზეზი: ${failReason(s, imported)}. მოგვწერე და გავასწორებთ.`),
       ];
       if (s.kind === 'edit' && phase === 'pending' && live) {
         const diff = cardDiff(live, s.card);

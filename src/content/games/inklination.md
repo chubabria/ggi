@@ -2,7 +2,7 @@
 name: "Inklination"
 developer: "NeBITula Games"
 genre: "Platformer"
-platforms: []
+platforms: ["Web"]
 status: "in-development"
 storeName: "itch.io"
 storeUrl: "https://nebitula.itch.io/inklination"

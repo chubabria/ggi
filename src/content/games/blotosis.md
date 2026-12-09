@@ -2,7 +2,7 @@
 name: "BloTosis"
 developer: "NeBITula Games"
 genre: "Puzzle"
-platforms: []
+platforms: ["Web"]
 status: "in-development"
 storeName: "itch.io"
 storeUrl: "https://nebitula.itch.io/blotosis"

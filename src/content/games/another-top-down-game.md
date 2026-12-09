@@ -2,7 +2,7 @@
 name: "Another Top Down Game"
 developer: "Xebas / ხებასი"
 genre: "Indie"
-platforms: []
+platforms: ["Windows"]
 status: "released"
 storeName: "itch.io"
 storeUrl: "https://sabexdev.itch.io/another-top-down-game"

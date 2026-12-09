@@ -2,7 +2,7 @@
 name: "My Time My Rules"
 developer: "ტიგა"
 genre: "Platformer"
-platforms: []
+platforms: ["Web"]
 status: "released"
 storeName: "itch.io"
 storeUrl: "https://giga-putkaradze.itch.io/my-time-my-rules"

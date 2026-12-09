@@ -2,7 +2,7 @@
 name: "The Blade of Scodfolia"
 developer: "Xebas / ხებასი"
 genre: "Adventure"
-platforms: []
+platforms: ["Web"]
 status: "released"
 storeName: "itch.io"
 storeUrl: "https://sabexdev.itch.io/the-blade-of-scodfolia"

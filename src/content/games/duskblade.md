@@ -2,7 +2,7 @@
 name: "Duskblade"
 developer: "Xebas / ხებასი"
 genre: "Action"
-platforms: []
+platforms: ["Web"]
 status: "released"
 storeName: "itch.io"
 storeUrl: "https://pyparsu.itch.io/duskblade"

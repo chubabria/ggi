@@ -2,7 +2,7 @@
 name: "FakeChecker"
 developer: "Softcurse Systems"
 genre: "Simulation"
-platforms: []
+platforms: ["Web"]
 status: "in-development"
 storeName: "itch.io"
 storeUrl: "https://softcurse.itch.io/fakechecker"
