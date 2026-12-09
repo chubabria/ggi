@@ -137,7 +137,7 @@ if (cmd === 'scan') {
     // ანგარიშისთვის ვტოვებთ მხოლოდ იმას, რაც ადამიანმა უნდა ნახოს; დანარჩენი შემდეგი scan-ით თავიდან მოიძებნება.
     fs.rmSync(FINDINGS);
     console.log(`\nჩაიწერა ${done}, სტატუსი შეიცვალა ${f.statusChanges.length}, რევიუს გარეშე დარჩა ${waiting}, ტექსტის გარეშე ან შეცდომით ${bad}.`);
-    if (f.aliasesToConfirm?.length) console.log(`დასადასტურებელი დეველოპერის სახელები (თუ იგივე სტუდიაა, დაამატე agents/config.json → watch.developerAliases):
+    if (f.aliasesToConfirm?.length) console.log(`დასადასტურებელი დეველოპერის სახელები (თუ იგივე სტუდიაა, დაამატე გუნდის გვერდზე /admin/#agents ან agents/config.json → watch.developerAliases):
 ${list(f.aliasesToConfirm.map((a) => `${a.studio}: "${a.developer}"`))}`);
     if (f.deadPages.length) console.log(`ყურადღება, მაღაზიის გვერდი გაქრა (ხელით სანახავია):\n${list(f.deadPages.map((d) => `${d.name}: ${d.url}`))}`);
   } else if (cmd === 'check') process.exitCode = bad ? 1 : 0;
