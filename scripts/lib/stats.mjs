@@ -49,8 +49,21 @@ export function parseSteamDetails(json, appId) {
   const shots = (Array.isArray(d.screenshots) ? d.screenshots : [])
     .map((x) => ({ thumb: https(x?.path_thumbnail), full: https(x?.path_full) })).filter((x) => x.thumb && x.full).slice(0, 3);
   if (shots.length) out.shots = shots;
+  // დემო: Steam თვითონ ამბობს, აქვს თუ არა თამაშს უფასო დემო (ცალკე აპია თავისი ნომრით). ვინახავთ მხოლოდ ნომერს.
+  const demo = (Array.isArray(d.demos) ? d.demos : []).map((x) => x?.appid).find((id) => Number.isInteger(id) && id > 0);
+  if (demo) out.demo = String(demo);
   return out;
 }
+
+// რა მოდის appdetails-იდან. თუ დღეს ეს მისამართი არ გვპასუხობს, გუშინდელი რჩება: თორემ ფასი, კადრები და დემო
+// ერთი დღით გაქრებოდა და მეორე დღეს დაბრუნდებოდა.
+export const DETAIL_KEYS = ['free', 'price', 'basePrice', 'platforms', 'comingSoon', 'released', 'publisher', 'shots', 'demo'];
+export function carryDetails(old) {
+  if (!old || old.store !== 'steam') return {};
+  return Object.fromEntries(DETAIL_KEYS.filter((k) => old[k] !== undefined).map((k) => [k, old[k]]));
+}
+
+export const steamAppUrl = (id) => (/^\d{1,10}$/.test(String(id ?? '')) ? `https://store.steampowered.com/app/${id}/` : null);
 
 // App Store-ის lookup: { results: [{ averageUserRating, userRatingCount, formattedPrice, price }] }
 export function parseAppStore(json) {
@@ -110,6 +123,7 @@ export function validateStats(stats, slugs) {
     if (s.rating != null && !(s.rating >= 0 && s.rating <= 5)) errors.push(`${at}: rating 0–5`);
     if (s.positive != null && s.total != null && s.positive > s.total) errors.push(`${at}: positive > total`);
     if (s.bought != null && (int(s.bought) == null || s.bought > (s.total ?? 0))) errors.push(`${at}: bought უნდა იყოს მთელი რიცხვი და არ აღემატებოდეს total-ს`);
+    if (s.demo != null && (typeof s.demo !== 'string' || !steamAppUrl(s.demo) || s.store !== 'steam')) errors.push(`${at}: demo უნდა იყოს Steam-ის აპის ნომერი (ციფრები) და მხოლოდ Steam-ის თამაშზე`);
     if (s.basePrice != null && !(typeof s.basePrice === 'number' && s.basePrice > 0 && s.basePrice < 1000)) errors.push(`${at}: basePrice დადებითი რიცხვი უნდა იყოს`);
   }
   return errors;

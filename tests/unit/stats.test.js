@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { steamAppId, appStoreId, googlePlayId, parseSteamReviews, parseSteamDetails, parseAppStore, parseGooglePlay, mergeStats, validateStats } from '../../scripts/lib/stats.mjs';
-import { ratingLabel, ratingTone, storeSummary } from '../../src/lib/stats.js';
+import { steamAppId, appStoreId, googlePlayId, parseSteamReviews, parseSteamDetails, parseAppStore, parseGooglePlay, mergeStats, validateStats, carryDetails, steamAppUrl, DETAIL_KEYS } from '../../scripts/lib/stats.mjs';
+import { ratingLabel, ratingTone, storeSummary, demoUrl, demoGames } from '../../src/lib/stats.js';
 import { gameFacets } from '../../src/lib/facets.js';
 
 describe('მაღაზიის იდენტიფიკატორი ბმულიდან', () => {
@@ -171,5 +171,74 @@ describe('თამაშის გვერდის შეჯამება',
     expect(storeSummary({ store: 'steam', total: 0, percent: null })).toBeNull();
     expect(storeSummary({ store: 'googleplay', total: 0 })).toBeNull();
     expect(storeSummary(null)).toBeNull();
+  });
+});
+
+describe('დემო Steam-იდან', () => {
+  const details = (demos) => ({ 10: { success: true, data: { is_free: false, demos } } });
+  it('იღებს პირველი დემოს ნომერს; გამეორება და ცარიელი აღწერა არ უშლის', () => {
+    expect(parseSteamDetails(details([{ appid: 3684420, description: '' }, { appid: 3684420, description: '' }]), '10').demo).toBe('3684420');
+    expect(parseSteamDetails(details([{ appid: 1320480, description: 'The Way of Wrath Demo' }]), '10').demo).toBe('1320480');
+  });
+  it('დემოს გარეშე ან გაფუჭებულ სიაზე ველი არ ჩნდება', () => {
+    for (const bad of [undefined, null, [], {}, 'yes', [{}], [{ appid: '123' }], [{ appid: -5 }], [{ appid: 1.5 }], [null], [{ appid: 0 }]]) {
+      expect(parseSteamDetails(details(bad), '10'), JSON.stringify(bad)).not.toHaveProperty('demo');
+    }
+  });
+  it('გაფუჭებულ ჩანაწერს ტოვებს და შემდეგ სწორს იღებს', () => {
+    expect(parseSteamDetails(details([{ appid: 'javascript:alert(1)' }, { appid: 42 }]), '10').demo).toBe('42');
+  });
+
+  it('ბმული მხოლოდ ციფრებიანი ნომრიდან აეწყობა', () => {
+    expect(steamAppUrl('3684420')).toBe('https://store.steampowered.com/app/3684420/');
+    expect(steamAppUrl(42)).toBe('https://store.steampowered.com/app/42/');
+    for (const bad of [null, undefined, '', '12a', '1/../x', ' 12', '12345678901', 'https://evil.example/']) expect(steamAppUrl(bad), String(bad)).toBeNull();
+  });
+  it('საიტის ბმული იგივეა და მხოლოდ Steam-ის თამაშზე', () => {
+    expect(demoUrl({ store: 'steam', demo: '3684420' })).toBe(steamAppUrl('3684420'));
+    for (const bad of [null, {}, { store: 'steam' }, { store: 'steam', demo: 3684420 }, { store: 'steam', demo: 'https://evil.example/' }, { store: 'steam', demo: '12"onclick="x' },
+      { store: 'appstore', demo: '12' }, { demo: '12' }]) expect(demoUrl(bad), JSON.stringify(bad)).toBeNull();
+  });
+
+  it('შემოწმება იჭერს არასწორ დემოს', () => {
+    const base = { store: 'steam', total: 1, positive: 1, percent: 100, checked: '2026-12-09' };
+    expect(validateStats({ a: { ...base, demo: '3684420' } }, new Set(['a']))).toEqual([]);
+    for (const demo of [3684420, 'abc', '', 'https://store.steampowered.com/app/1/', '1 2']) expect(validateStats({ a: { ...base, demo } }, new Set(['a'])), String(demo)).toHaveLength(1);
+    expect(validateStats({ a: { store: 'appstore', total: 1, checked: '2026-12-09', demo: '12' } }, new Set(['a']))).toHaveLength(1);
+  });
+
+  it('თუ Steam დეტალებს დღეს არ გვაძლევს, გუშინდელი ფასი, კადრები და დემო რჩება', () => {
+    const old = { store: 'steam', total: 5, positive: 4, percent: 80, bought: 3, price: '$4.99', free: false, basePrice: 4.99, platforms: ['Windows'], comingSoon: false,
+      released: 'Nov 19, 2025', publisher: 'X', shots: [{ thumb: 'https://a/t.jpg', full: 'https://a/f.jpg' }], demo: '42', checked: '2026-12-08' };
+    const kept = carryDetails(old);
+    expect(Object.keys(kept).sort()).toEqual([...DETAIL_KEYS].sort());
+    expect(kept).toMatchObject({ demo: '42', price: '$4.99', free: false });
+    // რევიუები და თარიღი ძველიდან არ გადმოდის: ისინი დღეს ცალკე წაიკითხა.
+    for (const k of ['store', 'total', 'positive', 'percent', 'bought', 'checked']) expect(kept, k).not.toHaveProperty(k);
+    expect(carryDetails({ store: 'steam', total: 1, checked: '2026-12-08' })).toEqual({});
+    expect(carryDetails(undefined)).toEqual({});
+    expect(carryDetails({ store: 'appstore', free: true })).toEqual({});
+  });
+  it('რაც parseSteamDetails-ს შეუძლია დააბრუნოს, ყველაფერი გადმოსატან სიაშია', () => {
+    const full = parseSteamDetails({ 10: { success: true, data: { is_free: false, price_overview: { final_formatted: '$4.99', currency: 'USD', initial: 499 }, platforms: { windows: true },
+      release_date: { coming_soon: false, date: 'Nov 19, 2025' }, publishers: ['X'], screenshots: [{ path_thumbnail: 'https://a/t.jpg', path_full: 'https://a/f.jpg' }], demos: [{ appid: 42 }] } } }, '10');
+    expect(Object.keys(full).sort()).toEqual([...DETAIL_KEYS].sort());
+  });
+
+  const game = (id, name, status) => ({ id, data: { name, status } });
+  it('დემოების სია: მხოლოდ დემოიანი თამაშები, ჯერ გამოუსვლელები, მერე სახელით', () => {
+    const games = [game('r2', 'Zeta', 'released'), game('d1', 'Mother', 'in-development'), game('none', 'Alpha', 'released'), game('r1', 'Beta', 'released'), game('p1', 'Alpha Proto', 'prototype'), game('mob', 'Mobile', 'released')];
+    const stats = { r2: { store: 'steam', demo: '2' }, d1: { store: 'steam', demo: '1' }, r1: { store: 'steam', demo: '3' }, p1: { store: 'steam', demo: '4' }, none: { store: 'steam' }, mob: { store: 'googleplay', demo: '9' } };
+    const list = demoGames(games, (slug) => stats[slug] || null);
+    expect(list.map((x) => x.game.id)).toEqual(['p1', 'd1', 'r1', 'r2']);
+    expect(list[0].demo).toBe('https://store.steampowered.com/app/4/');
+    expect(demoGames([], () => null)).toEqual([]);
+  });
+
+  it('ფილტრი: „აქვს დემო“ მხოლოდ დემოიან თამაშზე', () => {
+    expect(gameFacets({ status: 'released' }, { store: 'steam', demo: '42' }).demo).toEqual(['yes']);
+    expect(gameFacets({ status: 'released' }, { store: 'steam' }).demo).toEqual([]);
+    expect(gameFacets({ status: 'released' }, null).demo).toEqual([]);
+    expect(gameFacets({ status: 'released' }, { store: 'steam', demo: 'x' }).demo).toEqual([]);
   });
 });

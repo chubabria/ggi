@@ -310,6 +310,27 @@ test.describe('რას ვხედავთ: მოვლენები', ()
     await expect.poll(() => ph.events.filter((e) => e.event === 'store_click').map((e) => ({ game: e.properties.game, store: e.properties.store })), T).toEqual([{ game: 'hellven', store: host }]);
   });
 
+  test('დემოზე გადასვლა: თამაში და საიდან (თამაშის გვერდი, ტესტირების გვერდი)', async ({ page, context }) => {
+    const stats = JSON.parse(fs.readFileSync(path.resolve('src/data/game-stats.json'), 'utf8'));
+    const slug = Object.keys(stats).find((s) => stats[s].store === 'steam' && stats[s].demo);
+    test.skip(!slug, 'კატალოგში დღეს დემო არ არის');
+    const ph = await watch(page);
+    await mockSupabase(page, { db: { 'rpc/playtest_list': [] } });
+    await answered(page, 'yes');
+    await context.route(/store\.steampowered\.com/, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<p>steam</p>' }));
+    const clicks = () => ph.events.filter((e) => e.event === 'demo_click').map((e) => ({ game: e.properties.game, from: e.properties.from }));
+
+    await page.goto(`/games/${slug}/`);
+    await expect.poll(() => names(ph), T).toContain('$pageview');
+    await page.locator('[data-demo-link]').click();
+    await expect.poll(clicks, T).toEqual([{ game: slug, from: 'game' }]);
+    expect(names(ph)).not.toContain('store_click'); // დემო მაღაზიაზე გადასვლად არ ითვლება
+
+    await page.goto('/playtests/');
+    await page.locator(`[data-demo="${slug}"] [data-demo-link]`).click();
+    await expect.poll(clicks, T).toEqual([{ game: slug, from: 'game' }, { game: slug, from: 'playtests' }]);
+  });
+
   test('ტესტირება: ვერსიის გახსნა და ანგარიშის გაგზავნა ითვლება, ტექსტი და ბმული არ მიდის', async ({ page, context }) => {
     const BUILD = 'https://antigaming.itch.io/hellven-secret-build';
     const TEXT = 'პირველ დონეზე კარი არ იღება, თუ გასაღებს ზურგიდან მიუახლოვდები.';

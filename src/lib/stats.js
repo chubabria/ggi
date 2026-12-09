@@ -6,6 +6,16 @@ export const statsOf = (slug) => stats[slug] || null;
 export const num = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 export const STORE = { steam: 'Steam', appstore: 'App Store', googleplay: 'Google Play' };
 
+// დემო: Steam-ზე ცალკე აპია თავისი ნომრით (scripts/lib/stats.mjs წერს მხოლოდ ნომერს). ბმულს აქ ვაწყობთ,
+// რომ მონაცემის ფაილში ჩაწერილი უცხო მისამართი საიტზე ვერასდროს მოხვდეს.
+export const demoUrl = (s) => (s && s.store === 'steam' && typeof s.demo === 'string' && /^\d{1,10}$/.test(s.demo) ? `https://store.steampowered.com/app/${s.demo}/` : null);
+
+// თამაშები, რომელთა დემოც ახლავე შეიძლება ითამაშო. ჯერ გამოუსვლელები (იქ მოთამაშის აზრი ყველაზე მეტად სჭირდებათ), მერე სახელით.
+export function demoGames(games, of = statsOf) {
+  return games.map((game) => ({ game, demo: demoUrl(of(game.id)) })).filter((x) => x.demo)
+    .sort((a, b) => (a.game.data.status === 'released') - (b.game.data.status === 'released') || a.game.data.name.localeCompare(b.game.data.name));
+}
+
 // მოკლე წარწერა: „Steam: 87% დადებითი · 804 რევიუ“ ან „App Store: 4.5 / 5 · 2 075 შეფასება“. რევიუების გარეშე — null.
 export function ratingLabel(s) {
   if (!s || !s.total) return null;

@@ -267,6 +267,51 @@ describe('გატესტე თამაში', () => {
     for (const p of pages) expect(p.html, p.rel).toContain(`<a href="${BASE}playtests/">გატესტე თამაში</a>`); // ქვედა ზოლი
   });
 
+  it('დემოები: ტესტირების გვერდზე, თამაშის გვერდზე, ბარათზე და ფილტრში ზუსტად ის თამაშებია, რომლებსაც Steam-ზე დემო აქვს', () => {
+    const stats = JSON.parse(fs.readFileSync(path.join(root, 'src/data/game-stats.json'), 'utf8'));
+    const withDemo = games.filter((g) => stats[g.slug]?.demo).map((g) => g.slug).sort();
+    const link = (slug) => `https://store.steampowered.com/app/${stats[slug].demo}/`;
+
+    const list = page('playtests/index.html');
+    // ეს ტესტი ყოველდღიურ განახლებაშიც ეშვება: თუ ოდესმე Steam-ზე არც ერთი დემო არ დარჩა, განყოფილება უბრალოდ ქრება.
+    expect(/<section[^>]*id="demos"/.test(list)).toBe(withDemo.length > 0);
+    expect(list.includes('href="#demos"')).toBe(withDemo.length > 0);
+    expect(attrs(list, /<article[^>]*data-demo="([^"]+)"/g).sort()).toEqual(withDemo);
+    const buttons = [...list.matchAll(/<a[^>]*data-demo-link="([^"]+)"[^>]*>/g)];
+    expect(buttons.map((m) => m[1]).sort()).toEqual(withDemo);
+    for (const m of buttons) {
+      expect(m[0], m[1]).toContain(`href="${link(m[1])}"`);
+      expect(m[0], m[1]).toMatch(/target="_blank"/);
+      expect(m[0], m[1]).toMatch(/rel="noopener"/);
+      expect(m[0], m[1]).toContain('data-demo-from="playtests"');
+    }
+    if (withDemo.length) {
+      expect(list).toMatch(new RegExp(`<span[^>]*>${withDemo.length} თამაში</span>`));
+      expect(list).toContain(`href="${BASE}games/?price=free"`);
+    }
+
+    for (const g of games) {
+      const html = pages.find((p) => p.rel === `games/${g.slug}/index.html`).html;
+      const has = withDemo.includes(g.slug);
+      const own = html.match(new RegExp(`<a[^>]*data-demo-link="${g.slug}"[^>]*>`));
+      expect(Boolean(own), g.slug).toBe(has);
+      expect(html.includes('data-demo-from="game"'), g.slug).toBe(has);
+      if (has) expect(own[0], g.slug).toContain(`href="${link(g.slug)}"`);
+    }
+
+    const catalog = page('games/index.html');
+    const cells = [...catalog.matchAll(/<div class="cell[^"]*"[^>]*data-facets="([^"]*)"[^>]*>([\s\S]*?)(?=<div class="cell|<\/main>)/g)];
+    expect(cells.length).toBe(games.length);
+    let tagged = 0;
+    for (const [, facets, body] of cells) {
+      const f = JSON.parse(unescape(facets));
+      expect(body.includes('data-demo-tag'), body.slice(0, 120)).toBe(f.demo.includes('yes'));
+      if (f.demo.includes('yes')) tagged++;
+    }
+    expect(tagged).toBe(withDemo.length);
+    expect(/data-key="demo"[^>]*data-value="yes"|data-value="yes"[^>]*data-key="demo"/.test(catalog)).toBe(withDemo.length > 0);
+  });
+
   it('ანალიტიკის გვერდი: ბმული გუნდის გვერდიდან, სამი პერიოდი, მონაცემი და გასაღები გვერდში არ დევს', () => {
     expect(page('admin/index.html')).toMatch(new RegExp(`<p[^>]*data-insights-link[^>]*\\shidden[^>]*><a[^>]*href="${BASE}admin/analytics/"`));
     const html = page('admin/analytics/index.html');
