@@ -1,0 +1,60 @@
+name: Game cards
+
+# საათში ერთხელ გადააქვს კატალოგში ბარათები, რომლებიც დეველოპერმა კაბინეტიდან (/dev/) გაგზავნა და ადმინმა დაამტკიცა
+# (scripts/import-cards.mjs). თუ გადასატანი არაფერია, აქვე მთავრდება: არც აწყობა ეშვება, არც არაფერი იწერება.
+# ჩაწერამდე მოწმდება მონაცემები და აწყობილი საიტი; მერე ეშვება გამოქვეყნება (deploy.yml), რომ ბარათი მაშინვე გამოჩნდეს.
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: cards
+  cancel-in-progress: false
+
+jobs:
+  cards:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SUPABASE_URL: ${{ vars.PUBLIC_SUPABASE_URL }}
+      SUPABASE_ANON_KEY: ${{ vars.PUBLIC_SUPABASE_ANON_KEY }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: არის გადასატანი ბარათი?
+        id: check
+        run: node scripts/import-cards.mjs --check
+      - if: steps.check.outputs.pending != '0'
+        run: npm ci
+      - name: ბარათების გადატანა
+        id: import
+        if: steps.check.outputs.pending != '0'
+        run: node scripts/import-cards.mjs
+      - name: შემოწმება ჩაწერამდე (არასწორი მონაცემი რეპოში არ ხვდება)
+        if: steps.import.outputs.changed == 'true'
+        run: npx vitest run tests/data tests/unit && npm run build && npm run test:dist
+      - name: Commit
+        id: commit
+        if: steps.import.outputs.changed == 'true'
+        run: |
+          git config user.name "ggi-cards"
+          git config user.email "ggi-cards@users.noreply.github.com"
+          git add src/content/games public/img/games scripts/cards-imported.json
+          if git diff --cached --quiet; then echo "pushed=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          git commit -m "Game cards from developers"
+          git pull --rebase
+          git push
+          echo "pushed=true" >> "$GITHUB_OUTPUT"
+      # GITHUB_TOKEN-ით გაკეთებული push სხვა workflow-ს არ უშვებს, ამიტომ გამოქვეყნებას აქედან ვიძახებთ.
+      - name: გამოქვეყნება
+        if: steps.commit.outputs.pushed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy.yml --ref main

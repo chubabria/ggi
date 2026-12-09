@@ -24,6 +24,7 @@ export const ACTION_NAMES = {
   doc_remove: 'მოხსნა დოკუმენტი', media_remove: 'მოხსნა სურათი კომენტარიდან',
   agents_settings: 'შეცვალა პარამეტრები',
   studio_approve: 'დაუმტკიცა სტუდია', studio_reject: 'უარყო სტუდიის მოთხოვნა', studio_revoke: 'გაუუქმა სტუდიის მართვა', catalog_sync: 'განაახლა ბაზაში',
+  card_approve: 'დაუმტკიცა თამაშის ბარათი', card_reject: 'უარყო თამაშის ბარათი',
 };
 const REWARD_KINDS = { claim: 'ვინც მოასწრებს', raffle: 'გათამაშება' }; // იგივეა, რაც src/lib/rewards.js-ში
 
@@ -63,6 +64,8 @@ export function describeLog(entry, { roles = ROLE_NAMES, badges = {}, studios = 
     case 'studio_approve': case 'studio_reject': case 'studio_revoke':
       return `${d.studio ? ` — ${(Object.hasOwn(studios, d.studio) && studios[d.studio]) || d.studio}` : ''}${d.reason ? ` — მიზეზი: ${d.reason}` : ''}`;
     case 'catalog_sync': return d.changed ? ` — ${d.changed} ცვლილება` : '';
+    case 'card_approve': case 'card_reject':
+      return `${d.name || d.game ? ` — ${d.name || d.game}` : ''}${d.kind === 'edit' ? ' (შესწორება)' : d.kind === 'new' ? ' (ახალი თამაში)' : ''}${d.reason ? ` — მიზეზი: ${d.reason}` : ''}`;
     default: return '';
   }
 }

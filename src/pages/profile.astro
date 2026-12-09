@@ -108,6 +108,7 @@ import { POINTS } from '../lib/levels.js';
 
 <script>
   import { MEDIA_BUCKET } from '../lib/media.js';
+  import { COVER_BUCKET } from '../lib/cards.js';
   import { supabase, currentUser } from '../lib/supabase.js';
   import { h, fmtDate } from '../lib/dom.js';
   import { levelFor, BADGES, POINTS } from '../lib/levels.js';
@@ -224,6 +225,12 @@ import { POINTS } from '../lib/levels.js';
         let failed = Boolean(media.error);
         for (let i = 0; i < files.length && !failed; i += 100) {
           failed = Boolean((await supabase.storage.from(MEDIA_BUCKET).remove(files.slice(i, i + 100))).error);
+        }
+        // იგივე თამაშის ბარათის ყდებზე (დეველოპერის კაბინეტი). სია ვერ მოვიდა = ყდა არ აქვს ატვირთული.
+        const covers = await supabase.rpc('my_covers');
+        const coverFiles = Array.isArray(covers.data) ? covers.data.filter((f) => typeof f === 'string') : [];
+        for (let i = 0; i < coverFiles.length && !failed; i += 100) {
+          failed = Boolean((await supabase.storage.from(COVER_BUCKET).remove(coverFiles.slice(i, i + 100))).error);
         }
         if (failed) { alert('შენი ატვირთული სურათები ვერ წაიშალა, ამიტომ ანგარიში არ წაშლილა. სცადე თავიდან.'); return; }
         const { error } = await supabase.rpc('delete_my_account');

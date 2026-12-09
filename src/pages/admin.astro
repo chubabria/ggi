@@ -107,6 +107,13 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
         <div class="list" data-studio-claims></div>
       </section>
 
+      <section id="cards" data-cards-admin hidden data-cards-url={url('/dev/cards.json')} data-reason-max={REASON[1]}>
+        <div class="section-head left"><h2>თამაშის ბარათები</h2><span class="small muted">დეველოპერების გაგზავნილი ახალი თამაშები და შესწორებები; ამტკიცებს ადმინი</span></div>
+        <p class="small muted">დამტკიცებული ბარათი საიტზე თავისით ჩნდება დაახლოებით ერთ საათში. დამტკიცებამდე გახსენი ბმული და შეამოწმე:
+          თამაში ნამდვილად ამ სტუდიისაა, აღწერა სიმართლეს შეესაბამება და რეკლამა არ არის, ყდა ამ თამაშის სურათია.</p>
+        <div class="list" data-card-queue></div>
+      </section>
+
       <section id="agents" data-agents-admin hidden data-defaults={JSON.stringify(fileConfig)} data-studios={JSON.stringify(studios.map((s) => s.slug))}>
         <div class="section-head left"><h2>აგენტები</h2><span class="small muted">რას ეძებენ და რამდენს; ცვლის ადმინი</span></div>
         <form class="agents-form" data-agents-form>
@@ -165,6 +172,9 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
   [data-admin] .reward-form input, [data-admin] .reward-form select, [data-admin] textarea { width: 100%; min-width: 0; }
   [data-admin] .codes { display: grid; gap: 8px; }
   [data-admin] .pre { white-space: pre-wrap; }
+  [data-admin] .card-cover { width: 100%; max-width: 320px; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); }
+  [data-admin] .diff { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: .875rem; overflow-wrap: anywhere; }
+  [data-admin] .diff b { color: var(--white); font-weight: 600; }
   [data-admin] .flag-reasons { margin: 4px 0 0; padding-left: 1.2em; color: var(--soft); }
   [data-admin] .flag-reasons li { overflow-wrap: anywhere; }
   [data-admin] .reports { display: grid; gap: 10px; border-top: 1px solid var(--line); padding-top: 12px; }
@@ -186,13 +196,14 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
 </style>
 
 <script>
-  import { supabase, currentUser } from '../lib/supabase.js';
+  import { supabase, supabaseUrl, currentUser } from '../lib/supabase.js';
   import { h, fmtDate } from '../lib/dom.js';
   import { BADGES, POINTS } from '../lib/levels.js';
   import { ROLE_NAMES, ROLE_RANK, assignableRoles, ACTION_NAMES, describeLog, logSubject } from '../lib/roles.js';
   import { KIND_NAMES, KIND_HELP, LEVEL_OPTIONS, rewardArgs, parseCodes, codesError } from '../lib/rewards.js';
   import { REPORT_STATUS, isBuildUrl, minutesText, dayOf, openArgs, editArgs, digest } from '../lib/playtests.js';
   import { CLAIM_STATUS, claimGroups, reasonArg } from '../lib/dev.js';
+  import { KIND as CARD_KIND, CARD_STATUS, reviewRows, cardGroups, coverUrl, isCardUrl, storeName } from '../lib/cards.js';
   import { forgetOpenTests } from '../lib/playtest-tags.js';
   import { isPostId, queueParts, reasonText } from '../lib/posts.js';
   import { SPEC, clean, fromForm, aliasesText, changes } from '../lib/agent-settings.js';
@@ -206,6 +217,7 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
     'bad reward': 'ჯილდოს მონაცემები არასწორია. შეამოწმე ველები.', 'too many codes': 'გასაღებები რაოდენობაზე მეტია.', 'bad code': 'გასაღებების სია ცარიელია ან გასაღები ძალიან გრძელია.',
     'already ended': 'ეს ჯილდო უკვე დასრულებულია.', 'no entrants': 'გათამაშებაში ჯერ არავინ ჩაწერილა.',
     'already decided': 'ეს მოთხოვნა უკვე განხილულია. განაახლე გვერდი.', 'bad catalog': 'თამაშების სია ბაზაში ვერ განახლდა.',
+    'slug taken': 'ეს მისამართი კატალოგში უკვე სხვა სტუდიის თამაშს უკავია. უარყავი და სთხოვე სხვა მისამართი.', 'stale card': 'თამაში კატალოგში ამ სტუდიას აღარ ეკუთვნის: განაცხადი მოძველდა. უარყავი.',
     'bad playtest': 'ტესტის მონაცემები არასწორია. შეამოწმე ბმული, აღწერა და ვადა.', 'already open': 'ამ თამაშზე ღია ტესტი უკვე არის. ჯერ ის დახურე ან შეასწორე.',
     'bad settings': 'პარამეტრები არასწორია. შეამოწმე რიცხვები და სახელების სია.', 'already closed': 'ეს ტესტი უკვე დახურულია.', 'bad decision': 'გადაწყვეტილება ვერ შეინახა.' };
   const explain = (error) => ERR[Object.keys(ERR).find((k) => (error?.message || '').includes(k))] || FAIL;
@@ -674,6 +686,65 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
     }
     if (rank >= 2) devBox.hidden = false;
 
+    // ── თამაშის ბარათები (დეველოპერების გაგზავნილი) ──
+    const cardBox = $('[data-cards-admin]');
+    let cardCatalog = null; // კატალოგის ახლანდელი ბარათები: შესწორებას ამას ვადარებთ
+    async function loadCards() {
+      const box = $('[data-card-queue]');
+      if (!cardCatalog) {
+        try { const res = await fetch(cardBox.dataset.cardsUrl); if (res.ok) cardCatalog = await res.json(); } catch { /* შედარების გარეშე: ყველა ველი ჩანს */ }
+      }
+      const { data, error } = await supabase.rpc('staff_cards');
+      if (error || !Array.isArray(data)) return box.replaceChildren(h('p', { class: 'msg err' }, FAIL));
+      const again = () => Promise.all([loadCards(), loadLog()]);
+      const { pending, decided } = cardGroups(data);
+      const item = (s) => {
+        const self = s.user_id === user.id;
+        const msg = h('p', { class: 'msg', role: 'status' });
+        const live = cardCatalog && Object.hasOwn(cardCatalog, s.game_slug) ? cardCatalog[s.game_slug] : null;
+        const rows = reviewRows(s, live);
+        const src = coverUrl(supabaseUrl, s.cover);
+        const link = s.card?.storeUrl;
+        const parts = [
+          h('p', {},
+            h('strong', {}, s.card?.name || s.game_slug), ' ',
+            h('span', { class: 'tag' }, CARD_KIND[s.kind] || s.kind), ' ',
+            h('span', { class: s.status === 'approved' ? 'tag good' : 'tag', 'data-card-status': s.status }, CARD_STATUS[s.status] || s.status)),
+          h('p', { class: 'small muted' },
+            h('a', { class: 'who', href: `${root.dataset.profileUrl}?u=${encodeURIComponent(s.username)}` }, s.display_name || s.username), ` @${s.username} → `,
+            h('a', { class: 'who', href: `${devBox.dataset.studiosUrl}${encodeURIComponent(s.studio_slug)}/` }, studioName(s.studio_slug)),
+            ' · ', s.kind === 'edit' && live ? h('a', { href: `${root.dataset.gamesUrl}${encodeURIComponent(s.game_slug)}/` }, `/games/${s.game_slug}/`) : `/games/${s.game_slug}/`,
+            ` · ${fmtDate(s.updated_at || s.created_at)}`),
+          src && h('img', { class: 'card-cover', src, alt: s.kind === 'edit' ? 'ახალი ყდა' : 'ყდა', loading: 'lazy', width: 320, height: 180 }),
+          s.kind === 'edit' && h('p', { class: 'small muted' }, src ? 'ყდა იცვლება (ზემოთ ახალია).' : 'ყდა არ იცვლება.'),
+          rows.length
+            ? h('ul', { class: 'diff', 'data-card-rows': '' }, ...rows.map((d) => h('li', { 'data-field': d.key }, h('b', {}, `${d.label}: `), s.kind === 'edit' && live ? `${d.from || '—'} → ${d.to || '—'}` : d.to)))
+            : h('p', { class: 'small muted' }, 'ტექსტი საიტის ბარათს ემთხვევა.'),
+          isCardUrl(link) && h('p', { class: 'small' }, h('a', { href: link, target: '_blank', rel: 'noopener noreferrer nofollow', 'data-card-link': '' }, 'გახსენი ბმული'), ` · ღილაკზე დაიწერება: ${storeName(link)}`),
+          s.reason && h('p', { class: 'small' }, `მიზეზი: ${s.reason}`),
+        ];
+        if (s.status === 'pending' && self) parts.push(h('p', { class: 'small muted' }, 'საკუთარ განაცხადს სხვა ადმინი განიხილავს.'));
+        else if (s.status === 'pending') {
+          const why = h('input', { name: 'reason', maxlength: cardBox.dataset.reasonMax, 'aria-label': 'მიზეზი', placeholder: 'უარის მიზეზი (დეველოპერი დაინახავს)' });
+          const yes = h('button', { class: 'btn', type: 'button', 'data-approve': '' }, 'დამტკიცება');
+          // დამტკიცებამდე თამაშების სიას კიდევ ერთხელ ვაგზავნით: ბაზა ამოწმებს, რომ მისამართი თავისუფალია და თამაში ისევ ამ სტუდიისაა.
+          yes.addEventListener('click', act(yes, msg, async () => ((await syncCatalog()) ? supabase.rpc('decide_card', { sid: s.id, verdict: 'approved', p_reason: '' }) : { error: { message: 'bad catalog' } }), again));
+          const no = h('button', { class: 'btn ghost', type: 'button', 'data-reject': '' }, 'უარყოფა');
+          no.addEventListener('click', (e) => {
+            const res = reasonArg(why.value);
+            if (res.error) { msg.className = 'msg err'; msg.textContent = res.error; return; }
+            act(no, msg, () => supabase.rpc('decide_card', { sid: s.id, verdict: 'rejected', p_reason: res.reason }), again)(e);
+          });
+          parts.push(h('div', { class: 'row' }, yes, why, no));
+        }
+        return h('article', { class: 'item', 'data-card': s.game_slug, 'data-card-kind': s.kind }, ...parts, msg);
+      };
+      const group = (title, list, key) => list.length ? [h('h3', { class: 'small muted', 'data-card-group': key }, `${title} (${list.length})`), ...list.map(item)] : [];
+      box.replaceChildren(...group('განსახილველი', pending, 'pending'), ...group('განხილული (ბოლო 30 დღე)', decided, 'decided'));
+      if (!data.length) box.replaceChildren(h('p', { class: 'muted' }, 'განაცხადი ჯერ არ არის.'));
+    }
+    if (rank >= 2) cardBox.hidden = false;
+
     // ── აგენტების პარამეტრები ──
     // ბაზაში შენახული, ან (სანამ არავის შეუნახავს) ის, რაც რეპოს agents/config.json-ში წერია.
     let agentsSaved = null; // რასაც ფორმა ადარებს: ბოლოს შენახული ან კოდის პარამეტრები
@@ -739,6 +810,6 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
     }
 
     $('[data-search]').addEventListener('submit', (e) => { e.preventDefault(); loadUsers(e.target.q.value.trim()); });
-    await Promise.all([loadReviews(), loadContent(), loadClaims(), loadUsers(), loadLog(), rank >= 2 && loadRewards(), rank >= 2 && loadEvents(), rank >= 2 && loadAgents(), loadPlaytests(), rank >= 2 && syncCatalog().then(loadDevelopers)]);
+    await Promise.all([loadReviews(), loadContent(), loadClaims(), loadUsers(), loadLog(), rank >= 2 && loadRewards(), rank >= 2 && loadEvents(), rank >= 2 && loadAgents(), loadPlaytests(), rank >= 2 && syncCatalog().then(() => Promise.all([loadDevelopers(), loadCards()]))]);
   }
 </script>

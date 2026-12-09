@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import YAML from 'yaml';
 import { estimate, span, usd } from '../../src/lib/revenue.js';
+import { GENRES, PLATFORMS, STATUS, AI, PRICE, LIMITS as CARD_LIMITS, cardOf } from '../../src/lib/cards.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const dist = path.join(root, 'dist');
@@ -388,7 +389,7 @@ describe('გატესტე თამაში', () => {
     expect(privacy).toMatch(/<strong>ტესტის ანგარიშები:<\/strong>/);
     expect(privacy).toContain('ხედავ შენ, GGI-ის გუნდი და თამაშის დეველოპერი, შენი მომხმარებლის სახელით');
     expect(privacy).toContain('ელფოსტას დეველოპერი ვერ ხედავს');
-    expect(privacy).toContain('ტესტის ანგარიშებს, სტუდიის დადასტურების მოთხოვნებს და გამოწერებს');
+    expect(privacy).toContain('ტესტის ანგარიშებს, სტუდიის დადასტურების მოთხოვნებს, თამაშის ბარათის განაცხადებს და გამოწერებს');
     // ძველი დაპირება („მხოლოდ გუნდი ხედავს“) აღარსად წერია: დადასტურებული დეველოპერი ანგარიშებს თვითონ კითხულობს.
     for (const p of pages) {
       expect(p.html, p.rel).not.toContain('ანგარიში პირადია');
@@ -419,6 +420,48 @@ describe('გატესტე თამაში', () => {
     expect(rules).toMatch(new RegExp(`<a href="${BASE}dev/"`));
     expect(page('playtests/index.html')).toMatch(new RegExp(`<a[^>]*href="${BASE}dev/"[^>]*data-dev-link`));
     for (const p of pages) expect(p.html.match(/<footer[\s\S]*?<\/footer>/)[0], p.rel).toMatch(new RegExp(`<a href="${BASE}dev/"[^>]*>დეველოპერებისთვის</a>`));
+  });
+
+  it('თამაშის ბარათი: კაბინეტის ფორმა, გუნდის რიგი, წესები და კატალოგის მონაცემები', () => {
+    const html = page('dev/index.html');
+    expect(html).toContain(`data-cards-url="${BASE}dev/cards.json"`);
+    for (const name of ['data-my-cards', 'data-new-card']) expect(html, name).toMatch(new RegExp(`<section[^>]*${name}[^>]* hidden[ >]`));
+    const tpl = html.match(/<template[^>]*data-card-fields[\s\S]*?<\/template>/)[0];
+    // ცარიელი მნიშვნელობა HTML-ში `value`-ად იწერება, ბრჭყალების გარეშე.
+    const options = (name) => [...tpl.match(new RegExp(`<select[^>]*name="${name}"[^]*?</select>`))[0].matchAll(/<option value(?:="([^"]*)")?/g)].map((m) => m[1] ?? '');
+    expect(options('genre')).toEqual(['', ...GENRES]);
+    expect(options('status')).toEqual(['', ...Object.keys(STATUS)]);
+    expect(options('price')).toEqual(Object.keys(PRICE));
+    expect(options('ai')).toEqual(Object.keys(AI));
+    expect(attrs(tpl, /<input[^>]*type="checkbox"[^>]*name="platforms"[^>]*value="([^"]+)"/g)).toEqual(PLATFORMS);
+    expect(tpl).toMatch(new RegExp(`<input[^>]*name="name"[^>]*minlength="${CARD_LIMITS.name[0]}"[^>]*maxlength="${CARD_LIMITS.name[1]}"`));
+    expect(tpl).toMatch(new RegExp(`<input[^>]*name="storeUrl"[^>]*type="url"[^>]*maxlength="${CARD_LIMITS.url[1]}"`));
+    expect(tpl).toMatch(new RegExp(`<textarea[^>]*name="summary"[^>]*minlength="${CARD_LIMITS.summary[0]}"[^>]*maxlength="${CARD_LIMITS.summary[1]}"`));
+    expect(tpl).toMatch(/<input[^>]*name="cover"[^>]*type="file"[^>]*accept="image\/jpeg,image\/png,image\/webp"/);
+
+    const admin = page('admin/index.html');
+    const tag = admin.match(/<section[^>]*data-cards-admin[^>]*>/)[0];
+    expect(tag).toMatch(/\shidden[\s>]/);
+    expect(tag).toContain(`data-cards-url="${BASE}dev/cards.json"`);
+
+    const rules = page('how-we-work/index.html');
+    expect(rules).toMatch(/<li id="cards"[^>]*><strong>თამაშის ბარათი მოდერაციით\.<\/strong>/);
+    expect(rules).toContain('საკუთარ ბარათს ვერც ადმინი ამტკიცებს');
+    expect(rules).toMatch(/<a href="#cards"/);
+    expect(page('privacy/index.html')).toContain('თამაშის ბარათის განაცხადებს');
+
+    // კატალოგის ბარათები: ყველა თამაში, იგივე ველებით, რაც ფაილშია; საკუთარი სურათი საიტის მისამართით.
+    const file = path.join(dist, 'dev', 'cards.json');
+    const cards = JSON.parse(fs.readFileSync(file, 'utf8'));
+    expect(Object.keys(cards).sort()).toEqual(games.map((g) => g.slug).sort());
+    for (const g of games) {
+      const { studio, image, ...card } = cards[g.slug];
+      expect(card, g.slug).toEqual(cardOf(g.data));
+      expect(studio, g.slug).toBe(g.data.studio ?? null);
+      if (/^https?:/.test(g.data.image)) expect(image, g.slug).toBe(g.data.image);
+      else { expect(image, g.slug).toBe(`${BASE.replace(/\/$/, '')}${g.data.image}`); expect(resolves(image), g.slug).toBe(true); }
+    }
+    expect(fs.readFileSync(file, 'utf8')).not.toMatch(/service_role|sb_secret_|@[a-z0-9-]+\.[a-z]{2,}/i);
   });
 
   it('სტუდიის გვერდიდან კაბინეტში: ბმულს სტუდია მიჰყვება', () => {

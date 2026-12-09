@@ -1,22 +1,24 @@
 ---
-// დეველოპერის კაბინეტი: სტუდიის დადასტურება და საკუთარი თამაშების ტესტები (გახსნა, შესწორება, დახურვა, ანგარიშები).
-// ვის რა შეუძლია, წყვეტს ბაზა (supabase/migrations/014_developers.sql); აქ მხოლოდ ფორმები და სიებია.
+// დეველოპერის კაბინეტი: სტუდიის დადასტურება, საკუთარი თამაშების ტესტები (გახსნა, შესწორება, დახურვა, ანგარიშები)
+// და თამაშის ბარათი (ახლის დამატება, არსებულის შესწორება; ორივეს ადმინი ამტკიცებს).
+// ვის რა შეუძლია, წყვეტს ბაზა (supabase/migrations/014_developers.sql და 015_game_cards.sql); აქ მხოლოდ ფორმები და სიებია.
 import Base from '../layouts/Base.astro';
 import { allGames, allStudios } from '../lib/content.js';
 import { LIMITS } from '../lib/playtests.js';
 import { NOTE } from '../lib/dev.js';
+import { GENRES, PLATFORMS, STATUS, AI, PRICE, LIMITS as CARD } from '../lib/cards.js';
 import { url } from '../lib/url.js';
 
 const studios = (await allStudios()).map((s) => ({ slug: s.id, name: s.data.name })).sort((a, b) => a.name.localeCompare(b.name));
 const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.name]));
 ---
-<Base title="დეველოპერის კაბინეტი" path="/dev/" noCapture description="ქართველი დეველოპერებისთვის: დაადასტურე სტუდია და შენი თამაშების ტესტი თვითონ გახსენი, ანგარიშები აქვე წაიკითხე.">
-  <div data-dev data-login-url={url('/login/')} data-games-url={url('/games/')} data-studios-url={url('/studios/')} data-profile-url={url('/profile/')}
+<Base title="დეველოპერის კაბინეტი" path="/dev/" noCapture description="ქართველი დეველოპერებისთვის: დაადასტურე სტუდია, დაამატე და შეასწორე შენი თამაშის ბარათი, ტესტი თვითონ გახსენი და ანგარიშები აქვე წაიკითხე.">
+  <div data-dev data-login-url={url('/login/')} data-games-url={url('/games/')} data-studios-url={url('/studios/')} data-profile-url={url('/profile/')} data-cards-url={url('/dev/cards.json')}
     data-studios={JSON.stringify(studios)} data-games={JSON.stringify(games)}>
     <h1>დეველოპერის კაბინეტი</h1>
     <p class="muted lead">
-      ქართულ თამაშს აკეთებ? დაადასტურე, რომ სტუდია შენია: ამას GGI-ს ადმინი ერთხელ ამოწმებს. ამის შემდეგ შენი თამაშების ტესტს
-      თვითონ ხსნი, ასწორებ და ხურავ, მოთამაშეების ანგარიშებს კი აქვე კითხულობ. უფასოა.{' '}
+      ქართულ თამაშს აკეთებ? დაადასტურე, რომ სტუდია შენია: ამას GGI-ს ადმინი ერთხელ ამოწმებს. ამის შემდეგ თამაშის ბარათს
+      თვითონ ამატებ და ასწორებ, ტესტს თვითონ ხსნი და ხურავ, მოთამაშეების ანგარიშებს კი აქვე კითხულობ. უფასოა.{' '}
       <a href={url('/how-we-work/#developers')}>წესები</a>
     </p>
     <p class="muted" data-state role="status">იტვირთება…</p>
@@ -26,6 +28,16 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
       <section id="games" data-my-games hidden>
         <div class="section-head left"><h2>ჩემი თამაშები</h2><span class="small muted">ერთ თამაშს ერთდროულად ერთი ღია ტესტი აქვს</span></div>
         <div class="list" data-game-list></div>
+      </section>
+
+      <section id="cards" data-my-cards hidden>
+        <div class="section-head left"><h2>ჩემი ბარათები</h2><span class="small muted">რაც გაგზავნე: ახალი თამაშები და შესწორებები</span></div>
+        <div class="list" data-card-list></div>
+      </section>
+
+      <section id="new-card" data-new-card hidden>
+        <div class="section-head left"><h2>ახალი თამაშის დამატება</h2><span class="small muted">ბარათს ადმინი ამოწმებს; საიტზე ჩნდება დამტკიცებიდან დაახლოებით ერთ საათში</span></div>
+        <div data-new-slot></div>
       </section>
 
       <section id="claims" data-my-claims hidden>
@@ -61,6 +73,49 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
       </label>
       <label>ვადა (არასავალდებულო) <input name="closes" type="date" /></label>
     </template>
+
+    <template data-card-fields>
+      <label>თამაშის სახელი <input name="name" required minlength={CARD.name[0]} maxlength={CARD.name[1]} /></label>
+      <label>ჟანრი
+        <select name="genre" required>
+          <option value="">აირჩიე</option>
+          {GENRES.map((g) => <option value={g}>{g}</option>)}
+        </select>
+      </label>
+      <label>ეტაპი
+        <select name="status" required>
+          <option value="">აირჩიე</option>
+          {Object.entries(STATUS).map(([v, t]) => <option value={v}>{t}</option>)}
+        </select>
+      </label>
+      <label>ფასი
+        <select name="price">{Object.entries(PRICE).map(([v, t]) => <option value={v}>{t}</option>)}</select>
+      </label>
+      <fieldset class="wide checks">
+        <legend>პლატფორმები</legend>
+        {PLATFORMS.map((p) => <label class="check"><input type="checkbox" name="platforms" value={p} /> {p}</label>)}
+      </fieldset>
+      <label class="wide">მაღაზიის ან თამაშის გვერდის ბმული (https)
+        <input name="storeUrl" type="url" required maxlength={CARD.url[1]} placeholder="https://store.steampowered.com/app/…" />
+      </label>
+      <label class="wide">მოკლე აღწერა ქართულად
+        <textarea name="summary" required minlength={CARD.summary[0]} maxlength={CARD.summary[1]} rows="3" placeholder="ერთი-ორი წინადადება: რა თამაშია და რით გამოირჩევა"></textarea>
+      </label>
+      <label class="wide">მოკლე აღწერა ინგლისურად (არასავალდებულო)
+        <textarea name="summaryEn" maxlength={CARD.summaryEn[1]} rows="2"></textarea>
+      </label>
+      <label>გენერაციული AI
+        <select name="ai">{Object.entries(AI).map(([v, t]) => <option value={v}>{t}</option>)}</select>
+      </label>
+      <label data-ai-note hidden>რაში გამოიყენეთ (არასავალდებულო) <input name="aiNote" maxlength={CARD.aiNote} placeholder="მაგ. კონცეპტ არტის ესკიზები" /></label>
+      <label class="wide check"><input type="checkbox" name="hideRevenue" /> გაყიდვების სავარაუდო შეფასება თამაშის გვერდზე არ გამოჩნდეს</label>
+      <div class="wide cover">
+        <label>ყდის სურათი: JPG, PNG ან WebP, ჰორიზონტალური (16:9)
+          <input name="cover" type="file" accept="image/jpeg,image/png,image/webp" />
+        </label>
+        <img data-cover-preview alt="" hidden width="320" height="180" />
+      </div>
+    </template>
   </div>
 </Base>
 
@@ -83,6 +138,18 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
   [data-dev] .dev-form .wide { grid-column: 1 / -1; }
   [data-dev] .dev-form input, [data-dev] .dev-form select, [data-dev] .dev-form textarea { width: 100%; min-width: 0; }
   [data-dev] .dev-form textarea { min-height: 90px; }
+  [data-dev] .dev-form label[hidden] { display: none; }
+  [data-dev] .dev-form fieldset.checks { margin: 0; border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 8px 18px; min-width: 0; }
+  [data-dev] .dev-form legend { font-size: .875rem; font-weight: 600; padding: 0 6px; }
+  [data-dev] .dev-form label.check { display: flex; align-items: center; gap: 8px; font-weight: 400; }
+  [data-dev] .dev-form label.check input { width: auto; flex: none; }
+  [data-dev] .dev-form .cover { display: grid; gap: 10px; justify-items: start; }
+  [data-dev] .dev-form .cover label { width: 100%; }
+  [data-dev] .dev-form .cover img { width: 100%; max-width: 320px; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); }
+  [data-dev] .dev-form .cover img[hidden] { display: none; }
+  [data-dev] .card-form { border-top: 1px solid var(--line); padding-top: 14px; }
+  [data-dev] .diff { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: .875rem; }
+  [data-dev] .diff b { color: var(--white); font-weight: 600; }
   [data-dev] .reports { display: grid; gap: 10px; border-top: 1px solid var(--line); padding-top: 12px; }
   [data-dev] .reports[hidden] { display: none; }
   [data-dev] .report { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 14px; display: grid; gap: 8px; }
@@ -93,12 +160,14 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
 </style>
 
 <script>
-  import { supabase, currentUser } from '../lib/supabase.js';
+  import { supabase, supabaseUrl, currentUser } from '../lib/supabase.js';
   import { h, fmtDate } from '../lib/dom.js';
   import { capture } from '../lib/analytics.js';
   import { isBuildUrl, minutesText, dayOf, openArgs, editArgs, digest } from '../lib/playtests.js';
   import { forgetOpenTests } from '../lib/playtest-tags.js';
   import { CLAIM_STATUS, FAIL, claimArgs, claimAnswer, explain, ownedGames, claimable, testsOf } from '../lib/dev.js';
+  import { COVER_BUCKET, KIND, PHASE_TEXT, slugify, submitArgs, explain as explainCard, explainCoverUpload, coverCheck, prepareCover, coverPath, coverUrl,
+    priceOf, cardDiff, cardPhase, gameCards } from '../lib/cards.js';
 
   const root = document.querySelector('[data-dev]');
   const $ = (s) => root.querySelector(s);
@@ -107,7 +176,9 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
   const studios = parse(root.dataset.studios, []);
   const games = parse(root.dataset.games, {});
   const studioName = (slug) => studios.find((s) => s.slug === slug)?.name || slug;
-  const gameName = (slug) => (Object.hasOwn(games, slug) ? games[slug] : slug);
+  // თამაშის სახელი: კატალოგიდან; თუ თამაში საიტზე ჯერ არ არის, გაგზავნილი ბარათიდან.
+  let cards = [];
+  const gameName = (slug) => (Object.hasOwn(games, slug) ? games[slug] : cards.find((s) => s.game_slug === slug && s.status !== 'rejected')?.card?.name || slug);
 
   const user = supabase ? await currentUser() : null;
   if (!supabase) state.textContent = 'ანგარიშები ჯერ ჩართული არ არის.';
@@ -139,6 +210,114 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
     };
     const openReports = new Set(); // რომელი ტესტის ანგარიშებია გაშლილი (სიის განახლებისას რომ არ დაიკეცოს)
     let claims = [];
+    // კატალოგის ბარათები (შესწორების ფორმის შესავსებად) ერთხელ იტვირთება. cardsOn = false, თუ ბარათების ნაწილი
+    // ვერ ჩაიტვირთა: მაშინ კაბინეტის დანარჩენი ნაწილი (ტესტები) მაინც მუშაობს.
+    let catalog = null;
+    let cardsOn = false;
+    async function getCatalog() {
+      if (catalog) return catalog;
+      try {
+        const res = await fetch(root.dataset.cardsUrl);
+        const data = res.ok ? await res.json() : null;
+        if (data && typeof data === 'object') catalog = data;
+      } catch { /* ქვემოთ: ბარათების ნაწილი გამოირთვება */ }
+      return catalog;
+    }
+    const liveOf = (slug) => (catalog && Object.hasOwn(catalog, slug) ? catalog[slug] : null);
+    const dropCover = async (path) => { try { await supabase.storage.from(COVER_BUCKET).remove([path]); } catch { /* ფაილი რჩება; დღიურ ზღვარში ითვლება */ } };
+
+    // ბარათის ფორმა. pick: სტუდიასა და მისამართს წევრი ირჩევს (ახალი თამაში); სხვაგან ორივე ფიქსირებულია.
+    //   base: რით ივსება; cover: უკვე ატვირთული ყდა (კალათის ბილიკი), image: ყდა საიტიდან; ორივე მხოლოდ საჩვენებლად.
+    //   keep: ყდა ბაზაში უკვე დევს (ახალი ფაილი არ არის საჭირო); resend: ეს ბილიკი თავიდან იგზავნება, თუ ახალი ფაილი არ არჩეულა.
+    function cardForm({ isNew, pick = false, studio = '', game = '', base = null, cover = null, image = null, keep = false, resend = null, after }) {
+      const msg = h('p', { class: 'msg wide', role: 'status' });
+      const send = h('button', { class: 'btn', type: 'submit' }, 'გაგზავნა განსახილველად');
+      const form = h('form', { class: 'dev-form card-form', 'data-card-form': isNew ? 'new' : 'edit' });
+      const el = (name) => form.querySelector(`[name="${name}"]`);
+      if (pick) form.append(h('label', {}, 'სტუდია', h('select', { name: 'studio', required: true })));
+      form.append($('[data-card-fields]').content.cloneNode(true),
+        h('p', { class: 'small muted wide' }, isNew
+          ? 'ბარათს ადმინი ამოწმებს და საიტზე ჩნდება დამტკიცებიდან დაახლოებით ერთ საათში. თამაშის ფაილს GGI არ ინახავს: მიუთითე მაღაზიის ან თამაშის გვერდი. ყდა უნდა იყოს შენი თამაშის სურათი, რომლის გამოქვეყნების უფლება გაქვს.'
+          : 'შესწორებას ადმინი ამოწმებს და საიტზე ჩნდება დამტკიცებიდან დაახლოებით ერთ საათში. ყდას ნუ შეცვლი, თუ ძველი გინდა დარჩეს.'),
+        h('div', { class: 'row wide' }, send), msg);
+      const fail = (text) => { msg.className = 'msg err wide'; msg.textContent = text; };
+      // მისამართი სახელის შემდეგ დგას: სახელიდან თვითონ ივსება.
+      if (pick) {
+        el('name').closest('label').after(h('label', {}, 'მისამართი საიტზე: /games/…/',
+          h('input', { name: 'slug', required: true, maxlength: 60, autocomplete: 'off', spellcheck: 'false', placeholder: 'my-game' })));
+      }
+
+      if (base) {
+        for (const k of ['name', 'genre', 'status', 'storeUrl', 'summary', 'summaryEn', 'ai', 'aiNote']) el(k).value = base[k] ?? '';
+        el('price').value = priceOf(base);
+        el('hideRevenue').checked = base.hideRevenue === true;
+        for (const box of form.querySelectorAll('[name="platforms"]')) box.checked = Array.isArray(base.platforms) && base.platforms.includes(box.value);
+      }
+      const note = form.querySelector('[data-ai-note]');
+      const syncAi = () => { note.hidden = el('ai').value !== 'used'; };
+      el('ai').addEventListener('change', syncAi);
+      syncAi();
+
+      const file = el('cover');
+      const preview = form.querySelector('[data-cover-preview]');
+      const start = cover ? coverUrl(supabaseUrl, cover) : image;
+      let shown = null; // ბრაუზერში შექმნილი დროებითი ბმული არჩეულ ფაილზე
+      const show = (src) => { preview.hidden = !src; if (src) preview.src = src; else preview.removeAttribute('src'); };
+      show(start);
+      file.addEventListener('change', () => {
+        if (shown) { URL.revokeObjectURL(shown); shown = null; }
+        const f = file.files[0];
+        if (!f) return show(start);
+        const checked = coverCheck(f);
+        if (checked.error) { file.value = ''; show(start); return fail(checked.error); }
+        msg.textContent = '';
+        shown = URL.createObjectURL(f);
+        show(shown);
+      });
+
+      if (pick) {
+        // მისამართი სახელიდან იქმნება, სანამ წევრი თვითონ არ ჩაწერს.
+        let own = false;
+        el('slug').addEventListener('input', () => { own = el('slug').value !== ''; });
+        el('name').addEventListener('input', () => { if (!own) el('slug').value = slugify(el('name').value); });
+      }
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const fd = new FormData(form);
+        const str = (k) => String(fd.get(k) ?? '');
+        const values = { name: str('name'), genre: str('genre'), status: str('status'), storeUrl: str('storeUrl'), summary: str('summary'), summaryEn: str('summaryEn'),
+          ai: str('ai'), aiNote: str('aiNote'), price: str('price'), hideRevenue: fd.get('hideRevenue') != null, platforms: fd.getAll('platforms').map(String) };
+        const where = { studio: pick ? str('studio') : studio, game: pick ? str('slug').trim() : game, isNew, form: values };
+        const f = file.files[0] || null;
+        // ჯერ ველები მოწმდება და მხოლოდ მერე იტვირთება ყდა.
+        const pre = submitArgs({ ...where, cover: resend, hasCover: keep || Boolean(f) });
+        if (pre.error) return fail(pre.error);
+        send.disabled = true; msg.className = 'msg wide'; msg.textContent = f ? 'ყდა იტვირთება…' : '';
+        let path = null;
+        if (f) {
+          const ready = await prepareCover(f);
+          if (ready.error) { send.disabled = false; return fail(ready.error); }
+          path = coverPath(user.id, crypto.randomUUID(), ready.ext);
+          const up = await supabase.storage.from(COVER_BUCKET).upload(path, ready.blob, { contentType: ready.type, upsert: false });
+          if (up.error) { send.disabled = false; return fail(explainCoverUpload(up.error)); }
+        }
+        const res = submitArgs({ ...where, cover: path || resend, hasCover: keep });
+        const { error } = await supabase.rpc('submit_card', res.args);
+        send.disabled = false;
+        if (error) { if (path) await dropCover(path); return fail(explainCard(error)); }
+        capture('card_submit', { game: where.game, kind: isNew ? 'new' : 'edit' });
+        msg.textContent = '';
+        await after(form, msg);
+      });
+      return form;
+    }
+    // ღილაკი, რომელიც ფორმას შლის და კეცავს.
+    const toggler = (btn, form) => btn.addEventListener('click', () => {
+      form.hidden = !form.hidden;
+      btn.setAttribute('aria-expanded', String(!form.hidden));
+      if (!form.hidden) form.querySelector('input, select')?.focus();
+    });
 
     async function reportsBox(t, holder) {
       const { data, error } = await supabase.rpc('dev_reports', { pid: t.id });
@@ -178,11 +357,33 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
       const { open, past } = testsOf(tests, game);
       const msg = h('p', { class: 'msg', role: 'status' });
       const again = () => { forgetOpenTests(); return load(); };
-      const head = h('h3', {}, h('a', { href: `${root.dataset.gamesUrl}${encodeURIComponent(game)}/#playtest` }, gameName(game)), ' ',
-        h('span', { class: open ? 'tag good' : 'tag', 'data-test-state': open ? 'open' : 'none' }, open ? 'ტესტი ღიაა' : 'ტესტი არ არის'));
-      const parts = [head, h('p', { class: 'small muted' }, studioName(studio))];
+      // თამაში საიტზე მხოლოდ მაშინ არის, როცა საიტი მისი ბარათით აეწყო: ახლახან დამტკიცებული ახალი თამაში ჯერ არ ჩანს.
+      const onSite = Object.hasOwn(games, game);
+      const live = liveOf(game);
+      const mineCards = gameCards(cards, game, live);
+      const head = onSite
+        ? h('h3', {}, h('a', { href: `${root.dataset.gamesUrl}${encodeURIComponent(game)}/#playtest` }, gameName(game)), ' ',
+          h('span', { class: open ? 'tag good' : 'tag', 'data-test-state': open ? 'open' : 'none' }, open ? 'ტესტი ღიაა' : 'ტესტი არ არის'))
+        : h('h3', {}, gameName(game), ' ', h('span', { class: 'tag', 'data-soon': '' }, 'მალე გამოჩნდება'));
+      const parts = [head, h('p', { class: 'small muted' }, studioName(studio)),
+        !onSite && h('p', { class: 'small muted' }, 'ბარათი დამტკიცებულია და კატალოგში გამოჩნდება დაახლოებით ერთ საათში. მერე აქვე ტესტსაც გახსნი.'),
+        cardsOn && mineCards.pending && h('p', { class: 'small', 'data-card-state': 'pending' }, 'ბარათის შესწორება განიხილება. ხელახლა გაგზავნა წინა ვერსიას ჩაანაცვლებს.'),
+        cardsOn && onSite && !mineCards.pending && mineCards.queued && h('p', { class: 'small', 'data-card-state': 'queued' }, 'ბარათის შესწორება დამტკიცებულია: საიტზე გამოჩნდება დაახლოებით ერთ საათში.')];
       const buttons = [];
       const extra = [];
+      const cardParts = () => {
+        if (!cardsOn || !mineCards.base) return;
+        const cf = cardForm({ isNew: false, studio, game, base: mineCards.base, cover: mineCards.pending?.cover || mineCards.queued?.cover || null, image: live?.image || null, after: load });
+        cf.hidden = true;
+        const btn = h('button', { class: 'btn ghost', type: 'button', 'data-card-edit': '', 'aria-expanded': 'false' }, 'ბარათის შესწორება');
+        toggler(btn, cf);
+        buttons.push(btn);
+        extra.push(cf);
+      };
+      if (!onSite) {
+        cardParts();
+        return h('article', { class: 'item', 'data-game': game }, ...parts, h('div', { class: 'row' }, ...buttons), ...extra, msg);
+      }
       if (open) {
         parts.push(h('p', { class: 'pre' }, open.focus),
           h('p', { class: 'small muted' },
@@ -220,6 +421,7 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
         buttons.push(start);
         extra.push(of);
       }
+      cardParts();
       const old = past.map((t) => {
         const { show, holder } = reportsToggle(t);
         return h('div', { 'data-past-test': t.id }, h('div', { class: 'row' },
@@ -227,6 +429,71 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
       });
       return h('article', { class: 'item', 'data-game': game }, ...parts, h('div', { class: 'row' }, ...buttons), ...extra, msg,
         old.length ? h('div', { class: 'past' }, ...old) : null);
+    }
+
+    // გაგზავნილი ბარათი „ჩემს ბარათებში“.
+    function subCard(s) {
+      const msg = h('p', { class: 'msg', role: 'status' });
+      const live = liveOf(s.game_slug);
+      const phase = cardPhase(s, live);
+      const name = s.card?.name || s.game_slug;
+      const later = cards.some((x) => x !== s && x.game_slug === s.game_slug && x.status !== 'rejected');
+      const parts = [
+        h('h3', {}, phase === 'live' ? h('a', { href: `${root.dataset.gamesUrl}${encodeURIComponent(s.game_slug)}/` }, name) : name, ' ',
+          h('span', { class: 'tag' }, KIND[s.kind] || s.kind), ' ',
+          h('span', { class: phase === 'live' || phase === 'queued' ? 'tag good' : 'tag', 'data-card-status': phase }, PHASE_TEXT[phase])),
+        h('p', { class: 'small muted' }, `${studioName(s.studio_slug)} · /games/${s.game_slug}/ · ${fmtDate(s.updated_at || s.created_at)}`, !s.mine && ' · გაგზავნა თანაგუნდელმა'),
+        phase === 'rejected' && s.reason && h('p', { class: 'small' }, `მიზეზი: ${s.reason}`),
+      ];
+      if (s.kind === 'edit' && phase === 'pending' && live) {
+        const diff = cardDiff(live, s.card);
+        parts.push(diff.length
+          ? h('ul', { class: 'diff', 'data-diff': '' }, ...diff.map((d) => h('li', {}, h('b', {}, `${d.label}: `), `${d.from || '—'} → ${d.to || '—'}`)))
+          : h('p', { class: 'small muted' }, s.cover ? 'იცვლება მხოლოდ ყდა.' : 'ტექსტი საიტის ბარათს ემთხვევა.'));
+      }
+      const buttons = [];
+      const extra = [];
+      // ახალი თამაშის განაცხადი აქვე სწორდება: განსახილველი ჩანაცვლდება, უარყოფილი თავიდან გაიგზავნება.
+      if (s.kind === 'new' && (phase === 'pending' || (phase === 'rejected' && !later))) {
+        const mineCover = s.mine && s.cover ? s.cover : null;
+        const cf = cardForm({ isNew: true, studio: s.studio_slug, game: s.game_slug, base: s.card, cover: phase === 'pending' ? s.cover : mineCover,
+          keep: phase === 'pending' || Boolean(mineCover), resend: phase === 'rejected' ? mineCover : null, after: load });
+        cf.hidden = true;
+        const btn = h('button', { class: 'btn ghost', type: 'button', 'data-card-edit': '', 'aria-expanded': 'false' }, phase === 'pending' ? 'შესწორება' : 'შესწორება და თავიდან გაგზავნა');
+        toggler(btn, cf);
+        buttons.push(btn);
+        extra.push(cf);
+      }
+      if (phase === 'pending' && s.mine) {
+        const drop = h('button', { class: 'btn ghost', type: 'button', 'data-card-withdraw': '' }, 'გაუქმება');
+        twice(drop, msg, 'განაცხადი წაიშლება. დააჭირე კიდევ ერთხელ.', act(drop, msg, () => supabase.rpc('withdraw_card', { sid: s.id }), load));
+        buttons.push(drop);
+      }
+      return h('article', { class: 'item', 'data-card': s.game_slug, 'data-card-kind': s.kind }, ...parts, buttons.length ? h('div', { class: 'row' }, ...buttons) : null, ...extra, msg);
+    }
+
+    // ახალი თამაშის ფორმა ერთხელ იქმნება (სიის განახლებისას ჩაწერილი რომ არ დაიკარგოს); იცვლება მხოლოდ სტუდიების სია.
+    let newForm = null;
+    function fillNewCard() {
+      const mine = claims.filter((c) => c.status === 'approved');
+      $('[data-new-card]').hidden = !cardsOn || mine.length === 0;
+      if (!cardsOn || !mine.length) return;
+      if (!newForm) {
+        newForm = cardForm({ isNew: true, pick: true, after: async (form, msg) => {
+          form.reset();
+          form.querySelector('[name="cover"]').dispatchEvent(new Event('change'));
+          form.querySelector('[name="ai"]').dispatchEvent(new Event('change'));
+          await load();
+          msg.className = 'msg ok wide'; msg.textContent = 'ბარათი გაგზავნილია. ადმინი განიხილავს და პასუხი „ჩემს ბარათებში“ გამოჩნდება.';
+        } });
+        newForm.classList.add('item');
+        newForm.setAttribute('data-new-form', '');
+        $('[data-new-slot]').replaceChildren(newForm);
+      }
+      const select = newForm.querySelector('[name="studio"]');
+      const keep = select.value;
+      select.replaceChildren(...(mine.length > 1 ? [h('option', { value: '' }, 'აირჩიე სტუდია')] : []), ...mine.map((c) => h('option', { value: c.studio_slug }, studioName(c.studio_slug))));
+      if (mine.some((c) => c.studio_slug === keep)) select.value = keep;
     }
 
     function claimCard(c) {
@@ -237,7 +504,7 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
           h('span', { class: 'small muted' }, ` · ${fmtDate(c.created_at)}`)),
         c.status === 'pending' && h('p', { class: 'small muted' }, 'ადმინი გადაამოწმებს და პასუხი აქ გამოჩნდება. თუ დადასტურება სტუდიის მეილიდან ან გვერდიდან დაგვპირდი, მოგვწერე.'),
         (c.status === 'rejected' || c.status === 'revoked') && c.reason && h('p', { class: 'small' }, `მიზეზი: ${c.reason}`),
-        c.status === 'approved' && !c.games.length && h('p', { class: 'small muted' }, 'ამ სტუდიას კატალოგში თამაში ჯერ არ აქვს, ამიტომ სამართავი არაფერია.'),
+        c.status === 'approved' && !c.games.length && h('p', { class: 'small muted' }, 'ამ სტუდიას კატალოგში თამაში ჯერ არ აქვს. დაამატე ქვემოთ: „ახალი თამაშის დამატება“.'),
       ];
       if (c.status === 'pending') {
         const drop = h('button', { class: 'btn ghost small', type: 'button', 'data-withdraw': '' }, 'მოთხოვნის გაუქმება');
@@ -259,6 +526,13 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
       const { data, error } = await supabase.rpc('my_studios');
       if (error || !Array.isArray(data)) { state.hidden = false; state.className = 'msg err'; state.textContent = 'კაბინეტი ვერ ჩაიტვირთა. სცადე გვერდის განახლება.'; return; }
       claims = data;
+      // ბარათები: მხოლოდ დადასტურებულ დეველოპერს. თუ ეს ნაწილი ვერ ჩაიტვირთა, დანარჩენი კაბინეტი მაინც ჩანს.
+      cardsOn = false;
+      if (claims.some((c) => c.status === 'approved')) {
+        const [cat, res] = await Promise.all([getCatalog(), supabase.rpc('my_cards')]);
+        cardsOn = Boolean(cat) && !res.error;
+        cards = cardsOn && Array.isArray(res.data) ? res.data : [];
+      } else cards = [];
       const mine = ownedGames(claims);
       let tests = [];
       if (mine.length) {
@@ -270,6 +544,9 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
       $('[data-view]').hidden = false;
       $('[data-game-list]').replaceChildren(...mine.map((g) => gameCard(g, tests)));
       $('[data-my-games]').hidden = mine.length === 0;
+      $('[data-card-list]').replaceChildren(...cards.map(subCard));
+      $('[data-my-cards]').hidden = cards.length === 0;
+      fillNewCard();
       $('[data-claim-list]').replaceChildren(...claims.map(claimCard));
       $('[data-my-claims]').hidden = claims.length === 0;
       fillStudios();
