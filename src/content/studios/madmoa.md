@@ -15,6 +15,7 @@ links:
   "Steam": "https://store.steampowered.com/publisher/madmoa"
   "Discord": "https://discord.gg/WTa8Y5gTeq"
   "TikTok": "https://www.tiktok.com/@madmoastudio"
+logo: "/img/studios/madmoa.webp"
 summary: "თამაშების დეველოპერული და აუთსორს კომპანია."
 source: "GGC-ის საჯარო ბაზა (myggc.ge)"
 added: 2026-12-08

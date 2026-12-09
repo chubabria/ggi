@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { matches, parseState, toSearch, toggle, activeCount, optionsFrom } from '../../src/lib/filter.js';
-import { gameFacets, studioFacets, jobFacets } from '../../src/lib/facets.js';
+import { gameFacets, studioFacets, jobFacets, initials } from '../../src/lib/facets.js';
 
 const groups = [
   { key: 'price', options: [{ value: 'free' }, { value: 'paid' }] },
@@ -72,5 +72,18 @@ describe('თვისებები', () => {
   });
   it('ვაკანსია', () => {
     expect(jobFacets({ studio: 'a', location: 'Tbilisi' }, { origin: 'foreign' })).toEqual({ studio: ['a'], origin: ['foreign'], location: ['Tbilisi'] });
+  });
+});
+
+describe('სტუდიის ინიციალები (ლოგოს ნაცვლად)', () => {
+  it('სახელის პირველი ორი ასო ან ციფრი, სიმბოლოების გარეშე', () => {
+    expect(initials('Abelix Games')).toBe('AB');
+    expect(initials('(OGD) one guy development')).toBe('OG');
+    expect(initials('[ ] founder')).toBe('FO');
+    expect(initials('f1zzi')).toBe('F1');
+    expect(initials('ტიგა')).toBe('ტი');
+    expect(initials('X')).toBe('X');
+    expect(initials('')).toBe('');
+    expect(initials(null)).toBe('');
   });
 });

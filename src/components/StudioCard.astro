@@ -1,12 +1,12 @@
 ---
 import { url } from '../lib/url.js';
-import { originLabels } from '../lib/facets.js';
+import { originLabels, initials } from '../lib/facets.js';
 const { studio, jobCount = 0, gameCount = 0 } = Astro.props;
 const s = studio.data;
 ---
 <a class="studio" href={url(`/studios/${studio.id}/`)}>
   <span class="studio-head">
-    {s.logo ? <img src={url(s.logo)} alt="" width="48" height="48" loading="lazy" /> : <span class="mono" aria-hidden="true">{s.name.slice(0, 2).toUpperCase()}</span>}
+    {s.logo ? <img src={url(s.logo)} alt="" width="48" height="48" loading="lazy" /> : <span class="mono" aria-hidden="true">{initials(s.name)}</span>}
     <span>
       <strong>{s.name}</strong>
       <span class="muted small">{[originLabels[s.origin], s.city].filter(Boolean).join(' · ')}</span>

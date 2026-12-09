@@ -12,6 +12,7 @@ links:
   itch.io: "https://chubabria.itch.io/"
   Instagram: "https://www.instagram.com/anti_gaming_studio/"
   LinkedIn: "https://www.linkedin.com/company/anti-gaming-studio/about/"
+logo: "/img/studios/anti-gaming-studio.webp"
 summary: "დამოუკიდებელი (ინდი) თამაშების სტუდია თბილისიდან, დიდი ხედვით: გაიზარდოს მსოფლიო დონის AAA სტუდიად. ქმნის PC თამაშებს სხვადასხვა ჟანრში, პლატფორმერიდან ჰორორამდე."
 source: "სტუდიამ თვითონ მოგვაწოდა"
 added: 2026-12-08

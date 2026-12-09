@@ -8,6 +8,7 @@ focus: ["დეველოპმენტი","გამომცემლო�
 platforms: []
 website: "https://corporate.g5.com/"
 careersUrl: "https://jobs.g5.com/georgia"
+logo: "/img/studios/g5-entertainment.webp"
 summary: "შვედური კომპანია სტოკჰოლმიდან, რომელიც უფასო თამაშებს ქმნის და გამოსცემს სმარტფონებისთვის, ტაბლეტებისა და კომპიუტერებისთვის; საქართველოში ოფისი გახსნა და თბილისში ვაკანსიები აქვს."
 source: "ავტომატური ძიება, შემოწმებული წყაროები: thestar.com.my, g5.com"
 added: 2026-12-09

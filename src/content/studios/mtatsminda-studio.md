@@ -10,6 +10,7 @@ links:
   "TikTok": "https://www.tiktok.com/@besosshaurma"
   "Steam": "https://store.steampowered.com/curator/45881856"
   "LinkedIn": "https://www.linkedin.com/in/iakobjaniashvili/"
+logo: "/img/studios/mtatsminda-studio.webp"
 summary: "მე ვარ სოლო დეველოპერი (Mtatsminda Studio). უმეტესწილად ვქმნი ატმოსფერულ, ნარატივზე დაფუძნებულ ინდი თამაშებს. ჩემი პირველი კომერციული პროექტია Steam-ზე გამოშვებული ჰორორ PSX თამაში „Beso's Shawarma“."
 source: "GGC-ის საჯარო ბაზა (myggc.ge)"
 added: 2026-12-08

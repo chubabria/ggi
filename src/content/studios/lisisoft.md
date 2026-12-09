@@ -12,6 +12,7 @@ links:
   "X": "https://x.com/nikolozung"
   "Discord": "https://discord.gg/cJu4SVVtDx"
   "Steam": "https://store.steampowered.com/developer/lisisoft"
+logo: "/img/studios/lisisoft.webp"
 summary: "ქართული ინდი სტუდია"
 source: "GGC-ის საჯარო ბაზა (myggc.ge)"
 added: 2026-12-08
