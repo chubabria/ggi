@@ -1,1 +1,90 @@
-[]
+[
+  {
+    "id": "fc4754f9b3a5",
+    "studio": "founder",
+    "title": "Game Designer",
+    "url": "https://fndr.ge/career/game-designer/",
+    "location": "",
+    "firstSeen": "2026-12-09"
+  },
+  {
+    "id": "95af481df837",
+    "studio": "founder",
+    "title": "Senior Unity Developer",
+    "url": "https://fndr.ge/career/senior-unity-developer/",
+    "location": "",
+    "firstSeen": "2026-12-09"
+  },
+  {
+    "id": "4defac1cc844",
+    "studio": "g5-entertainment",
+    "title": "HR People Partner",
+    "url": "https://jobs.g5.com/georgia/hr/547",
+    "location": "",
+    "firstSeen": "2026-12-09"
+  },
+  {
+    "id": "7cb1a0fb05c2",
+    "studio": "g5-entertainment",
+    "title": "Product Manager (Ad Mediation & Ad Network)",
+    "url": "https://jobs.g5.com/georgia/marketing_pr/544",
+    "location": "",
+    "firstSeen": "2026-12-09"
+  },
+  {
+    "id": "a76a747e4882",
+    "studio": "g5-entertainment",
+    "title": "Vice President of Product",
+    "url": "https://jobs.g5.com/georgia/management/475",
+    "location": "",
+    "firstSeen": "2026-12-09"
+  },
+  {
+    "id": "f0827bebe89b",
+    "studio": "lutor-games",
+    "title": "Unity Developer",
+    "url": "https://lutorgames.com/career/?job=unitydeveloper",
+    "location": "",
+    "firstSeen": "2026-12-09"
+  },
+  {
+    "id": "c63ccb27496c",
+    "studio": "tripledot-studios",
+    "title": "Data Analyst",
+    "url": "https://job-boards.eu.greenhouse.io/tripledotstudios/jobs/4988622101",
+    "location": "Tblisi",
+    "firstSeen": "2026-12-09"
+  },
+  {
+    "id": "acc8a402a071",
+    "studio": "tripledot-studios",
+    "title": "Fraud Analyst",
+    "url": "https://job-boards.eu.greenhouse.io/tripledotstudios/jobs/4988626101",
+    "location": "Tblisi",
+    "firstSeen": "2026-12-09"
+  },
+  {
+    "id": "cae3f4bfe91c",
+    "studio": "tripledot-studios",
+    "title": "Game Designer / AI Game Prototyper",
+    "url": "https://job-boards.eu.greenhouse.io/tripledotstudios/jobs/5043846101",
+    "location": "Tbilisi",
+    "firstSeen": "2026-12-09"
+  },
+  {
+    "id": "b0e7682a65b4",
+    "studio": "tripledot-studios",
+    "title": "Senior Game Content Designer (AI-Assisted)",
+    "url": "https://job-boards.eu.greenhouse.io/tripledotstudios/jobs/5033993101",
+    "location": "Tbilisi",
+    "firstSeen": "2026-12-09"
+  },
+  {
+    "id": "f0158c52a12c",
+    "studio": "tripledot-studios",
+    "title": "Senior Game Economy Designer",
+    "url": "https://job-boards.eu.greenhouse.io/tripledotstudios/jobs/5028838101",
+    "location": "Tbilisi",
+    "firstSeen": "2026-12-09"
+  }
+]
