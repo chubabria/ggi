@@ -1,0 +1,114 @@
+// მეთვალყურე Steam-ის გარეთ: Google Play და itch.io.
+// სუფთა ფუნქციები: გვერდის HTML → ფაქტები. ქსელს და დისკს არ ეხება. ყველა ფაქტი მაღაზიის გვერდიდან მოდის.
+
+const decode = (s) => String(s ?? '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;|&#x27;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+const clean = (s, n) => decode(String(s ?? '').replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim().slice(0, n);
+const NOT_A_GAME = /(^|[^a-z])(prologue|demo|playtest)([^a-z]|$)/i;
+// itch.io-ზე ავტორები სატესტო ნამუშევრებსაც დებენ: ისინი კატალოგის თამაში არ არის.
+const ITCH_SCRAP = /(^|[^a-z])(test|prototype|template|tutorial|asset pack|assets)([^a-z]|$)/i;
+
+// იგივე თამაში სხვა მაღაზიაში: „Legends Forge PC“ ~ „Legends Forge“. სახელები ერთი სტუდიის ფარგლებში დარდება.
+const squash = (s) => String(s ?? '').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+export function sameGame(a, b) {
+  const [x, y] = [squash(a), squash(b)].sort((p, q) => p.length - q.length);
+  return x.length >= 5 && y.startsWith(x);
+}
+
+// გვერდში ჩადებული schema.org-ის ბლოკები (application/ld+json).
+export function ldBlocks(html) {
+  const out = [];
+  for (const m of String(html ?? '').matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/gi)) {
+    try { out.push(JSON.parse(m[1])); } catch { /* გაფუჭებული ბლოკი გამოტოვებულია */ }
+  }
+  return out;
+}
+
+// მაღაზიის მისამართი → გასაღები, რომლითაც თამაშს ვცნობთ (კატალოგში, seen.json-ში).
+// Steam-ზე გასაღები აპის ნომერია, როგორც აქამდე იყო.
+export function storeKey(url) {
+  let u;
+  try { u = new URL(String(url)); } catch { return null; }
+  const host = u.hostname.toLowerCase().replace(/^www\./, '');
+  if (host === 'store.steampowered.com') return /^\/app\/(\d+)/.exec(u.pathname)?.[1] ?? null;
+  if (host === 'play.google.com') { const id = u.searchParams.get('id'); return u.pathname === '/store/apps/details' && /^[A-Za-z0-9_.]+$/.test(id ?? '') ? `gp:${id}` : null; }
+  if (host.endsWith('.itch.io')) { const slug = u.pathname.replace(/^\/+|\/+$/g, '').toLowerCase(); return slug && !slug.includes('/') ? `itch:${host}/${slug}` : null; }
+  return null;
+}
+export const storeOf = (key) => (key?.startsWith('gp:') ? 'Google Play' : key?.startsWith('itch:') ? 'itch.io' : key ? 'Steam' : null);
+// ფაილის სახელში ჩასასმელი ფორმა: game-gp-com-akvdev-rallyflow.
+export const findingId = (key) => `game-${String(key).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`;
+
+// სტუდიის ფაილის ტექსტიდან: მისი დეველოპერის გვერდები მაღაზიებში.
+export function studioStorePages(md) {
+  const text = String(md ?? '');
+  const play = [...text.matchAll(/https:\/\/play\.google\.com\/store\/apps\/(?:developer|dev)\?id=[^"'\s&]+/g)].map((m) => m[0]);
+  const itch = [...text.matchAll(/https:\/\/([a-z0-9-]+)\.itch\.io\/?(?=["'\s]|$)/gm)].map((m) => `https://${m[1]}.itch.io/`);
+  return { play: [...new Set(play)], itch: [...new Set(itch)] };
+}
+
+// ── Google Play ────────────────────────────────────────────────────────────
+export const playUrl = (pkg) => `https://play.google.com/store/apps/details?id=${pkg}`;
+// დეველოპერის გვერდი → აპების პაკეტის სახელები.
+export function playDeveloperApps(html) {
+  return [...new Set([...String(html ?? '').matchAll(/\/store\/apps\/details\?id=([A-Za-z0-9_.]+)/g)].map((m) => m[1]))];
+}
+const PLAY_GENRE = { ROLE_PLAYING: 'RPG', EDUCATIONAL: 'Educational', WORD: 'Puzzle', TRIVIA: 'Puzzle', BOARD: 'Board', CARD: 'Card' };
+// აპის გვერდი → ფაქტები. null, თუ თამაში არ არის (კატეგორია GAME_ არ იწყება) ან აზარტულია.
+export function playGame(html, pkg) {
+  const d = ldBlocks(html).find((x) => x?.['@type'] === 'SoftwareApplication');
+  const cat = /^GAME_([A-Z_]+)$/.exec(d?.applicationCategory ?? '')?.[1];
+  if (!d?.name || !d.image || !cat || cat === 'CASINO' || NOT_A_GAME.test(d.name)) return null;
+  const price = d.offers?.[0]?.price;
+  const free = String(price) === '0';
+  return {
+    key: `gp:${pkg}`, store: 'Google Play',
+    name: clean(d.name, 120),
+    developers: [clean(d.author?.name, 80)].filter(Boolean),
+    genre: PLAY_GENRE[cat] ?? cat.split('_').map((w) => w[0] + w.slice(1).toLowerCase()).join(' '),
+    platforms: ['Android'],
+    status: 'released', released: null,
+    storeUrl: playUrl(pkg),
+    image: String(d.image),
+    summaryEn: clean(d.description, 400),
+    free,
+    priceUnknown: !free && price === undefined,
+  };
+}
+
+// ── itch.io ────────────────────────────────────────────────────────────────
+// ავტორის გვერდი → მისი გვერდების მისამართები (მხოლოდ ამავე ავტორის).
+export function itchProfileGames(html, profileUrl) {
+  const host = new URL(profileUrl).hostname.toLowerCase();
+  const urls = [...String(html ?? '').matchAll(/class="[^"]*\bgame_link\b[^"]*"[^>]*href="(https:\/\/[^"]+)"|href="(https:\/\/[^"]+)"[^>]*class="[^"]*\bgame_link\b/g)].map((m) => m[1] ?? m[2]);
+  return [...new Set(urls.filter((u) => { try { return new URL(u).hostname.toLowerCase() === host && storeKey(u); } catch { return false; } }).map((u) => u.replace(/\/+$/, '')))];
+}
+const infoRow = (html, label) => {
+  const row = new RegExp(`<tr><td>${label}</td><td>([\\s\\S]*?)</td></tr>`, 'i').exec(String(html ?? ''))?.[1];
+  return row ? [...row.matchAll(/<a[^>]*>([^<]+)<\/a>/g)].map((m) => clean(m[1], 60)) : [];
+};
+const ITCH_STATUS = { released: 'released', 'in development': 'in-development', prototype: 'prototype' };
+const ITCH_PLATFORM = { html5: 'Web', windows: 'Windows', macos: 'macOS', linux: 'Linux', android: 'Android', ios: 'iOS' };
+// თამაშის გვერდი → ფაქტები. null, თუ თამაში არ არის (ასეტი, ხელსაწყო, წიგნი), გაჩერებულია ან გაუქმდა.
+export function itchGame(html, url) {
+  const blocks = ldBlocks(html);
+  const crumbs = (blocks.find((x) => x?.['@type'] === 'BreadcrumbList')?.itemListElement ?? []).map((x) => String(x?.item?.['@id'] ?? ''));
+  const product = blocks.find((x) => x?.['@type'] === 'Product');
+  const image = /<meta[^>]*property="og:image"[^>]*content="([^"]+)"|<meta[^>]*content="([^"]+)"[^>]*property="og:image"/i.exec(String(html ?? ''));
+  const status = ITCH_STATUS[(infoRow(html, 'Status')[0] ?? '').toLowerCase()];
+  const key = storeKey(url);
+  if (!key || !product?.name || !image || !status || !/^https?:\/\/itch\.io\/games$/.test(crumbs[0] ?? '') || NOT_A_GAME.test(product.name) || ITCH_SCRAP.test(product.name)) return null;
+  const free = crumbs.some((c) => /\/games\/free$/.test(c));
+  return {
+    key, store: 'itch.io',
+    name: clean(product.name, 120),
+    developers: infoRow(html, 'Authors?'),
+    genre: (infoRow(html, 'Genre')[0] || 'Indie').replace(/^Role Playing$/i, 'RPG'),
+    platforms: [...new Set(infoRow(html, 'Platforms').map((p) => ITCH_PLATFORM[p.toLowerCase()]).filter(Boolean))],
+    status, released: null,
+    storeUrl: url.replace(/\/+$/, ''),
+    image: decode(image[1] ?? image[2]),
+    summaryEn: clean(product.description, 400),
+    free,
+    priceUnknown: false,
+  };
+}

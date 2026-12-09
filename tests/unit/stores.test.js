@@ -1,0 +1,84 @@
+import { describe, it, expect } from 'vitest';
+import { storeKey, storeOf, findingId, studioStorePages, playDeveloperApps, playGame, itchProfileGames, itchGame, sameGame } from '../../scripts/lib/stores.mjs';
+
+const ld = (o) => `<script type="application/ld+json" nonce="x">${JSON.stringify(o)}</script>`;
+const play = (over = {}) => ld({ '@type': 'SoftwareApplication', name: 'Rally Flow', description: 'Read the hills &amp; hold the throttle.', applicationCategory: 'GAME_RACING', image: 'https://play-lh.googleusercontent.com/abc', author: { name: 'AKV Studio' }, offers: [{ price: '0' }], ...over });
+const itch = ({ name = 'Inklination', status = 'In development', first = 'https://itch.io/games', free = true, platforms = '<a href="x">HTML5</a>, <a href="y">Windows</a>' } = {}) => `
+<meta content="https://img.itch.zone/a.png" property="og:image"/>
+${ld({ '@type': 'BreadcrumbList', itemListElement: [{ item: { '@id': first } }, { item: { '@id': 'https://itch.io/games/genre-platformer' } }, ...(free ? [{ item: { '@id': 'https://itch.io/games/free' } }] : [])] })}
+${ld({ '@type': 'Product', name, description: 'A one-button ink platformer.' })}
+<table><tbody><tr><td>Status</td><td><a href="s">${status}</a></td></tr><tr><td>Platforms</td><td>${platforms}</td></tr><tr><td>Author</td><td><a href="a">NeBITula</a></td></tr><tr><td>Genre</td><td><a href="g">Platformer</a></td></tr></tbody></table>`;
+
+describe('მაღაზიის გასაღები', () => {
+  it('Steam-ზე აპის ნომერია, სხვაგან პრეფიქსიანი', () => {
+    expect(storeKey('https://store.steampowered.com/app/2393580/The_Dead_Await/')).toBe('2393580');
+    expect(storeKey('https://play.google.com/store/apps/details?id=com.akvdev.rallyflow&hl=en')).toBe('gp:com.akvdev.rallyflow');
+    expect(storeKey('https://NeBITula.itch.io/Inklination/')).toBe('itch:nebitula.itch.io/inklination');
+  });
+  it('რაც თამაშის გვერდი არ არის, გასაღებს არ იღებს', () => {
+    expect(storeKey('https://nebitula.itch.io/')).toBe(null);
+    expect(storeKey('https://play.google.com/store/apps/developer?id=AKV+Studio')).toBe(null);
+    expect(storeKey('https://apps.apple.com/app/id1')).toBe(null);
+    expect(storeKey('not a url')).toBe(null);
+  });
+  it('მაღაზიის სახელი და ფაილისთვის უსაფრთხო id', () => {
+    expect([storeOf('123'), storeOf('gp:a.b'), storeOf('itch:x.itch.io/y'), storeOf(null)]).toEqual(['Steam', 'Google Play', 'itch.io', null]);
+    expect(findingId('gp:com.akvdev.rallyflow')).toBe('game-gp-com-akvdev-rallyflow');
+    expect(findingId('itch:x.itch.io/../../etc')).toMatch(/^game-[a-z0-9-]+$/);
+  });
+});
+
+describe('სტუდიის გვერდები მაღაზიებში', () => {
+  it('იღებს დეველოპერის გვერდს და itch-ის პროფილს, თამაშის გვერდს არა', () => {
+    const md = 'links:\n  "Google Play": "https://play.google.com/store/apps/dev?id=486930&hl=en"\n  "itch.io": "https://beka-bitara.itch.io/"\n  "Game": "https://beka-bitara.itch.io/some-game"\n';
+    expect(studioStorePages(md)).toEqual({ play: ['https://play.google.com/store/apps/dev?id=486930'], itch: ['https://beka-bitara.itch.io/'] });
+  });
+});
+
+describe('Google Play', () => {
+  it('დეველოპერის გვერდიდან პაკეტები, გამეორების გარეშე', () => {
+    expect(playDeveloperApps('<a href="/store/apps/details?id=a.b"></a><a href="/store/apps/details?id=a.b"></a><a href="/store/apps/details?id=c.d_e">')).toEqual(['a.b', 'c.d_e']);
+  });
+  it('თამაშის ფაქტები გვერდიდან მოდის', () => {
+    expect(playGame(play(), 'com.akvdev.rallyflow')).toMatchObject({ key: 'gp:com.akvdev.rallyflow', store: 'Google Play', name: 'Rally Flow', genre: 'Racing', platforms: ['Android'], status: 'released', free: true, developers: ['AKV Studio'], summaryEn: 'Read the hills & hold the throttle.', storeUrl: 'https://play.google.com/store/apps/details?id=com.akvdev.rallyflow' });
+  });
+  it('აპი, რომელიც თამაში არ არის, კაზინო და დემო არ გადის', () => {
+    expect(playGame(play({ applicationCategory: 'FINANCE' }), 'a.b')).toBe(null);
+    expect(playGame(play({ applicationCategory: 'GAME_CASINO' }), 'a.b')).toBe(null);
+    expect(playGame(play({ name: 'Rally Flow Demo' }), 'a.b')).toBe(null);
+    expect(playGame('<html></html>', 'a.b')).toBe(null);
+  });
+  it('ფასიანი და უცნობი ფასი; ჟანრის სახელი', () => {
+    expect(playGame(play({ offers: [{ price: '2.99' }] }), 'a.b')).toMatchObject({ free: false, priceUnknown: false });
+    expect(playGame(play({ offers: undefined }), 'a.b')).toMatchObject({ free: false, priceUnknown: true });
+    expect(playGame(play({ applicationCategory: 'GAME_ROLE_PLAYING' }), 'a.b').genre).toBe('RPG');
+  });
+});
+
+describe('itch.io', () => {
+  it('პროფილიდან მხოლოდ ამავე ავტორის გვერდები', () => {
+    const html = '<a class="thumb_link game_link" href="https://nebitula.itch.io/inklination"></a><a href="https://nebitula.itch.io/inklination" class="title game_link">x</a><a class="game_link" href="https://other.itch.io/thing"></a>';
+    expect(itchProfileGames(html, 'https://nebitula.itch.io/')).toEqual(['https://nebitula.itch.io/inklination']);
+  });
+  it('თამაშის ფაქტები', () => {
+    expect(itchGame(itch(), 'https://nebitula.itch.io/inklination/')).toMatchObject({ key: 'itch:nebitula.itch.io/inklination', store: 'itch.io', name: 'Inklination', genre: 'Platformer', platforms: ['Web', 'Windows'], status: 'in-development', free: true, developers: ['NeBITula'], image: 'https://img.itch.zone/a.png', storeUrl: 'https://nebitula.itch.io/inklination' });
+    expect(itchGame(itch({ status: 'Released', free: false }), 'https://nebitula.itch.io/inklination')).toMatchObject({ status: 'released', free: false });
+  });
+  it('ასეტი, გაუქმებული პროექტი და სატესტო ნამუშევარი არ გადის', () => {
+    const u = 'https://nebitula.itch.io/x';
+    expect(itchGame(itch({ first: 'https://itch.io/game-assets' }), u)).toBe(null);
+    expect(itchGame(itch({ status: 'Canceled' }), u)).toBe(null);
+    expect(itchGame(itch({ name: 'Boss Test' }), u)).toBe(null);
+    expect(itchGame(itch({ name: 'Character Controller Prototype' }), u)).toBe(null);
+    expect(itchGame(itch({ name: 'Contest of Kings' }), u)).not.toBe(null); // „test“ სიტყვის ნაწილია
+  });
+});
+
+describe('იგივე თამაში სხვა მაღაზიაში', () => {
+  it('ერთი სახელი მეორით იწყება', () => {
+    expect(sameGame('Legends Forge', 'Legends Forge PC')).toBe(true);
+    expect(sameGame('Mainframe Defenders: Meltdown', 'Mainframe Defenders')).toBe(true);
+    expect(sameGame('Coalheart', 'Coal')).toBe(false); // ძალიან მოკლეა
+    expect(sameGame('REM Rush', 'Hourglass Rush')).toBe(false);
+  });
+});

@@ -37,6 +37,20 @@ export const compact = (s) => String(s ?? '').normalize('NFKC').toLowerCase().re
 // სახელი მთლიანი სიტყვებით: „Error Games“ არ ემთხვევა „Terror Games“-ს.
 const words = (s) => ` ${String(s ?? '').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `;
 export const hasName = (text, name) => words(name).trim().length > 0 && words(text).includes(words(name));
+// სახელის სხვა ფორმა (aliases): პრესა წერს „Shotx Studio“, Steam „Shotx“; „reroDev“ და „Rero“.
+// ნებადართულია მხოლოდ ფორმა, რომელიც სახელისგან ზოგადი დაბოლოებით განსხვავდება; სხვა სახელს აგენტი ვერ მიაწერს.
+const GENERIC = ['entertainment', 'interactive', 'productions', 'software', 'studios', 'studio', 'digital', 'gaming', 'games', 'game', 'labs', 'team', 'dev', 'ltd', 'llc', 'inc'];
+export function nameCore(s) {
+  let c = compact(s);
+  for (let cut = true; cut;) {
+    cut = false;
+    for (const g of GENERIC) if (c.endsWith(g) && c.length - g.length >= 3) { c = c.slice(0, -g.length); cut = true; break; }
+  }
+  return c;
+}
+export const isNameForm = (name, alias) => compact(alias) !== compact(name) && nameCore(alias).length >= 4 && nameCore(alias) === nameCore(name);
+export const candidateNames = (c) => [c?.name, ...(Array.isArray(c?.aliases) ? c.aliases : [])].filter((n) => typeof n === 'string' && n.trim());
+export const hasAnyName = (text, names) => names.some((n) => hasName(text, n));
 // ორი ციტატა ერთი და იგივე ტექსტია (პრესრელიზი, გადმოწერილი აღწერა), თუ 30 ასო-ციფრი ზედიზედ ემთხვევა.
 export function sameText(a, b) {
   [a, b] = [compact(a), compact(b)].sort((x, y) => x.length - y.length);
@@ -67,6 +81,10 @@ export function checkShape(slug, c, { existing = [], rejected = [], include = {}
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) || slug.length > 80) p.push('ფაილის სახელი: მხოლოდ a-z, 0-9 და ტირე');
   if (!c || typeof c !== 'object') return ['ფაილი ობიექტი არ არის'];
   if (typeof c.name !== 'string' || !c.name.trim()) p.push('name აკლია');
+  if (c.aliases !== undefined) {
+    if (!Array.isArray(c.aliases) || c.aliases.length > 3 || c.aliases.some((a) => typeof a !== 'string')) p.push('aliases: მაქსიმუმ სამი სახელი, სიად');
+    else for (const a of c.aliases) if (!isNameForm(c.name ?? '', a)) p.push(`aliases: „${a}“ არ არის „${c.name}“-ის ფორმა (განსხვავება მხოლოდ ზოგად დაბოლოებაში შეიძლება იყოს: Games, Studio, Dev…)`);
+  }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(c.found ?? '')) p.push('found: თარიღი YYYY-MM-DD');
   const f = c.fields;
   if (!f || typeof f !== 'object') return [...p, 'fields აკლია'];
@@ -140,6 +158,8 @@ export function checkShape(slug, c, { existing = [], rejected = [], include = {}
 export function checkEvidence(c, pages) {
   const p = [];
   const name = c.name;
+  const names = candidateNames(c);
+  let exact = 0; // რამდენ გვერდზე წერია ზუსტად name (და არა მხოლოდ მისი სხვა ფორმა)
   const htmls = [];
   (c.evidence ?? []).forEach((e, i) => {
     const at = `evidence[${i}]`;
@@ -148,22 +168,24 @@ export function checkEvidence(c, pages) {
     htmls.push(page.html);
     const text = pageText(page.html);
     if (!hasQuote(text, e.quote)) return p.push(`${at}: ციტატა გვერდზე არ არის: ${e.url}`);
-    if (!hasName(text, name)) p.push(`${at}: გვერდზე სტუდიის სახელი „${c.name}“ არ წერია: ${e.url}`);
+    if (!hasAnyName(text, names)) p.push(`${at}: გვერდზე სტუდიის სახელი „${c.name}“ არ წერია: ${e.url}`);
+    if (hasName(text, name)) exact += 1;
     if (e.supports?.includes('georgia') && US_STATE.test(text)) p.push(`${at}: გვერდი აშშ-ის შტატ ჯორჯიას ახსენებს, სხვა წყარო აირჩიე: ${e.url}`);
   });
+  if (names.length > 1 && (c.evidence ?? []).length && !exact) p.push(`არცერთ გვერდზე არ წერია ზუსტად „${c.name}“: name უნდა იყოს ფორმა, რომელსაც ერთი წყარო მაინც იყენებს`);
   // ბმული სტუდიისაა, თუ მის გვერდზე სტუდიის სახელი წერია, ან თუ მასზე უკვე შემოწმებული გვერდი (ან სტუდიის საიტი) აბმულებს.
   const site_ = c.fields?.website;
   const sitePage = isUrl(site_) ? pages.get(site_) : null;
   if (isUrl(site_)) {
     if (!sitePage || sitePage.error) p.push(`fields.website: ვერ წაიკითხა (${sitePage?.error ?? 'არ გადმოწერილა'})`);
-    else if (!hasName(pageText(sitePage.html) + ' ' + (sitePage.html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? ''), name)) p.push('fields.website: საიტზე სტუდიის სახელი არ წერია');
+    else if (!hasAnyName(pageText(sitePage.html) + ' ' + (sitePage.html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? ''), names)) p.push('fields.website: საიტზე სტუდიის სახელი არ წერია');
     else htmls.push(sitePage.html);
   }
   const linked = compact(htmls.join(' ').replace(/https?:\/\/(www\.)?/gi, ' '));
   for (const [n, u] of Object.entries(c.fields?.links ?? {})) {
     if (!isUrl(u)) continue;
     const page = pages.get(u);
-    const own = page && !page.error && hasName(pageText(page.html), name);
+    const own = page && !page.error && hasAnyName(pageText(page.html), names);
     if (!own && !linked.includes(compact(urlKey(u)))) p.push(`fields.links.${n}: ვერ დადასტურდა, რომ ამ სტუდიისაა (არც მის გვერდზე წერია სახელი, არც შემოწმებული გვერდი აბმულებს)`);
   }
   return p;

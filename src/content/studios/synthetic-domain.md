@@ -5,8 +5,8 @@ kind: "solo"
 city: "ბათუმი"
 focus: ["დეველოპმენტი","გამომცემლობა","თანადეველოპმენტი","აუთსორსი","PC თამაშები"]
 platforms: ["Windows","Switch","Xbox","PlayStation","Web"]
-website: "https://linktr.ee/syntheticdomain"
 links:
+  "Linktree": "https://linktr.ee/syntheticdomain"
   "Telegram": "https://t.me/SyntheticDomain"
   "Facebook": "https://www.facebook.com/gaming/SyntheticDomain"
   "Instagram": "https://www.instagram.com/syntheticdomain"

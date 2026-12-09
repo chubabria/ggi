@@ -94,10 +94,10 @@ const y = (v) => JSON.stringify(v);
 export function gameFile(facts, studio, summary, today) {
   return ['---',
     `name: ${y(facts.name)}`, `developer: ${y(studio.name)}`, `genre: ${y(facts.genre)}`, `platforms: ${y(facts.platforms)}`,
-    `status: ${y(facts.status)}`, 'storeName: "Steam"', `storeUrl: ${y(facts.storeUrl)}`, `image: ${y(facts.image)}`,
+    `status: ${y(facts.status)}`, `storeName: ${y(facts.store ?? 'Steam')}`, `storeUrl: ${y(facts.storeUrl)}`, `image: ${y(facts.image)}`,
     `summary: ${y(summary.trim())}`, ...(facts.summaryEn ? [`summaryEn: ${y(facts.summaryEn)}`] : []),
     `free: ${facts.free}`, ...(facts.priceUnknown ? ['priceUnknown: true'] : []),
-    `studio: ${y(studio.slug)}`, 'source: "Steam, ავტომატური შემოწმება"', `added: ${today}`, '---', ''].join('\n');
+    `studio: ${y(studio.slug)}`, `source: ${y(`${facts.store ?? 'Steam'}, ავტომატური შემოწმება`)}`, `added: ${today}`, '---', ''].join('\n');
 }
 export const gameSlug = (name, taken) => { const base = slugify(name); let s = base, i = 2; while (taken.has(s)) s = `${base}-${i++}`; return s; };
 

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { pageText, hasQuote, hasName, sameText, site, urlKey, checkShape, checkEvidence, toStudioFile } from '../../scripts/lib/candidates.mjs';
+import { pageText, hasQuote, hasName, sameText, site, urlKey, checkShape, checkEvidence, toStudioFile, isNameForm, nameCore } from '../../scripts/lib/candidates.mjs';
 
 const STEAM = 'https://store.steampowered.com/developer/kolkhi';
 const SITE = 'https://kolkhi.example/';
@@ -144,5 +144,41 @@ describe('საიტის ფაილი', () => {
     expect(md).toContain('source: "ავტომატური ძიება, შემოწმებული წყაროები: kolkhi.example, example.ge"');
     expect(md).toContain('added: 2026-12-09');
     expect(md).not.toContain('size:');
+  });
+});
+
+describe('სახელის სხვა ფორმა (aliases)', () => {
+  it('ფორმა მხოლოდ ზოგადი დაბოლოებით შეიძლება განსხვავდებოდეს', () => {
+    expect(isNameForm('Shotx', 'Shotx Studio')).toBe(true);
+    expect(isNameForm('Human Qube', 'Human Qube Games')).toBe(true);
+    expect(isNameForm('reroDev', 'Rero')).toBe(true);
+    expect(isNameForm('Kolkhi Games', 'Kolkhi')).toBe(true);
+    expect(isNameForm('Kolkhi Games', 'Kolkhi Games')).toBe(false); // იგივეა
+    expect(isNameForm('Kolkhi Games', 'Colchis Games')).toBe(false); // სხვა სახელია
+    expect(isNameForm('Kolkhi Games', 'Kolkhida Studio')).toBe(false);
+    expect(isNameForm('Dev Team', 'Dev')).toBe(false); // ბირთვი ძალიან მოკლეა
+    expect(nameCore('Tripledot Studios Ltd')).toBe('tripledot');
+  });
+  it('checkShape: სხვა სახელს არ ატარებს; სამზე მეტს არა', () => {
+    const c = good(); c.aliases = ['Kolkhi'];
+    expect(checkShape('kolkhi-games', c)).toEqual([]);
+    c.aliases = ['Colchis Games'];
+    expect(checkShape('kolkhi-games', c).join()).toMatch(/არ არის „Kolkhi Games“-ის ფორმა/);
+    c.aliases = 'Kolkhi';
+    expect(checkShape('kolkhi-games', c).join()).toMatch(/aliases/);
+  });
+  it('გვერდი, სადაც მხოლოდ მეორე ფორმა წერია, მხოლოდ aliases-ით გადის', () => {
+    const p = pages(); p.set(NEWS, { html: '<h1>ქართული სტუდია Kolkhi ახალ თამაშს აანონსებს</h1>' });
+    const c = good(); c.evidence[1].quote = 'ქართული სტუდია Kolkhi ახალ თამაშს აანონსებს';
+    expect(checkEvidence(c, p).join()).toMatch(/სტუდიის სახელი „Kolkhi Games“ არ წერია/);
+    c.aliases = ['Kolkhi'];
+    expect(checkEvidence(c, p)).toEqual([]);
+  });
+  it('ზუსტი სახელი ერთ გვერდზე მაინც უნდა ეწეროს', () => {
+    const p = new Map([[SITE, { html: '<title>Kolkhi</title><p>Kolkhi is an indie game studio founded in 2021 in Tbilisi, Georgia.</p>' }], [NEWS, { html: '<h1>ქართული სტუდია Kolkhi ახალ თამაშს აანონსებს</h1>' }]]);
+    const c = good(); c.aliases = ['Kolkhi']; delete c.fields.links;
+    c.evidence[0].quote = 'Kolkhi is an indie game studio founded in 2021 in Tbilisi, Georgia.';
+    c.evidence[1].quote = 'ქართული სტუდია Kolkhi ახალ თამაშს აანონსებს';
+    expect(checkEvidence(c, p).join()).toMatch(/არცერთ გვერდზე არ წერია ზუსტად/);
   });
 });

@@ -6,7 +6,7 @@ city: "თბილისი"
 size: "1-5"
 focus: ["დეველოპმენტი","PC თამაშები"]
 platforms: ["Windows"]
-website: "https://www.sollerstech.com/"
+website: "https://sollerstech.com/"
 links:
   "YouTube": "https://www.youtube.com/@sollerstech"
   "X": "https://x.com/BackToTheCollis"
