@@ -92,6 +92,11 @@ describe('ფორმის შემოწმება', () => {
     const p = checkShape('kolkhi-games', c).join();
     expect(p).toMatch(/fields\.ceo/); expect(p).toMatch(/მოკლეა/);
   });
+  it('პარამეტრებით გამორთული ტიპები არ გადის', () => {
+    const c = good(); c.fields.kind = 'solo'; c.evidence[0].supports.push('kind');
+    expect(checkShape('kolkhi-games', c)).toEqual([]);
+    expect(checkShape('kolkhi-games', c, { include: { solo: false } }).join()).toMatch(/სოლო დეველოპერები პარამეტრებში გამორთულია/);
+  });
   it('დუბლიკატი: სახელით, ბმულით, უარყოფილით', () => {
     expect(checkShape('kolkhi-games', good(), { existing: [{ slug: 'kolkhi', name: 'KOLKHI games', urls: [] }] }).join()).toMatch(/უკვე საიტზეა: kolkhi/);
     expect(checkShape('kolkhi-games', good(), { existing: [{ slug: 'other', name: 'Other', urls: ['http://store.steampowered.com/developer/kolkhi/'] }] }).join()).toMatch(/იგივე ბმული/);

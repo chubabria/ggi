@@ -1,0 +1,111 @@
+// კვირეული მეთვალყურე: რა შეიცვალა მაღაზიაში იმ სტუდიებზე და თამაშებზე, რომლებიც უკვე კატალოგშია.
+// სუფთა ფუნქციები: ქსელს და დისკს არ ეხება. ყველა ფაქტი (სახელი, ჟანრი, პლატფორმა, სტატუსი, თარიღი, ბმული)
+// მაღაზიის პასუხიდან კოდს გადმოაქვს. AI წერს მხოლოდ ქართულ ტექსტს, და ისიც აქ მოწმდება.
+import { slugify, draftFileName, draftMarkdown } from './feed.mjs';
+
+// Steam-ის ძებნის პასუხიდან (json=1) აპების ნომრები: ნომერი სურათის მისამართშია.
+export function searchAppIds(json) {
+  const ids = (json?.items ?? []).map((x) => /\/apps\/(\d+)\//.exec(x?.logo ?? '')?.[1]).filter(Boolean);
+  return [...new Set(ids)];
+}
+
+const clean = (s, n) => String(s ?? '').replace(/<[^>]*>/g, ' ').replace(/\[\/?[a-z*][^\]]*\]/gi, ' ').replace(/\{STEAM_CLAN_IMAGE\}\S*/g, ' ')
+  .replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/\s+/g, ' ').trim().slice(0, n);
+
+// Steam-ის appdetails → კატალოგის თამაშის ფაქტები. null, თუ თამაში არ არის (DLC, დემო, საუნდტრეკი).
+export function steamGame(json, appId) {
+  const d = json?.[appId]?.success ? json[appId].data : null;
+  // პროლოგი, დემო და სატესტო ვერსია ცალკე თამაშად არ შედის კატალოგში.
+  if (!d || d.type !== 'game' || !d.name || !d.header_image || /(^|[^a-z])(prologue|demo|playtest)([^a-z]|$)/i.test(d.name)) return null;
+  const p = d.platforms ?? {};
+  const free = d.is_free === true;
+  return {
+    appId: String(appId),
+    name: clean(d.name, 120),
+    developers: (d.developers ?? []).map((x) => clean(x, 80)),
+    genre: clean(d.genres?.[0]?.description, 40) || 'Indie',
+    platforms: [p.windows && 'Windows', p.mac && 'macOS', p.linux && 'Linux'].filter(Boolean),
+    status: d.release_date?.coming_soon ? 'in-development' : 'released',
+    released: d.release_date?.coming_soon ? null : clean(d.release_date?.date, 40) || null,
+    storeUrl: `https://store.steampowered.com/app/${appId}/`,
+    image: String(d.header_image),
+    summaryEn: clean(d.short_description, 400),
+    free,
+    priceUnknown: !free && !d.price_overview,
+  };
+}
+
+// ერთი დეველოპერის სახელი ორ თამაშზე: ასოების რეგისტრის და ჰარების მიუხედავად.
+const same = (a, b) => String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
+// Steam-ზე დეველოპერის ველში ხშირად სხვებიც წერიან (თანადეველოპერი, გამომცემელი), ამიტომ სახელი სტუდიისად ითვლება მხოლოდ მაშინ,
+// თუ სტუდიის სახელს ჰგავს („Happy Bat“ ~ „Happy Bat Games“) ან ადამიანმა დაადასტურა (config.watch.developerAliases).
+const squash = (s) => String(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+export function ownDeveloperNames(studioName, seenNames, aliases = []) {
+  const s = squash(studioName);
+  const like = (n) => { const x = squash(n); return x.length >= 4 && (s.includes(x) || x.includes(s)); };
+  return { own: seenNames.filter((n) => like(n) || aliases.some((a) => same(a, n))), unconfirmed: seenNames.filter((n) => !like(n) && !aliases.some((a) => same(a, n))) };
+}
+export const sharesDeveloper = (game, names) => game.developers.some((d) => names.some((n) => same(d, n)));
+
+// Steam-ის განცხადებები ერთ თამაშზე: მხოლოდ დეველოპერის საკუთარი, ვადაში, ჯერ უნახავი, და არა წვრილი შესწორებების სია.
+export function steamNews(json, { since, seen = [] }) {
+  return (json?.appnews?.newsitems ?? [])
+    .filter((n) => n.feedname === 'steam_community_announcements' && n.gid && n.title && n.date * 1000 > since
+      && !seen.includes(String(n.gid)) && !(n.tags ?? []).includes('patchnotes'))
+    .map((n) => ({ gid: String(n.gid), title: clean(n.title, 200), date: new Date(n.date * 1000).toISOString(), text: clean(n.contents, 1500), url: `https://store.steampowered.com/news/app/${n.appid}/view/${n.gid}` }));
+}
+
+// რიცხვი ქართულ ტექსტში მხოლოდ ის შეიძლება იყოს, რაც წყაროში წერია.
+const strayNumbers = (ka, source) => {
+  const known = String(source).match(/\d+/g) ?? [];
+  return [...new Set((String(ka).match(/\d+/g) ?? []).filter((n) => !known.includes(n)))];
+};
+const hype = /!|საუკეთესო|უნიკალურ|გასაოცარ|არნახულ|შეუდარებელ/;
+
+// AI-ის დაწერილი ქართული ტექსტის შემოწმება. finding: { kind: 'game' | 'news', ... }; text: { summary } | { title, summary, body, tags } | { skip, reason }.
+export function checkText(finding, text) {
+  if (!text || typeof text !== 'object') return ['ტექსტი ჯერ არ არის'];
+  if (text.skip === true && finding.kind === 'game') return ['თამაშს ვერ გამოტოვებ: skip მხოლოდ სიახლეზეა'];
+  if (text.skip === true) return typeof text.reason === 'string' && text.reason.trim() ? [] : ['skip-ს მიზეზი (reason) სჭირდება'];
+  const p = [];
+  const ka = (k, max) => {
+    const v = text[k];
+    if (typeof v !== 'string' || !v.trim()) return p.push(`${k} აკლია`);
+    if (v.length > max) p.push(`${k}: ${max} სიმბოლოზე მეტია`);
+    if (!/[ა-ჰ]/.test(v)) p.push(`${k}: ქართულად`);
+    if (hype.test(v)) p.push(`${k}: შეფასება ან ძახილის ნიშანი`);
+    if (/\p{Extended_Pictographic}/u.test(v)) p.push(`${k}: სმაილი`);
+  };
+  const source = finding.kind === 'game' ? `${finding.facts.name} ${finding.facts.summaryEn}` : `${finding.game} ${finding.title} ${finding.text}`;
+  if (finding.kind === 'game') {
+    ka('summary', 260);
+    for (const k of Object.keys(text)) if (k !== 'summary') p.push(`${k}: თამაშზე მხოლოდ summary იწერება, დანარჩენი მაღაზიიდან მოდის`);
+  } else {
+    ka('title', 90); ka('summary', 200); ka('body', 700);
+    if (!Array.isArray(text.tags) || text.tags.length < 1 || text.tags.length > 3 || !text.tags.every((t) => typeof t === 'string' && t.trim())) p.push('tags: 1-3 თეგი');
+  }
+  const stray = strayNumbers([text.title, text.summary, text.body].filter(Boolean).join(' '), source);
+  if (stray.length) p.push(`რიცხვი წყაროში არ წერია: ${stray.join(', ')}`);
+  return p;
+}
+
+const y = (v) => JSON.stringify(v);
+// ახალი თამაშის ფაილი. studio: { slug, name }.
+export function gameFile(facts, studio, summary, today) {
+  return ['---',
+    `name: ${y(facts.name)}`, `developer: ${y(studio.name)}`, `genre: ${y(facts.genre)}`, `platforms: ${y(facts.platforms)}`,
+    `status: ${y(facts.status)}`, 'storeName: "Steam"', `storeUrl: ${y(facts.storeUrl)}`, `image: ${y(facts.image)}`,
+    `summary: ${y(summary.trim())}`, ...(facts.summaryEn ? [`summaryEn: ${y(facts.summaryEn)}`] : []),
+    `free: ${facts.free}`, ...(facts.priceUnknown ? ['priceUnknown: true'] : []),
+    `studio: ${y(studio.slug)}`, 'source: "Steam, ავტომატური შემოწმება"', `added: ${today}`, '---', ''].join('\n');
+}
+export const gameSlug = (name, taken) => { const base = slugify(name); let s = base, i = 2; while (taken.has(s)) s = `${base}-${i++}`; return s; };
+
+// სტატუსის ხაზის შეცვლა თამაშის ფაილში (სხვა არაფერი იცვლება).
+export const setStatus = (md, status) => md.replace(/^status:.*$/m, () => `status: ${y(status)}`);
+
+// სიახლის დრაფტი: ყოველთვის draft: true და ai: true, გამოქვეყნებას ადამიანი წყვეტს.
+export function newsDraft(finding, text) {
+  const item = { title: finding.title, date: new Date(finding.date), source: `Steam: ${finding.game}`, url: finding.url };
+  return { file: draftFileName(item), content: draftMarkdown(item, text) };
+}

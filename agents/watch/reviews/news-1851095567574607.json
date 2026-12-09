@@ -1,0 +1,11 @@
+{
+  "sha": "84dd068b21902ef2",
+  "verdict": "no",
+  "reason": "დემოს ინტერფეისისა და წინაისტორიის ოთხ ენაზე თარგმნა წვრილი განახლებაა და არა გამოსვლა, ანონსი, დიდი განახლება ან ღონისძიება.",
+  "answers": {
+    "faithful": { "ok": true, "why": "ოთხი ენა (French, Spanish, Simplified Chinese, Russian), ინტერფეისი და Benjamin-ის წინაისტორია, „tells its story mainly through animations and speech bubbles instead of text“, მთავარი მენიუ და „so more players can enjoy it in the language they are most comfortable with“ – ყველა წყაროშია, დამატებული არაფერია." },
+    "neutral": { "ok": true, "why": "ემოჯი და მადლობის ნაწილი გამოტოვებულია, შეფასება არ არის; ქართული გამართულია." },
+    "relevant": { "ok": false, "why": "წყარო: „We have a new update for the Back To The Collis demo, and it's all about languages“. ეს მხოლოდ დემოს ლოკალიზაციაა ოთხ ენაზე; ახალი შინაარსი, გამოსვლა, ანონსი ან ღონისძიება არ არის. დიდ განახლებად ვერ ჩავთვლი, ეჭვი კი უარია." }
+  },
+  "date": "2026-12-09"
+}

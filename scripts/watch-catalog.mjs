@@ -1,0 +1,147 @@
+// კვირეული მეთვალყურე: ამოწმებს Steam-ზე იმ სტუდიებს და თამაშებს, რომლებიც უკვე კატალოგშია.
+// AI-ს არ იყენებს. პოულობს: ახალ თამაშებს იმავე დეველოპერისგან, გამოსულ თამაშებს, გამქრალ გვერდებს, დეველოპერის განცხადებებს.
+//
+//   node scripts/watch-catalog.mjs scan         ამოწმებს მაღაზიას და წერს agents/watch/findings.json-ს
+//   node scripts/watch-catalog.mjs check        ამოწმებს აგენტის დაწერილ ქართულ ტექსტებს (agents/watch/texts/)
+//   node scripts/watch-catalog.mjs for-review   ნაპოვნი + ტექსტი + კითხვები გადამმოწმებლისთვის
+//   node scripts/watch-catalog.mjs apply        წერს საიტის ფაილებს: სტატუსის ცვლილებები პირდაპირ, თამაშები და სიახლეები მხოლოდ დადებითი რევიუთი
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { steamAppId } from './lib/stats.mjs';
+import { searchAppIds, steamGame, sharesDeveloper, ownDeveloperNames, steamNews, checkText, gameFile, gameSlug, setStatus, newsDraft } from './lib/watch.mjs';
+import { QUESTIONS, fingerprint, reviewProblems } from './lib/review.mjs';
+
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const GAMES = path.join(root, 'src/content/games');
+const STUDIOS = path.join(root, 'src/content/studios');
+const NEWS = path.join(root, 'src/content/news');
+const BOX = path.join(root, 'agents/watch');
+const FINDINGS = path.join(BOX, 'findings.json');
+const SEEN = path.join(BOX, 'seen.json');
+const TEXTS = path.join(BOX, 'texts');
+const REVIEWS = path.join(BOX, 'reviews');
+const config = JSON.parse(fs.readFileSync(path.join(root, 'agents/config.json'), 'utf8')).watch;
+const [cmd] = process.argv.slice(2);
+const today = new Date().toISOString().slice(0, 10);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const readJson = (f, fallback) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return fallback; } };
+const fm = (file, k) => { const v = fs.readFileSync(file, 'utf8').match(new RegExp(`^${k}:\\s*(.+?)\\s*$`, 'm'))?.[1]; try { return v && JSON.parse(v); } catch { return v; } };
+
+async function getJson(url) {
+  const res = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0 (compatible; ggi-watch)', accept: 'application/json' }, signal: AbortSignal.timeout(20000) });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return JSON.parse(await res.text());
+}
+
+const list = (p) => p.map((x) => `    - ${x}`).join('\n');
+const items = (f) => [...f.newGames, ...f.news];
+
+if (cmd === 'scan') {
+  if (!config.enabled) { console.log('მეთვალყურე პარამეტრებში გამორთულია (watch.enabled).'); process.exit(0); }
+  const seen = readJson(SEEN, { news: [], games: [] });
+  const studios = new Map(fs.readdirSync(STUDIOS).filter((f) => f.endsWith('.md')).map((f) => [f.slice(0, -3), fm(path.join(STUDIOS, f), 'name')]));
+  const games = fs.readdirSync(GAMES).filter((f) => f.endsWith('.md')).map((f) => {
+    const file = path.join(GAMES, f);
+    return { slug: f.slice(0, -3), name: fm(file, 'name'), studio: fm(file, 'studio'), status: fm(file, 'status'), appId: steamAppId(fm(file, 'storeUrl')) };
+  });
+  const inCatalog = new Set(games.map((g) => g.appId).filter(Boolean));
+  const out = { date: today, statusChanges: [], deadPages: [], newGames: [], news: [], aliasesToConfirm: [], unreadable: [] };
+  const devs = new Map(); // სტუდია → დეველოპერის სახელები Steam-ზე (მისი უკვე ცნობილი თამაშებიდან)
+
+  for (const g of games.filter((x) => x.appId)) {
+    try {
+      const json = await getJson(`https://store.steampowered.com/api/appdetails?appids=${g.appId}&cc=us&l=english`);
+      if (json?.[g.appId]?.success === false) { out.deadPages.push({ game: g.slug, name: g.name, url: `https://store.steampowered.com/app/${g.appId}/` }); continue; }
+      const facts = steamGame(json, g.appId);
+      if (!facts) continue;
+      if (g.studio && studios.has(g.studio)) devs.set(g.studio, [...new Set([...(devs.get(g.studio) ?? []), ...facts.developers])]);
+      if (config.statusChanges && g.status !== 'released' && facts.status === 'released') out.statusChanges.push({ game: g.slug, name: g.name, from: g.status, to: 'released', released: facts.released, url: facts.storeUrl });
+      if (config.news) {
+        await sleep(300);
+        const news = await getJson(`https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?appid=${g.appId}&count=5&maxlength=1500`);
+        for (const n of steamNews(news, { since: Date.now() - config.newsDays * 864e5, seen: seen.news })) out.news.push({ id: `news-${n.gid}`, kind: 'news', studio: g.studio ?? null, game: g.name, gameSlug: g.slug, ...n });
+      }
+    } catch (err) { out.unreadable.push(`${g.slug}: ${err.message}`); }
+    await sleep(400);
+  }
+  out.news = out.news.sort((a, b) => b.date.localeCompare(a.date)).slice(0, config.maxNewsPerRun);
+
+  if (config.newGames) {
+    for (const [studio, allNames] of devs) {
+      const { own, unconfirmed } = ownDeveloperNames(studios.get(studio), allNames, config.developerAliases?.[studio]);
+      // სახელი, რომელიც სტუდიის სახელს არ ჰგავს: შეიძლება იგივე ხალხია, შეიძლება თანადეველოპერი. ადამიანი წყვეტს.
+      for (const n of unconfirmed) out.aliasesToConfirm.push({ studio, studioName: studios.get(studio), developer: n });
+      for (const name of own) {
+        try {
+          const ids = searchAppIds(await getJson(`https://store.steampowered.com/search/results/?developer=${encodeURIComponent(name)}&ndl=1&json=1`));
+          for (const id of ids.filter((x) => !inCatalog.has(x) && !seen.games.includes(x) && !out.newGames.some((n) => n.facts.appId === x))) {
+            await sleep(400);
+            const facts = steamGame(await getJson(`https://store.steampowered.com/api/appdetails?appids=${id}&cc=us&l=english`), id);
+            // ძებნა ზუსტი ფილტრი არ არის: თამაშს ვიღებთ მხოლოდ მაშინ, თუ მის გვერდზე დეველოპერად იგივე სახელი წერია.
+            if (facts && sharesDeveloper(facts, [name])) out.newGames.push({ id: `game-${id}`, kind: 'game', studio, studioName: studios.get(studio), matchedDeveloper: name, facts });
+          }
+        } catch (err) { out.unreadable.push(`ძებნა ${name}: ${err.message}`); }
+        await sleep(400);
+      }
+    }
+  }
+  fs.mkdirSync(BOX, { recursive: true });
+  fs.writeFileSync(FINDINGS, JSON.stringify(out, null, 2) + '\n');
+  console.log(`გამოვიდა: ${out.statusChanges.length} · გვერდი გაქრა: ${out.deadPages.length} · ახალი თამაში: ${out.newGames.length} · სიახლე: ${out.news.length} · ვერ წაიკითხა: ${out.unreadable.length}`);
+  for (const s of out.statusChanges) console.log(`  გამოვიდა: ${s.name} (${s.released})`);
+  for (const d of out.deadPages) console.log(`  გვერდი გაქრა: ${d.name} ${d.url}`);
+  for (const n of out.newGames) console.log(`  ახალი თამაში: ${n.facts.name} — ${n.studioName} [${n.id}]`);
+  for (const a of out.aliasesToConfirm) console.log(`  დასადასტურებელი სახელი: Steam-ზე „${a.developer}“ წერია ${a.studioName}-ის თამაშზე`);
+  for (const n of out.news) console.log(`  სიახლე: ${n.game}: ${n.title} [${n.id}]`);
+} else if (cmd === 'check' || cmd === 'for-review' || cmd === 'apply') {
+  const f = readJson(FINDINGS, null);
+  if (!f) { console.log('ჯერ scan გაუშვი.'); process.exit(1); }
+  const seen = readJson(SEEN, { news: [], games: [] });
+  const taken = new Set(fs.readdirSync(GAMES).map((x) => x.replace(/\.md$/, '')));
+  let bad = 0, waiting = 0, done = 0;
+  if (cmd === 'apply') {
+    for (const s of f.statusChanges) {
+      const file = path.join(GAMES, `${s.game}.md`);
+      fs.writeFileSync(file, setStatus(fs.readFileSync(file, 'utf8'), s.to));
+      console.log(`✓ ${s.name}: ${s.from} → ${s.to}`);
+    }
+  }
+  for (const it of items(f)) {
+    const text = readJson(path.join(TEXTS, `${it.id}.json`), null);
+    const problems = checkText(it, text);
+    if (problems.length) { bad++; console.log(`✗ ${it.id}\n${list(problems)}`); continue; }
+    const bundle = { finding: it, text };
+    if (cmd === 'check') { console.log(`✓ ${it.id}${text.skip ? ` (გამოტოვებულია: ${text.reason})` : ''}`); continue; }
+    if (cmd === 'for-review') { if (!text.skip) console.log(JSON.stringify({ id: it.id, sha: fingerprint(bundle), questions: QUESTIONS.watch, source: it, georgianText: text }, null, 1)); continue; }
+    const mark = () => { (it.kind === 'game' ? seen.games : seen.news).push(it.kind === 'game' ? it.facts.appId : it.gid); fs.rmSync(path.join(TEXTS, `${it.id}.json`), { force: true }); fs.rmSync(path.join(REVIEWS, `${it.id}.json`), { force: true }); };
+    if (text.skip) { mark(); console.log(`– ${it.id}: გამოტოვებულია (${text.reason})`); continue; }
+    const review = readJson(path.join(REVIEWS, `${it.id}.json`), null);
+    // სიახლე, რომელსაც გადამმოწმებელმა უარი უთხრა, ყოველ კვირას თავიდან არ უნდა მოვიდეს.
+    if (it.kind === 'news' && review?.verdict === 'no' && review.sha === fingerprint(bundle)) { mark(); console.log(`– ${it.id}: რევიუმ უარი უთხრა (${review.reason})`); continue; }
+    const rp = reviewProblems('watch', bundle, review);
+    if (rp.length) { waiting++; console.log(`⏸ ${it.id}\n${list(rp)}`); continue; }
+    if (it.kind === 'game') {
+      const slug = gameSlug(it.facts.name, taken); taken.add(slug);
+      fs.writeFileSync(path.join(GAMES, `${slug}.md`), gameFile(it.facts, { slug: it.studio, name: it.studioName }, text.summary, today));
+      console.log(`✓ ${it.id} → src/content/games/${slug}.md`);
+    } else {
+      const d = newsDraft(it, text);
+      fs.writeFileSync(path.join(NEWS, d.file), d.content);
+      console.log(`✓ ${it.id} → src/content/news/${d.file} (დრაფტი)`);
+    }
+    mark(); done++;
+  }
+  if (cmd === 'apply') {
+    fs.writeFileSync(SEEN, JSON.stringify({ news: seen.news.slice(-2000), games: seen.games.slice(-2000) }, null, 2) + '\n');
+    // ანგარიშისთვის ვტოვებთ მხოლოდ იმას, რაც ადამიანმა უნდა ნახოს; დანარჩენი შემდეგი scan-ით თავიდან მოიძებნება.
+    fs.rmSync(FINDINGS);
+    console.log(`\nჩაიწერა ${done}, სტატუსი შეიცვალა ${f.statusChanges.length}, რევიუს გარეშე დარჩა ${waiting}, ტექსტის გარეშე ან შეცდომით ${bad}.`);
+    if (f.aliasesToConfirm?.length) console.log(`დასადასტურებელი დეველოპერის სახელები (თუ იგივე სტუდიაა, დაამატე agents/config.json → watch.developerAliases):
+${list(f.aliasesToConfirm.map((a) => `${a.studio}: "${a.developer}"`))}`);
+    if (f.deadPages.length) console.log(`ყურადღება, მაღაზიის გვერდი გაქრა (ხელით სანახავია):\n${list(f.deadPages.map((d) => `${d.name}: ${d.url}`))}`);
+  } else if (cmd === 'check') process.exitCode = bad ? 1 : 0;
+} else {
+  console.log('გამოყენება: node scripts/watch-catalog.mjs scan | check | for-review | apply');
+  process.exit(1);
+}
