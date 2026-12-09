@@ -6,7 +6,7 @@ const menu = (page) => page.getByRole('navigation', { name: 'მთავარ�
 const button = (page) => page.locator('[data-nav-toggle]');
 const bars = (page) => page.locator('[data-donation]');
 const noOverflow = async (page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
-const narrow = (page) => page.viewportSize().width <= 720;
+const narrow = (page) => page.viewportSize().width < 1200; // ამ სიგანის ქვემოთ მენიუ ღილაკის უკანაა
 
 test.describe('მხარდაჭერის ზოლი', () => {
   test.beforeEach(async ({ page }) => { await mockSupabase(page); });
@@ -158,6 +158,66 @@ test.describe('მთავარი მენიუ', () => {
     expect(Math.abs((logo.y + logo.height / 2) - (auth.y + auth.height / 2))).toBeLessThan(12); // ერთ ხაზზეა
     expect(auth.x + auth.width).toBeLessThanOrEqual(page.viewportSize().width);
     if (narrow(page)) await expect(button(page)).toBeInViewport();
+  });
+
+  // ზედა ზოლი ერთი ხაზია (ლოგო, მენიუ, შესვლა): მენიუ მეორე ხაზზე არ ჩამოდის, რამდენი ღილაკიც არ უნდა იყოს
+  // და რა გრძელი სახელიც არ უნდა ჰქონდეს შესულ წევრს.
+  for (const width of [1920, 1440, 1280, 1240, 1200]) {
+    for (const tabs of [6, 7, 8]) {
+      test(`ფართო ეკრანი ${width}px, ${tabs} ღილაკი: ერთი ხაზი, არაფერი სცდება`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 700 });
+        await mockSupabase(page, { signedIn: true, db: { 'rpc/my_rank': 3, profile_stats: [profile({ display_name: 'ძალიან გრძელი საჩვენებელი სახელი, ორმოც ასომდე' })] } });
+        await page.goto('/studios/');
+        await expect(page.locator('[data-auth] .me')).toBeVisible();
+        // ღილაკების რაოდენობა საიტზე იცვლება (ვიდეოების ჩანართი ჩნდება, როცა ვიდეო არსებობს): აქ ხელით ვაყენებთ.
+        await page.evaluate((n) => {
+          const nav = document.querySelector('#main-menu');
+          const extra = ['ვიდეოები', 'პოსტები'];
+          while (nav.querySelectorAll('a').length > n && extra.length) {
+            const name = extra.shift();
+            [...nav.querySelectorAll('a')].find((a) => a.textContent.trim() === name)?.remove();
+          }
+          document.querySelector('header.top').dataset.tabs = String(nav.querySelectorAll('a').length);
+        }, tabs);
+        await expect(page.locator('header.top')).toHaveAttribute('data-tabs', String(tabs));
+        await expect(button(page)).toBeHidden();
+        await noOverflow(page);
+        const box = async (sel) => page.locator(sel).boundingBox();
+        const [head, logo, nav, auth] = [await box('header.top'), await box('header.top a.logo'), await box('#main-menu'), await box('[data-auth]')];
+        const mid = (b) => b.y + b.height / 2;
+        expect(head.height).toBeLessThanOrEqual(72);
+        expect(Math.abs(mid(logo) - mid(nav))).toBeLessThan(6);
+        expect(Math.abs(mid(logo) - mid(auth))).toBeLessThan(6);
+        expect(logo.x + logo.width).toBeLessThanOrEqual(nav.x);        // რიგი: ლოგო, მენიუ, შესვლა
+        expect(nav.x + nav.width).toBeLessThanOrEqual(auth.x + 1);
+        expect(auth.x + auth.width).toBeLessThanOrEqual(head.x + head.width);
+        // ყველა ღილაკი ერთ ხაზზეა და მთლიანად ჩანს.
+        const tops = await menu(page).getByRole('link').evaluateAll((els) => [...new Set(els.map((e) => Math.round(e.getBoundingClientRect().top)))]);
+        expect(tops).toHaveLength(1);
+        await expect(page.locator('[data-auth]').getByRole('link', { name: 'გუნდი' })).toBeInViewport({ ratio: 1 });
+        await expect(page.locator('[data-auth] .me-points')).toBeInViewport({ ratio: 1 });
+        // ხატულები მხოლოდ მაშინ, როცა ეტევა: 8 ღილაკზე არა; 1240px-ზე ვიწროზე არა.
+        const icons = await menu(page).locator('svg').first().isVisible();
+        expect(icons).toBe(tabs <= 7 && width >= 1240);
+        // ლოგოს წარწერა მხოლოდ 6 ღილაკამდე.
+        expect(await page.locator('.logo-text').isVisible()).toBe(tabs <= 6 && width >= 1240);
+      });
+    }
+  }
+
+  test('საშუალო ეკრანი (1199px და 800px): მენიუ ღილაკის უკანაა, ლოგოს წარწერა ჩანს', async ({ page }) => {
+    for (const width of [1199, 800]) {
+      await page.setViewportSize({ width, height: 700 });
+      await mockSupabase(page);
+      await page.goto('/');
+      await expect(button(page)).toBeVisible();
+      await expect(page.locator('#main-menu')).toBeHidden();
+      await expect(page.locator('.logo-text')).toBeVisible();
+      await button(page).click();
+      await expect(menu(page).getByRole('link', { name: 'თამაშები', exact: true })).toBeVisible();
+      await expect(menu(page).locator('svg').first()).toBeVisible();
+      await noOverflow(page);
+    }
   });
 
   test('სტუმარს შესვლის ბმული ყოველთვის უჩანს', async ({ page }) => {
