@@ -2,11 +2,15 @@
 // გუნდის გვერდი: რევიუებისა და პოსტების მოდერაცია, ქულები და ბეჯები, როლები, ჯილდოები, ტესტირება, მოქმედებების ჟურნალი.
 // ვის რა შეუძლია, წყვეტს ბაზა (supabase/migrations/002_roles.sql, 006_rewards.sql, 007_playtests.sql, 008_posts.sql); აქ მხოლოდ ღილაკები ჩანს ან იმალება.
 import Base from '../layouts/Base.astro';
-import { allGames } from '../lib/content.js';
+import { allGames, allStudios } from '../lib/content.js';
+import { GROUPS } from '../lib/agent-settings.js';
+import fileConfig from '../../agents/config.json';
 import { LIMITS } from '../lib/playtests.js';
 import { url } from '../lib/url.js';
 
 // თამაშების სია ტესტის ფორმისთვის და სახელებისთვის (slug → სახელი).
+// სტუდიები აგენტების განყოფილებისთვის: რომელ სტუდიას რა სახელით იცნობს მაღაზია.
+const studios = (await allStudios()).map((s) => ({ slug: s.id, name: s.data.name })).sort((a, b) => a.name.localeCompare(b.name));
 const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name })).sort((a, b) => a.name.localeCompare(b.name));
 ---
 <Base title="გუნდის გვერდი" path="/admin/" description="GGI-ის გუნდის გვერდი: რევიუების მოდერაცია, ქულები, ბეჯები და როლები. მხოლოდ გუნდის წევრებისთვის." noCapture>
@@ -92,6 +96,36 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name }))
         <div class="list" data-playtest-list></div>
       </section>
 
+      <section id="agents" data-agents-admin hidden data-defaults={JSON.stringify(fileConfig)} data-studios={JSON.stringify(studios.map((s) => s.slug))}>
+        <div class="section-head left"><h2>აგენტები</h2><span class="small muted">რას ეძებენ და რამდენს; ცვლის ადმინი</span></div>
+        <form class="agents-form" data-agents-form>
+          <p class="small muted">აგენტები კვირაში ერთხელ ეშვება და ნაპოვნს PR-ად ხსნის; საიტზე არაფერი ხვდება, სანამ PR-ს არ დაამერჯებ. აქ შენახული პარამეტრი შემდეგ გაშვებაზე ამოქმედდება. მტკიცებულების წესები (ორი დამოუკიდებელი წყარო, ციტატა გვერდზე, გადამმოწმებლის თანხმობა) აქედან არ იცვლება.</p>
+          <p class="small" data-agents-saved></p>
+          {GROUPS.map((g) => (
+            <fieldset class="item" data-agents-group={g.id}>
+              <legend>{g.title}</legend>
+              <p class="small muted">{g.about}</p>
+              <div class="agents-fields">
+                {g.fields.map((f) => f.kind === 'b' ? (
+                  <label class="check"><input type="checkbox" name={f.path} /><span>{f.label}{f.help && <small class="muted"> {f.help}</small>}</span></label>
+                ) : (
+                  <label class="count"><span>{f.label}{f.help && <small class="muted"> {f.help}</small>}</span><input type="number" name={f.path} min={f.lo} max={f.hi} step="1" required /></label>
+                ))}
+              </div>
+            </fieldset>
+          ))}
+          <fieldset class="item" data-agents-group="aliases">
+            <legend>დეველოპერის სახელები მაღაზიაში</legend>
+            <p class="small muted">მეთვალყურე ახალ თამაშს სტუდიას მხოლოდ მაშინ აბამს, თუ დეველოპერის სახელი სტუდიის სახელს ჰგავს. თუ სტუდია Steam-ზე სხვა სახელით წერია, ჩაწერე აქ: თითო სტრიქონზე სტუდიის მისამართი, ორწერტილი და სახელები მძიმით. დასადასტურებელ სახელებს აგენტების PR-ის აღწერაში ნახავ.</p>
+            <label class="wide">
+              <textarea name="aliases" rows="5" spellcheck="false" placeholder="abelix-games: Giorgi Abelashvili, Elene Abelashvili" aria-label="დეველოპერის სახელები"></textarea>
+            </label>
+          </fieldset>
+          <div class="row"><button class="btn" type="submit">პარამეტრების შენახვა</button><button class="btn ghost" type="button" data-agents-reset>ცვლილებების გაუქმება</button></div>
+          <p class="msg" data-agents-msg role="status"></p>
+        </form>
+      </section>
+
       <section id="log">
         <div class="section-head left"><h2>ჟურნალი</h2><span class="small muted">ბოლო 50 მოქმედება</span></div>
         <div class="list" data-log></div>
@@ -126,6 +160,17 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name }))
   [data-admin] .report { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 14px; display: grid; gap: 8px; }
   [data-admin] .report dl { margin: 0; display: grid; gap: 8px; }
   [data-admin] .report dt { color: var(--muted); font-size: .8rem; font-weight: 600; }
+  [data-admin] .agents-form { display: grid; gap: 14px; }
+  [data-admin] .agents-form > p { margin: 0; }
+  [data-admin] fieldset.item { margin: 0; min-width: 0; }
+  [data-admin] fieldset.item legend { font-weight: 700; color: var(--white); padding: 0 6px; }
+  [data-admin] .agents-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 12px 28px; align-items: start; }
+  [data-admin] .agents-fields label { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: start; font-size: .9rem; }
+  [data-admin] .agents-fields .count { grid-template-columns: minmax(0, 1fr) 84px; align-items: center; }
+  [data-admin] .agents-fields input[type="checkbox"] { width: 1.1em; height: 1.1em; min-width: 0; margin: .2em 0 0; padding: 0; }
+  [data-admin] .agents-fields input[type="number"] { width: 84px; min-width: 0; }
+  [data-admin] .agents-fields small { display: block; font-weight: 400; }
+  [data-admin] fieldset.item.off .agents-fields label:not(:first-child) { opacity: .5; }
   [data-admin] .report dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 </style>
 
@@ -138,6 +183,7 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name }))
   import { REPORT_STATUS, isBuildUrl, minutesText, dayOf, openArgs, editArgs, digest } from '../lib/playtests.js';
   import { forgetOpenTests } from '../lib/playtest-tags.js';
   import { isPostId, queueParts, reasonText } from '../lib/posts.js';
+  import { SPEC, clean, fromForm, aliasesText, changes } from '../lib/agent-settings.js';
   import { kindName as eventKind, queueParts as eventParts, dateRange } from '../lib/events.js';
 
   const root = document.querySelector('[data-admin]');
@@ -148,7 +194,7 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name }))
     'bad reward': 'ჯილდოს მონაცემები არასწორია. შეამოწმე ველები.', 'too many codes': 'გასაღებები რაოდენობაზე მეტია.', 'bad code': 'გასაღებების სია ცარიელია ან გასაღები ძალიან გრძელია.',
     'already ended': 'ეს ჯილდო უკვე დასრულებულია.', 'no entrants': 'გათამაშებაში ჯერ არავინ ჩაწერილა.',
     'bad playtest': 'ტესტის მონაცემები არასწორია. შეამოწმე ბმული, აღწერა და ვადა.', 'already open': 'ამ თამაშზე ღია ტესტი უკვე არის. ჯერ ის დახურე ან შეასწორე.',
-    'already closed': 'ეს ტესტი უკვე დახურულია.', 'bad decision': 'გადაწყვეტილება ვერ შეინახა.' };
+    'bad settings': 'პარამეტრები არასწორია. შეამოწმე რიცხვები და სახელების სია.', 'already closed': 'ეს ტესტი უკვე დახურულია.', 'bad decision': 'გადაწყვეტილება ვერ შეინახა.' };
   const explain = (error) => ERR[Object.keys(ERR).find((k) => (error?.message || '').includes(k))] || FAIL;
 
   const user = supabase ? await currentUser() : null;
@@ -551,6 +597,57 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name }))
       form.hidden = false;
     }
 
+    // ── აგენტების პარამეტრები ──
+    // ბაზაში შენახული, ან (სანამ არავის შეუნახავს) ის, რაც რეპოს agents/config.json-ში წერია.
+    let agentsSaved = null; // რასაც ფორმა ადარებს: ბოლოს შენახული ან კოდის პარამეტრები
+    let agentsStored = false; // ბაზაში უკვე წერია თუ არა
+    async function loadAgents() {
+      const box = $('[data-agents-admin]');
+      const form = $('[data-agents-form]');
+      const msg = $('[data-agents-msg]');
+      const savedNote = $('[data-agents-saved]');
+      const known = JSON.parse(box.dataset.studios);
+      const defaults = clean(JSON.parse(box.dataset.defaults)).settings;
+      const field = (path) => form.elements[path];
+      const fill = (s) => {
+        for (const f of SPEC) {
+          const v = f.path.split('.').reduce((o, k) => o?.[k], s);
+          if (f.kind === 'b') field(f.path).checked = v === true; else field(f.path).value = v;
+        }
+        form.elements.aliases.value = aliasesText(s.watch.developerAliases);
+        dim();
+      };
+      // გამორთული აგენტის დანარჩენი პარამეტრები ფერმკრთალდება: მნიშვნელობა რჩება, უბრალოდ ახლა არ მოქმედებს.
+      const dim = () => { for (const g of ['studios', 'jobs', 'watch', 'review']) form.querySelector(`[data-agents-group="${g}"]`).classList.toggle('off', !field(`${g}.enabled`).checked); };
+      const read = () => fromForm(Object.fromEntries(SPEC.map((f) => [f.path, f.kind === 'b' ? field(f.path).checked : field(f.path).value])), form.elements.aliases.value, known);
+      const { data, error } = await supabase.rpc('agent_settings_info');
+      if (error) { box.hidden = false; form.hidden = true; box.append(h('p', { class: 'msg err' }, FAIL)); return; }
+      const stored = data?.settings ? clean(data.settings).settings : null;
+      agentsSaved = stored || defaults;
+      agentsStored = !!stored;
+      savedNote.textContent = stored
+        ? `ბოლოს შეინახა ${data.updated_by || 'წაშლილი ანგარიში'}, ${fmtDate(data.updated_at)}.`
+        : 'საიტიდან ჯერ არავის შეუცვლია: ქვემოთ ის პარამეტრებია, რომლებიც კოდშია ჩაწერილი.';
+      fill(agentsSaved);
+      box.hidden = false;
+      if (form.dataset.ready) return;
+      form.dataset.ready = '1';
+      form.addEventListener('change', dim);
+      $('[data-agents-reset]').addEventListener('click', () => { fill(agentsSaved); msg.textContent = ''; });
+      const send = form.querySelector('button[type="submit"]');
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const res = read();
+        if (res.error) { msg.className = 'msg err'; msg.textContent = res.error; return; }
+        const diff = changes(agentsSaved, res.settings);
+        if (!diff.length && agentsStored) { msg.className = 'msg'; msg.textContent = 'არაფერი შეცვლილა.'; return; }
+        act(send, msg, () => supabase.rpc('set_agent_settings', { p: res.settings }), async () => {
+          await Promise.all([loadAgents(), loadLog()]);
+          msg.className = 'msg ok'; msg.textContent = 'შეინახა. ამოქმედდება აგენტების შემდეგ გაშვებაზე.';
+        })();
+      });
+    }
+
     async function loadLog() {
       const box = $('[data-log]');
       const { data, error } = await supabase.from('mod_log')
@@ -565,6 +662,6 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name }))
     }
 
     $('[data-search]').addEventListener('submit', (e) => { e.preventDefault(); loadUsers(e.target.q.value.trim()); });
-    await Promise.all([loadReviews(), loadContent(), loadClaims(), loadUsers(), loadLog(), rank >= 2 && loadRewards(), rank >= 2 && loadEvents(), loadPlaytests()]);
+    await Promise.all([loadReviews(), loadContent(), loadClaims(), loadUsers(), loadLog(), rank >= 2 && loadRewards(), rank >= 2 && loadEvents(), rank >= 2 && loadAgents(), loadPlaytests()]);
   }
 </script>

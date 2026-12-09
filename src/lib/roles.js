@@ -1,5 +1,7 @@
 // როლები საიტზე. წესები იგივეა, რაც ბაზაში (supabase/migrations/002_roles.sql); ბოლო სიტყვა ბაზისაა,
 // აქ მხოლოდ იმას ვწყვეტთ, რომელი ღილაკი ჩანდეს.
+import { describeSettingsLog } from './agent-settings.js';
+
 export const ROLE_RANK = { user: 0, moderator: 1, admin: 2, super_admin: 3 };
 export const ROLE_NAMES = { user: 'მომხმარებელი', moderator: 'მოდერატორი', admin: 'ადმინი', super_admin: 'სუპერ ადმინი' };
 
@@ -20,6 +22,7 @@ export const ACTION_NAMES = {
   flags_dismiss: 'დახურა შეტყობინებები',
   event_approve: 'გამოაქვეყნა ივენთი', event_reject: 'უარყო ივენთი', event_hide: 'დამალა ივენთი', event_restore: 'დააბრუნა ივენთი',
   doc_remove: 'მოხსნა დოკუმენტი', media_remove: 'მოხსნა სურათი კომენტარიდან',
+  agents_settings: 'შეცვალა პარამეტრები',
 };
 const REWARD_KINDS = { claim: 'ვინც მოასწრებს', raffle: 'გათამაშება' }; // იგივეა, რაც src/lib/rewards.js-ში
 
@@ -29,6 +32,7 @@ export function logSubject(entry) {
   if (a.startsWith('reward_')) return entry.detail?.reward || 'ჯილდო';
   if (a.startsWith('playtest_')) return entry.detail?.game || 'ტესტი';
   if (a === 'flags_dismiss') return entry.detail?.comment ? 'კომენტარზე' : 'პოსტზე';
+  if (a === 'agents_settings') return 'აგენტები';
   if (a.startsWith('event_') || a === 'doc_remove') return entry.detail?.title || 'ივენთი';
   return null;
 }
@@ -51,6 +55,7 @@ export function describeLog(entry, { roles = ROLE_NAMES, badges = {} } = {}) {
     case 'flags_dismiss': return d.count ? ` — ${d.count} შეტყობინება, ნაწერი რჩება` : '';
     case 'event_reject': case 'event_hide': return d.reason ? ` — მიზეზი: ${d.reason}` : '';
     case 'doc_remove': return `${d.label ? ` — „${d.label}“` : ''}${d.reason ? ` — მიზეზი: ${d.reason}` : ''}`;
+    case 'agents_settings': return describeSettingsLog(d);
     default: return '';
   }
 }
