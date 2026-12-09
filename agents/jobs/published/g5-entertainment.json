@@ -1,0 +1,48 @@
+{
+  "studio": "g5-entertainment",
+  "found": "2026-12-09",
+  "careersUrl": "https://jobs.g5.com/georgia",
+  "foundVia": "https://corporate.g5.com/",
+  "sources": [
+    {
+      "type": "links",
+      "url": "https://jobs.g5.com/georgia",
+      "linkPattern": "^https://jobs\\.g5\\.com/georgia/[a-z0-9_-]+/\\d+$",
+      "match": "Tbilisi|Batumi|Georgia|თბილისი|საქართველო"
+    }
+  ],
+  "checked": "2026-12-09",
+  "seenJobs": [
+    {
+      "title": "HR People Partner Tbilisi At least 2+ years of experience in the position of HRM/HR Generalist/People Partner in an IT company; Understandin",
+      "url": "https://jobs.g5.com/georgia/hr/547"
+    },
+    {
+      "title": "Product Manager (Ad Mediation & Ad Network) Tbilisi Looking for a Product Manager / Product Owner (Ad Mediation & Ad Network) who will devel",
+      "url": "https://jobs.g5.com/georgia/marketing_pr/544"
+    },
+    {
+      "title": "Vice President of Product Tbilisi Extensive experience in product management and product decision-making within F2P game development, prefer",
+      "url": "https://jobs.g5.com/georgia/management/475"
+    }
+  ],
+  "review": {
+    "sha": "7663d4371d6162be",
+    "verdict": "ok",
+    "answers": {
+      "ownPage": {
+        "ok": true,
+        "why": "jobs.g5.com/georgia: „G5 Games Careers ... Positions in Georgia. Open positions in Georgia“, ქვემოთ ვაკანსიების სია და შერჩევის პროცესის FAQ. დომენი g5.com იგივეა, რაც სტუდიის საიტის (corporate.g5.com); კურსები ან აკადემია არ არის (G5 University ცალკე ბმულია მენიუში)."
+      },
+      "realJobs": {
+        "ok": true,
+        "why": "სამივე ხაზი ვაკანსიაა და გვერდზე ზუსტად ეს სამი წერია: HR People Partner (/georgia/hr/547), Product Manager (Ad Mediation & Ad Network) (/georgia/marketing_pr/544), Vice President of Product (/georgia/management/475). მენიუ, FAQ ან ღილაკი სიაში არ მოხვედრილა. შენიშვნა: სათაურს ქალაქი და მოთხოვნების ტექსტის დასაწყისი აქვს მიწებებული."
+      },
+      "local": {
+        "ok": true,
+        "why": "გვერდი „Open positions in Georgia“-ა და სამივე ვაკანსიას „Tbilisi“ აწერია; ბმულებიც /georgia/-ს ქვეშაა. გაფილტრული ადგილების სია ცარიელია და გვერდზე მეოთხე ვაკანსია არ არის, ამიტომ არაფერი დაკარგულა."
+      }
+    },
+    "date": "2026-12-09"
+  }
+}
