@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseFeed } from './lib/feed.mjs';
-import { topicOf, pick, releaseAppIds, releaseFinding, checkNewsText, newsFileName, newsMarkdown } from './lib/news.mjs';
+import { topicOf, pick, RELEASES_URL, releaseAppIds, releaseFinding, checkNewsText, newsFileName, newsMarkdown } from './lib/news.mjs';
 import { QUESTIONS, fingerprint, reviewProblems } from './lib/review.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -17,6 +17,7 @@ const NEWS = path.join(root, 'src/content/news');
 const BOX = path.join(root, 'agents/news');
 const FINDINGS = path.join(BOX, 'findings.json');
 const SEEN = path.join(BOX, 'seen.json');
+const TITLES = path.join(BOX, 'titles.json'); // გამოქვეყნებული ამბების წყაროს სათაურები: იგივე ამბავი სხვა გამოცემიდან აღარ მოდის
 const TEXTS = path.join(BOX, 'texts');
 const REVIEWS = path.join(BOX, 'reviews');
 const config = JSON.parse(fs.readFileSync(path.join(root, 'agents/config.json'), 'utf8')).news;
@@ -46,22 +47,23 @@ if (cmd === 'scan') {
     }
   }
   const limits = { world: config.world ? config.maxWorld : 0, piracy: config.piracy ? config.maxPiracy : 0 };
-  const findings = pick(items, { seen, cutoff: Date.now() - config.days * 864e5, limits });
+  const published = readJson(TITLES, []);
+  const findings = pick(items, { seen, cutoff: Date.now() - config.days * 864e5, limits, published });
 
   if (config.releases) {
     try {
-      const ids = releaseAppIds(JSON.parse(await get('https://store.steampowered.com/api/featuredcategories?cc=us&l=english', 'application/json')))
+      const ids = releaseAppIds(JSON.parse(await get(RELEASES_URL, 'application/json')))
         .filter((id) => !seen.includes(`n-rel-${id}`)).slice(0, 20);
       const found = [];
       for (const id of ids) {
+        if (found.length >= config.maxReleases) break;
         await sleep(400);
         try {
           const f = releaseFinding(JSON.parse(await get(`https://store.steampowered.com/api/appdetails?appids=${id}&cc=us&l=english`, 'application/json')), id);
           if (f) found.push(f);
         } catch (err) { unreadable.push(`Steam ${id}: ${err.message}`); }
       }
-      // პოპულარობა: რამდენმა მოთამაშემ დაწერა შეფასება.
-      findings.push(...found.sort((a, b) => b.popularity - a.popularity).slice(0, config.maxReleases));
+      findings.push(...found.slice(0, config.maxReleases));
     } catch (err) { unreadable.push(`Steam-ის გამოსვლები: ${err.message}`); }
   }
   fs.mkdirSync(BOX, { recursive: true });
@@ -75,6 +77,7 @@ if (cmd === 'scan') {
   if (!f) { console.log('ჯერ scan გაუშვი.'); process.exit(1); }
   const seen = readJson(SEEN, []);
   const taken = new Set(fs.readdirSync(NEWS));
+  const titles = readJson(TITLES, []);
   let bad = 0, waiting = 0, done = 0;
   for (const it of f.findings) {
     const text = readJson(path.join(TEXTS, `${it.id}.json`), null);
@@ -93,10 +96,12 @@ if (cmd === 'scan') {
     const file = newsFileName(it, taken); taken.add(file);
     fs.writeFileSync(path.join(NEWS, file), newsMarkdown(it, text));
     console.log(`✓ ${it.id} → src/content/news/${file} [${it.topic}]`);
+    if (it.topic !== 'release') titles.push(it.title);
     mark(); done++;
   }
   if (cmd === 'apply') {
     fs.writeFileSync(SEEN, JSON.stringify(seen.slice(-3000), null, 0) + '\n');
+    fs.writeFileSync(TITLES, JSON.stringify(titles.slice(-400), null, 1) + '\n');
     fs.rmSync(FINDINGS);
     console.log(`\nჩაიწერა ${done}, რევიუს გარეშე დარჩა ${waiting}, ტექსტის გარეშე ან შეცდომით ${bad}.`);
   } else if (cmd === 'check') process.exitCode = bad ? 1 : 0;

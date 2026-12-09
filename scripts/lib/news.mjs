@@ -42,12 +42,13 @@ export const newsId = (url) => `n-${crypto.createHash('sha1').update(String(url)
 
 // items: [{ source, url, title, description, date, topic }] ყველა წყაროდან. აბრუნებს ამ გაშვების ამბებს.
 // ერთი და იგივე ამბავი ორი გამოცემიდან ერთხელ შედის; თემაზე მაქსიმუმ limits[topic].
-export function pick(items, { seen = [], cutoff = 0, limits = {} } = {}) {
+// published: უკვე გამოქვეყნებული ამბების წყაროს სათაურები (agents/news/titles.json), რომ იგივე ამბავი სხვა გამოცემიდან მეორედ არ მოვიდეს.
+export function pick(items, { seen = [], cutoff = 0, limits = {}, published = [] } = {}) {
   const fresh = items.filter((it) => it.topic && new Date(it.date).getTime() > cutoff && !seen.includes(newsId(it.url)));
   const out = [];
   for (const it of rank(fresh)) {
     if ((limits[it.topic] ?? 0) <= out.filter((o) => o.topic === it.topic).length) continue;
-    if (out.some((o) => sameStory(o.title, it.title))) continue;
+    if (out.some((o) => sameStory(o.title, it.title)) || published.some((t) => sameStory(t, it.title))) continue;
     out.push({ id: newsId(it.url), kind: 'news', topic: it.topic, source: it.source, game: it.source, title: entities(it.title), text: entities(it.description), url: it.url, date: new Date(it.date).toISOString(), coverage: it.coverage });
   }
   return out;
@@ -55,8 +56,10 @@ export function pick(items, { seen = [], cutoff = 0, limits = {} } = {}) {
 
 // ── გამოსვლები Steam-იდან ─────────────────────────────────────────────────
 const clean = (s, n) => String(s ?? '').replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/\s+/g, ' ').trim().slice(0, n);
-// Steam-ის featuredcategories → ახალი და პოპულარული გამოსვლების აპების ნომრები.
-export const releaseAppIds = (json) => [...new Set((json?.new_releases?.items ?? []).filter((x) => x?.type === 0 && x.id).map((x) => String(x.id)))];
+// Steam-ის ძებნა „პოპულარული ახალი გამოსვლები“ (filter=popularnew, json=1) → აპების ნომრები, Steam-ის რიგით.
+// რომელი გამოსვლაა პოპულარული, Steam წყვეტს და არა ჩვენ: სიაში მხოლოდ ის ხვდება, რასაც ხალხი ყიდულობს.
+export const RELEASES_URL = 'https://store.steampowered.com/search/results/?filter=popularnew&sort_by=Released_DESC&json=1&cc=us&l=english';
+export const releaseAppIds = (json) => [...new Set((json?.items ?? []).map((x) => /\/apps\/(\d+)\//.exec(x?.logo ?? '')?.[1]).filter(Boolean))];
 // appdetails → გამოსვლის ამბავი. null: თამაში არ არის, ჯერ არ გამოსულა, დემოა, ან მხოლოდ ზრდასრულთათვისაა.
 export function releaseFinding(json, appId, now = new Date()) {
   const d = json?.[appId]?.success ? json[appId].data : null;

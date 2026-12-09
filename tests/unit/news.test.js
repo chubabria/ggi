@@ -52,6 +52,11 @@ describe('პოპულარობა და არჩევა', () => {
     expect(out.map((o) => o.topic).sort()).toEqual(['piracy', 'world', 'world']);
     expect(pick(items, { limits: { world: 1, piracy: 0 } })).toHaveLength(1);
   });
+  it('უკვე გამოქვეყნებული ამბავი სხვა გამოცემიდან აღარ მოდის', () => {
+    const out = pick(items, { limits: { world: 5, piracy: 5 }, published: ['leaked star wars kotor remake screenshots appear ahead of ru'] });
+    expect(out.some((o) => /KOTOR/.test(o.title))).toBe(false);
+    expect(out).toHaveLength(2);
+  });
   it('ნანახი და ძველი ამბავი არ ბრუნდება', () => {
     expect(pick(items, { seen: [newsId(items[4].url)], limits: { piracy: 5 } })).toEqual([]);
     expect(pick(items, { cutoff: new Date('2026-12-09').getTime(), limits: { world: 5, piracy: 5 } })).toEqual([]);
@@ -66,8 +71,9 @@ describe('პოპულარობა და არჩევა', () => {
 
 describe('გამოსვლები Steam-იდან', () => {
   const app = (over = {}) => ({ 10: { success: true, data: { type: 'game', name: 'Deeper Still', release_date: { coming_soon: false, date: 'Dec 5, 2026' }, developers: ['Dev Co'], publishers: ['Pub Co'], genres: [{ description: 'Action' }, { description: 'Indie' }], platforms: { windows: true, linux: true }, price_overview: { final_formatted: '$19.99' }, short_description: 'Dig <b>down</b>.', recommendations: { total: 420 }, ...over } } });
-  it('სიიდან მხოლოდ თამაშები, გამეორების გარეშე', () => {
-    expect(releaseAppIds({ new_releases: { items: [{ id: 1, type: 0 }, { id: 1, type: 0 }, { id: 2, type: 2 }, { id: 3, type: 0 }] } })).toEqual(['1', '3']);
+  it('სიიდან აპების ნომრები Steam-ის რიგით, გამეორების გარეშე', () => {
+    const logo = (id) => ({ name: 'x', logo: `https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${id}/capsule_sm_120.jpg` });
+    expect(releaseAppIds({ items: [logo(1), logo(1), { name: 'no logo' }, logo(3)] })).toEqual(['1', '3']);
     expect(releaseAppIds({})).toEqual([]);
   });
   it('ფაქტები მაღაზიიდან გადმოდის ტექსტად', () => {
