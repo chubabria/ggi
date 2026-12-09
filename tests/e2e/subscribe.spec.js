@@ -155,18 +155,26 @@ test.describe('გამოწერა: შესული წევრი', ()
 
 test.describe('გაუქმება მეილის ბმულით', () => {
   const rpc = (calls) => calls.filter((c) => c.table === 'rpc/unsubscribe');
+  const go = (page) => page.getByRole('button', { name: 'გამოწერის გაუქმება' });
 
   test('სწორი ბმული აუქმებს შესვლის გარეშე და გასაღები მისამართიდან ქრება', async ({ page }) => {
     const calls = await mockSupabase(page, { db: { 'rpc/unsubscribe': true } });
     await page.goto(`/unsubscribe/?t=${TOKEN}`);
-    await expect(page.getByText('გამოწერა გაუქმებულია. ამ სტუდიის მეილები აღარ მოგივა.')).toBeVisible();
+    // QA 5.2: გვერდის გახსნა არაფერს აუქმებს (მეილის დამცავი პროგრამები ბმულებს თვითონ ხსნიან); სჭირდება დაჭერა.
+    await expect(go(page)).toBeVisible();
     await expect(page).toHaveURL(/\/unsubscribe\/$/);
+    await page.waitForLoadState('networkidle');
+    expect(rpc(calls)).toEqual([]);
+    await go(page).click();
+    await expect(page.getByText('გამოწერა გაუქმებულია. ამ სტუდიის მეილები აღარ მოგივა.')).toBeVisible();
+    await expect(go(page)).toBeHidden();
     expect(rpc(calls).map((c) => c.body)).toEqual([{ t: TOKEN }]);
   });
 
   test('მეორედ გახსნილი ბმული ამბობს, რომ უკვე გაუქმებულია', async ({ page }) => {
     await mockSupabase(page, { db: { 'rpc/unsubscribe': false } });
     await page.goto(`/unsubscribe/?t=${TOKEN}`);
+    await go(page).click();
     await expect(page.getByText('ეს გამოწერა უკვე გაუქმებულია.')).toBeVisible();
   });
 
@@ -175,6 +183,7 @@ test.describe('გაუქმება მეილის ბმულით', 
       const calls = await mockSupabase(page);
       await page.goto(`/unsubscribe/${bad}`);
       await expect(page.getByText('ბმული არასრულია. გახსენი ის პირდაპირ მეილიდან.')).toBeVisible();
+      await expect(go(page)).toBeHidden();
       expect(rpc(calls)).toEqual([]);
     });
   }
@@ -182,6 +191,9 @@ test.describe('გაუქმება მეილის ბმულით', 
   test('სერვერის შეცდომაზე ჩანს შეტყობინება', async ({ page }) => {
     await mockSupabase(page, { fail: { 'rpc/unsubscribe': { status: 500, message: 'boom' } } });
     await page.goto(`/unsubscribe/?t=${TOKEN}`);
+    await go(page).click();
     await expect(page.getByText('ვერ მოხერხდა. სცადე ცოტა ხანში.')).toBeVisible();
+    // ღილაკი რჩება: შეიძლება თავიდან სცადოს.
+    await expect(go(page)).toBeEnabled();
   });
 });

@@ -25,6 +25,8 @@ const devCount = games.length - releasedCount;
 const interviews = s.videos.filter((v) => v.kind === 'interview');
 const videoReviews = s.videos.filter((v) => v.kind === 'review');
 const links = Object.entries(s.links || {});
+const solo = s.kind === 'solo';
+const whose = solo ? 'ამ დეველოპერის' : 'ამ სტუდიის';
 const kicker = [
   s.kind === 'solo' ? kindLabels.solo : `${originLabels[s.origin]} ${s.kind === 'team' ? 'გუნდი' : 'სტუდია'}`,
   s.city, s.hqCountry, s.founded && `დაარსდა ${s.founded}`, s.size && `გუნდი: ${sizeLabels[s.size]}`,
@@ -37,7 +39,7 @@ const tiles = [
   [videoReviews.length, 'ვიდეო რევიუ YouTube-ზე', '#video-reviews', videoReviews.length > 0],
 ].filter((t) => t[3]);
 ---
-<Base title={s.name} description={`${s.name} — სტუდია GGI-ის კატალოგში. ${s.summary}`} path={`/studios/${studio.id}/`}>
+<Base title={s.name} description={`${s.name} — ${solo ? 'სოლო დეველოპერი' : 'სტუდია'} GGI-ის კატალოგში. ${s.summary}`} path={`/studios/${studio.id}/`}>
   <nav class="crumbs" aria-label="ნავიგაციის ბილიკი">
     <a href={url('/studios/')}>სტუდიები</a><span aria-hidden="true">/</span>
     <span aria-current="page">{s.name}</span>
@@ -81,14 +83,14 @@ const tiles = [
     <div class="section-head left"><h2>თამაშები</h2><span>{releasedCount} გამოშვებული{devCount > 0 && ` · ${devCount} მზადდება`}</span></div>
     {games.length > 0
       ? <div class="grid cards">{games.map((game) => <GameCard game={game} />)}</div>
-      : <p class="muted">ამ სტუდიის თამაში კატალოგში ჯერ არ არის.</p>}
+      : <p class="muted">{whose} თამაში კატალოგში ჯერ არ არის.</p>}
   </section>
 
   <section id="jobs">
     <div class="section-head left"><h2>ვაკანსიები</h2><span>{jobs.length}</span></div>
     <div class="panel">
       {jobs.map((job) => <JobRow job={job} />)}
-      {!jobs.length && <p class="muted empty">ამ სტუდიის ღია ვაკანსია ახლა არ გვაქვს.</p>}
+      {!jobs.length && <p class="muted empty">{whose} ღია ვაკანსია ახლა არ გვაქვს.</p>}
     </div>
   </section>
 
@@ -110,7 +112,7 @@ const tiles = [
     </section>
   ))}
 
-  <Subscribe slug={studio.id} name={s.name} />
+  <Subscribe slug={studio.id} name={s.name} solo={solo} />
 
   <p class="small muted own" data-own-studio>ეს შენი სტუდიაა? <a href={`${url('/dev/')}?studio=${studio.id}`}>დაადასტურე დეველოპერის კაბინეტში</a> და თამაშების ტესტი თვითონ გახსენი.</p>
   <p class="small muted src">წყარო: {s.source}. დაემატა: {fmtDate(s.added)}. შეცდომაა? <a href={url('/how-we-work/#studios')}>შეგვატყობინე</a>.</p>

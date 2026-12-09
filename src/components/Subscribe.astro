@@ -2,11 +2,13 @@
 // სტუდიის სიახლეების გამოწერა ელფოსტით.
 // სტუმარი წერს მისამართს → მისდის დასადასტურებელი ბმული → ბმულით დაბრუნებისას გამოწერა ირთვება.
 // შესული წევრი ერთი დაჭერით იწერს და აუქმებს. Supabase-ის გარეშე ფორმა გამორთულია და ამას პირდაპირ ამბობს.
-const { slug, name } = Astro.props;
+// solo: სოლო დეველოპერის გვერდი („სტუდიის“ ნაცვლად „დეველოპერის“ ვწერთ).
+const { slug, name, solo = false } = Astro.props;
+const whose = solo ? 'დეველოპერის' : 'სტუდიის';
 ---
 <section id="subscribe" class="panel sub" data-subscribe data-slug={slug}>
   <div class="sub-text">
-    <h2>გამოიწერე სტუდიის სიახლეები</h2>
+    <h2>გამოიწერე {whose} სიახლეები</h2>
     <p class="muted">მეილზე მოგწერთ, როცა {name}-ზე რამე ახალი გამოჩნდება: თამაში, ვაკანსია, ინტერვიუ ან რევიუ.</p>
   </div>
   <div class="sub-act">
@@ -24,7 +26,7 @@ const { slug, name } = Astro.props;
       <button class="btn" type="button" data-toggle></button>
     </div>
     <p class="msg" data-msg role="status"></p>
-    <p class="small muted">მხოლოდ ამ სტუდიის სიახლეები. გაუქმება ნებისმიერ დროს შეგიძლია.</p>
+    <p class="small muted">მხოლოდ ამ {whose} სიახლეები. გაუქმება ნებისმიერ დროს შეგიძლია.</p>
   </div>
 </section>
 

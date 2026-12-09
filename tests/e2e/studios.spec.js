@@ -288,7 +288,9 @@ test.describe('ახალი გუნდები და ღია როლ�
     await page.goto('/studios/');
     await expect(posts(page)).toHaveCount(2);
     const all = await page.locator('#forming [data-fpost]').evaluateAll((els) => els.map((e) => (e.dataset.roles || '').split(' ').filter(Boolean)));
-    await expect(visible(page)).toHaveCount(all.length);
+    // „ყველა როლზე“ პირველი რვა ვაკანსია ჩანს (და პოსტები); როლის არჩევისას ყველა, რომელიც ამ როლს ეხება (QA 5.1).
+    const extra = await page.locator('#forming [data-fpost][data-extra]').count();
+    await expect(visible(page)).toHaveCount(all.length - extra);
     await expect(role(page, 'all')).toHaveAttribute('aria-pressed', 'true');
 
     for (const key of ['art', 'dev', 'design', 'audio', 'qa']) {
@@ -306,7 +308,8 @@ test.describe('ახალი გუნდები და ღია როლ�
     await expect(posts(page).filter({ hasText: 'ვეძებ პროგრამისტს' })).toBeHidden();
 
     await role(page, 'all').click();
-    await expect(visible(page)).toHaveCount(all.length);
+    await expect(visible(page)).toHaveCount(all.length - extra);
+    await expect(page.locator('#forming [data-fpost][data-extra]:visible')).toHaveCount(0);
     await noOverflow(page);
   });
 

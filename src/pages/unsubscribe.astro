@@ -6,6 +6,7 @@ import { url } from '../lib/url.js';
   <div class="unsub" data-unsub>
     <h1>გამოწერის გაუქმება</h1>
     <p data-msg role="status">მოწმდება…</p>
+    <p data-confirm hidden><button class="btn" type="button" data-go>გამოწერის გაუქმება</button></p>
     <p><a href={url('/studios/')}>სტუდიების სია</a></p>
   </div>
 </Base>
@@ -27,10 +28,19 @@ import { url } from '../lib/url.js';
   } else if (!supabase) {
     msg.textContent = 'გამოწერები ჯერ ჩართული არ არის.';
   } else {
-    const { data, error } = await supabase.rpc('unsubscribe', { t: token });
-    msg.textContent = error
-      ? 'ვერ მოხერხდა. სცადე ცოტა ხანში.'
-      : data ? 'გამოწერა გაუქმებულია. ამ სტუდიის მეილები აღარ მოგივა.'
-        : 'ეს გამოწერა უკვე გაუქმებულია.';
+    // გაუქმებას დაჭერა სჭირდება: მეილის დამცავი პროგრამები ბმულებს თვითონ ხსნიან (ვირუსზე ამოწმებენ) და გვერდის გახსნა
+    // რომ საკმარისი იყოს, გამომწერს მისი ცოდნის გარეშე გააუქმებდნენ.
+    const box = document.querySelector('[data-unsub] [data-confirm]');
+    const go = box.querySelector('[data-go]');
+    msg.textContent = 'დააჭირე ღილაკს და ამ სტუდიის მეილები აღარ მოგივა.';
+    box.hidden = false;
+    go.addEventListener('click', async () => {
+      go.disabled = true;
+      msg.textContent = 'უქმდება…';
+      const { data, error } = await supabase.rpc('unsubscribe', { t: token });
+      if (error) { go.disabled = false; msg.textContent = 'ვერ მოხერხდა. სცადე ცოტა ხანში.'; return; }
+      box.hidden = true;
+      msg.textContent = data ? 'გამოწერა გაუქმებულია. ამ სტუდიის მეილები აღარ მოგივა.' : 'ეს გამოწერა უკვე გაუქმებულია.';
+    });
   }
 </script>

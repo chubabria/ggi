@@ -986,7 +986,11 @@ describe('ახალი ჩარჩო და სტუდიების კ
     expect(attrs(page, /<button type="button" data-role="([^"]*)"/g)).toEqual(['all', 'dev', 'art', 'design', 'audio', 'qa']);
     const total = Number(page.match(/<b data-n="roles">(\d+)<\/b>/)[1]);
     const jobs = page.match(/<article class="fpost studio" data-fpost="job"[\s\S]*?<\/article>/g) || [];
-    expect(jobs).toHaveLength(Math.min(total, 8));
+    // ყველა ვაკანსია გვერდზეა (როლის ფილტრმა მეცხრეც უნდა იპოვოს), მაგრამ თავიდან მხოლოდ რვა ჩანს.
+    expect(jobs).toHaveLength(total);
+    const extra = jobs.filter((j) => /^<article[^>]* data-extra/.test(j));
+    expect(jobs.length - extra.length).toBe(Math.min(total, 8));
+    for (const j of extra) expect(j).toMatch(/^<article[^>]* hidden/);
     for (const job of jobs) {
       expect(job).toMatch(/<a class="fgo" href="https?:\/\/[^"]+" target="_blank" rel="noopener">/);
       expect(job).toMatch(/<span class="frole">[^<]+<\/span>/);
@@ -1111,5 +1115,21 @@ describe('დეველოპერის კაბინეტი (QA 4)', ()
     const firstLatin = names.findIndex((n) => /^[A-Za-z]/.test(n));
     const lastGeorgian = names.findLastIndex((n) => /^[\u10d0-\u10ff]/.test(n));
     if (lastGeorgian >= 0 && firstLatin >= 0) expect(lastGeorgian).toBeLessThan(firstLatin);
+  });
+});
+
+describe('სტუდიის გვერდი: სოლო დეველოპერს „სტუდიას“ არ ვეძახით (QA 5.3)', () => {
+  const studios = frontmatter('studios');
+  it('აღწერა და გამოწერის სათაური ტიპს მიჰყვება', () => {
+    expect(studios.some((s) => s.data.kind === 'solo')).toBe(true);
+    for (const s of studios) {
+      const page = pages.find((p) => p.rel === `studios/${s.slug}/index.html`).html;
+      const solo = s.data.kind === 'solo';
+      const desc = page.match(/<meta name="description" content="([^"]*)"/)[1];
+      expect(desc, s.slug).toContain(solo ? 'სოლო დეველოპერი GGI-ის კატალოგში' : 'სტუდია GGI-ის კატალოგში');
+      expect(page, s.slug).toContain(solo ? 'გამოიწერე დეველოპერის სიახლეები' : 'გამოიწერე სტუდიის სიახლეები');
+      expect(page, s.slug).toContain(solo ? 'მხოლოდ ამ დეველოპერის სიახლეები' : 'მხოლოდ ამ სტუდიის სიახლეები');
+      if (solo) expect(page, s.slug).not.toMatch(/ამ სტუდიის (თამაში|ღია ვაკანსია)/);
+    }
   });
 });

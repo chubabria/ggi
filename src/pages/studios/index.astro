@@ -41,7 +41,9 @@ const nMain = rows.length - nEarly;
 
 const nameOf = Object.fromEntries(studios.map((s) => [s.id, s.data.name]));
 const JOBS_SHOWN = 8;
-const jobs = allJobs.slice(0, JOBS_SHOWN);
+// ყველა ვაკანსია გვერდზეა, მაგრამ „ყველა როლზე“ მხოლოდ პირველი რვა ჩანს; როლის არჩევისას ჩანს ყველა, რომელიც ამ როლს ეხება
+// (თორემ მეცხრე ვაკანსია „პროგრამისტზე“ ვერასდროს გამოჩნდებოდა).
+const jobs = allJobs;
 const addUrl = url('/how-we-work/#studios');
 const postUrl = `${url('/posts/new/')}?kind=team`;
 ---
@@ -173,8 +175,8 @@ const postUrl = `${url('/posts/new/')}?kind=team`;
     </div>
 
     <div class="fgrid" data-posts>
-      {jobs.map((job) => (
-        <article class="fpost studio" data-fpost="job" data-roles={rolesIn(job.title).join(' ')}>
+      {jobs.map((job, i) => (
+        <article class="fpost studio" data-fpost="job" data-roles={rolesIn(job.title).join(' ')} data-extra={i >= JOBS_SHOWN ? '' : undefined} hidden={i >= JOBS_SHOWN}>
           <div class="fpost-top"><span class="fpill">სტუდიის ვაკანსია</span><time datetime={job.firstSeen}>{fmtDate(job.firstSeen)}</time></div>
           <div>
             <h3>{nameOf[job.studio] ? <a href={url(`/studios/${job.studio}/`)}>{nameOf[job.studio]}</a> : job.studio}</h3>
@@ -269,7 +271,7 @@ const postUrl = `${url('/posts/new/')}?kind=team`;
   function renderRoles() {
     let n = 0;
     for (const a of list.querySelectorAll('[data-fpost]')) {
-      const show = role === 'all' || (a.dataset.roles || '').split(' ').includes(role);
+      const show = role === 'all' ? !a.hasAttribute('data-extra') : (a.dataset.roles || '').split(' ').includes(role);
       a.hidden = !show;
       if (show) n += 1;
     }
