@@ -29,6 +29,35 @@ describe('ბმულებით ამოკრეფა', () => {
   });
 });
 
+describe('ბმული, რომელიც მთელი ბარათია', () => {
+  const card = (inner) => `<a class="position_link" href="/georgia/hr/547">${inner}</a>`;
+  const P = '^https://jobs\\.example/georgia/';
+  const long = 'At least 2+ years of experience in the position of HRM/HR Generalist/People Partner in an IT company; understanding of processes.';
+  it('სათაურად იღებს ტექსტის პირველ ნაწილს და არა აღწერას', () => {
+    const html = card(`<div class="icon"><svg><path d="M1,2"/></svg><span></span></div><div><span class="name">HR People Partner</span> <span class="geo">Tbilisi</span></div><p>${long}</p>`);
+    const [j] = parseLinks(html, 'https://jobs.example/georgia', P);
+    expect(j).toEqual({ title: 'HR People Partner', url: 'https://jobs.example/georgia/hr/547', location: '' });
+    expect(Object.keys(j)).toEqual(['title', 'url', 'location']);
+  });
+  it('სათაურის ტეგი (h1–h6) სჯობს პირველ ნაწილს', () => {
+    const html = card(`<span>ახალი</span><h3>Vice President of <b>Product</b></h3><p>Tbilisi</p><p>${long}</p>`);
+    expect(parseLinks(html, 'https://jobs.example/georgia', P)[0].title).toBe('Vice President of Product');
+  });
+  it('მოკლე ბმული უცვლელია, შიგნით ტეგებითაც', () => {
+    const html = '<a href="/georgia/x/1">Senior <span>Unity</span> Developer (Tbilisi)</a>';
+    expect(parseLinks(html, 'https://jobs.example/georgia', P)[0].title).toBe('Senior Unity Developer (Tbilisi)');
+  });
+  it('ქალაქის ფილტრი მთელ ბარათს უყურებს; ფაილში კი მხოლოდ სათაური ხვდება', () => {
+    const html = card(`<div><span>HR People Partner</span> <span>Tbilisi</span></div><p>${long}</p>`)
+      + `<a href="/georgia/art/9"><div><span>Concept Artist</span> <span>Malta</span></div><p>${long}</p></a>`;
+    const jobs = parseLinks(html, 'https://jobs.example/georgia', P);
+    expect(jobs.map((x) => x.title)).toEqual(['HR People Partner', 'Concept Artist']);
+    const kept = normalize('g5', keepLocal(jobs, 'Tbilisi|თბილისი'));
+    expect(kept.map((x) => x.title)).toEqual(['HR People Partner']);
+    expect(JSON.stringify(kept)).not.toContain('years of experience');
+  });
+});
+
 describe('Greenhouse და Lever', () => {
   it('Greenhouse', () => {
     const data = { jobs: [{ title: 'Game Designer', absolute_url: 'https://boards.greenhouse.io/x/jobs/1', location: { name: 'Tbilisi, Georgia' } }, { title: 'No url' }] };

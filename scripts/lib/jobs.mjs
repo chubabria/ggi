@@ -51,6 +51,17 @@ export function parseLever(data) {
     .map((j) => job(j.text, j.hostedUrl, j.categories?.location));
 }
 
+// ბმულის სათაური. მოკლე ბმული მთლიანად სათაურია. ზოგ საიტზე ბმული მთელი ბარათია (სათაური, ქალაქი, აღწერა ერთად):
+// მაშინ ვიღებთ სათაურის ტეგს (h1–h6), ან თუ არ არის, ტექსტის პირველ ნაწილს.
+const LONG_LINK = 90;
+function linkTitle(inner, full) {
+  if (full.length <= LONG_LINK) return full;
+  const heading = decode(String(inner).match(/<h[1-6]\b[^>]*>([\s\S]*?)<\/h[1-6]>/i)?.[1]);
+  if (heading.length >= 3) return heading;
+  const first = String(inner).replace(/<(svg|style|script)\b[\s\S]*?<\/\1>/gi, ' ').split(/<[^>]*>/).map(decode).find((t) => t.length >= 3);
+  return first || full;
+}
+
 // 4) ჩვეულებრივი გვერდი: ბმულები, რომელთა მისამართი ემთხვევა `linkPattern`-ს (მაგ. "/careers/.+").
 export function parseLinks(html, baseUrl, linkPattern) {
   const re = new RegExp(linkPattern);
@@ -58,8 +69,13 @@ export function parseLinks(html, baseUrl, linkPattern) {
   // კომენტარში ჩასმული (გამორთული) ბმულები გვერდზე არ ჩანს და არც ჩვენ ვკითხულობთ.
   for (const m of String(html).replace(/<!--[\s\S]*?-->/g, '').matchAll(/<a\b[^>]*?href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
     const url = absolute(m[1], baseUrl);
-    const title = decode(m[2]);
-    if (url && re.test(url) && title.length >= 3) out.push(job(title, url));
+    const full = decode(m[2]);
+    const title = linkTitle(m[2], full);
+    if (!url || !re.test(url) || title.length < 3) continue;
+    const j = job(title, url);
+    // როცა ბმული მთელი ბარათია, ქალაქი სათაურში აღარ რჩება: მთელ ტექსტს ვინახავთ მხოლოდ ფილტრისთვის (keepLocal), ფაილში არ იწერება.
+    if (title !== full) Object.defineProperty(j, 'context', { value: full.slice(0, 400), enumerable: false });
+    out.push(j);
   }
   return out;
 }
@@ -78,7 +94,7 @@ export function parseSource(src, body) {
 export function keepLocal(jobs, match) {
   if (!match) return jobs;
   const re = new RegExp(match, 'i');
-  return jobs.filter((j) => re.test(j.location) || re.test(j.title));
+  return jobs.filter((j) => re.test(j.location) || re.test(j.title) || re.test(j.context ?? ''));
 }
 
 export const jobId = (studio, url) => crypto.createHash('sha1').update(`${studio}|${url}`).digest('hex').slice(0, 12);
