@@ -1,6 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
-import NewsItem from '../../components/NewsItem.astro';
+import NewsCard from '../../components/NewsCard.astro';
 import AdSlot from '../../components/AdSlot.astro';
 import { publishedNews } from '../../lib/content.js';
 import { url } from '../../lib/url.js';
@@ -24,11 +24,11 @@ const count = (t) => (t === 'all' ? news.length : news.filter((p) => p.data.topi
   <p class="small muted" data-tab-note="piracy" hidden>
     აქ მხოლოდ ამბებია: რა გატყდა, საიდან მოიხსნა დაცვა, რა დავებია. ჩამოსატვირთ ბმულებს და ინსტრუქციებს არ ვაქვეყნებთ.
   </p>
-  <div class="panel" data-news-list>
+  <div class="ngrid" data-news-list>
     {news.map((post, i) => (
       <>
-        <NewsItem post={post} />
-        {i % 6 === 2 && <div class="feed-ad" data-feed-ad><AdSlot position="feed" seed={i} /></div>}
+        <NewsCard post={post} lead={i === 0} />
+        {i % 6 === 3 && <div class="feed-ad" data-feed-ad><AdSlot position="feed" seed={i} /></div>}
       </>
     ))}
     {!news.length && <p class="muted">სიახლეები მალე გამოჩნდება.</p>}
@@ -37,7 +37,9 @@ const count = (t) => (t === 'all' ? news.length : news.filter((p) => p.data.topi
 </Base>
 
 <style>
-  .feed-ad { padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .ngrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+  .feed-ad { grid-column: 1 / -1; }
+  .ngrid > p { grid-column: 1 / -1; }
   .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0; }
   .chip { font: 600 .93rem var(--font); color: var(--text); background: var(--panel2); border: 1px solid transparent; border-radius: 999px; padding: 6px 14px; cursor: pointer; }
   .chip:hover { border-color: var(--line2); }

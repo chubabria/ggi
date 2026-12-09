@@ -7,6 +7,7 @@ topic: "world"
 ai: true
 sourceName: "GamesIndustry.biz"
 sourceUrl: "https://www.gamesindustry.biz/sony-issues-deadline-for-publishers-to-order-discs-for-new-playstation-games"
+image: "https://assetsio.gnwcdn.com/PS5-rafal-jedrzejek-unsplash.jpg?width=1200&height=630&fit=crop&enable=upscale&auto=webp"
 draft: false
 ---
 

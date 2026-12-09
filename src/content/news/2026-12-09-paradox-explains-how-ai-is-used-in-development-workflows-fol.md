@@ -7,6 +7,7 @@ topic: "world"
 ai: true
 sourceName: "GamesIndustry.biz"
 sourceUrl: "https://www.gamesindustry.biz/paradox-explains-how-ai-is-used-in-development-workflows-following-crusader-kings-3-dlc-backlash"
+image: "https://assetsio.gnwcdn.com/crusader-kings-3-silk-and-silver-release-date-01.webp?width=1200&height=630&fit=crop&enable=upscale&auto=webp"
 draft: false
 ---
 

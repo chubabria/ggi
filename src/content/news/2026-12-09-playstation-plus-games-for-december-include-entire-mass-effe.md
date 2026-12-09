@@ -7,6 +7,7 @@ topic: "world"
 ai: true
 sourceName: "Insider Gaming"
 sourceUrl: "https://insider-gaming.com/playstation-plus-december-2026-games-revealed/"
+image: "https://insider-gaming.com/wp-content/uploads/2026/11/PlayStation-Plus-Adds-New-Perks-For-Subscribers-news.jpg"
 draft: false
 ---
 

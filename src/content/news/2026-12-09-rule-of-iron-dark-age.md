@@ -7,6 +7,7 @@ topic: "release"
 ai: true
 sourceName: "Steam"
 sourceUrl: "https://store.steampowered.com/app/4010050/"
+image: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4010050/e433452c895848994da3d2601044e070372a1646/header.jpg?t=1796799661"
 draft: false
 ---
 

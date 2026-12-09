@@ -8,8 +8,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseFeed } from './lib/feed.mjs';
-import { topicOf, pick, RELEASES_URL, releaseAppIds, releaseFinding, checkNewsText, newsFileName, newsMarkdown } from './lib/news.mjs';
+import { parseFeed, feedImages } from './lib/feed.mjs';
+import { topicOf, pick, RELEASES_URL, releaseAppIds, releaseFinding, checkNewsText, newsFileName, newsMarkdown, ogImage, safeImage, withImage } from './lib/news.mjs';
 import { QUESTIONS, fingerprint, reviewProblems } from './lib/review.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -33,22 +33,64 @@ async function get(url, accept) {
   return res.text();
 }
 
-if (cmd === 'scan') {
+// სურათი არასავალდებულოა: თუ გვერდი არ იხსნება ან სურათი არ აქვს, ამბავი უსურათოდ გამოდის.
+async function articleImage(url) {
+  try {
+    const res = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0 (compatible; ggi-news-reader)', accept: 'text/html' }, signal: AbortSignal.timeout(15000) });
+    return res.ok ? ogImage(await res.text()) : undefined;
+  } catch { return undefined; }
+}
+// ფიდებში ჩადებული სურათები: ბმული → სურათი. სარეზერვოა, როცა სტატიის გვერდი ბოტებს არ ეხსნება.
+async function allFeedImages() {
+  const out = new Map();
+  for (const src of sources) {
+    try { for (const [k, v] of feedImages(await get(src.url, 'application/rss+xml, application/xml, text/xml'))) out.set(k, v); } catch { /* სურათი არასავალდებულოა */ }
+  }
+  return out;
+}
+const steamHeader = async (id) => safeImage(JSON.parse(await get(`https://store.steampowered.com/api/appdetails?appids=${id}&cc=us&l=english`, 'application/json'))?.[id]?.data?.header_image);
+
+if (cmd === 'images') {
+  // უკვე გამოქვეყნებულ AI ამბებს, რომლებსაც სურათი არ აქვთ, სურათი ემატება წყაროდან.
+  let added = 0;
+  const fromFeeds = await allFeedImages();
+  for (const file of fs.readdirSync(NEWS).filter((f) => f.endsWith('.md'))) {
+    const md = fs.readFileSync(path.join(NEWS, file), 'utf8');
+    const src = /^sourceUrl:\s*"([^"]+)"/m.exec(md)?.[1];
+    if (!src || !/^ai:\s*true/m.test(md) || /^image:/m.test(md)) continue;
+    const app = /^https:\/\/store\.steampowered\.com\/app\/(\d+)\//.exec(src)?.[1];
+    let image;
+    try { image = app ? await steamHeader(app) : (await articleImage(src)) ?? safeImage(fromFeeds.get(src)); } catch { image = undefined; }
+    const next = withImage(md, image);
+    if (next !== md) { fs.writeFileSync(path.join(NEWS, file), next); added++; }
+    console.log(`${next !== md ? '✓' : '–'} ${file}`);
+    await sleep(300);
+  }
+  console.log(`\nსურათი დაემატა ${added} ამბავს.`);
+} else if (cmd === 'scan') {
   if (!config?.enabled) { console.log('სიახლეების აგენტი პარამეტრებში გამორთულია (news.enabled).'); process.exit(0); }
   const seen = readJson(SEEN, []);
   const unreadable = [];
   let items = [];
+  const feedImage = new Map();
   if (config.world || config.piracy) {
     for (const src of sources) {
       try {
-        const feed = parseFeed(await get(src.url, 'application/rss+xml, application/xml, text/xml'), src.name);
+        const xmlText = await get(src.url, 'application/rss+xml, application/xml, text/xml');
+        const feed = parseFeed(xmlText, src.name);
         items.push(...feed.map((it) => ({ ...it, topic: topicOf(it, src) })));
+        for (const [k, v] of feedImages(xmlText)) feedImage.set(k, v);
       } catch (err) { unreadable.push(`${src.name}: ${err.message}`); }
     }
   }
   const limits = { world: config.world ? config.maxWorld : 0, piracy: config.piracy ? config.maxPiracy : 0 };
   const published = readJson(TITLES, []);
   const findings = pick(items, { seen, cutoff: Date.now() - config.days * 864e5, limits, published });
+  // სურათი: სტატიის საკუთარი გასაზიარებელი სურათი. გვერდიდან მხოლოდ ეს მისამართი გადმოდის; ტექსტს აგენტი ვერ ხედავს.
+  for (const f of findings) {
+    f.image = (await articleImage(f.url)) ?? safeImage(feedImage.get(f.url));
+    await sleep(300);
+  }
 
   if (config.releases) {
     try {
@@ -106,6 +148,6 @@ if (cmd === 'scan') {
     console.log(`\nჩაიწერა ${done}, რევიუს გარეშე დარჩა ${waiting}, ტექსტის გარეშე ან შეცდომით ${bad}.`);
   } else if (cmd === 'check') process.exitCode = bad ? 1 : 0;
 } else {
-  console.log('გამოყენება: node scripts/news-candidates.mjs scan | check | for-review | apply');
+  console.log('გამოყენება: node scripts/news-candidates.mjs scan | check | for-review | apply | images');
   process.exitCode = 1;
 }

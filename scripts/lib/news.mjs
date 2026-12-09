@@ -77,7 +77,31 @@ export function releaseFinding(json, appId, now = new Date()) {
     `About: ${clean(d.short_description, 500)}`,
   ].filter(Boolean).join(' ');
   const url = `https://store.steampowered.com/app/${appId}/`;
-  return { id: `n-rel-${appId}`, kind: 'news', topic: 'release', source: 'Steam', game: clean(d.name, 120), title: `${clean(d.name, 120)} released on Steam`, text: facts, url, date: now.toISOString(), popularity: d.recommendations?.total ?? 0 };
+  return { id: `n-rel-${appId}`, kind: 'news', topic: 'release', source: 'Steam', game: clean(d.name, 120), title: `${clean(d.name, 120)} released on Steam`, text: facts, url, date: now.toISOString(), popularity: d.recommendations?.total ?? 0, image: safeImage(d.header_image) };
+}
+
+// ── სურათი ────────────────────────────────────────────────────────────────
+// მხოლოდ https მისამართი, ბრჭყალებისა და ჰარების გარეშე: ის პირდაპირ გვერდის src-ში ხვდება.
+export function safeImage(u) {
+  const s = String(u ?? '').replace(/&amp;/g, '&').trim();
+  if (!/^https:\/\/[^\s"'<>\\]+$/.test(s) || s.length > 600) return undefined;
+  try { new URL(s); return s; } catch { return undefined; }
+}
+// სტატიის გასაზიარებელი სურათი (og:image): ის, რასაც გამოცემა თვითონ აჩვენებს ბმულის გაზიარებისას.
+export function ogImage(html) {
+  const h = String(html ?? '');
+  for (const tag of h.match(/<meta\b[^>]*>/gi) ?? []) {
+    if (!/(?:property|name)\s*=\s*["'](?:og:image(?::secure_url)?|twitter:image)["']/i.test(tag)) continue;
+    const img = safeImage(/content\s*=\s*["']([^"']+)["']/i.exec(tag)?.[1]);
+    if (img) return img;
+  }
+  return undefined;
+}
+// არსებულ ამბის ფაილს სურათი ემატება (სხვა არაფერი იცვლება); თუ უკვე აქვს, ფაილი იგივე რჩება.
+export function withImage(md, image) {
+  const img = safeImage(image);
+  if (!img || /^image:/m.test(md)) return md;
+  return md.replace(/^draft:/m, () => `image: ${JSON.stringify(img)}\ndraft:`);
 }
 
 // ── ქართული ტექსტის შემოწმება ─────────────────────────────────────────────
@@ -107,5 +131,5 @@ export function newsMarkdown(finding, text) {
   return ['---',
     `title: ${y(text.title.trim())}`, `date: ${finding.date}`, `summary: ${y(text.summary.trim())}`,
     `tags: ${JSON.stringify(text.tags.slice(0, 3).map((t) => String(t).trim()))}`, `topic: ${y(finding.topic)}`,
-    'ai: true', `sourceName: ${y(finding.source)}`, `sourceUrl: ${y(finding.url)}`, 'draft: false', '---', '', text.body.trim(), ''].join('\n');
+    'ai: true', `sourceName: ${y(finding.source)}`, `sourceUrl: ${y(finding.url)}`, ...(safeImage(finding.image) ? [`image: ${y(safeImage(finding.image))}`] : []), 'draft: false', '---', '', text.body.trim(), ''].join('\n');
 }

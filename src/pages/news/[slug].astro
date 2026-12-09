@@ -28,6 +28,12 @@ const { Content } = await render(post);
         {' '}შეცდომა შენიშნე? <a href={url('/how-we-work/#corrections')}>შეგვატყობინე</a>.
       </p>
     )}
+    {d.image && (
+      <figure class="hero">
+        <img src={d.image} referrerpolicy="no-referrer" alt="" width="1200" height="630" onerror="this.closest('figure').remove()" />
+        {d.sourceName && <figcaption class="small muted">სურათი: {d.sourceName}</figcaption>}
+      </figure>
+    )}
     <Content />
   </article>
   <div class="after"><AdSlot position="feed" seed={3} /></div>
@@ -61,4 +67,7 @@ const { Content } = await render(post);
 
 <style>
   .after { max-width: 720px; margin-top: 32px; }
+  .hero { margin: 18px 0; }
+  .hero img { display: block; width: 100%; height: auto; aspect-ratio: 1200 / 630; object-fit: cover; border-radius: var(--radius); border: 1px solid var(--line); background: var(--panel2); }
+  .hero figcaption { margin-top: 6px; }
 </style>

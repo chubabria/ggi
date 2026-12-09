@@ -7,6 +7,7 @@ topic: "world"
 ai: true
 sourceName: "Eurogamer"
 sourceUrl: "https://www.eurogamer.net/kotor-remake-screenshots-star-wars-rpg-saber-aspyr"
+image: "https://assetsio.gnwcdn.com/kotor-remake-trailer-revan.png?width=1200&height=630&fit=crop&enable=upscale&auto=webp"
 draft: false
 ---
 

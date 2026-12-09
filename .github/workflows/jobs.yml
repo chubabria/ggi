@@ -7,9 +7,14 @@ on:
   schedule:
     - cron: "30 19 * * *"
   workflow_dispatch:
+  # ახალი წყარო (მაგ. აგენტების PR-ის მერჯი) მაშინვე იკითხება და არ ელოდება მომდევნო დღეს.
+  push:
+    branches: [main]
+    paths: [scripts/job-sources.json]
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: jobs
@@ -36,5 +41,10 @@ jobs:
           git config user.name "ggi-jobs"
           git config user.email "ggi-jobs@users.noreply.github.com"
           git add src/data/jobs.json src/data/game-stats.json
-          git diff --cached --quiet || git commit -m "Update job listings and store stats"
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Update job listings and store stats"
           git push
+          # ამ ჩანაწერს GitHub გამოქვეყნებას თვითონ არ მიაბამს, და განრიგიც ხშირად იგვიანებს: გამოქვეყნებას აქედან ვრთავთ.
+          gh workflow run deploy.yml --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}
