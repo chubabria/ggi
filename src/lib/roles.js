@@ -23,6 +23,7 @@ export const ACTION_NAMES = {
   event_approve: 'გამოაქვეყნა ივენთი', event_reject: 'უარყო ივენთი', event_hide: 'დამალა ივენთი', event_restore: 'დააბრუნა ივენთი',
   doc_remove: 'მოხსნა დოკუმენტი', media_remove: 'მოხსნა სურათი კომენტარიდან',
   agents_settings: 'შეცვალა პარამეტრები',
+  studio_approve: 'დაუმტკიცა სტუდია', studio_reject: 'უარყო სტუდიის მოთხოვნა', studio_revoke: 'გაუუქმა სტუდიის მართვა', catalog_sync: 'განაახლა ბაზაში',
 };
 const REWARD_KINDS = { claim: 'ვინც მოასწრებს', raffle: 'გათამაშება' }; // იგივეა, რაც src/lib/rewards.js-ში
 
@@ -33,12 +34,13 @@ export function logSubject(entry) {
   if (a.startsWith('playtest_')) return entry.detail?.game || 'ტესტი';
   if (a === 'flags_dismiss') return entry.detail?.comment ? 'კომენტარზე' : 'პოსტზე';
   if (a === 'agents_settings') return 'აგენტები';
+  if (a === 'catalog_sync') return 'თამაშების სია';
   if (a.startsWith('event_') || a === 'doc_remove') return entry.detail?.title || 'ივენთი';
   return null;
 }
 
 // ჟურნალის ჩანაწერის დეტალი ერთ სტრიქონად. უცნობ მნიშვნელობას ისე აჩვენებს, როგორც არის.
-export function describeLog(entry, { roles = ROLE_NAMES, badges = {} } = {}) {
+export function describeLog(entry, { roles = ROLE_NAMES, badges = {}, studios = {} } = {}) {
   const d = entry?.detail || {};
   switch (entry?.action) {
     case 'review_hide': return d.reason ? ` — მიზეზი: ${d.reason}` : '';
@@ -56,6 +58,11 @@ export function describeLog(entry, { roles = ROLE_NAMES, badges = {} } = {}) {
     case 'event_reject': case 'event_hide': return d.reason ? ` — მიზეზი: ${d.reason}` : '';
     case 'doc_remove': return `${d.label ? ` — „${d.label}“` : ''}${d.reason ? ` — მიზეზი: ${d.reason}` : ''}`;
     case 'agents_settings': return describeSettingsLog(d);
+    // ტესტი დეველოპერმა მართა და არა გუნდმა.
+    case 'playtest_open': case 'playtest_edit': case 'playtest_close': return d.by === 'dev' ? ' — თამაშის დეველოპერი' : '';
+    case 'studio_approve': case 'studio_reject': case 'studio_revoke':
+      return `${d.studio ? ` — ${(Object.hasOwn(studios, d.studio) && studios[d.studio]) || d.studio}` : ''}${d.reason ? ` — მიზეზი: ${d.reason}` : ''}`;
+    case 'catalog_sync': return d.changed ? ` — ${d.changed} ცვლილება` : '';
     default: return '';
   }
 }

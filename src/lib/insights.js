@@ -10,7 +10,7 @@ export const periodOf = (v) => (PERIODS.includes(Number(v)) ? Number(v) : 30);
 export const SECTIONS = {
   '': 'მთავარი', games: 'თამაშები', studios: 'სტუდიები', news: 'სიახლეები', videos: 'ვიდეოები', posts: 'პოსტები', events: 'ივენთები',
   jobs: 'ვაკანსიები', playtests: 'გატესტე თამაში', rewards: 'ჯილდოები', leaderboard: 'ლიდერბორდი', finances: 'ფინანსები', support: 'მხარდაჭერა',
-  'how-we-work': 'როგორ ვმუშაობთ', privacy: 'კონფიდენციალურობა', login: 'შესვლა', profile: 'პროფილი',
+  'how-we-work': 'როგორ ვმუშაობთ', privacy: 'კონფიდენციალურობა', login: 'შესვლა', profile: 'პროფილი', dev: 'დეველოპერის კაბინეტი',
 };
 // გვერდები, რომლებსაც ვიზიტორი არ „იყენებს“ (გუნდის გვერდი, გამოწერის გაუქმება, შეცდომის გვერდი): სიაში ჩანს, „არავის გაუხსნია“-ში არა.
 const SERVICE_SECTIONS = { admin: 'გუნდის გვერდი', unsubscribe: 'გამოწერის გაუქმება' };
@@ -27,6 +27,8 @@ export const EVENTS = {
   video_watched: 'ვიდეოს ყურება',
   playtest_build: 'სატესტო ვერსიის გახსნა',
   playtest_report: 'ტესტის ანგარიშის გაგზავნა',
+  studio_claim: 'სტუდიის დადასტურების მოთხოვნა (დეველოპერის კაბინეტი)',
+  dev_playtest: 'დეველოპერმა გახსნა, შეასწორა ან დახურა ტესტი',
   post_create: 'პოსტის გამოქვეყნება',
   post_like: 'პოსტის მოწონება',
   comment_add: 'კომენტარის დაწერა',

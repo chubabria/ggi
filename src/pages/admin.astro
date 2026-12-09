@@ -6,12 +6,14 @@ import { allGames, allStudios } from '../lib/content.js';
 import { GROUPS } from '../lib/agent-settings.js';
 import fileConfig from '../../agents/config.json';
 import { LIMITS } from '../lib/playtests.js';
+import { catalogMap, REASON } from '../lib/dev.js';
 import { url } from '../lib/url.js';
 
 // თამაშების სია ტესტის ფორმისთვის და სახელებისთვის (slug → სახელი).
 // სტუდიები აგენტების განყოფილებისთვის: რომელ სტუდიას რა სახელით იცნობს მაღაზია.
 const studios = (await allStudios()).map((s) => ({ slug: s.id, name: s.data.name })).sort((a, b) => a.name.localeCompare(b.name));
-const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name })).sort((a, b) => a.name.localeCompare(b.name));
+// studio: თამაშის ფაილის studio ველი; ბაზას აქედან ეცნობება, რომელი თამაში რომელ სტუდიას ეკუთვნის (დეველოპერების განყოფილება).
+const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, studio: g.data.studio })).sort((a, b) => a.name.localeCompare(b.name));
 ---
 <Base title="გუნდის გვერდი" path="/admin/" description="GGI-ის გუნდის გვერდი: რევიუების მოდერაცია, ქულები, ბეჯები და როლები. მხოლოდ გუნდის წევრებისთვის." noCapture>
   <div data-admin data-login-url={url('/login/')} data-games-url={url('/games/')} data-profile-url={url('/profile/')} data-post-url={url('/posts/view/')} data-event-url={url('/events/view/')} data-game-names={JSON.stringify(Object.fromEntries(games.map((g) => [g.slug, g.name])))}>
@@ -94,6 +96,15 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name }))
           <p class="msg wide" data-playtest-msg role="status"></p>
         </form>
         <div class="list" data-playtest-list></div>
+      </section>
+
+      <section id="developers" data-developers-admin hidden data-catalog={JSON.stringify(catalogMap(games))} data-studio-names={JSON.stringify(Object.fromEntries(studios.map((s) => [s.slug, s.name])))}
+        data-studios-url={url('/studios/')} data-reason-max={REASON[1]}>
+        <div class="section-head left"><h2>დეველოპერები</h2><span class="small muted">ვინ რომელი სტუდიის თამაშებს მართავს; ამტკიცებს ადმინი</span></div>
+        <p class="small muted">დამტკიცებული დეველოპერი თავისი სტუდიის თამაშებზე თვითონ ხსნის, ასწორებს და ხურავს ტესტს და კითხულობს ანგარიშებს (უარყოფილის გარეშე). ქულას ვერ არიცხავს.
+          დამტკიცებამდე გადაამოწმე: მოთხოვნის ავტორმა უნდა მოგწეროს სტუდიის ოფიციალური მეილიდან ან გვერდიდან, ან პირადად იცნობდე.</p>
+        <p class="msg" data-catalog-msg role="status"></p>
+        <div class="list" data-studio-claims></div>
       </section>
 
       <section id="agents" data-agents-admin hidden data-defaults={JSON.stringify(fileConfig)} data-studios={JSON.stringify(studios.map((s) => s.slug))}>
@@ -181,6 +192,7 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name }))
   import { ROLE_NAMES, ROLE_RANK, assignableRoles, ACTION_NAMES, describeLog, logSubject } from '../lib/roles.js';
   import { KIND_NAMES, KIND_HELP, LEVEL_OPTIONS, rewardArgs, parseCodes, codesError } from '../lib/rewards.js';
   import { REPORT_STATUS, isBuildUrl, minutesText, dayOf, openArgs, editArgs, digest } from '../lib/playtests.js';
+  import { CLAIM_STATUS, claimGroups, reasonArg } from '../lib/dev.js';
   import { forgetOpenTests } from '../lib/playtest-tags.js';
   import { isPostId, queueParts, reasonText } from '../lib/posts.js';
   import { SPEC, clean, fromForm, aliasesText, changes } from '../lib/agent-settings.js';
@@ -193,6 +205,7 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name }))
   const ERR = { forbidden: 'ამის უფლება არ გაქვს.', 'not yourself': 'საკუთარ თავზე ეს მოქმედება არ შეიძლება.', 'reason required': 'ჩაწერე მიზეზი (3 სიმბოლოდან).', 'bad points': 'ქულა უნდა იყოს -500-დან 500-მდე და არა 0.', 'not found': 'ჩანაწერი ვერ მოიძებნა.',
     'bad reward': 'ჯილდოს მონაცემები არასწორია. შეამოწმე ველები.', 'too many codes': 'გასაღებები რაოდენობაზე მეტია.', 'bad code': 'გასაღებების სია ცარიელია ან გასაღები ძალიან გრძელია.',
     'already ended': 'ეს ჯილდო უკვე დასრულებულია.', 'no entrants': 'გათამაშებაში ჯერ არავინ ჩაწერილა.',
+    'already decided': 'ეს მოთხოვნა უკვე განხილულია. განაახლე გვერდი.', 'bad catalog': 'თამაშების სია ბაზაში ვერ განახლდა.',
     'bad playtest': 'ტესტის მონაცემები არასწორია. შეამოწმე ბმული, აღწერა და ვადა.', 'already open': 'ამ თამაშზე ღია ტესტი უკვე არის. ჯერ ის დახურე ან შეასწორე.',
     'bad settings': 'პარამეტრები არასწორია. შეამოწმე რიცხვები და სახელების სია.', 'already closed': 'ეს ტესტი უკვე დახურულია.', 'bad decision': 'გადაწყვეტილება ვერ შეინახა.' };
   const explain = (error) => ERR[Object.keys(ERR).find((k) => (error?.message || '').includes(k))] || FAIL;
@@ -597,6 +610,70 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name }))
       form.hidden = false;
     }
 
+    // ── დეველოპერები: სტუდიის მოთხოვნები ──
+    const devBox = $('[data-developers-admin]');
+    const studioNames = (() => { try { return JSON.parse(devBox.dataset.studioNames) || {}; } catch { return {}; } })();
+    const studioName = (slug) => (Object.hasOwn(studioNames, slug) ? studioNames[slug] : slug);
+    const catalog = (() => { try { return JSON.parse(devBox.dataset.catalog) || {}; } catch { return {}; } })();
+    const gamesOf = (studio) => Object.keys(catalog).filter((g) => catalog[g] === studio).map(gameName);
+    // ბაზამ უნდა იცოდეს, რომელი თამაში რომელ სტუდიას ეკუთვნის: დეველოპერის უფლება ამ სიით მოწმდება.
+    // სია საიტის აწყობისას იქმნება, ამიტომ ადმინის გვერდის ყოველ გახსნაზე ვაგზავნით; თუ არაფერი შეცვლილა, ბაზა არაფერს წერს.
+    async function syncCatalog() {
+      const msg = $('[data-catalog-msg]');
+      const { error } = await supabase.rpc('sync_catalog', { p_map: catalog });
+      msg.className = error ? 'msg err' : 'msg';
+      msg.textContent = error ? 'თამაშების სია ბაზაში ვერ განახლდა: დეველოპერები შეიძლება ახალ თამაშებს ვერ ხედავდნენ. განაახლე გვერდი.' : '';
+      return !error;
+    }
+    async function loadDevelopers() {
+      const box = $('[data-studio-claims]');
+      const { data, error } = await supabase.rpc('staff_studio_claims');
+      if (error || !Array.isArray(data)) return box.replaceChildren(h('p', { class: 'msg err' }, FAIL));
+      const again = () => Promise.all([loadDevelopers(), loadLog()]);
+      const { pending, approved, closed } = claimGroups(data);
+      const card = (c) => {
+        const self = c.user_id === user.id;
+        const msg = h('p', { class: 'msg', role: 'status' });
+        const mine = gamesOf(c.studio_slug);
+        const parts = [
+          h('p', {},
+            h('a', { class: 'who', href: `${root.dataset.profileUrl}?u=${encodeURIComponent(c.username)}` }, c.display_name || c.username), ` @${c.username} → `,
+            h('a', { class: 'who', href: `${devBox.dataset.studiosUrl}${encodeURIComponent(c.studio_slug)}/` }, studioName(c.studio_slug)), ' ',
+            h('span', { class: c.status === 'approved' ? 'tag good' : 'tag', 'data-claim-status': c.status }, CLAIM_STATUS[c.status] || c.status),
+            h('span', { class: 'small muted' }, ` · ${fmtDate(c.created_at)}`)),
+          h('p', { class: 'pre' }, c.note),
+          h('p', { class: 'small muted' }, mine.length ? `თამაშები (${mine.length}): ${mine.join(', ')}` : 'ამ სტუდიას კატალოგში თამაში არ აქვს.'),
+          c.reason && h('p', { class: 'small' }, `მიზეზი: ${c.reason}`),
+        ];
+        if (self && c.status !== 'rejected' && c.status !== 'revoked') parts.push(h('p', { class: 'small muted' }, 'საკუთარ მოთხოვნას სხვა ადმინი განიხილავს.'));
+        else if (c.status === 'pending' || c.status === 'approved') {
+          const why = h('input', { name: 'reason', maxlength: devBox.dataset.reasonMax, 'aria-label': 'მიზეზი', placeholder: c.status === 'pending' ? 'უარის მიზეზი (წევრი დაინახავს)' : 'გაუქმების მიზეზი (წევრი დაინახავს)' });
+          const refuse = (btn, verdict) => btn.addEventListener('click', (e) => {
+            const res = reasonArg(why.value);
+            if (res.error) { msg.className = 'msg err'; msg.textContent = res.error; return; }
+            act(btn, msg, () => supabase.rpc('decide_studio_claim', { cid: c.id, verdict, p_reason: res.reason }), again)(e);
+          });
+          if (c.status === 'pending') {
+            const yes = h('button', { class: 'btn', type: 'button', 'data-approve': '' }, 'დამტკიცება');
+            // დამტკიცებამდე სიას კიდევ ერთხელ ვაგზავნით: უფლება სწორ თამაშებზე უნდა გაიცეს.
+            yes.addEventListener('click', act(yes, msg, async () => ((await syncCatalog()) ? supabase.rpc('decide_studio_claim', { cid: c.id, verdict: 'approved', p_reason: '' }) : { error: { message: 'bad catalog' } }), again));
+            const no = h('button', { class: 'btn ghost', type: 'button', 'data-reject': '' }, 'უარყოფა');
+            refuse(no, 'rejected');
+            parts.push(h('div', { class: 'row' }, yes, why, no));
+          } else {
+            const off = h('button', { class: 'btn ghost', type: 'button', 'data-revoke': '' }, 'უფლების გაუქმება');
+            refuse(off, 'revoked');
+            parts.push(h('div', { class: 'row' }, why, off));
+          }
+        }
+        return h('article', { class: 'item', 'data-studio-claim': c.studio_slug, 'data-user': c.username }, ...parts, msg);
+      };
+      const group = (title, list, key) => list.length ? [h('h3', { class: 'small muted', 'data-claim-group': key }, `${title} (${list.length})`), ...list.map(card)] : [];
+      box.replaceChildren(...group('განსახილველი', pending, 'pending'), ...group('დამტკიცებული დეველოპერები', approved, 'approved'), ...group('უარყოფილი და გაუქმებული (ბოლო 30 დღე)', closed, 'closed'));
+      if (!data.length) box.replaceChildren(h('p', { class: 'muted' }, 'მოთხოვნა ჯერ არ არის.'));
+    }
+    if (rank >= 2) devBox.hidden = false;
+
     // ── აგენტების პარამეტრები ──
     // ბაზაში შენახული, ან (სანამ არავის შეუნახავს) ის, რაც რეპოს agents/config.json-ში წერია.
     let agentsSaved = null; // რასაც ფორმა ადარებს: ბოლოს შენახული ან კოდის პარამეტრები
@@ -657,11 +734,11 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name }))
       box.replaceChildren(...data.map((l) => h('p', { class: 'small', 'data-log-row': l.action },
         h('span', { class: 'muted' }, `${fmtDate(l.created_at)} · `), h('span', { class: 'who' }, nameOf(l.actor_id)),
         ` — ${ACTION_NAMES[l.action] || l.action}: `,
-        h('span', { class: 'who' }, String(l.action).startsWith('playtest_') ? gameName(logSubject(l)) : logSubject(l) ?? nameOf(l.target_user)), describeLog(l, { roles: ROLE_NAMES, badges: BADGES }))));
+        h('span', { class: 'who' }, String(l.action).startsWith('playtest_') ? gameName(logSubject(l)) : logSubject(l) ?? nameOf(l.target_user)), describeLog(l, { roles: ROLE_NAMES, badges: BADGES, studios: studioNames }))));
       if (!data.length) box.replaceChildren(h('p', { class: 'muted' }, 'ჟურნალი ცარიელია.'));
     }
 
     $('[data-search]').addEventListener('submit', (e) => { e.preventDefault(); loadUsers(e.target.q.value.trim()); });
-    await Promise.all([loadReviews(), loadContent(), loadClaims(), loadUsers(), loadLog(), rank >= 2 && loadRewards(), rank >= 2 && loadEvents(), rank >= 2 && loadAgents(), loadPlaytests()]);
+    await Promise.all([loadReviews(), loadContent(), loadClaims(), loadUsers(), loadLog(), rank >= 2 && loadRewards(), rank >= 2 && loadEvents(), rank >= 2 && loadAgents(), loadPlaytests(), rank >= 2 && syncCatalog().then(loadDevelopers)]);
   }
 </script>

@@ -1,0 +1,294 @@
+---
+// დეველოპერის კაბინეტი: სტუდიის დადასტურება და საკუთარი თამაშების ტესტები (გახსნა, შესწორება, დახურვა, ანგარიშები).
+// ვის რა შეუძლია, წყვეტს ბაზა (supabase/migrations/014_developers.sql); აქ მხოლოდ ფორმები და სიებია.
+import Base from '../layouts/Base.astro';
+import { allGames, allStudios } from '../lib/content.js';
+import { LIMITS } from '../lib/playtests.js';
+import { NOTE } from '../lib/dev.js';
+import { url } from '../lib/url.js';
+
+const studios = (await allStudios()).map((s) => ({ slug: s.id, name: s.data.name })).sort((a, b) => a.name.localeCompare(b.name));
+const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.name]));
+---
+<Base title="დეველოპერის კაბინეტი" path="/dev/" noCapture description="ქართველი დეველოპერებისთვის: დაადასტურე სტუდია და შენი თამაშების ტესტი თვითონ გახსენი, ანგარიშები აქვე წაიკითხე.">
+  <div data-dev data-login-url={url('/login/')} data-games-url={url('/games/')} data-studios-url={url('/studios/')} data-profile-url={url('/profile/')}
+    data-studios={JSON.stringify(studios)} data-games={JSON.stringify(games)}>
+    <h1>დეველოპერის კაბინეტი</h1>
+    <p class="muted lead">
+      ქართულ თამაშს აკეთებ? დაადასტურე, რომ სტუდია შენია: ამას GGI-ს ადმინი ერთხელ ამოწმებს. ამის შემდეგ შენი თამაშების ტესტს
+      თვითონ ხსნი, ასწორებ და ხურავ, მოთამაშეების ანგარიშებს კი აქვე კითხულობ. უფასოა.{' '}
+      <a href={url('/how-we-work/#developers')}>წესები</a>
+    </p>
+    <p class="muted" data-state role="status">იტვირთება…</p>
+    <p data-guest hidden><a class="btn" href={url('/login/')}>შედი ანგარიშში</a></p>
+
+    <div data-view hidden>
+      <section id="games" data-my-games hidden>
+        <div class="section-head left"><h2>ჩემი თამაშები</h2><span class="small muted">ერთ თამაშს ერთდროულად ერთი ღია ტესტი აქვს</span></div>
+        <div class="list" data-game-list></div>
+      </section>
+
+      <section id="claims" data-my-claims hidden>
+        <div class="section-head left"><h2>ჩემი მოთხოვნები</h2></div>
+        <div class="list" data-claim-list></div>
+      </section>
+
+      <section id="claim">
+        <div class="section-head left"><h2>სტუდიის დადასტურება</h2></div>
+        <form class="item dev-form" data-claim-form>
+          <label>სტუდია
+            <select name="studio" required>
+              <option value="">აირჩიე სტუდია</option>
+              {studios.map((s) => <option value={s.slug}>{s.name}</option>)}
+            </select>
+          </label>
+          <label class="wide">ვინ ხარ სტუდიაში და როგორ გადავამოწმოთ
+            <textarea name="note" required minlength={NOTE[0]} maxlength={NOTE[1]} rows="3" placeholder="მაგ. დამფუძნებელი ვარ. მოგწერთ სტუდიის ოფიციალური მეილიდან, ან დაგიკავშირდებით სტუდიის Facebook გვერდიდან."></textarea>
+          </label>
+          <p class="small muted wide">ამ ტექსტს ხედავ მხოლოდ შენ და GGI-ს ადმინი. პაროლს ან სხვა საიდუმლოს ნუ ჩაწერ.</p>
+          <div class="row wide"><button class="btn" type="submit">მოთხოვნის გაგზავნა</button></div>
+          <p class="msg wide" data-claim-msg role="status"></p>
+        </form>
+        <p class="small muted">სტუდია სიაში არ არის? ჯერ კატალოგში უნდა დაემატოს: <a href={url('/how-we-work/#catalog')}>როგორ დავამატო</a>.</p>
+      </section>
+    </div>
+
+    <template data-test-fields>
+      <label>სატესტო ვერსიის ბმული (https) <input name="url" type="url" required maxlength={LIMITS.url[1]} placeholder="https://studio.itch.io/game" /></label>
+      <label>პლატფორმა (არასავალდებულო) <input name="platforms" maxlength={LIMITS.platforms} placeholder="მაგ. Windows, Android" /></label>
+      <label class="wide">რა უნდა შემოწმდეს
+        <textarea name="focus" required minlength={LIMITS.focus[0]} maxlength={LIMITS.focus[1]} rows="3" placeholder="მაგ. პირველი ორი დონე: მართვა, სირთულე და სად იბნევა მოთამაშე"></textarea>
+      </label>
+      <label>ვადა (არასავალდებულო) <input name="closes" type="date" /></label>
+    </template>
+  </div>
+</Base>
+
+<style is:global>
+  [data-dev] .lead { max-width: 720px; }
+  [data-dev] section { margin-top: 36px; }
+  [data-dev] .section-head.left { justify-content: flex-start; gap: 12px; }
+  [data-dev] .list { display: grid; gap: 12px; }
+  [data-dev] .item { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; display: grid; gap: 10px; min-width: 0; }
+  [data-dev] .item p { margin: 0; overflow-wrap: anywhere; }
+  [data-dev] .item h3 { margin: 0; font-size: 1.1rem; overflow-wrap: anywhere; }
+  [data-dev] .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  [data-dev] .msg:empty { display: none; }
+  [data-dev] .who { font-weight: 600; color: var(--white); }
+  [data-dev] .pre { white-space: pre-wrap; }
+  [data-dev] .dev-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 14px; }
+  [data-dev] .dev-form[hidden] { display: none; }
+  [data-dev] form.item { margin-bottom: 14px; max-width: 820px; }
+  [data-dev] .dev-form label { display: grid; gap: 6px; font-size: .875rem; font-weight: 600; margin: 0; }
+  [data-dev] .dev-form .wide { grid-column: 1 / -1; }
+  [data-dev] .dev-form input, [data-dev] .dev-form select, [data-dev] .dev-form textarea { width: 100%; min-width: 0; }
+  [data-dev] .dev-form textarea { min-height: 90px; }
+  [data-dev] .reports { display: grid; gap: 10px; border-top: 1px solid var(--line); padding-top: 12px; }
+  [data-dev] .reports[hidden] { display: none; }
+  [data-dev] .report { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 14px; display: grid; gap: 8px; }
+  [data-dev] .report dl { margin: 0; display: grid; gap: 8px; }
+  [data-dev] .report dt { color: var(--muted); font-size: .8rem; font-weight: 600; }
+  [data-dev] .report dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  [data-dev] .past { border-top: 1px solid var(--line); padding-top: 10px; display: grid; gap: 10px; }
+</style>
+
+<script>
+  import { supabase, currentUser } from '../lib/supabase.js';
+  import { h, fmtDate } from '../lib/dom.js';
+  import { capture } from '../lib/analytics.js';
+  import { isBuildUrl, minutesText, dayOf, openArgs, editArgs, digest } from '../lib/playtests.js';
+  import { forgetOpenTests } from '../lib/playtest-tags.js';
+  import { CLAIM_STATUS, FAIL, claimArgs, claimAnswer, explain, ownedGames, claimable, testsOf } from '../lib/dev.js';
+
+  const root = document.querySelector('[data-dev]');
+  const $ = (s) => root.querySelector(s);
+  const state = $('[data-state]');
+  const parse = (s, empty) => { try { return JSON.parse(s) ?? empty; } catch { return empty; } };
+  const studios = parse(root.dataset.studios, []);
+  const games = parse(root.dataset.games, {});
+  const studioName = (slug) => studios.find((s) => s.slug === slug)?.name || slug;
+  const gameName = (slug) => (Object.hasOwn(games, slug) ? games[slug] : slug);
+
+  const user = supabase ? await currentUser() : null;
+  if (!supabase) state.textContent = 'ანგარიშები ჯერ ჩართული არ არის.';
+  else if (!user) {
+    state.textContent = 'კაბინეტი ანგარიშით მუშაობს.';
+    $('[data-guest]').hidden = false;
+  } else {
+    // ყველა ღილაკი ერთნაირად მუშაობს: გამორთვა → მოთხოვნა → შეტყობინება ან სიის განახლება.
+    const act = (btn, msg, call, after) => async (e) => {
+      e?.preventDefault();
+      btn.disabled = true; msg.className = 'msg'; msg.textContent = '';
+      const { data, error } = await call();
+      btn.disabled = false;
+      if (error) { msg.className = 'msg err'; msg.textContent = explain(error); return; }
+      await after(data);
+    };
+    // შეუქცევადი ღილაკი: პირველი დაჭერა აფრთხილებს, მეორე ასრულებს.
+    const twice = (btn, msg, warn, run) => {
+      let armed = false;
+      btn.addEventListener('click', async (e) => {
+        if (!armed) { armed = true; msg.className = 'msg'; msg.textContent = warn; btn.textContent = 'დადასტურება'; return; }
+        await run(e);
+      });
+    };
+    const fields = (values = {}) => {
+      const frag = $('[data-test-fields]').content.cloneNode(true);
+      for (const [name, value] of Object.entries(values)) { const el = frag.querySelector(`[name="${name}"]`); if (el && value) el.value = value; }
+      return frag;
+    };
+    const openReports = new Set(); // რომელი ტესტის ანგარიშებია გაშლილი (სიის განახლებისას რომ არ დაიკეცოს)
+    let claims = [];
+
+    async function reportsBox(t, holder) {
+      const { data, error } = await supabase.rpc('dev_reports', { pid: t.id });
+      if (error || !Array.isArray(data)) return holder.replaceChildren(h('p', { class: 'msg err' }, FAIL));
+      const cmsg = h('p', { class: 'msg', role: 'status' });
+      const copy = h('button', { class: 'btn ghost', type: 'button', 'data-digest': '' }, 'ყველას კოპირება');
+      copy.addEventListener('click', async () => {
+        let ok = true;
+        try { await navigator.clipboard.writeText(digest(t, data, gameName(t.game_slug))); } catch { ok = false; }
+        cmsg.className = `msg ${ok ? 'ok' : 'err'}`;
+        cmsg.textContent = ok ? 'ანგარიშები დაკოპირდა.' : 'ვერ დაკოპირდა. სცადე თავიდან.';
+      });
+      const part = (k, v) => v && [h('dt', {}, k), h('dd', {}, v)];
+      holder.replaceChildren(...data.map((r) => h('article', { class: 'report', 'data-report': r.username },
+        h('p', { class: 'small muted' },
+          h('a', { class: 'who', href: `${root.dataset.profileUrl}?u=${encodeURIComponent(r.username)}` }, r.display_name || r.username), ` @${r.username}`,
+          ` · ${r.device}`, r.minutes && ` · ${minutesText(r.minutes)}`, ` · ${fmtDate(r.created_at)}`,
+          r.status === 'useful' && ' · ', r.status === 'useful' && h('span', { class: 'tag good' }, 'გუნდმა სასარგებლოდ ჩათვალა')),
+        h('dl', {}, ...[part('რა გაფუჭდა ან გაუგებარი იყო', r.problems), part('რა მოეწონა', r.liked), part('რას შეცვლიდა', r.ideas)].filter(Boolean).flat()))),
+      data.length ? h('div', { class: 'row' }, copy) : h('p', { class: 'muted' }, 'ანგარიში ჯერ არ არის.'), cmsg);
+    }
+    const reportsToggle = (t) => {
+      const holder = h('div', { class: 'reports', 'data-reports': '', hidden: !openReports.has(t.id) });
+      const show = h('button', { class: t.reports ? 'btn' : 'btn ghost', type: 'button', 'data-show-reports': '', 'aria-expanded': String(openReports.has(t.id)) }, `ანგარიშები (${t.reports})`);
+      show.addEventListener('click', async () => {
+        const on = !openReports.has(t.id);
+        if (on) openReports.add(t.id); else openReports.delete(t.id);
+        show.setAttribute('aria-expanded', String(on));
+        holder.hidden = !on;
+        if (on) await reportsBox(t, holder);
+      });
+      if (openReports.has(t.id)) reportsBox(t, holder);
+      return { show, holder };
+    };
+
+    function gameCard({ game, studio }, tests) {
+      const { open, past } = testsOf(tests, game);
+      const msg = h('p', { class: 'msg', role: 'status' });
+      const again = () => { forgetOpenTests(); return load(); };
+      const head = h('h3', {}, h('a', { href: `${root.dataset.gamesUrl}${encodeURIComponent(game)}/#playtest` }, gameName(game)), ' ',
+        h('span', { class: open ? 'tag good' : 'tag', 'data-test-state': open ? 'open' : 'none' }, open ? 'ტესტი ღიაა' : 'ტესტი არ არის'));
+      const parts = [head, h('p', { class: 'small muted' }, studioName(studio))];
+      const buttons = [];
+      const extra = [];
+      if (open) {
+        parts.push(h('p', { class: 'pre' }, open.focus),
+          h('p', { class: 'small muted' },
+            'ბმული: ', isBuildUrl(open.build_url) ? h('a', { href: open.build_url, target: '_blank', rel: 'noopener noreferrer' }, open.build_url) : open.build_url,
+            open.platforms && ` · ${open.platforms}`, open.closes_at && ` · ვადა: ${fmtDate(open.closes_at)}`));
+        const { show, holder } = reportsToggle(open);
+        const save = h('button', { class: 'btn', type: 'submit' }, 'შენახვა');
+        const ef = h('form', { class: 'dev-form', 'data-edit-form': '', hidden: true }, fields({ url: open.build_url, focus: open.focus, platforms: open.platforms, closes: dayOf(open.closes_at) }), h('div', { class: 'row wide' }, save));
+        ef.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const res = editArgs(open.id, Object.fromEntries(new FormData(ef)));
+          if (res.error) { msg.className = 'msg err'; msg.textContent = res.error; return; }
+          act(save, msg, () => supabase.rpc('edit_playtest', res.args), () => { capture('dev_playtest', { game, action: 'edit' }); return again(); })();
+        });
+        const edit = h('button', { class: 'btn ghost', type: 'button', 'data-edit': '', 'aria-expanded': 'false' }, 'შესწორება');
+        edit.addEventListener('click', () => { ef.hidden = !ef.hidden; edit.setAttribute('aria-expanded', String(!ef.hidden)); });
+        const end = h('button', { class: 'btn ghost', type: 'button', 'data-close': '' }, 'დახურვა');
+        twice(end, msg, 'დახურვის შემდეგ ახალი ანგარიში აღარ მიიღება; გაგზავნილები რჩება. დააჭირე კიდევ ერთხელ.',
+          act(end, msg, () => supabase.rpc('close_playtest', { pid: open.id }), () => { capture('dev_playtest', { game, action: 'close' }); return again(); }));
+        buttons.push(show, edit, end);
+        extra.push(ef, holder);
+      } else {
+        const send = h('button', { class: 'btn', type: 'submit' }, 'ტესტის გახსნა');
+        const of = h('form', { class: 'dev-form', 'data-open-form': '', hidden: true }, fields(),
+          h('p', { class: 'small muted wide' }, 'ტესტი საჯაროდ გამოჩნდება თამაშის გვერდზე და ტესტირების გვერდზე; ბმულს მხოლოდ შესული წევრები ხედავენ. ფაილს GGI არ ინახავს: ჩასვი ბმული itch.io-ზე, Steam-ზე, Google Play-ზე ან Drive-ზე.'),
+          h('div', { class: 'row wide' }, send));
+        of.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const res = openArgs({ ...Object.fromEntries(new FormData(of)), game });
+          if (res.error) { msg.className = 'msg err'; msg.textContent = res.error; return; }
+          act(send, msg, () => supabase.rpc('open_playtest', res.args), () => { capture('dev_playtest', { game, action: 'open' }); return again(); })();
+        });
+        const start = h('button', { class: 'btn', type: 'button', 'data-start': '', 'aria-expanded': 'false' }, 'ტესტის გახსნა');
+        start.addEventListener('click', () => { of.hidden = !of.hidden; start.setAttribute('aria-expanded', String(!of.hidden)); if (!of.hidden) of.querySelector('input').focus(); });
+        buttons.push(start);
+        extra.push(of);
+      }
+      const old = past.map((t) => {
+        const { show, holder } = reportsToggle(t);
+        return h('div', { 'data-past-test': t.id }, h('div', { class: 'row' },
+          h('span', { class: 'small muted' }, `დახურული ტესტი${t.closed_at ? ` · ${fmtDate(t.closed_at)}` : ''}`), show), holder);
+      });
+      return h('article', { class: 'item', 'data-game': game }, ...parts, h('div', { class: 'row' }, ...buttons), ...extra, msg,
+        old.length ? h('div', { class: 'past' }, ...old) : null);
+    }
+
+    function claimCard(c) {
+      const msg = h('p', { class: 'msg', role: 'status' });
+      const parts = [
+        h('p', {}, h('a', { class: 'who', href: `${root.dataset.studiosUrl}${encodeURIComponent(c.studio_slug)}/` }, studioName(c.studio_slug)), ' ',
+          h('span', { class: c.status === 'approved' ? 'tag good' : 'tag', 'data-claim-status': c.status }, CLAIM_STATUS[c.status] || c.status),
+          h('span', { class: 'small muted' }, ` · ${fmtDate(c.created_at)}`)),
+        c.status === 'pending' && h('p', { class: 'small muted' }, 'ადმინი გადაამოწმებს და პასუხი აქ გამოჩნდება. თუ დადასტურება სტუდიის მეილიდან ან გვერდიდან დაგვპირდი, მოგვწერე.'),
+        (c.status === 'rejected' || c.status === 'revoked') && c.reason && h('p', { class: 'small' }, `მიზეზი: ${c.reason}`),
+        c.status === 'approved' && !c.games.length && h('p', { class: 'small muted' }, 'ამ სტუდიას კატალოგში თამაში ჯერ არ აქვს, ამიტომ სამართავი არაფერია.'),
+      ];
+      if (c.status === 'pending') {
+        const drop = h('button', { class: 'btn ghost small', type: 'button', 'data-withdraw': '' }, 'მოთხოვნის გაუქმება');
+        drop.addEventListener('click', act(drop, msg, () => supabase.rpc('withdraw_studio_claim', { cid: c.id }), load));
+        parts.push(h('div', { class: 'row' }, drop));
+      }
+      return h('article', { class: 'item', 'data-claim': c.studio_slug }, ...parts, msg);
+    }
+
+    function fillStudios() {
+      const select = $('[data-claim-form] select');
+      const keep = select.value || new URLSearchParams(location.search).get('studio') || '';
+      const free = claimable(studios, claims);
+      select.replaceChildren(h('option', { value: '' }, 'აირჩიე სტუდია'), ...free.map((s) => h('option', { value: s.slug }, s.name)));
+      if (free.some((s) => s.slug === keep)) select.value = keep;
+    }
+
+    async function load() {
+      const { data, error } = await supabase.rpc('my_studios');
+      if (error || !Array.isArray(data)) { state.hidden = false; state.className = 'msg err'; state.textContent = 'კაბინეტი ვერ ჩაიტვირთა. სცადე გვერდის განახლება.'; return; }
+      claims = data;
+      const mine = ownedGames(claims);
+      let tests = [];
+      if (mine.length) {
+        const res = await supabase.rpc('dev_playtests');
+        if (res.error || !Array.isArray(res.data)) { state.hidden = false; state.className = 'msg err'; state.textContent = 'ტესტების სია ვერ ჩაიტვირთა. სცადე გვერდის განახლება.'; return; }
+        tests = res.data;
+      }
+      state.hidden = true;
+      $('[data-view]').hidden = false;
+      $('[data-game-list]').replaceChildren(...mine.map((g) => gameCard(g, tests)));
+      $('[data-my-games]').hidden = mine.length === 0;
+      $('[data-claim-list]').replaceChildren(...claims.map(claimCard));
+      $('[data-my-claims]').hidden = claims.length === 0;
+      fillStudios();
+    }
+
+    const form = $('[data-claim-form]');
+    const fmsg = $('[data-claim-msg]');
+    const send = form.querySelector('button[type="submit"]');
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const res = claimArgs(Object.fromEntries(new FormData(form)));
+      if (res.error) { fmsg.className = 'msg err wide'; fmsg.textContent = res.error; return; }
+      act(send, fmsg, () => supabase.rpc('claim_studio', res.args), async (code) => {
+        const said = claimAnswer(code);
+        if (said.ok) { capture('studio_claim', { studio: res.args.p_studio }); form.reset(); }
+        await load();
+        fmsg.className = `msg ${said.ok ? 'ok' : 'err'} wide`; fmsg.textContent = said.text;
+      })();
+    });
+    await load();
+  }
+</script>

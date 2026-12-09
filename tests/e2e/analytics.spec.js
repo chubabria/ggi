@@ -380,6 +380,41 @@ test.describe('რას ვხედავთ: მოვლენები', ()
     for (const secret of [BUILD, 'secret-build', TEXT, 'GTX 1060', 'კარი არ იღება', USER.id]) expect(all).not.toContain(secret);
   });
 
+  test('დეველოპერის კაბინეტი: მოთხოვნა და ტესტის გახსნა ითვლება, ახსნა, ბმული და აღწერა არ მიდის', async ({ page }) => {
+    const NOTE = 'საიდუმლო ახსნა: დამფუძნებელი ვარ, მოგწერთ სტუდიის მეილიდან.';
+    const BUILD = 'https://antigaming.itch.io/sunrise-secret-build';
+    const FOCUS = 'საიდუმლო აღწერა: შეამოწმე პირველი ორი დონე.';
+    const ph = await watch(page);
+    let mine = [];
+    await mockSupabase(page, { signedIn: true, db: {
+      'rpc/my_studios': () => mine, 'rpc/dev_playtests': [],
+      'rpc/claim_studio': () => { mine = [{ id: 'aaaaaaaa-1111-4000-8000-00000000000a', studio_slug: 'anti-gaming-studio', status: 'approved', reason: '', created_at: '2026-12-01T10:00:00Z', decided_at: null, games: ['sunrise'] }]; return 'ok'; },
+      'rpc/open_playtest': 'bbbbbbbb-0000-4000-8000-00000000000b',
+    } });
+    await answered(page, 'yes');
+    await page.goto('/dev/');
+    await expect.poll(() => names(ph), T).toContain('$pageview');
+    await expect(page.locator('main')).toHaveClass(/ph-no-capture/);
+    const form = page.locator('[data-claim-form]');
+    await form.locator('select').selectOption('anti-gaming-studio');
+    await form.locator('textarea').fill(NOTE);
+    await form.getByRole('button', { name: 'მოთხოვნის გაგზავნა' }).click();
+    const game = page.locator('[data-game="sunrise"]');
+    await game.locator('[data-start]').click();
+    await game.locator('[name="url"]').fill(BUILD);
+    await game.locator('[name="focus"]').fill(FOCUS);
+    await game.locator('[data-open-form]').getByRole('button', { name: 'ტესტის გახსნა' }).click();
+    const own = () => ph.events.filter((e) => ['studio_claim', 'dev_playtest'].includes(e.event)).map((e) => ({ event: e.event, studio: e.properties.studio, game: e.properties.game, action: e.properties.action }));
+    await expect.poll(own, T).toEqual([
+      { event: 'studio_claim', studio: 'anti-gaming-studio', game: undefined, action: undefined },
+      { event: 'dev_playtest', studio: undefined, game: 'sunrise', action: 'open' },
+    ]);
+    await page.waitForTimeout(3500); // PostHog მოვლენებს ჯგუფად აგზავნის
+    expect(names(ph)).not.toContain('$autocapture');
+    const all = sent(ph);
+    for (const secret of [NOTE, 'საიდუმლო', BUILD, 'secret-build', USER.id]) expect(all).not.toContain(secret);
+  });
+
   test('პოსტები: მოწონება, კომენტარი და შეტყობინება ითვლება, ტექსტი არ მიდის', async ({ page }) => {
     const PID = 'aaaaaaaa-0000-4000-8000-0000000000a1';
     const COMMENT = 'საიდუმლო კომენტარის ტექსტი აქ';

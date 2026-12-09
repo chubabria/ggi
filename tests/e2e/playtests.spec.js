@@ -128,7 +128,7 @@ test.describe('თამაშის გვერდი: წევრი', () =>
     await b.locator('#pt-problems').fill(LONG);
     await b.locator('#pt-liked').fill('ატმოსფერო');
     await b.getByRole('button', { name: 'ანგარიშის გაგზავნა' }).click();
-    await expect(b.locator('[data-pt-msg]')).toHaveText('ანგარიში გაგზავნილია. გუნდი წაიკითხავს და დეველოპერს გადასცემს.');
+    await expect(b.locator('[data-pt-msg]')).toHaveText('ანგარიში გაგზავნილია. წაიკითხავს GGI-ს გუნდი და თამაშის დეველოპერი.');
     expect(rpc(calls, 'submit_report')).toEqual([{ pid: T1, p_device: 'Windows 11, GTX 1060', p_minutes: 45, p_liked: 'ატმოსფერო', p_problems: LONG, p_ideas: '' }]);
     await expect(b.locator('[data-pt-mine-tag]')).toHaveText('განხილვაშია');
     await expect(b.locator('[data-pt-facts] dd').last()).toHaveText('5');
@@ -288,7 +288,8 @@ test.describe('ტესტების გვერდი', () => {
     await expect(page.locator('[data-state]')).toContainText('ამჟამად ღია ტესტი არ არის');
     await expect(page.locator('[data-open]')).toBeHidden();
     await expect(page.locator('[data-past]')).toBeHidden();
-    await expect(page.getByRole('link', { name: 'როგორ მუშაობს' })).toHaveAttribute('href', /\/how-we-work\/#playtests$/);
+    await expect(page.getByRole('link', { name: 'როგორ მუშაობს' })).toHaveAttribute('href', /\/how-we-work\/#developers$/);
+    await expect(page.locator('[data-dev-link]')).toHaveAttribute('href', /\/dev\/$/);
 
     await page.unrouteAll({ behavior: 'ignoreErrors' });
     await mockSupabase(page, { fail: { 'rpc/playtest_list': { status: 500, message: 'boom' } } });

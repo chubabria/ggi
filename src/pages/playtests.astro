@@ -22,7 +22,7 @@ const freeCount = all.filter((g) => gameFacets(g.data, statsOf(g.id)).price.incl
   <h1>გატესტე თამაში</h1>
   <p class="muted lead">
     ქართველი დეველოპერები აქ დებენ თამაშის სატესტო ვერსიას, სანამ გამოვა. ითამაშე და დაწერე, რა გაფუჭდა, რა იყო გაუგებარი და რა მოგეწონა:
-    GGI-ს გუნდი ანგარიშს დეველოპერს გადასცემს. სასარგებლო ანგარიშზე +{POINTS.test} ქულა და ბეჯი „{BADGES.tester.name}“.
+    ანგარიშს კითხულობს თამაშის დეველოპერი და GGI-ს გუნდი. სასარგებლო ანგარიშზე +{POINTS.test} ქულა და ბეჯი „{BADGES.tester.name}“.
     დაწვრილებით <a href={url('/how-we-work/#playtests')}>წესებში</a>.
     {(steamTests.length > 0 || demos.length > 0) && <>{' '}ქვემოთ ასევე ნახავ{' '}
       {steamTests.length > 0 && <a href="#steam-playtests">Steam-ზე ღია ტესტებს</a>}{steamTests.length > 0 && demos.length > 0 && ' და '}
@@ -99,8 +99,9 @@ const freeCount = all.filter((g) => gameFacets(g.data, statsOf(g.id)).price.incl
   </div>
 
   <p class="panel dev">
-    <strong>დეველოპერი ხარ?</strong> თუ ქართულ თამაშს აკეთებ და გინდა, გამოსვლამდე ნამდვილმა მოთამაშეებმა ნახონ, ტესტს უფასოდ გავხსნით.{' '}
-    <a href={url('/how-we-work/#playtests')}>როგორ მუშაობს</a>
+    <strong>დეველოპერი ხარ?</strong> თუ ქართულ თამაშს აკეთებ და გინდა, გამოსვლამდე ნამდვილმა მოთამაშეებმა ნახონ, დაადასტურე სტუდია და ტესტი თვითონ გახსენი. უფასოა.{' '}
+    <a class="btn small" href={url('/dev/')} data-dev-link>დეველოპერის კაბინეტი</a>{' '}
+    <a href={url('/how-we-work/#developers')}>როგორ მუშაობს</a>
   </p>
 </Base>
 

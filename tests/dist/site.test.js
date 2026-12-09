@@ -34,7 +34,7 @@ const frontmatter = (dir) => fs.readdirSync(path.join(root, 'src/content', dir))
 
 describe('გვერდები', () => {
   it.each(['index.html', 'news/index.html', 'games/index.html', 'studios/index.html', 'jobs/index.html', 'finances/index.html',
-    'support/index.html', 'how-we-work/index.html', 'privacy/index.html', 'login/index.html', 'profile/index.html', 'unsubscribe/index.html', 'admin/index.html', 'admin/analytics/index.html', 'videos/index.html', 'leaderboard/index.html', 'rewards/index.html', 'playtests/index.html', '404.html'])('არსებობს %s', (rel) => {
+    'support/index.html', 'how-we-work/index.html', 'privacy/index.html', 'login/index.html', 'profile/index.html', 'unsubscribe/index.html', 'admin/index.html', 'admin/analytics/index.html', 'videos/index.html', 'leaderboard/index.html', 'rewards/index.html', 'playtests/index.html', 'dev/index.html', '404.html'])('არსებობს %s', (rel) => {
     expect(pages.some((p) => p.rel === rel)).toBe(true);
   });
 
@@ -386,8 +386,60 @@ describe('გატესტე თამაში', () => {
     expect(rules).toContain('საკუთარს ვერავინ აფასებს.');
     const privacy = page('privacy/index.html');
     expect(privacy).toMatch(/<strong>ტესტის ანგარიშები:<\/strong>/);
-    expect(privacy).toContain('დეველოპერს გადასცემს შენი მომხმარებლის სახელით');
-    expect(privacy).toContain('ტესტის ანგარიშებს და გამოწერებს');
+    expect(privacy).toContain('ხედავ შენ, GGI-ის გუნდი და თამაშის დეველოპერი, შენი მომხმარებლის სახელით');
+    expect(privacy).toContain('ელფოსტას დეველოპერი ვერ ხედავს');
+    expect(privacy).toContain('ტესტის ანგარიშებს, სტუდიის დადასტურების მოთხოვნებს და გამოწერებს');
+    // ძველი დაპირება („მხოლოდ გუნდი ხედავს“) აღარსად წერია: დადასტურებული დეველოპერი ანგარიშებს თვითონ კითხულობს.
+    for (const p of pages) {
+      expect(p.html, p.rel).not.toContain('ანგარიში პირადია');
+      expect(p.html, p.rel).not.toContain('ხედავთ შენ და GGI-ს გუნდი;');
+    }
+  });
+
+  it('დეველოპერის კაბინეტი: სტუდიების სია, თამაშების სახელები და წესები', () => {
+    const studios = frontmatter('studios');
+    const html = page('dev/index.html');
+    expect(html).toContain(`data-login-url="${BASE}login/"`);
+    expect(html).toMatch(/<div[^>]*data-view[^>]*\shidden[\s>]/);
+    const form = html.match(/<form[^>]*data-claim-form[\s\S]*?<\/form>/)[0];
+    expect(attrs(form, /<option value="([^"]+)"/g).sort()).toEqual(studios.map((s) => s.slug).sort());
+    expect(form).toMatch(/<textarea[^>]*name="note"[^>]*minlength="20"[^>]*maxlength="600"/);
+    const data = (name) => JSON.parse(html.match(new RegExp(`data-${name}="([^"]*)"`))[1].replace(/&quot;/g, '"').replace(/&#34;/g, '"').replace(/&amp;/g, '&'));
+    expect(data('studios').map((s) => s.slug).sort()).toEqual(studios.map((s) => s.slug).sort());
+    expect(Object.keys(data('games')).sort()).toEqual(games.map((g) => g.slug).sort());
+    // ტესტის ფორმის ველები შაბლონშია და იგივე ზღვრები აქვს, რაც გუნდის ფორმას.
+    const tpl = html.match(/<template[^>]*data-test-fields[\s\S]*?<\/template>/)[0];
+    expect(tpl).toMatch(/<input[^>]*name="url"[^>]*type="url"[^>]*maxlength="300"/);
+    expect(tpl).toMatch(/<textarea[^>]*name="focus"[^>]*minlength="10"[^>]*maxlength="600"/);
+    expect(html).not.toMatch(/service_role|sb_secret_/);
+
+    const rules = page('how-we-work/index.html');
+    expect(rules).toMatch(/<h2 id="developers"[^>]*>დეველოპერის კაბინეტი<\/h2>/);
+    expect(rules).toContain('ქულას ვერ არიცხავს და ანგარიშს ვერ უარყოფს');
+    expect(rules).toMatch(new RegExp(`<a href="${BASE}dev/"`));
+    expect(page('playtests/index.html')).toMatch(new RegExp(`<a[^>]*href="${BASE}dev/"[^>]*data-dev-link`));
+    for (const p of pages) expect(p.html.match(/<footer[\s\S]*?<\/footer>/)[0], p.rel).toMatch(new RegExp(`<a href="${BASE}dev/"[^>]*>დეველოპერებისთვის</a>`));
+  });
+
+  it('სტუდიის გვერდიდან კაბინეტში: ბმულს სტუდია მიჰყვება', () => {
+    for (const s of frontmatter('studios')) {
+      expect(page(`studios/${s.slug}/index.html`), s.slug).toMatch(new RegExp(`<p[^>]*data-own-studio[^>]*>[^<]*<a href="${BASE}dev/[?]studio=${s.slug}"`));
+    }
+  });
+
+  it('გუნდის გვერდი: დეველოპერების განყოფილება დამალულია და მთელი კატალოგი მიაქვს ბაზაში', () => {
+    const html = page('admin/index.html');
+    const tag = html.match(/<section[^>]*data-developers-admin[^>]*>/)[0];
+    expect(tag).toMatch(/\shidden[\s>]/);
+    const data = (name) => JSON.parse(tag.match(new RegExp(`data-${name}="([^"]*)"`))[1].replace(/&quot;/g, '"').replace(/&#34;/g, '"').replace(/&amp;/g, '&'));
+    const catalog = data('catalog');
+    expect(Object.keys(catalog).sort()).toEqual(games.map((g) => g.slug).sort());
+    const studios = new Set(frontmatter('studios').map((s) => s.slug));
+    for (const g of games) {
+      expect(catalog[g.slug], g.slug).toBe(g.data.studio);
+      expect(studios.has(catalog[g.slug]), `${g.slug} → ${catalog[g.slug]}`).toBe(true);
+    }
+    expect(Object.keys(data('studio-names')).sort()).toEqual([...studios].sort());
   });
 });
 
@@ -438,7 +490,7 @@ describe('ანალიტიკა', () => {
 
   it('პირად გვერდებზე დაჭერები არ იწერება (ph-no-capture), საჯაროზე იწერება', () => {
     const main = (rel) => pages.find((p) => p.rel === rel).html.match(/<main[^>]*>/)[0];
-    for (const rel of ['profile/index.html', 'admin/index.html', 'admin/analytics/index.html', 'login/index.html', 'unsubscribe/index.html']) expect(main(rel), rel).toMatch(/class="[^"]*\bph-no-capture\b/);
+    for (const rel of ['profile/index.html', 'admin/index.html', 'admin/analytics/index.html', 'login/index.html', 'unsubscribe/index.html', 'dev/index.html']) expect(main(rel), rel).toMatch(/class="[^"]*\bph-no-capture\b/);
     for (const rel of ['index.html', 'games/index.html', 'news/index.html', 'rewards/index.html', 'privacy/index.html']) expect(main(rel), rel).not.toMatch(/ph-no-capture/);
     for (const p of pages) expect(p.html, p.rel).toMatch(/<div class="auth ph-no-capture"[^>]* data-auth/); // ზედა ზოლში წევრის სახელი ჩნდება
     expect(pages.find((p) => p.rel === 'rewards/index.html').html).toMatch(/<section class="ph-no-capture"[^>]* data-mine hidden/);
