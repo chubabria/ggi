@@ -1,0 +1,90 @@
+{
+  "name": "Onyx Wings Studio",
+  "found": "2026-12-09",
+  "fields": {
+    "origin": "georgian",
+    "kind": "company",
+    "focus": [
+      "დეველოპმენტი",
+      "PC თამაშები"
+    ],
+    "platforms": [
+      "Windows"
+    ],
+    "links": {
+      "Steam": "https://store.steampowered.com/app/2253360/"
+    },
+    "summary": "ქართული კომპანია, რომელიც კომპიუტერულ თამაშებს ქმნის; მისი თამაში Mistcaller Steam-ზე 2023 წლის თებერვალში გამოვიდა."
+  },
+  "evidence": [
+    {
+      "supports": [
+        "georgia",
+        "games",
+        "kind"
+      ],
+      "url": "https://www.marketer.ge/kartuli-tamashi-mistcaller-steam-ze-chaeshva/",
+      "quote": "Mistcaller — ასე ჰქვია ქართული კომპანია Onyx Wings Studio-ს მიერ შექმნილ თამაშს, რომელზეც ბოლო ორი წლის განმავლობაში მუშაობდნენ, ახლა კი თამაშების უმსხვილეს პლატფორმა Steam-ზეა ხელმისაწვდომი."
+    },
+    {
+      "supports": [
+        "georgia",
+        "games",
+        "kind"
+      ],
+      "url": "https://www.entrepreneur.com/ka/teknologia/onyx-wings-studio-kompiuteruli/402453",
+      "quote": "Onyx Wings Studio - კომპიუტერული თამაშების მწარმოებელი ქართული კომპანია"
+    },
+    {
+      "supports": [
+        "games",
+        "focus"
+      ],
+      "url": "https://store.steampowered.com/app/2253360/",
+      "quote": "Title: Mistcaller Genre: Casual , Indie Developer: Onyx Wings Studio Publisher: Onyx Wings Studio Release Date: 12 Feb, 2023"
+    },
+    {
+      "supports": [
+        "platforms"
+      ],
+      "url": "https://store.steampowered.com/app/2253360/",
+      "quote": "Minimum: OS *: Windows 7/8/10/11 (64-bit OS required)"
+    }
+  ],
+  "checked": "2026-12-09",
+  "review": {
+    "sha": "9c48b702b2ad8b57",
+    "verdict": "ok",
+    "answers": {
+      "located": {
+        "ok": true,
+        "why": "marketer.ge (15/02/2023): „ქართული კომპანია Onyx Wings Studio-ს მიერ შექმნილ თამაშს“; entrepreneur.com/ka (Dec 15, 2021): „Onyx Wings Studio - კომპიუტერული თამაშების მწარმოებელი ქართული კომპანია“. ორი სხვადასხვა გამოცემა, სხვადასხვა წელი და ტექსტი; ორივე ქართული მედიაა და კომპანიას ქართულს უწოდებს, marketer-ზე დამფუძნებელი საქართველოში მუშაობის სირთულეებზე საუბრობს."
+      },
+      "games": {
+        "ok": true,
+        "why": "„კომპიუტერული თამაშების მწარმოებელი“; Steam: „Developer: Onyx Wings Studio“, Mistcaller თავსატეხებიანი პლატფორმერია, აზარტული თამაში არ არის."
+      },
+      "sameStudio": {
+        "ok": true,
+        "why": "სამივე გვერდზე სახელი Onyx Wings Studio-ა; marketer.ge თამაშ Mistcaller-ს ასახელებს Steam-ზე, Steam-ის გვერდიც Mistcaller-ია იმავე დეველოპერით."
+      },
+      "fields": {
+        "ok": true,
+        "why": "kind company: ორივე სტატია „კომპანიას“ წერს. focus დეველოპმენტი და PC თამაშები: „კომპიუტერული თამაშების მწარმოებელი“, Steam „Developer: Onyx Wings Studio“. platforms Windows: „OS *: Windows 7/8/10/11“. city, founded, size ჩაწერილი არ არის."
+      },
+      "summary": {
+        "ok": true,
+        "why": "„ქართული კომპანია“ და „კომპიუტერული თამაშების მწარმოებელი“ ციტატებშია; Mistcaller-ის გამოსვლა Steam-ზე 2023 წლის თებერვალში: „Release Date: 12 Feb, 2023“. შეფასება არ არის."
+      },
+      "active": {
+        "ok": true,
+        "why": "Steam: Mistcaller „Release Date: 12 Feb, 2023“ და marketer.ge-ს სტატია 15/02/2023; ორივე ხუთწლიან ფანჯარაშია (activeWithinYears: 5). უფრო ახალი მტკიცებულება კანდიდატში არ არის."
+      },
+      "notDuplicate": {
+        "ok": true,
+        "why": "known-ის სიაში Onyx Wings ან Mistcaller არ არის; დამფუძნებლის გვარი (მარკოზაშვილი) src/content/studios-ში არცერთ ფაილში არ გვხვდება."
+      }
+    },
+    "date": "2026-12-09"
+  }
+}

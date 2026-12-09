@@ -16,5 +16,12 @@
     "type": "greenhouse",
     "url": "https://boards-api.greenhouse.io/v1/boards/tripledotstudios/jobs",
     "match": "Tbilisi|Tblisi|Batumi|Georgia|თბილისი|საქართველო"
+  },
+  {
+    "studio": "g5-entertainment",
+    "type": "links",
+    "url": "https://jobs.g5.com/georgia",
+    "linkPattern": "^https://jobs\\.g5\\.com/georgia/[a-z0-9_-]+/\\d+$",
+    "match": "Tbilisi|Batumi|Georgia|თბილისი|საქართველო"
   }
 ]

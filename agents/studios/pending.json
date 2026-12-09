@@ -1,12 +1,13 @@
 [
   {
     "name": "Error Games",
-    "missing": "მეორე დამოუკიდებელი წყარო საქართველოსთან კავშირზე: ყველა ნაპოვნი გვერდი ისევ entrepreneur.com-ია ან იგივე პრესრელიზი; 504042-ზე სტუდიის სახელი საერთოდ არ წერია",
+    "missing": "მეორე დამოუკიდებელი წყარო საქართველოსთან კავშირზე: ყველა ნაპოვნი გვერდი ისევ entrepreneur.com-ია ან იგივე პრესრელიზი; 504042-ზე სტუდიის სახელი საერთოდ არ წერია. cbw.ge-ს სტატიაც იმავე პრესრელიზის ინგლისური თარგმანია (იგივე აბზაცები და ციტატები, რაც entrepreneur 505839-ზე).",
     "tried": [
       "https://www.entrepreneur.com/ka/business-news/error-games-ma-200-000-laris/505839",
       "https://www.marketer.ge/alchemist-404-roguelike-deckbuilder/",
       "https://store.steampowered.com/app/5232950/Alchemist_404/",
-      "https://www.entrepreneur.com/ka/business-news/alchemist-404-pirveli-qartuli/504042"
+      "https://www.entrepreneur.com/ka/business-news/alchemist-404-pirveli-qartuli/504042",
+      "https://cbw.ge/business/alchemist-404-the-first-georgian-science-inspired-roguelike-deckbuilder-announces-a-new-partnership-and-steam-festival-investment-round-of-70k-usd"
     ],
     "date": "2026-12-09"
   },
@@ -24,14 +25,16 @@
   },
   {
     "name": "Colourplay Games",
-    "missing": "მეორე დამოუკიდებელი წყარო საქართველოსთან კავშირზე: itch.io-ზე თვითონ წერს „Georgian Indie horror game Studio“, Steam-ის გვერდზე ადგილი არ წერია, everybodywiki-ს გვერდს სკრიპტი ვერ ხსნის (HTTP 403), საკუთარი საიტი ცარიელ ტექსტს აბრუნებს",
+    "missing": "მეორე დამოუკიდებელი წყარო საქართველოსთან კავშირზე: itch.io-ზე თვითონ წერს „Georgian Indie horror game Studio“, Steam-ის გვერდზე ადგილი არ წერია, everybodywiki-ს გვერდს სკრიპტი ვერ ხსნის (HTTP 403), საკუთარი საიტი ცარიელ ტექსტს აბრუნებს. ახალმა ძებნამ მხოლოდ itch.io-ს სხვა პოსტები დააბრუნა (იგივე საიტი).",
     "tried": [
       "https://colourplay-games.itch.io/",
       "https://itch.io/post/10967322",
       "https://store.steampowered.com/app/5046500/",
       "https://en.everybodywiki.com/Colourplay_Games",
       "https://colourplaygames.42web.io/",
-      "https://www.youtube.com/@ColourplayGames"
+      "https://www.youtube.com/@ColourplayGames",
+      "https://itch.io/post/10967315",
+      "https://itch.io/post/10967351"
     ],
     "date": "2026-12-09"
   },
@@ -55,12 +58,86 @@
     "date": "2026-12-09"
   },
   {
-    "name": "Onyx Wings Studio",
-    "missing": "რევიუმ არ გაატარა (active): ბოლო სამი წლის მტკიცებულება, რომ სტუდია არსებობს და თამაშებზე მუშაობს. ერთადერთი თამაში Mistcaller 2023 წლის 12 თებერვალს გამოვიდა და სამივე წყარო იმ გამოსვლაზეა. ადგილი (საქართველო) და თამაში დადასტურებულია.",
+    "name": "reroDev",
+    "missing": "მეორე დამოუკიდებელი წყარო საქართველოსთან კავშირზე, რომელზეც სახელი „reroDev“ წერია. საკუთარ საიტზე თბილისის და ქუთაისის მისამართები და თამაშები (Spacy, Chiora, Odyssey: Sakutaiso) დადასტურებულია, Google Play-ზე ბოლო განახლება 2025 წლის 19 ოქტომბერია. Georgia Today წერს „Rero, a Georgian leader in digital art development“, მაგრამ იქ სტუდიას მხოლოდ „Rero“ ჰქვია და სახელის შემოწმებას ვერ გადის; App Store, Google Play და itch.io სტუდიის ადგილს არ ახსენებენ; goodfirms, sortlist, techbehemoths, themanifest და clutch სკრიპტს HTTP 403-ს უბრუნებენ.",
     "tried": [
-      "https://cbw.ge/startup/georgian-game-mistcaller-published-on-major-gaming-platform-steam",
-      "https://adventuregamehotspot.com/announcement/276/mistcaller-cleared-for-launch-on-windows-pc",
-      "https://store.steampowered.com/app/2253360/"
+      "https://rerodev.com/",
+      "https://rerodev.com/get-in-touch/",
+      "https://rerodev.com/reros-story/",
+      "https://rerodev.com/portfolio/",
+      "https://rerostudio.itch.io",
+      "https://rerostudio.itch.io/odyssey-sakutaiso",
+      "https://georgiatoday.ge/odyssey-sakutaiso-a-digital-renaissance-in-kutaisi",
+      "https://kutaisi.travel/en/10650/the-kutaisi-odyssey/",
+      "https://apps.apple.com/us/app/id6514323642",
+      "https://play.google.com/store/apps/details?id=com.RERO.KutaisiGame&hl=en",
+      "https://www.goodfirms.co/company/rerodev",
+      "https://www.sortlist.com/nl/agency/rero",
+      "https://techbehemoths.com/company/rero-studio",
+      "https://themanifest.com/company/rerodev"
+    ],
+    "date": "2026-12-09"
+  },
+  {
+    "name": "Ravenage Games",
+    "missing": "მტკიცებულება, რომ გამომცემელი ახლაც საქართველოშია: bm.ge-ს 2024 წლის 26 აგვისტოს სტატია წერს, რომ კომპანია საქართველოში გადავიდა, მაგრამ ძებნის შედეგში gematsu მას დუბაიში ათავსებს (გვერდი სკრიპტს HTTP 403-ს უბრუნებს), საკუთარი საიტი HTTP 500-ს აბრუნებს, gamedeveloper.com-ის 2022 წლის პრესრელიზის ტექსტში თბილისი არ ჩანს. მეორე დამოუკიდებელი წყაროც აკლია. შესაძლოა კავშირშია Human Qube-თან (იგივე თამაშები: Heretic's Fork, Megaloot), ეს გადასამოწმებელია.",
+    "tried": [
+      "https://bm.ge/en/news/elena-morina-a-unique-boutique-in-the-world-of-game-publishing",
+      "https://www.gamedeveloper.com/press-release/up-and-coming-indie-publisher-ravenage-games-showcases-dynamic-line-up-during-pc-gaming-show-2023-preview",
+      "https://ravenage.games/",
+      "https://www.gematsu.com/companies/ravenage",
+      "https://mcvuk.com/business-news/indie-publisher-ravenage-launches-with-20m-investment-pot/"
+    ],
+    "date": "2026-12-09"
+  },
+  {
+    "name": "Papacubec Games",
+    "missing": "ნებისმიერი წყარო, რომელსაც სკრიპტი ხსნის: ძებნის შედეგებით სტუდია თბილისშია, მაგრამ thegdwc.com სკრიპტს ENOTFOUND-ს უბრუნებს, designrush და clutch კი HTTP 403-ს. საკუთარი საიტი ვერ ვიპოვე.",
+    "tried": [
+      "https://thegdwc.com/teams/papacubec",
+      "https://www.designrush.com/agency/profile/papacubec-games",
+      "https://clutch.co/profile/papacubec"
+    ],
+    "date": "2026-12-09"
+  },
+  {
+    "name": "Sambrela",
+    "missing": "ბოლო წლების მტკიცებულება, რომ სტუდია არსებობს: cbw.ge-ს ორი სტატია 4-5 წლის წინანდელია (თარიღი მხოლოდ „Posted: 4 years ago“ სახით წერია), cbinsights უთარიღო კატალოგია, ხოლო sambrela.com-ზე ახლა სხვა (ინდონეზიური აზარტული) საიტი დევს. ადგილი (თბილისი), თამაშები და 2019 წელი ორ საიტზე წერია. გადასამოწმებელია ისიც, რომ ფულზე თამაშებს არ აკეთებს (Skillz, NFT თამაშები ახსენებულია).",
+    "tried": [
+      "https://cbw.ge/startup/georgian-game-development-studio-sambrela-new-trend-marketing-through-gamification",
+      "https://cbw.ge/startup/sambrela-taking-gaming-to-a-higher-level-year-in-review",
+      "https://www.cbinsights.com/company/sambrela-llc",
+      "https://sambrela.com/"
+    ],
+    "date": "2026-12-09"
+  },
+  {
+    "name": "FlyinDogs",
+    "missing": "მეორე დამოუკიდებელი წყარო საქართველოსთან კავშირზე და მტკიცებულება, რომ გუნდი ახლაც საქართველოშია: gameworldobserver-ის 2022 წლის 5 აგვისტოს ინტერვიუ წერს „Georgia-based team“, wnhub იმავე ტექსტს იმეორებს, ძებნის სხვა შედეგები კი სტუდიას რუსულს უწოდებს.",
+    "tried": [
+      "https://gameworldobserver.com/2022/08/05/tales-of-bayun-flyindogs-interview-narrative-adventure-slavic-folklore",
+      "https://gameworldobserver.com/tag/flyindogs",
+      "https://wnhub.io/news/narrative/item-45024"
+    ],
+    "date": "2026-12-09"
+  },
+  {
+    "name": "MUJIRA GAME STUDIO",
+    "missing": "მეორე დამოუკიდებელი წყარო საქართველოსთან კავშირზე: ნაპოვნია მხოლოდ საკუთარი itch.io გვერდი („Developed in Georgia“, თამაში ANDRIA JUMP ორი კვირის წინ გამოქვეყნდა); ძებნა სხვას არაფერს აბრუნებს.",
+    "tried": [
+      "https://mujira888.itch.io/andria-jump",
+      "https://mujira888.itch.io/"
+    ],
+    "date": "2026-12-09"
+  },
+  {
+    "name": "OneUp Games",
+    "missing": "რევიუმ არ გაატარა (sameStudio, fields, summary, active): მტკიცებულება, რომ App Store-ის დეველოპერი OneUp Games (Urban Heat) იგივე კომპანიაა, რაც თბილისის OneUp Games (oneupgames.gg პროექტად Guns & Gangs-ს წერს და Urban Heat-ს არ ახსენებს); დათარიღებული მტკიცებულება ბოლო წლებიდან, რომელიც თვითონ სტუდიას ეკუთვნის; hqCountry-ზე გვერდი, რომელიც ისრაელს სათავო ოფისად ასახელებს; გასარკვევია madloba.info-ზე წარწერა Closed. ადგილი (თბილისი, ორი საიტი) და ის, რომ თამაშების სტუდიაა, დადასტურებულია.",
+    "tried": [
+      "https://is.ingamejob.com/en/company/oneup-games",
+      "https://madloba.info/en/tbilisi/igrovyye-kompanii-i-studii/oneup-games",
+      "https://www.oneupgames.gg/",
+      "https://apps.apple.com/us/app/id1611003698"
     ],
     "date": "2026-12-09"
   }

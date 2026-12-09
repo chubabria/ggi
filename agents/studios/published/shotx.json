@@ -1,0 +1,97 @@
+{
+  "name": "Shotx",
+  "found": "2026-12-09",
+  "fields": {
+    "origin": "georgian",
+    "city": "თბილისი",
+    "founded": 2016,
+    "focus": [
+      "დეველოპმენტი",
+      "PC თამაშები"
+    ],
+    "platforms": [
+      "Windows"
+    ],
+    "links": {
+      "Steam": "https://store.steampowered.com/app/2393580/"
+    },
+    "summary": "დამოუკიდებელი თამაშების სტუდია თბილისიდან, დაარსებული 2016 წელს; Steam-ზე გამოუშვა ზომბების აპოკალიფსზე აგებული როლური თამაში The Dead Await."
+  },
+  "evidence": [
+    {
+      "supports": [
+        "georgia",
+        "games",
+        "founded"
+      ],
+      "url": "https://www.indie.io/post/the-dead-await-in-early-access-starting-october-24",
+      "quote": "Shotx Studio is an independent game developer from T’bilisi, Georgia, founded in 2016."
+    },
+    {
+      "supports": [
+        "georgia",
+        "city"
+      ],
+      "url": "https://indiegame.com/en/archives/27809",
+      "quote": "Shotx Studio is based in Tbilisi, Georgia — a Caucasus indie scene that doesn’t get major coverage in Western games press but produces interesting work."
+    },
+    {
+      "supports": [
+        "games"
+      ],
+      "url": "https://indiegame.com/en/archives/27809",
+      "quote": "After roughly a year and a half in Early Access, The Dead Await — the open-world zombie survival RPG from Tbilisi-based Shotx Studio — has officially launched its 1.0 version."
+    },
+    {
+      "supports": [
+        "games",
+        "focus"
+      ],
+      "url": "https://store.steampowered.com/app/2393580/",
+      "quote": "Title: The Dead Await Genre: Indie , RPG , Strategy Developer: Shotx Publisher: indie.io Release Date: 18 May, 2026"
+    },
+    {
+      "supports": [
+        "platforms"
+      ],
+      "url": "https://store.steampowered.com/app/2393580/",
+      "quote": "Minimum: OS *: Windows 7 and above"
+    }
+  ],
+  "checked": "2026-12-09",
+  "review": {
+    "sha": "7bcf816e83278cf9",
+    "verdict": "ok",
+    "answers": {
+      "located": {
+        "ok": true,
+        "why": "indie.io (16 October 2024): „Shotx Studio is an independent game developer from T’bilisi, Georgia, founded in 2016“; indiegame.com (2026-05-21): „Shotx Studio is based in Tbilisi, Georgia — a Caucasus indie scene“. ორი სხვადასხვა საიტი და ტექსტი, ორივე თვითონ სტუდიაზე ამბობს; კავკასია და თბილისი ქვეყანას ნიშნავს და არა აშშ-ის შტატს."
+      },
+      "games": {
+        "ok": true,
+        "why": "„independent game developer“; Steam: „Developer: Shotx“, The Dead Await როლური და სტრატეგიული თამაშია, აზარტული არ არის."
+      },
+      "sameStudio": {
+        "ok": true,
+        "why": "სამივე გვერდი The Dead Await-ზეა: indie.io-ზე „Shotx Studio“ და „Founder and Lead Developer of Shotx“, indiegame.com-ზე „Tbilisi-based Shotx Studio“, Steam-ზე „Developer: Shotx, Publisher: indie.io“."
+      },
+      "fields": {
+        "ok": true,
+        "why": "city თბილისი: „based in Tbilisi, Georgia“. founded 2016: „founded in 2016“. focus დეველოპმენტი და PC თამაშები: „independent game developer“, Steam „Developer: Shotx“. platforms Windows: „OS *: Windows 7 and above“. kind და size ჩაწერილი არ არის."
+      },
+      "summary": {
+        "ok": true,
+        "why": "დამოუკიდებელი სტუდია თბილისიდან, 2016: indie.io-ს ციტატა. The Dead Await Steam-ზე: „Developer: Shotx ... Release Date: 18 May, 2026“. ზომბები და როლური თამაში: „open-world zombie survival RPG“, Steam-ის ჟანრი RPG. შეფასება არ არის."
+      },
+      "active": {
+        "ok": true,
+        "why": "Steam: „Release Date: 18 May, 2026“; indiegame.com-ის მიმოხილვა 2026 წლის 21 მაისისაა და 1.0 ვერსიის გამოსვლას აღწერს."
+      },
+      "notDuplicate": {
+        "ok": true,
+        "why": "known-ის სიაში Shotx ან The Dead Await არ არის; დამფუძნებლის გვარი (Bobokhidze) src/content/studios-ში არ გვხვდება."
+      }
+    },
+    "date": "2026-12-09"
+  }
+}

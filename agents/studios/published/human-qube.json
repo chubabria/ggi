@@ -1,0 +1,88 @@
+{
+  "name": "Human Qube",
+  "found": "2026-12-09",
+  "fields": {
+    "origin": "georgian",
+    "city": "ბათუმი",
+    "focus": [
+      "გამომცემლობა"
+    ],
+    "website": "https://humanqube.games/",
+    "links": {
+      "Steam": "https://store.steampowered.com/developer/humanqube"
+    },
+    "summary": "ბათუმში მდებარე თამაშების საგამომცემლო სააგენტო (Human Qube Games), რომელიც ინდი თამაშებს გამოსცემს და Steam-ზე თემატურ ფესტივალებს მართავს."
+  },
+  "evidence": [
+    {
+      "supports": [
+        "georgia",
+        "games",
+        "city",
+        "focus"
+      ],
+      "url": "https://playpile.gg/publishers/human-qube-games",
+      "quote": "Human Qube Games is a newly established publishing agency specializing in promoting hidden indie game gems like Heretic’s Fork, BUS: Bro U Survived, My Little Life and Megaloot. It is based in Batumi, Georgia."
+    },
+    {
+      "supports": [
+        "georgia",
+        "city"
+      ],
+      "url": "https://www.gamespress.com/No-Time-To-Loot-2025-Festival-Starts-Time-To-Explore-Hidden-Gems-and-P",
+      "quote": "Batumi, Georgia – September 22, 2025 – Human Qube , in collaboration with Sidekick Publishing (the publishing arm of INSTINCT3 ), are hosting No Time To Loot 2025 , the fast-growing digital Steam festival dedicated to loot-driven games."
+    },
+    {
+      "supports": [
+        "games",
+        "focus"
+      ],
+      "url": "https://store.steampowered.com/developer/humanqube",
+      "quote": "Human Qube is a Publishing Agency in GameDev. We are your HQ for your games. Bullet Heaven Fest organizer."
+    },
+    {
+      "supports": [
+        "games",
+        "focus"
+      ],
+      "url": "https://humanqube.games/",
+      "quote": "Games we publish A selection of titles we support across publishing, production, launch structure and visibility."
+    }
+  ],
+  "checked": "2026-12-09",
+  "review": {
+    "sha": "b14a729179110a28",
+    "verdict": "ok",
+    "answers": {
+      "located": {
+        "ok": true,
+        "why": "playpile.gg: „It is based in Batumi, Georgia“ პირდაპირ სტუდიაზეა ნათქვამი. gamespress.com: პრესრელიზის გაცემის ადგილი „Batumi, Georgia – September 22, 2025 – Human Qube ... are hosting No Time To Loot 2025“; ფესტივალი ციფრულია (Steam), ამიტომ ბათუმი გამცემის ადგილია და არა ღონისძიების. ორი სხვადასხვა საიტი, სხვადასხვა ტექსტი; ბათუმი ქვეყანა საქართველოშია."
+      },
+      "games": {
+        "ok": true,
+        "why": "„publishing agency specializing in promoting hidden indie game gems“, Steam: „Publishing Agency in GameDev“, საკუთარი საიტი: „Games we publish“. თამაშების გამომცემლობაა; კაზინო ან ფსონები გვერდებზე არ ჩანს."
+      },
+      "sameStudio": {
+        "ok": true,
+        "why": "ოთხივე გვერდზე Human Qube / Human Qube Games გამომცემელი სააგენტოა; playpile-ის Megaloot, BUS: Bro U Survived და My Little Life საკუთარი საიტის პორტფოლიოშიც წერია; Steam-ის გვერდი humanqube-ია და Steam-ის ფესტივალის ორგანიზატორად წერს თავს, ისევე როგორც gamespress-ის რელიზი."
+      },
+      "fields": {
+        "ok": true,
+        "why": "city „ბათუმი“: „based in Batumi, Georgia“. focus „გამომცემლობა“: „publishing agency“, „Publishing Agency in GameDev“, „Games we publish“. kind, hqCountry, founded, size, platforms ჩაწერილი არ არის."
+      },
+      "summary": {
+        "ok": true,
+        "why": "ბათუმი და საგამომცემლო სააგენტო: playpile-ის ციტატა; ინდი თამაშებს გამოსცემს: „promoting hidden indie game gems“, „Games we publish“; Steam-ის თემატური ფესტივალები: „Bullet Heaven Fest organizer“ და „hosting No Time To Loot 2025, the fast-growing digital Steam festival“. შეფასება არ არის."
+      },
+      "active": {
+        "ok": true,
+        "why": "gamespress-ის რელიზი 2025 წლის 22 სექტემბრითაა დათარიღებული; Steam-ის გამომცემლის გვერდზე ახალი გამოშვებები 2026 წლის ნოემბრისაა („Release date: 13 Nov, 2026“)."
+      },
+      "notDuplicate": {
+        "ok": true,
+        "why": "known-ის სიაში და src/content/studios-ში Human Qube ან humanqube არ არის; ბათუმში მხოლოდ Synthetic Domain წერია, სხვა კომპანიაა. pending-ში ჩაწერილი Ravenage Games საიტზე არ არის."
+      }
+    },
+    "date": "2026-12-09"
+  }
+}
