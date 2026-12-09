@@ -314,3 +314,31 @@ describe('Steam Playtest', () => {
     expect(steamPlaytestGames([], () => null)).toEqual([]);
   });
 });
+
+// QA 3.1: Steam თარიღს ინგლისურად გვაწვდის; თამაშის გვერდზე ქართულად იწერება.
+describe('გამოშვების თარიღი ქართულად', async () => {
+  const { releasedLabel } = await import('../../src/lib/stats.js');
+  it('Steam-ის ჩვეულებრივი ფორმა', () => {
+    expect(releasedLabel('Nov 19, 2025')).toBe('19 ნოემბერი, 2025');
+    expect(releasedLabel('May 1, 2026')).toBe('1 მაისი, 2026');
+    expect(releasedLabel('Jan 05, 2024')).toBe('5 იანვარი, 2024');
+  });
+  it('სხვა ფორმები: დღე წინ, სრული თვე, მხოლოდ თვე და წელი', () => {
+    expect(releasedLabel('19 Nov, 2025')).toBe('19 ნოემბერი, 2025');
+    expect(releasedLabel('3 March 2027')).toBe('3 მარტი, 2027');
+    expect(releasedLabel('December 6, 2025')).toBe('6 დეკემბერი, 2025');
+    expect(releasedLabel('Sep. 9, 2026')).toBe('9 სექტემბერი, 2026');
+    expect(releasedLabel('Oct 2026')).toBe('ოქტომბერი, 2026');
+  });
+  it('უცნობი ფორმა უცვლელად რჩება', () => {
+    for (const s of ['Q1 2027', '2027', 'Coming soon', 'Foo 3, 2026', '']) expect(releasedLabel(s)).toBe(s);
+    expect(releasedLabel(null)).toBe('');
+    expect(releasedLabel(undefined)).toBe('');
+  });
+  it('კატალოგის ყველა თარიღი ითარგმნება', async () => {
+    const stats = (await import('../../src/data/game-stats.json', { with: { type: 'json' } })).default;
+    const dates = Object.values(stats).map((s) => s.released).filter(Boolean);
+    expect(dates.length).toBeGreaterThan(5);
+    for (const d of dates) expect(releasedLabel(d), d).toMatch(/^\d{1,2} [ა-ჿ]+, \d{4}$/);
+  });
+});

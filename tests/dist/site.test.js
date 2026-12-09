@@ -1044,3 +1044,34 @@ describe('გაზიარება (Open Graph)', () => {
     expect(pages.find((p) => p.rel === 'games/index.html').html).toContain('<link rel="canonical" href="https://ggi.ge/games/"');
   });
 });
+
+describe('თამაშის გვერდი: ტექსტები (QA 3)', () => {
+  const games = frontmatter('games');
+  const textOf = (html) => html.slice(html.indexOf('<main'), html.indexOf('</main>')).replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+
+  it('არც ერთ გვერდზე ინგლისური თარიღი, undefined ან NaN არ წერია', () => {
+    for (const g of games) {
+      const text = textOf(pages.find((p) => p.rel === `games/${g.slug}/index.html`).html);
+      expect(text, g.slug).not.toMatch(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* \d{1,2}, \d{4}/);
+      expect(text, g.slug).not.toMatch(/\b(undefined|NaN|\[object Object\])\b/);
+    }
+  });
+
+  it('მაღაზიის ღილაკი: Wishlist მხოლოდ Steam-ზე; ყველა გვერდს აქვს ღილაკი მაღაზიის ბმულით', () => {
+    const seen = new Set();
+    for (const g of games) {
+      const html = pages.find((p) => p.rel === `games/${g.slug}/index.html`).html;
+      const m = html.match(/<a class="btn big cta[^"]*" href="([^"]+)"[^>]*data-store-link="[^"]*"[^>]*>([\s\S]*?)<\/a>/);
+      expect(m, g.slug).not.toBeNull();
+      expect(m[1].replace(/&amp;/g, '&'), g.slug).toBe(g.data.storeUrl);
+      const label = m[2].replace(/<[^>]+>/g, '').trim();
+      const kind = label.startsWith('ითამაშე') ? 'play' : label.startsWith('იყიდე') ? 'buy' : label.startsWith('დაამატე Wishlist-ში') ? 'wishlist' : label.startsWith('ნახე') ? 'see' : 'other';
+      expect(kind, `${g.slug}: ${label}`).not.toBe('other');
+      expect(label, g.slug).toContain(g.data.storeName);
+      if (kind === 'wishlist') expect(g.data.storeName, g.slug).toBe('Steam');
+      if (kind === 'buy') expect(g.data.status, g.slug).toBe('released');
+      seen.add(kind);
+    }
+    expect([...seen].sort()).toEqual(['buy', 'play', 'see', 'wishlist']);
+  });
+});

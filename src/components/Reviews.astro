@@ -135,11 +135,16 @@ const { slug } = Astro.props;
     e.preventDefault();
     const payload = { rating: Number(form.rating.value), body: form.body.value.trim() };
     if (payload.body.length < 30) return say('რევიუ მინიმუმ 30 სიმბოლო უნდა იყოს.', 'err');
+    // ღილაკი შენახვამდე გამორთულია: ორმაგი დაჭერა მეორე რევიუს გაგზავნიდა და შეცდომას აჩვენებდა.
+    const submit = form.querySelector('button[type="submit"]');
+    submit.disabled = true;
     say('ინახება…');
     const { error } = mine
       ? await supabase.from('reviews').update(payload).eq('id', mine.id)
       : await supabase.from('reviews').insert({ ...payload, game_slug: slug });
-    if (error) return say('ვერ შეინახა. სცადე თავიდან.', 'err');
+    submit.disabled = false;
+    // 23505: ამ თამაშზე რევიუ უკვე არსებობს, მაგრამ სიაში არ ჩანს, ანუ გუნდმა დამალა.
+    if (error) return say(error.code === '23505' ? 'ამ თამაშზე შენი რევიუ უკვე არსებობს, მაგრამ გუნდმა დამალა, ამიტომ ახალს ვერ დაწერ.' : 'ვერ შეინახა. სცადე თავიდან.', 'err');
     say(mine ? 'რევიუ განახლდა.' : 'რევიუ გამოქვეყნდა.', 'ok');
     load();
   });

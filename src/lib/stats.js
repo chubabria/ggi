@@ -1,7 +1,23 @@
 import stats from '../data/game-stats.json';
+import { MONTHS } from './ka.js';
 
 // მაღაზიის მონაცემები თამაშზე (scripts/fetch-stats.mjs ანახლებს დღეში ერთხელ).
 export const statsOf = (slug) => stats[slug] || null;
+
+// Steam გამოშვების თარიღს ინგლისურად გვაწვდის („Nov 19, 2025“, „19 Nov, 2025“, „Nov 2025“): ქართულად ვწერთ.
+// უცნობი ფორმა („Q1 2027“, „2027“) უცვლელად რჩება.
+const EN_MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+export function releasedLabel(text) {
+  const s = String(text ?? '').trim();
+  const month = (name) => EN_MONTHS.indexOf(String(name).slice(0, 3).toLowerCase());
+  let m = s.match(/^([A-Za-z]{3,9})\.? (\d{1,2}), (\d{4})$/);
+  if (m && month(m[1]) >= 0) return `${Number(m[2])} ${MONTHS[month(m[1])]}, ${m[3]}`;
+  m = s.match(/^(\d{1,2}) ([A-Za-z]{3,9})\.?,? (\d{4})$/);
+  if (m && month(m[2]) >= 0) return `${Number(m[1])} ${MONTHS[month(m[2])]}, ${m[3]}`;
+  m = s.match(/^([A-Za-z]{3,9})\.?,? (\d{4})$/);
+  if (m && month(m[1]) >= 0) return `${MONTHS[month(m[1])]}, ${m[2]}`;
+  return s;
+}
 
 export const num = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 export const STORE = { steam: 'Steam', appstore: 'App Store', googleplay: 'Google Play' };

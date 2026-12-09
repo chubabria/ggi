@@ -81,6 +81,27 @@ test.describe('რევიუები — წევრი', () => {
     await expect(page.getByText('ვერ შეინახა. სცადე თავიდან.')).toBeVisible();
   });
 
+  // QA 3.4: გუნდის დამალული რევიუ სიაში არ ჩანს, ამიტომ ფორმა ახალს სთავაზობს და ბაზა უარს ამბობს (ერთი რევიუ თამაშზე).
+  test('დამალული რევიუს მქონეს ეუბნება, რატომ ვერ წერს ახალს', async ({ page }) => {
+    await mockSupabase(page, { signedIn: true, db, fail: { reviews: { status: 409, code: '23505', message: 'duplicate key value violates unique constraint' } } });
+    await page.goto('/games/hellven/');
+    await rate(page, 4).check();
+    await formOf(page).locator('textarea').fill(LONG);
+    await formOf(page).getByRole('button', { name: 'გამოქვეყნება' }).click();
+    await expect(formOf(page).locator('[data-msg]')).toContainText('გუნდმა დამალა');
+    await expect(formOf(page).getByRole('button', { name: 'გამოქვეყნება' })).toBeEnabled();
+  });
+
+  test('ორმაგი დაჭერა ერთ რევიუს აგზავნის', async ({ page }) => {
+    const calls = await mockSupabase(page, { signedIn: true, db });
+    await page.goto('/games/hellven/');
+    await rate(page, 5).check();
+    await formOf(page).locator('textarea').fill(LONG);
+    await formOf(page).getByRole('button', { name: 'გამოქვეყნება' }).dblclick();
+    await expect(page.getByText('რევიუ გამოქვეყნდა.')).toBeVisible();
+    expect(calls.filter((c) => c.table === 'reviews' && c.method === 'POST')).toHaveLength(1);
+  });
+
   test('საკუთარი რევიუ: ფორმა შევსებულია, ანახლებს და შლის', async ({ page }) => {
     const mine = review({ id: 'mine-1', user_id: USER.id, username: 'tester', display_name: 'ტესტერი', rating: 3, body: LONG });
     const calls = await mockSupabase(page, { signedIn: true, db: { ...db, review_feed: [review(), mine] } });

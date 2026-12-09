@@ -12,7 +12,7 @@ import { allGames } from '../../lib/content.js';
 import { statusLabels, fmtDate } from '../../config.js';
 import { url, asset } from '../../lib/url.js';
 import { aiLabels } from '../../lib/facets.js';
-import { statsOf, storeSummary, relatedGames, demoUrl, steamPlaytest, PLAYTEST_MODE, STORE, num } from '../../lib/stats.js';
+import { statsOf, storeSummary, relatedGames, demoUrl, steamPlaytest, PLAYTEST_MODE, STORE, num, releasedLabel } from '../../lib/stats.js';
 import { estimate, span, usd } from '../../lib/revenue.js';
 import { getEntry } from 'astro:content';
 
@@ -39,11 +39,12 @@ const { Content } = await render(game);
 const studio = g.studio ? await getEntry('studios', g.studio) : null;
 const released = g.status === 'released';
 const storeKey = st?.store || { Steam: 'steam', 'App Store': 'appstore', 'Google Play': 'googleplay' }[g.storeName];
-const cta = isFree ? `ითამაშე ${g.storeName}-ზე` : released ? `იყიდე ${g.storeName}-ზე` : `დაამატე Wishlist-ში · ${g.storeName}`;
+// Wishlist მხოლოდ Steam-ს აქვს: სხვა მაღაზიაში გამოუსვლელ თამაშს უბრალოდ ვაჩვენებთ.
+const cta = isFree ? `ითამაშე ${g.storeName}-ზე` : released ? `იყიდე ${g.storeName}-ზე` : storeKey === 'steam' ? `დაამატე Wishlist-ში · ${g.storeName}` : `ნახე ${g.storeName}-ზე`;
 const shots = [{ thumb: asset(g.image), full: asset(g.image), label: 'ყდა' }, ...(st?.shots || []).map((s, i) => ({ ...s, label: `კადრი ${i + 1}` }))];
 const info = [
   ['გამომცემელი', st?.publisher],
-  ['გამოშვების თარიღი', st?.released],
+  ['გამოშვების თარიღი', st?.released && releasedLabel(st.released)],
   ['ჟანრი', g.genre],
   ['პლატფორმა', platforms.join(', ')],
   ['სტატუსი', statusLabels[g.status]],
