@@ -7,6 +7,7 @@ topic: "world"
 ai: true
 sourceName: "Rock Paper Shotgun"
 sourceUrl: "https://www.rockpapershotgun.com/square-enix-collective-the-companys-indie-publishing-arm-that-helped-launch-powerwash-simulator-is-relaunching-for-content-originating-beyond-japan"
+image: "https://assetsio.gnwcdn.com/Collective.png?width=1200&height=630&fit=crop&enable=upscale&auto=webp"
 draft: false
 ---
 

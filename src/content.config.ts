@@ -16,6 +16,8 @@ const news = defineCollection({
     ai: z.boolean().default(false),
     sourceName: z.string().optional(),
     sourceUrl: z.string().url().optional(),
+    // სურათი ბარათისთვის: სტატიის გასაზიარებელი სურათი ან Steam-ის ყდა, წყაროს სერვერიდან (მხოლოდ https).
+    image: z.string().url().startsWith('https://').optional(),
     // draft: true ნიშნავს, რომ ადამიანს ჯერ არ დაუმტკიცებია. საიტზე არ ჩანს.
     draft: z.boolean().default(false),
   }),

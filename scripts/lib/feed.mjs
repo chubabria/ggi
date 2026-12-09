@@ -37,6 +37,21 @@ export function parseFeed(xmlText, sourceName) {
   }).filter((it) => /^https?:\/\//.test(it.url) && it.title && !Number.isNaN(it.date.getTime()));
 }
 
+// ჩანაწერის სურათი ფიდიდან: ბმული → სურათის მისამართი. იყენებს media:content / media:thumbnail / enclosure-ს,
+// ან ტექსტში ჩასმულ პირველ <img>-ს. გამოსადეგია, როცა გამოცემა სტატიის გვერდს ბოტებს არ უხსნის.
+export function feedImages(xmlText) {
+  const xml = new XMLParser({ ignoreAttributes: false }).parse(xmlText);
+  const out = new Map();
+  for (const it of [].concat(xml.rss?.channel?.item || [])) {
+    const media = [].concat(it['media:content'] || [], it['media:thumbnail'] || [], it.enclosure || [])
+      .find((m) => m?.['@_url'] && !/^(audio|video)\//.test(m['@_type'] ?? ''))?.['@_url'];
+    const inline = /<img[^>]*\ssrc=["']([^"']+)["']/i.exec(`${text(it['content:encoded'])} ${text(it.description)}`)?.[1];
+    const img = media || inline;
+    if (img && /^https:\/\//.test(img)) out.set(text(it.link).trim(), String(img));
+  }
+  return out;
+}
+
 // ახალი ჩანაწერები: ვადაში და ჯერ უნახავი; წყაროზე მაქსიმუმ `max`.
 export const freshItems = (items, { seen, cutoff, max = 3 }) =>
   items.filter((it) => it.date.getTime() > cutoff && !seen.has(it.url)).slice(0, max);

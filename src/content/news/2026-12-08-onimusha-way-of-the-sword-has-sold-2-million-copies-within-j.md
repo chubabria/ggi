@@ -7,6 +7,7 @@ topic: "world"
 ai: true
 sourceName: "PC Gamer"
 sourceUrl: "https://www.pcgamer.com/games/action/onimusha-way-of-the-sword-has-sold-2-million-copies-within-just-3-months-and-the-devs-are-astounded-that-so-many-of-you-are-still-playing/"
+image: "https://cdn.mos.cms.futurecdn.net/qxoUYt4GHnwx8CxMxugyb4-1876-80.jpg"
 draft: false
 ---
 

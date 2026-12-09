@@ -7,6 +7,7 @@ topic: "world"
 ai: true
 sourceName: "Gematsu"
 sourceUrl: "https://www.gematsu.com/2026/12/midnight-horde-launches-in-early-access-on-february-15-2027"
+image: "https://www.gematsu.com/wp-content/uploads/2026/12/Midnight-Horde-Date_12-09-26.jpg"
 draft: false
 ---
 

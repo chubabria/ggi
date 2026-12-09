@@ -7,6 +7,7 @@ topic: "world"
 ai: true
 sourceName: "Rock Paper Shotgun"
 sourceUrl: "https://www.rockpapershotgun.com/the-war-thunder-forums-are-soon-to-close-which-im-sure-will-definitely-stop-classified-military-documents-being-posted-on-the-new-discord-instead"
+image: "https://assetsio.gnwcdn.com/F35.png?width=1200&height=630&fit=crop&enable=upscale&auto=webp"
 draft: false
 ---
 

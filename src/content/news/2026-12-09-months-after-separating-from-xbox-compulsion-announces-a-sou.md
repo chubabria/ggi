@@ -7,6 +7,7 @@ topic: "world"
 ai: true
 sourceName: "Eurogamer"
 sourceUrl: "https://www.eurogamer.net/south-of-midnight-tv-show-obama-compulsion"
+image: "https://assetsio.gnwcdn.com/hazel-south-of-midnight.jpg?width=1200&height=630&fit=crop&enable=upscale&auto=webp"
 draft: false
 ---
 

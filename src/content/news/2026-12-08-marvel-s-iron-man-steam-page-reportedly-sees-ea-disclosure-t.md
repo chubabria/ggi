@@ -7,6 +7,7 @@ topic: "world"
 ai: true
 sourceName: "Rock Paper Shotgun"
 sourceUrl: "https://www.rockpapershotgun.com/marvels-iron-man-steam-page-reportedly-sees-ea-disclosure-that-generative-ai-may-have-been-used-fly-in-out-and-back-again-like-tony-stark-with-a-broken-sat-nav"
+image: "https://assetsio.gnwcdn.com/marvel-iron-man-steam-genai-disclosure-briefly-gone-01.jpg?width=1200&height=630&fit=crop&enable=upscale&auto=webp"
 draft: false
 ---
 

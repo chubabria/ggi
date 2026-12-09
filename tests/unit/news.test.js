@@ -160,3 +160,37 @@ describe('პლატფორმის სახელი ბმული ა�
     expect(checkNewsText(f, { title: 'itch.io-მ გადახდის წესები შეცვალა', summary: 'მაღაზიამ გადახდის წესები განაახლა.', body: 'itch.io-მ დეველოპერებისთვის გადახდის წესები განაახლა.', tags: ['itch.io'] })).toEqual([]);
   });
 });
+
+describe('სურათი', () => {
+  it('og:image ორივე რიგით იკითხება; არა-https და საეჭვო მისამართი არ გადის', async () => {
+    const { ogImage, safeImage, withImage } = await import('../../scripts/lib/news.mjs');
+    expect(ogImage('<meta property="og:image" content="https://cdn.example.com/a.jpg?w=1200&amp;h=630">')).toBe('https://cdn.example.com/a.jpg?w=1200&h=630');
+    expect(ogImage('<meta content="https://cdn.example.com/b.png" name="twitter:image" />')).toBe('https://cdn.example.com/b.png');
+    expect(ogImage('<meta property="og:image" content="http://cdn.example.com/a.jpg">')).toBe(undefined);
+    expect(ogImage('<meta property="og:title" content="https://cdn.example.com/a.jpg">')).toBe(undefined);
+    expect(ogImage('<p>no meta</p>')).toBe(undefined);
+    for (const bad of ['javascript:alert(1)', 'https://x.com/a.jpg" onerror="x', 'https://x.com/a b.jpg', 'data:image/png;base64,AAAA', '', null]) expect(safeImage(bad), String(bad)).toBe(undefined);
+    const md = '---\ntitle: "x"\nsourceUrl: "https://e.com/a"\ndraft: false\n---\n\nტექსტი\n';
+    const out = withImage(md, 'https://cdn.example.com/a.jpg');
+    expect(out).toContain('image: "https://cdn.example.com/a.jpg"\ndraft: false');
+    expect(withImage(out, 'https://cdn.example.com/other.jpg')).toBe(out);
+    expect(withImage(md, 'http://insecure.example.com/a.jpg')).toBe(md);
+  });
+  it('ამბის ფაილში სურათი იწერება მხოლოდ მაშინ, როცა არის', async () => {
+    const { newsMarkdown } = await import('../../scripts/lib/news.mjs');
+    const f = { topic: 'world', source: 'VGC', url: 'https://e.com/a', date: '2026-12-08T10:00:00.000Z' };
+    const t = { title: 'სათაური', summary: 'შეჯამება', body: 'ტექსტი', tags: ['a'] };
+    expect(newsMarkdown({ ...f, image: 'https://cdn.example.com/a.jpg' }, t)).toContain('image: "https://cdn.example.com/a.jpg"');
+    expect(newsMarkdown(f, t)).not.toContain('image:');
+  });
+  it('ფიდში ჩადებული სურათი: media:content ან ტექსტის პირველი img', async () => {
+    const { feedImages } = await import('../../scripts/lib/feed.mjs');
+    const xml = `<rss xmlns:media="http://search.yahoo.com/mrss/" xmlns:content="c"><channel>
+      <item><link>https://e.com/1</link><media:content url="https://cdn.e.com/1.jpg" type="image/jpeg"/></item>
+      <item><link>https://e.com/2</link><content:encoded><![CDATA[<p><img class="x" src="https://cdn.e.com/2.jpg"></p>]]></content:encoded></item>
+      <item><link>https://e.com/3</link><description>no image</description></item>
+      <item><link>https://e.com/4</link><enclosure url="https://cdn.e.com/4.mp3" type="audio/mpeg"/></item>
+    </channel></rss>`;
+    expect([...feedImages(xml)]).toEqual([['https://e.com/1', 'https://cdn.e.com/1.jpg'], ['https://e.com/2', 'https://cdn.e.com/2.jpg']]);
+  });
+});
