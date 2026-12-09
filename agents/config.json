@@ -34,5 +34,15 @@
     "newsDays": 8,
     "maxNewsPerRun": 5,
     "developerAliases": {}
+  },
+  "news": {
+    "enabled": true,
+    "world": true,
+    "releases": true,
+    "piracy": true,
+    "days": 7,
+    "maxWorld": 8,
+    "maxReleases": 5,
+    "maxPiracy": 4
   }
 }

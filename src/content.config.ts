@@ -9,6 +9,9 @@ const news = defineCollection({
     date: z.coerce.date(),
     summary: z.string().optional(),
     tags: z.array(z.string()).default([]),
+    // თემა, სიახლეების გვერდის ჩანართი: georgia = ქართული თამაშები და ggi; world = მსოფლიო ამბები;
+    // release = თამაშების გამოსვლები; piracy = პირატობა და დაცვის გატეხვა (მხოლოდ ამბავი, ჩამოსატვირთი ბმულების გარეშე).
+    topic: z.enum(['georgia', 'world', 'release', 'piracy']).default('georgia'),
     // AI-ით გადმოცემული მასალა: წყარო სავალდებულოა და გვერდზე ჩანს.
     ai: z.boolean().default(false),
     sourceName: z.string().optional(),

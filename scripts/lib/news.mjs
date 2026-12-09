@@ -1,0 +1,111 @@
+// სიახლეების აგენტი: მსოფლიო ამბები, თამაშების გამოსვლები და პირატობის ამბები.
+// სუფთა ფუნქციები: ქსელს და დისკს არ ეხება. ამბავს კოდი არჩევს წყაროებიდან (RSS, Steam);
+// AI წერს მხოლოდ ქართულ გადმოცემას, და ისიც აქ მოწმდება.
+import crypto from 'node:crypto';
+import { slugify } from './feed.mjs';
+import { checkText } from './watch.mjs';
+
+export const TOPICS = ['world', 'release', 'piracy'];
+
+// ── თემა ───────────────────────────────────────────────────────────────────
+const PIRACY = /\b(denuvo|piracy|pirat(?:e|ed|es|ing)|anti-?piracy|anti-?tamper|drm(?:-free)?|emulat(?:or|ors|ion)|warez|repacks?|torrents?|dmca)\b/i;
+// „crack“ ცალკე ორაზროვანია („cracks down on“, „failed to crack 10 players“): ითვლება მხოლოდ დაცვის კონტექსტში.
+const CRACK = /\bcrack(?:ed|s|ing)?\b/i;
+const CRACK_CONTEXT = /\b(protection|hypervisor|scene group|bypass(?:ed)?|day[- ]one|within (?:hours|days)|(?:hours|days) (?:after|of) (?:launch|release))\b/i;
+const isPiracy = (s) => PIRACY.test(s) || (CRACK.test(s) && CRACK_CONTEXT.test(s));
+const GAMES = /\b(games?|gaming|video ?games?|nintendo|switch|playstation|ps[45]|xbox|steam|valve|denuvo|emulat(?:or|ors|ion)|roms?|ubisoft|sony|sega|capcom|rockstar|gta)\b/i;
+// რაც ამბავი არ არის: ფასდაკლებები, გზამკვლევები, ყოველდღიური თავსატეხების პასუხები, რევიუები.
+const NOISE = /\b(deals?|discounts?|on sale|% off|black friday|cyber monday|prime day|wordle|connections|strands|hints?|answers?|guide|walkthrough|how to|tips|codes?|review|best \w+ (?:for|to|in)|where to (?:buy|find)|pre-?orders?)\b/i;
+
+// RSS-ში დარჩენილი რიცხვითი ერთეულები: &#038; → &, &#8217; → ’.
+export const entities = (s) => String(s ?? '').replace(/&#(\d+);/g, (_m, n) => String.fromCodePoint(Number(n))).replace(/&#x([0-9a-f]+);/gi, (_m, n) => String.fromCodePoint(parseInt(n, 16))).replace(/&amp;/g, '&');
+const hay = (it) => `${it.title} ${it.description ?? ''}`;
+// source: { name, topic: 'world' | 'piracy' }. null = ამბავი არ გვერგება.
+export function topicOf(item, source) {
+  if (NOISE.test(item.title)) return null;
+  if (source.topic === 'piracy') return GAMES.test(hay(item)) ? 'piracy' : null; // პირატობის საიტი ფილმებზეც წერს: ვიღებთ მხოლოდ თამაშებს
+  return isPiracy(hay(item)) ? 'piracy' : 'world';
+}
+
+// ── პოპულარობა: ამბავი, რომელზეც რამდენიმე გამოცემა წერს ───────────────────
+const STOP = new Set('this that with from have will your what when where which their there about after into over more than just been were they them then also here says said gets new game games gaming update first next year week today announced announces release released trailer coming next'.split(' '));
+export const titleWords = (t) => [...new Set(String(t).toLowerCase().match(/[\p{L}\p{N}]{4,}/gu) ?? [])].filter((w) => !STOP.has(w));
+export const sameStory = (a, b) => { const x = new Set(titleWords(a)); return titleWords(b).filter((w) => x.has(w)).length >= 3; };
+// ყოველ ამბავს ემატება coverage: რამდენი სხვა წყარო წერს იმავეზე. ჯერ ის, რაზეც მეტი წერს, მერე ახალი.
+export function rank(items) {
+  return items
+    .map((it) => ({ ...it, coverage: new Set(items.filter((o) => o.source !== it.source && sameStory(o.title, it.title)).map((o) => o.source)).size }))
+    .sort((a, b) => b.coverage - a.coverage || new Date(b.date) - new Date(a.date));
+}
+
+export const newsId = (url) => `n-${crypto.createHash('sha1').update(String(url)).digest('hex').slice(0, 12)}`;
+
+// items: [{ source, url, title, description, date, topic }] ყველა წყაროდან. აბრუნებს ამ გაშვების ამბებს.
+// ერთი და იგივე ამბავი ორი გამოცემიდან ერთხელ შედის; თემაზე მაქსიმუმ limits[topic].
+// published: უკვე გამოქვეყნებული ამბების წყაროს სათაურები (agents/news/titles.json), რომ იგივე ამბავი სხვა გამოცემიდან მეორედ არ მოვიდეს.
+export function pick(items, { seen = [], cutoff = 0, limits = {}, published = [] } = {}) {
+  const fresh = items.filter((it) => it.topic && new Date(it.date).getTime() > cutoff && !seen.includes(newsId(it.url)));
+  const out = [];
+  for (const it of rank(fresh)) {
+    if ((limits[it.topic] ?? 0) <= out.filter((o) => o.topic === it.topic).length) continue;
+    if (out.some((o) => sameStory(o.title, it.title)) || published.some((t) => sameStory(t, it.title))) continue;
+    out.push({ id: newsId(it.url), kind: 'news', topic: it.topic, source: it.source, game: it.source, title: entities(it.title), text: entities(it.description), url: it.url, date: new Date(it.date).toISOString(), coverage: it.coverage });
+  }
+  return out;
+}
+
+// ── გამოსვლები Steam-იდან ─────────────────────────────────────────────────
+const clean = (s, n) => String(s ?? '').replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/\s+/g, ' ').trim().slice(0, n);
+// Steam-ის ძებნა „პოპულარული ახალი გამოსვლები“ (filter=popularnew, json=1) → აპების ნომრები, Steam-ის რიგით.
+// რომელი გამოსვლაა პოპულარული, Steam წყვეტს და არა ჩვენ: სიაში მხოლოდ ის ხვდება, რასაც ხალხი ყიდულობს.
+export const RELEASES_URL = 'https://store.steampowered.com/search/results/?filter=popularnew&sort_by=Released_DESC&json=1&cc=us&l=english';
+export const releaseAppIds = (json) => [...new Set((json?.items ?? []).map((x) => /\/apps\/(\d+)\//.exec(x?.logo ?? '')?.[1]).filter(Boolean))];
+// appdetails → გამოსვლის ამბავი. null: თამაში არ არის, ჯერ არ გამოსულა, დემოა, ან მხოლოდ ზრდასრულთათვისაა.
+export function releaseFinding(json, appId, now = new Date()) {
+  const d = json?.[appId]?.success ? json[appId].data : null;
+  if (!d || d.type !== 'game' || !d.name || d.release_date?.coming_soon !== false) return null;
+  if (/(^|[^a-z])(prologue|demo|playtest)([^a-z]|$)/i.test(d.name)) return null;
+  if ((d.content_descriptors?.ids ?? []).some((i) => i === 3 || i === 4)) return null;
+  const p = d.platforms ?? {};
+  const facts = [
+    `Released: ${clean(d.release_date.date, 40)}.`,
+    d.developers?.length && `Developer: ${d.developers.map((x) => clean(x, 80)).join(', ')}.`,
+    d.publishers?.length && `Publisher: ${d.publishers.map((x) => clean(x, 80)).join(', ')}.`,
+    d.genres?.length && `Genres: ${d.genres.map((g) => clean(g.description, 40)).join(', ')}.`,
+    `Platforms: ${[p.windows && 'Windows', p.mac && 'macOS', p.linux && 'Linux'].filter(Boolean).join(', ')}.`,
+    d.is_free ? 'Price: free to play.' : d.price_overview?.final_formatted ? `Price: ${clean(d.price_overview.final_formatted, 20)}.` : null,
+    `About: ${clean(d.short_description, 500)}`,
+  ].filter(Boolean).join(' ');
+  const url = `https://store.steampowered.com/app/${appId}/`;
+  return { id: `n-rel-${appId}`, kind: 'news', topic: 'release', source: 'Steam', game: clean(d.name, 120), title: `${clean(d.name, 120)} released on Steam`, text: facts, url, date: now.toISOString(), popularity: d.recommendations?.total ?? 0 };
+}
+
+// ── ქართული ტექსტის შემოწმება ─────────────────────────────────────────────
+const LINK = /https?:\/\/|www\.|\b[a-z0-9-]{2,}\.(?:com|net|org|io|to|ru|cc|me|gg|se|tv|info|site|xyz)\b/i;
+// პლატფორმები, რომელთა სახელი თვითონაა მისამართი: ამბავში მათი ხსენება ბმული არ არის.
+const PLATFORM_NAMES = /\b(itch\.io|twitch\.tv)\b/gi;
+export function checkNewsText(finding, text) {
+  const p = checkText(finding, text);
+  if (text && typeof text === 'object' && text.skip !== true) {
+    const all = [text.title, text.summary, text.body, ...(Array.isArray(text.tags) ? text.tags : [])].filter((x) => typeof x === 'string').join(' ');
+    // ტექსტში მისამართი არ იწერება: ერთადერთი ბმული წყაროა, და ის კოდს გადმოაქვს. პირატობის ამბავში ეს ჩამოსატვირთ საიტებსაც ეხება.
+    if (LINK.test(all.replace(PLATFORM_NAMES, ' '))) p.push('ტექსტში ბმული ან საიტის მისამართი არ იწერება');
+  }
+  return p;
+}
+
+// ── საიტის ფაილი ──────────────────────────────────────────────────────────
+const y = (v) => JSON.stringify(String(v));
+export function newsFileName(finding, taken = new Set()) {
+  const base = `${finding.date.slice(0, 10)}-${slugify(finding.topic === 'release' ? finding.game : finding.title)}`;
+  let name = base, i = 2;
+  while (taken.has(`${name}.md`)) name = `${base}-${i++}`;
+  return `${name}.md`;
+}
+// draft: false. ამბავი საიტზე მხოლოდ მას მერე ხვდება, რაც ადამიანი PR-ს დაამერჯებს.
+export function newsMarkdown(finding, text) {
+  return ['---',
+    `title: ${y(text.title.trim())}`, `date: ${finding.date}`, `summary: ${y(text.summary.trim())}`,
+    `tags: ${JSON.stringify(text.tags.slice(0, 3).map((t) => String(t).trim()))}`, `topic: ${y(finding.topic)}`,
+    'ai: true', `sourceName: ${y(finding.source)}`, `sourceUrl: ${y(finding.url)}`, 'draft: false', '---', '', text.body.trim(), ''].join('\n');
+}

@@ -1,0 +1,11 @@
+[
+  { "name": "GamesIndustry.biz", "url": "https://www.gamesindustry.biz/feed", "topic": "world" },
+  { "name": "Eurogamer", "url": "https://www.eurogamer.net/feed", "topic": "world" },
+  { "name": "PC Gamer", "url": "https://www.pcgamer.com/rss/", "topic": "world" },
+  { "name": "Rock Paper Shotgun", "url": "https://www.rockpapershotgun.com/feed", "topic": "world" },
+  { "name": "VGC", "url": "https://www.videogameschronicle.com/feed/", "topic": "world" },
+  { "name": "Gematsu", "url": "https://www.gematsu.com/feed", "topic": "world" },
+  { "name": "Insider Gaming", "url": "https://insider-gaming.com/feed/", "topic": "world" },
+  { "name": "DSOGaming", "url": "https://www.dsogaming.com/feed/", "topic": "world" },
+  { "name": "TorrentFreak", "url": "https://torrentfreak.com/feed/", "topic": "piracy" }
+]

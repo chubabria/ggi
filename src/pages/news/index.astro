@@ -6,24 +6,70 @@ import { publishedNews } from '../../lib/content.js';
 import { url } from '../../lib/url.js';
 
 const news = await publishedNews();
+// ჩანართები: თემა → სახელი. მისამართში ინახება (#piracy), რომ ჩანართზე ბმულის გაზიარება შეიძლებოდეს.
+const TABS = [['all', 'ყველა'], ['georgia', 'ქართული'], ['world', 'მსოფლიო'], ['release', 'გამოსვლები'], ['piracy', 'პირატობა']];
+const count = (t) => (t === 'all' ? news.length : news.filter((p) => p.data.topic === t).length);
 ---
-<Base title="სიახლეები" path="/news/" description="გეიმინგის სიახლეები ქართულად: მსოფლიო ამბები წყაროს ბმულით და ქართული სცენის ამბები.">
+<Base title="სიახლეები" path="/news/" description="გეიმინგის სიახლეები ქართულად: მსოფლიო ამბები, თამაშების გამოსვლები და პირატობის ამბები წყაროს ბმულით, და ქართული თამაშების სიახლეები.">
   <h1>სიახლეები</h1>
   <p class="muted">
-    მსოფლიო ამბებს AI გადმოსცემს მოკლედ, წყაროს ბმულით, და გამოქვეყნებამდე ადამიანი ამოწმებს.
+    მსოფლიო ამბებს AI გადმოსცემს მოკლედ, წყაროს ბმულით, და გამოქვეყნებამდე ადამიანი ამოწმებს.{' '}
     <a href={url('/how-we-work/#news')}>როგორ მუშაობს</a>
   </p>
-  <div class="panel">
+  <div class="tabs" data-news-tabs role="group" aria-label="თემა">
+    {TABS.map(([key, label]) => (
+      <button type="button" class="chip" aria-pressed={String(key === 'all')} data-tab={key}>{label} <span class="chip-n">{count(key)}</span></button>
+    ))}
+  </div>
+  <p class="small muted" data-tab-note="piracy" hidden>
+    აქ მხოლოდ ამბებია: რა გატყდა, საიდან მოიხსნა დაცვა, რა დავებია. ჩამოსატვირთ ბმულებს და ინსტრუქციებს არ ვაქვეყნებთ.
+  </p>
+  <div class="panel" data-news-list>
     {news.map((post, i) => (
       <>
         <NewsItem post={post} />
-        {i % 6 === 2 && <div class="feed-ad"><AdSlot position="feed" seed={i} /></div>}
+        {i % 6 === 2 && <div class="feed-ad" data-feed-ad><AdSlot position="feed" seed={i} /></div>}
       </>
     ))}
     {!news.length && <p class="muted">სიახლეები მალე გამოჩნდება.</p>}
+    <p class="muted" data-tab-empty hidden>ამ თემაზე ამბავი ჯერ არ არის.</p>
   </div>
 </Base>
 
 <style>
   .feed-ad { padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0; }
+  .chip { font: 600 .93rem var(--font); color: var(--text); background: var(--panel2); border: 1px solid transparent; border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+  .chip:hover { border-color: var(--line2); }
+  .chip[aria-pressed='true'] { background: var(--red); border-color: var(--red); color: var(--white); }
+  .chip:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
+  .chip-n { font-size: .75rem; opacity: .6; }
 </style>
+
+<script>
+  import { capture } from '../../lib/analytics.js';
+
+  const tabs = [...document.querySelectorAll('[data-tab]')];
+  const list = document.querySelector('[data-news-list]');
+  if (tabs.length && list) {
+    const items = [...list.querySelectorAll('[data-topic]')];
+    const show = (key) => {
+      let shown = 0;
+      for (const it of items) { const on = key === 'all' || it.dataset.topic === key; it.hidden = !on; if (on) shown++; }
+      for (const t of tabs) t.setAttribute('aria-pressed', String(t.dataset.tab === key));
+      // რეკლამა მხოლოდ სრულ სიაშია: გაფილტრულ სიაში მისი ადგილი აზრს კარგავს.
+      for (const ad of list.querySelectorAll('[data-feed-ad]')) ad.hidden = key !== 'all';
+      for (const n of document.querySelectorAll('[data-tab-note]')) n.hidden = n.dataset.tabNote !== key;
+      list.querySelector('[data-tab-empty]').hidden = shown > 0 || !items.length;
+    };
+    const fromHash = () => { const k = location.hash.slice(1); return tabs.some((t) => t.dataset.tab === k) ? k : 'all'; };
+    for (const t of tabs) t.addEventListener('click', () => {
+      const key = t.dataset.tab;
+      history.replaceState(null, '', key === 'all' ? location.pathname : `#${key}`);
+      show(key);
+      capture('filter', { key: 'news-topic', value: key, on: true });
+    });
+    addEventListener('hashchange', () => show(fromHash()));
+    show(fromHash());
+  }
+</script>

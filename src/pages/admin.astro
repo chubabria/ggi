@@ -766,7 +766,7 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
         dim();
       };
       // გამორთული აგენტის დანარჩენი პარამეტრები ფერმკრთალდება: მნიშვნელობა რჩება, უბრალოდ ახლა არ მოქმედებს.
-      const dim = () => { for (const g of ['studios', 'jobs', 'watch', 'review']) form.querySelector(`[data-agents-group="${g}"]`).classList.toggle('off', !field(`${g}.enabled`).checked); };
+      const dim = () => { for (const g of ['studios', 'jobs', 'watch', 'news', 'review']) form.querySelector(`[data-agents-group="${g}"]`).classList.toggle('off', !field(`${g}.enabled`).checked); };
       const read = () => fromForm(Object.fromEntries(SPEC.map((f) => [f.path, f.kind === 'b' ? field(f.path).checked : field(f.path).value])), form.elements.aliases.value, known);
       const { data, error } = await supabase.rpc('agent_settings_info');
       if (error) { box.hidden = false; form.hidden = true; box.append(h('p', { class: 'msg err' }, FAIL)); return; }
