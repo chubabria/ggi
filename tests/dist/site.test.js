@@ -34,7 +34,7 @@ const frontmatter = (dir) => fs.readdirSync(path.join(root, 'src/content', dir))
 
 describe('გვერდები', () => {
   it.each(['index.html', 'news/index.html', 'games/index.html', 'studios/index.html', 'jobs/index.html', 'finances/index.html',
-    'support/index.html', 'how-we-work/index.html', 'privacy/index.html', 'login/index.html', 'profile/index.html', 'unsubscribe/index.html', 'admin/index.html', 'videos/index.html', 'leaderboard/index.html', 'rewards/index.html', 'playtests/index.html', '404.html'])('არსებობს %s', (rel) => {
+    'support/index.html', 'how-we-work/index.html', 'privacy/index.html', 'login/index.html', 'profile/index.html', 'unsubscribe/index.html', 'admin/index.html', 'admin/analytics/index.html', 'videos/index.html', 'leaderboard/index.html', 'rewards/index.html', 'playtests/index.html', '404.html'])('არსებობს %s', (rel) => {
     expect(pages.some((p) => p.rel === rel)).toBe(true);
   });
 
@@ -267,6 +267,16 @@ describe('გატესტე თამაში', () => {
     for (const p of pages) expect(p.html, p.rel).toContain(`<a href="${BASE}playtests/">გატესტე თამაში</a>`); // ქვედა ზოლი
   });
 
+  it('ანალიტიკის გვერდი: ბმული გუნდის გვერდიდან, სამი პერიოდი, მონაცემი და გასაღები გვერდში არ დევს', () => {
+    expect(page('admin/index.html')).toMatch(new RegExp(`<p[^>]*data-insights-link[^>]*\\shidden[^>]*><a[^>]*href="${BASE}admin/analytics/"`));
+    const html = page('admin/analytics/index.html');
+    expect(html).toContain(`data-login-url="${BASE}login/"`);
+    expect(html).toMatch(/<div[^>]*data-view[^>]*\shidden[\s>]/);
+    expect(attrs(html.match(/<select[^>]*id="period"[\s\S]*?<\/select>/)[0], /<option value="([^"]+)"/g)).toEqual(['7', '30', '90']);
+    expect(html).toMatch(/<option value="30"[^>]*selected/);
+    expect(html).not.toMatch(/phx_|POSTHOG_PERSONAL_API_KEY=|eu\.posthog\.com\/api/);
+  });
+
   it('გუნდის გვერდზე ტესტის ფორმაში ყველა თამაშია', () => {
     const html = page('admin/index.html');
     const form = html.match(/<form[^>]*data-playtest-form[\s\S]*?<\/form>/)[0];
@@ -335,7 +345,7 @@ describe('ანალიტიკა', () => {
 
   it('პირად გვერდებზე დაჭერები არ იწერება (ph-no-capture), საჯაროზე იწერება', () => {
     const main = (rel) => pages.find((p) => p.rel === rel).html.match(/<main[^>]*>/)[0];
-    for (const rel of ['profile/index.html', 'admin/index.html', 'login/index.html', 'unsubscribe/index.html']) expect(main(rel), rel).toMatch(/class="[^"]*\bph-no-capture\b/);
+    for (const rel of ['profile/index.html', 'admin/index.html', 'admin/analytics/index.html', 'login/index.html', 'unsubscribe/index.html']) expect(main(rel), rel).toMatch(/class="[^"]*\bph-no-capture\b/);
     for (const rel of ['index.html', 'games/index.html', 'news/index.html', 'rewards/index.html', 'privacy/index.html']) expect(main(rel), rel).not.toMatch(/ph-no-capture/);
     for (const p of pages) expect(p.html, p.rel).toMatch(/<div class="auth ph-no-capture"[^>]* data-auth/); // ზედა ზოლში წევრის სახელი ჩნდება
     expect(pages.find((p) => p.rel === 'rewards/index.html').html).toMatch(/<section class="ph-no-capture"[^>]* data-mine hidden/);

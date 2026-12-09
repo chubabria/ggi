@@ -16,6 +16,7 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name }))
 
     <div data-view hidden>
       <p class="small muted">შენი როლი: <strong data-my-role></strong>. ყველა მოქმედება ჟურნალში იწერება.</p>
+      <p data-insights-link hidden><a class="btn small ghost" href={url('/admin/analytics/')}>ანალიტიკა: სად ჩერდებიან და რას იყენებენ →</a></p>
 
       <section id="reviews">
         <div class="section-head left"><h2>რევიუები</h2><span class="small muted">ბოლო 50</span></div>
@@ -164,6 +165,7 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name }))
     state.hidden = true;
     $('[data-view]').hidden = false;
     $('[data-my-role]').textContent = ROLE_NAMES[Object.keys(ROLE_RANK).find((r) => ROLE_RANK[r] === rank)];
+    $('[data-insights-link]').hidden = rank < 2;
     const names = new Map();
     const nameOf = (id) => names.get(id) || 'წაშლილი ანგარიში';
     async function learn(ids) {

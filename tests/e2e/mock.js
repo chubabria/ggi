@@ -83,6 +83,16 @@ export async function mockSupabase(page, { signedIn = false, db = {}, fail = {},
       return json(200, { Id: 'ffffffff-0000-4000-8000-00000000000f', Key: path });
     }
 
+    // სერვერული ფუნქციები (Edge Functions): POST /functions/v1/<სახელი>. calls-ში იწერება { fn, body };
+    // db['fn/<სახელი>'] = პასუხი ან ფუნქცია (body) => პასუხი; fail['fn/<სახელი>'] = { status, error } (404-ზე და { status, code }-ზე სხეული Supabase-ის კარიბჭის ფორმისაა).
+    if (url.pathname.startsWith('/functions/v1/')) {
+      const fn = url.pathname.replace('/functions/v1/', '');
+      calls.push({ method, fn, body });
+      const bad = fail[`fn/${fn}`];
+      if (bad) return json(bad.status || 500, bad.status === 404 ? { code: 'NOT_FOUND', message: 'Requested function was not found' } : bad.code ? { code: bad.code, message: 'refused' } : { error: bad.error || 'failed' });
+      return json(200, (typeof db[`fn/${fn}`] === 'function' ? db[`fn/${fn}`](body) : db[`fn/${fn}`]) ?? null);
+    }
+
     const table = url.pathname.replace('/rest/v1/', '');
     if (method !== 'GET') {
       calls.push({ method, table, query: Object.fromEntries(url.searchParams), body });
