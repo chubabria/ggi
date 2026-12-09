@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
+import { threadArgs, editCommentArgs, voteValue, buildTree, countLive, countReplies, isGone, SORTS, MAX_INDENT } from '../../src/lib/posts.js';
 import { KINDS, KIND_HINTS, LIMITS, PAGE, isPostId, kindName, postArgs, editArgs, commentArgs, flagArgs, reasonText, explain, flagAnswer, readFilters, filterQuery, feedArgs, segments, ago, queueParts } from '../../src/lib/posts.js';
 import { POINTS } from '../../src/lib/levels.js';
 import { ACTION_NAMES, describeLog, logSubject } from '../../src/lib/roles.js';
@@ -104,7 +105,7 @@ describe('პოსტის ფორმა', () => {
 
 describe('კომენტარი და შეტყობინება', () => {
   it('კომენტარი იჭრება და მოწმდება', () => {
-    expect(commentArgs(PID, '  კარგი კითხვაა.  ')).toEqual({ args: { pid: PID, p_body: 'კარგი კითხვაა.' } });
+    expect(commentArgs(PID, '  კარგი კითხვაა.  ')).toEqual({ args: { pid: PID, p_body: 'კარგი კითხვაა.', p_parent: null } });
     expect(commentArgs(PID, 'კი').args).toBeTruthy();
     for (const empty of ['', '   ', 'ა', null, undefined]) expect(commentArgs(PID, empty).error).toMatch(/ცარიელია/);
     expect(commentArgs(PID, 'ა'.repeat(2001)).error).toMatch(/გრძელია/);
@@ -249,5 +250,96 @@ describe('გუნდის რიგი და ჟურნალი', () => {
     expect(logSubject({ action: 'flags_dismiss', detail: { post: PID, count: 2 } })).toBe('პოსტზე');
     expect(logSubject({ action: 'flags_dismiss', detail: { comment: CID, count: 1 } })).toBe('კომენტარზე');
     for (const person of ['post_hide', 'post_restore', 'comment_hide', 'comment_restore']) expect(logSubject({ action: person, detail: {} })).toBeNull();
+  });
+});
+
+describe('კომენტარების ხე', () => {
+  const THREADS = fs.readFileSync(new URL('../../supabase/migrations/010_comment_threads.sql', import.meta.url), 'utf8');
+  const id = (n) => `${String(n).padStart(8, '0')}-0000-4000-8000-000000000000`;
+  const c = (n, over = {}) => ({ id: id(n), parent_id: null, body: `კომენტარი ${n}`, username: 'gamer', status: 'published', score: 0, created_at: `2026-12-01T10:${String(n).padStart(2, '0')}:00Z`, ...over });
+  const shape = (nodes) => nodes.map((n) => (n.replies.length ? [Number(n.id.slice(0, 8)), shape(n.replies)] : Number(n.id.slice(0, 8))));
+
+  it('პასუხი: მშობელი არასავალდებულოა, მაგრამ თუ არის, ნომერი უნდა იყოს', () => {
+    expect(commentArgs(PID, 'პასუხი', CID)).toEqual({ args: { pid: PID, p_body: 'პასუხი', p_parent: CID } });
+    expect(threadArgs('eid', PID, '  კითხვა მაქვს  ')).toEqual({ args: { eid: PID, p_body: 'კითხვა მაქვს', p_parent: null } });
+    expect(threadArgs('eid', PID, 'პასუხი', CID).args.p_parent).toBe(CID);
+    for (const odd of ['x', '', 0, {}, `${CID}x`]) expect(commentArgs(PID, 'პასუხი', odd).error, String(odd)).toMatch(/ვერ მოიძებნა/);
+    expect(threadArgs('eid', 'x', 'კითხვა მაქვს').error).toMatch(/ვერ მოიძებნა/);
+    expect(threadArgs('eid', PID, '').error).toMatch(/ცარიელია/);
+  });
+
+  it('შესწორება იგივე სიგრძეებს ამოწმებს', () => {
+    expect(editCommentArgs(CID, '  ახალი ტექსტი  ')).toEqual({ args: { cid: CID, p_body: 'ახალი ტექსტი' } });
+    for (const empty of ['', ' ა ', null]) expect(editCommentArgs(CID, empty).error).toMatch(/ცარიელია/);
+    expect(editCommentArgs(CID, 'ა'.repeat(2001)).error).toMatch(/გრძელია/);
+    expect(editCommentArgs('x', 'ახალი ტექსტი').error).toMatch(/ვერ მოიძებნა/);
+  });
+
+  it('ხმა: იმავე ღილაკზე მეორედ დაჭერა ხსნის, მეორეზე დაჭერა ცვლის', () => {
+    expect(voteValue(0, 1)).toBe(1);
+    expect(voteValue(0, -1)).toBe(-1);
+    expect(voteValue(1, 1)).toBe(0);
+    expect(voteValue(-1, -1)).toBe(0);
+    expect(voteValue(1, -1)).toBe(-1);
+    expect(voteValue(-1, 1)).toBe(1);
+    expect(voteValue(undefined, 1)).toBe(1);
+    expect(THREADS).toContain('p_value not in (-1, 0, 1)');
+  });
+
+  it('სიიდან აწყობს ხეს: პასუხი მშობლის ქვეშ, ნებისმიერ სიღრმეზე', () => {
+    const rows = [c(1), c(2, { parent_id: id(1) }), c(3, { parent_id: id(2) }), c(4), c(5, { parent_id: id(1) })];
+    expect(shape(buildTree(rows, 'old'))).toEqual([[1, [[2, [3]], 5]], 4]);
+    expect(buildTree(rows, 'old')[0].replies[0].replies[0].body).toBe('კომენტარი 3');
+    expect(rows[0].replies).toBeUndefined(); // გადაცემულ სიას არ ცვლის
+  });
+
+  it('დალაგება: საუკეთესო (ჯამით, მერე ძველი), ახალი, ძველი; ყველა საფეხურზე', () => {
+    const rows = [c(1, { score: 1 }), c(2, { score: 5 }), c(3), c(4, { parent_id: id(2), score: -2 }), c(5, { parent_id: id(2), score: 3 }), c(6, { score: 5 })];
+    expect(shape(buildTree(rows, 'best'))).toEqual([[2, [5, 4]], 6, 1, 3]);
+    expect(shape(buildTree(rows, 'new'))).toEqual([6, 3, [2, [5, 4]], 1]);
+    expect(shape(buildTree(rows, 'old'))).toEqual([1, [2, [4, 5]], 3, 6]);
+    expect(shape(buildTree(rows))).toEqual(shape(buildTree(rows, 'best')));
+    expect(shape(buildTree(rows, 'toString'))).toEqual(shape(buildTree(rows, 'best')));
+    expect(Object.keys(SORTS)).toEqual(['best', 'new', 'old']);
+  });
+
+  it('ცარიელი ადგილი (წაშლილი ან დამალული) ჩანს მხოლოდ მაშინ, როცა ქვეშ ცოცხალი პასუხია', () => {
+    const gone = (n, over = {}) => c(n, { status: 'deleted', body: null, username: null, ...over });
+    expect(isGone(gone(1))).toBe(true);
+    expect(isGone(c(1, { status: 'hidden', body: null }))).toBe(true);
+    expect(isGone(c(1, { status: 'hidden' }))).toBe(false); // ავტორი და გუნდი დამალულის ტექსტს ხედავს
+    expect(isGone(c(1))).toBe(false);
+    expect(shape(buildTree([gone(1), c(2, { parent_id: id(1) }), gone(3), c(4)], 'old'))).toEqual([[1, [2]], 4]);
+    // ცარიელი ადგილების ჯაჭვი ცოცხალი პასუხის გარეშე მთლიანად ქრება.
+    expect(shape(buildTree([gone(1), gone(2, { parent_id: id(1) }), c(3)], 'old'))).toEqual([3]);
+    expect(shape(buildTree([gone(1), gone(2, { parent_id: id(1) }), c(3, { parent_id: id(2) })], 'old'))).toEqual([[1, [[2, [3]]]]]);
+  });
+
+  it('უმშობლო პასუხი ზედა საფეხურზე ჩნდება; გატეხილი სტრიქონი იგნორირდება; წრე გვერდს არ აჭედებს', () => {
+    expect(shape(buildTree([c(1, { parent_id: id(99) }), c(2)], 'old'))).toEqual([1, 2]);
+    expect(shape(buildTree([c(1, { parent_id: id(1) })], 'old'))).toEqual([1]);
+    expect(buildTree([{ id: 'x' }, null, undefined, c(1)], 'old')).toHaveLength(1);
+    expect(buildTree([c(1, { parent_id: id(2) }), c(2, { parent_id: id(1) }), c(3)], 'old').map((n) => n.id)).toEqual([id(3)]);
+    for (const odd of [null, undefined, 'x', {}]) expect(buildTree(odd)).toEqual([]);
+  });
+
+  it('ითვლის ცოცხალ კომენტარებს და პასუხებს', () => {
+    const rows = [c(1), c(2, { parent_id: id(1) }), c(3, { parent_id: id(2), status: 'deleted', body: null }), c(4, { parent_id: id(3) }), c(5, { status: 'hidden' })];
+    expect(countLive(rows)).toBe(3);
+    expect(countLive(null)).toBe(0);
+    const [top] = buildTree(rows, 'old');
+    expect(countReplies(top)).toBe(2);
+    expect(countReplies(top.replies[0].replies[0])).toBe(1);
+    expect(countReplies(null)).toBe(0);
+    expect(MAX_INDENT).toBeGreaterThanOrEqual(2);
+  });
+
+  it('010-ის ყველა შეცდომას აქვს გასაგები ტექსტი; სიგრძე იგივეა', () => {
+    const raised = new Set([...THREADS.matchAll(/raise exception '([^']+)'/g)].map((m) => m[1]));
+    expect([...raised].sort()).toEqual(['bad comment', 'bad request', 'bad vote', 'forbidden', 'not found', 'not signed in', 'not yourself', 'reason required', 'too many comments']);
+    const generic = explain({ message: 'something else' });
+    for (const code of raised) if (code !== 'bad request') expect(explain({ message: code }), code).not.toBe(generic);
+    expect(THREADS).toContain(`char_length(bod) not between ${LIMITS.comment[0]} and ${LIMITS.comment[1]}`);
+    expect(THREADS).toContain(`>= ${LIMITS.commentsPerDay} then`);
   });
 });

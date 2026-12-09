@@ -346,7 +346,9 @@ test.describe('რას ვხედავთ: მოვლენები', ()
     await mockSupabase(page, { signedIn: true, db: {
       'rpc/post_get': [{ id: PID, kind: 'devlog', title: 'დემო მზადაა', body: 'პოსტის ტექსტი, რომელიც საჯაროა და ყველას უჩანს.', game_slug: 'hellven', username: 'gamer_one', display_name: 'გეიმერი',
         created_at: '2026-10-01T10:00:00Z', edited_at: null, status: 'published', hidden_reason: null, comments: 0, likes: 3, liked: false, mine: false, flagged: false }],
-      'rpc/comment_list': [], 'rpc/my_rank': 0, 'rpc/like_post': 4, 'rpc/add_comment': PID, 'rpc/flag_content': 'ok', profile_stats: [profile()],
+      'rpc/comment_list': [{ id: 'dddddddd-0000-4000-8000-0000000000d1', parent_id: null, body: 'სხვისი კომენტარი', username: 'dev_nika', display_name: '', created_at: '2026-10-02T10:00:00Z',
+        edited_at: null, score: 0, my_vote: 0, status: 'published', hidden_reason: null, mine: false, flagged: false }],
+      'rpc/my_rank': 0, 'rpc/like_post': 4, 'rpc/add_comment': PID, 'rpc/vote_comment': 1, 'rpc/flag_content': 'ok', profile_stats: [profile()],
     } });
     await answered(page, 'yes');
     await page.goto(`/posts/view/?id=${PID}`);
@@ -363,6 +365,13 @@ test.describe('რას ვხედავთ: მოვლენები', ()
       { event: 'comment_add', kind: 'devlog', target: undefined },
       { event: 'content_flag', kind: undefined, target: 'post' },
     ]);
+    // პასუხი და ხმა კომენტარზე: ითვლება მხოლოდ ის, რომ მოხდა
+    await page.locator('[data-comment-list] [data-up]').click();
+    await page.locator('[data-comment-list] [data-reply]').click();
+    await page.locator('[data-reply-form] textarea').fill(COMMENT);
+    await page.locator('[data-reply-form] button[type="submit"]').click();
+    const thread = () => ph.events.filter((e) => ['comment_vote', 'comment_add'].includes(e.event)).map((e) => [e.event, e.properties.kind, e.properties.value, e.properties.reply]);
+    await expect.poll(thread, T).toEqual([['comment_add', 'devlog', undefined, undefined], ['comment_vote', 'devlog', 'up', undefined], ['comment_add', 'devlog', undefined, true]]);
     await page.waitForTimeout(3500); // PostHog მოვლენებს ჯგუფად აგზავნის
     const all = sent(ph);
     for (const secret of [COMMENT, 'საიდუმლო', REASON, USER.id]) expect(all).not.toContain(secret);

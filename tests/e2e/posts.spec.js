@@ -24,15 +24,23 @@ const full = (over = {}) => ({
 // comment_list-ის სტრიქონი
 const note = (over = {}) => ({
   id: C1, body: 'მაგარია! განათება ძალიან მომეწონა.', username: 'dev_nika', display_name: '', created_at: '2026-10-02T10:00:00Z',
-  status: 'published', hidden_reason: null, mine: false, flagged: false, ...over,
+  parent_id: null, edited_at: null, score: 0, my_vote: 0, status: 'published', hidden_reason: null, mine: false, flagged: false, ...over,
 });
 const viewDb = (over = {}) => ({ 'rpc/post_get': [full()], 'rpc/comment_list': [note()], 'rpc/my_rank': 0, profile_stats: [profile()], ...over });
 const rpc = (calls, name) => calls.filter((c) => c.table === `rpc/${name}`).map((c) => c.body);
-const writes = (calls) => calls.filter((c) => /^rpc\/(create_post|edit_post|delete_post|add_comment|delete_comment|like_post|flag_content|moderate_post|moderate_comment|dismiss_flags)$/.test(c.table));
+const writes = (calls) => calls.filter((c) => /^rpc\/(create_post|edit_post|delete_post|add_comment|edit_comment|delete_comment|vote_comment|like_post|flag_content|moderate_post|moderate_comment|dismiss_flags)$/.test(c.table));
 const noOverflow = async (page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 'ჰორიზონტალური გადახვევა').toBeLessThanOrEqual(0);
 const noXss = async (page) => expect(await page.evaluate(() => window.__xss)).toBeUndefined();
 const view = (page) => page.locator('[data-post] [data-view]');
 const acts = (page) => page.locator('[data-post] [data-acts]');
+// კომენტარი და მისი საკუთარი ნაწილები (პასუხები მის შიგნითაა, ამიტომ მხოლოდ პირდაპირ შვილებს ვეძებთ).
+const cm = (page, id) => page.locator(`[data-comment="${id}"]`);
+const head = (c) => c.locator(':scope > .comment-head');
+const bar = (c) => c.locator(':scope > .comment-acts');
+const text = (c) => c.locator(':scope > .comment-body');
+const dots = (c) => head(c).locator('[data-menu]');
+const menuOf = (c) => head(c).locator('.menu');
+const openMenu = async (c) => { await dots(c).click(); await expect(menuOf(c)).toBeVisible(); return menuOf(c); };
 
 test.describe('ლენტა', () => {
   test('სტუმარი ხედავს პოსტებს: კატეგორია, თამაში, ავტორი, რიცხვები', async ({ page }) => {
@@ -171,7 +179,15 @@ test.describe('პოსტის გვერდი: სტუმარი', ()
     await expect(list.first().locator('.comment-head a')).toHaveText('dev_nika');
     await expect(list.first().locator('.comment-body a')).toHaveAttribute('href', 'https://example.com/bug');
     await expect(list.first().locator('.comment-body')).toContainText('<script>');
-    await expect(list.first().locator('button')).toHaveCount(0);
+    // სტუმარი: ხმა გამორთულია, პასუხი არ აქვს, მენიუში მხოლოდ ბმულის კოპირებაა
+    const first = list.first();
+    await expect(bar(first).locator('[data-score]')).toHaveText('0');
+    for (const sel of ['[data-up]', '[data-down]']) {
+      await expect(bar(first).locator(sel)).toBeDisabled();
+      await expect(bar(first).locator(sel)).toHaveAttribute('title', 'ხმის მისაცემად შედი ანგარიშში');
+    }
+    await expect(first.locator('[data-reply]')).toHaveCount(0);
+    await expect((await openMenu(first)).locator('[role="menuitem"]')).toHaveText(['ბმულის კოპირება']);
     await expect(page.locator('[data-guest]')).toContainText('კომენტარის დასაწერად');
     await expect(page.locator('[data-guest] a')).toHaveAttribute('href', /\/login\/$/);
     await expect(page.locator('[data-comment-form]')).toBeHidden();
@@ -247,7 +263,8 @@ test.describe('პოსტის გვერდი: წევრი', () => {
     await expect(page.locator('[data-comment-list] .comment').last()).toContainText('კარგი ნამუშევარია, წარმატებები!');
     await expect(form.locator('textarea')).toHaveValue('');
     await expect(page.locator('[data-comments] [data-count]')).toHaveText('2');
-    expect(rpc(calls, 'add_comment')).toEqual([{ pid: P1, p_body: 'კარგი ნამუშევარია, წარმატებები!' }]);
+    expect(rpc(calls, 'add_comment')).toEqual([{ pid: P1, p_body: 'კარგი ნამუშევარია, წარმატებები!', p_parent: null }]);
+    await expect(cm(page, C2)).toHaveClass(/is-target/);
     await noOverflow(page);
   });
 
@@ -268,14 +285,15 @@ test.describe('პოსტის გვერდი: წევრი', () => {
       'rpc/delete_comment': (body) => { list = list.filter((c) => c.id !== body.cid); return true; },
     }) });
     await page.goto(`/posts/view/?id=${P1}`);
-    const other = page.locator(`[data-comment="${C1}"]`);
-    const mine = page.locator(`[data-comment="${C2}"]`);
-    await expect(other.locator('[data-delete]')).toHaveCount(0);
-    await expect(other.locator('[data-flag]')).toBeVisible();
-    await expect(mine.locator('[data-flag]')).toHaveCount(0);
+    const other = cm(page, C1);
+    const mine = cm(page, C2);
+    await expect((await openMenu(other)).locator('[role="menuitem"]')).toHaveText(['შეატყობინე', 'ბმულის კოპირება']);
+    await expect((await openMenu(mine)).locator('[role="menuitem"]')).toHaveText(['შესწორება', 'წაშლა', 'ბმულის კოპირება']);
+    await expect(menuOf(other)).toBeHidden(); // ერთდროულად ერთი მენიუა ღია
     const del = mine.locator('[data-delete]');
     await del.click();
     await expect(del).toHaveText('ნამდვილად წაიშალოს?');
+    await expect(menuOf(mine)).toBeVisible();
     expect(rpc(calls, 'delete_comment')).toEqual([]);
     await del.click();
     await expect(page.locator('[data-comment-list] .comment')).toHaveCount(1);
@@ -305,12 +323,14 @@ test.describe('პოსტის გვერდი: წევრი', () => {
     await expect(flag).toHaveText('შეტყობინებულია');
     await expect(form).toHaveCount(0);
     // კომენტარი
-    const c = page.locator(`[data-comment="${C1}"]`);
-    await c.locator('[data-flag]').click();
+    const c = cm(page, C1);
+    await (await openMenu(c)).locator('[data-flag]').click();
+    await expect(menuOf(c)).toBeHidden();
     await c.locator('[data-reason-form] input').fill('შეურაცხყოფაა');
     await c.getByRole('button', { name: 'გაგზავნა' }).click();
-    await expect(c.locator('[data-flag]')).toBeDisabled();
     await expect(c.locator('.msg')).toHaveText('გმადლობთ. გუნდი ნახავს.');
+    await expect((await openMenu(c)).locator('[data-flag]')).toBeDisabled();
+    await expect(menuOf(c).locator('[data-flag]')).toHaveText('შეტყობინებულია');
     expect(rpc(calls, 'flag_content')).toEqual([
       { p_post: P1, p_comment: null, p_reason: 'რეკლამაა' },
       { p_post: null, p_comment: C1, p_reason: 'შეურაცხყოფაა' },
@@ -324,7 +344,7 @@ test.describe('პოსტის გვერდი: წევრი', () => {
     await expect(acts(page).locator('[data-flag]')).toBeDisabled();
     await expect(acts(page).locator('[data-flag]')).toHaveText('შეტყობინებულია');
     await expect(acts(page).locator('[data-like]')).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator(`[data-comment="${C1}"] [data-flag]`)).toBeDisabled();
+    await expect((await openMenu(cm(page, C1))).locator('[data-flag]')).toBeDisabled();
     await expect(page.locator('[data-post] [data-hide], [data-post] [data-restore]')).toHaveCount(0);
     await expect(acts(page).locator('[data-edit], [data-delete]')).toHaveCount(0);
   });
@@ -361,6 +381,9 @@ test.describe('პოსტის გვერდი: ავტორი', () =>
     await expect(c).toHaveClass(/is-hidden/);
     await expect(c.locator('[data-hidden]')).toHaveText('დამალულია: შეურაცხყოფა');
     await expect(page.locator('[data-comments] [data-count]')).toHaveText('');
+    // დამალულ კომენტარზე ხმა და პასუხი არ არის; ავტორს წაშლა რჩება
+    await expect(c.locator('[data-up], [data-down], [data-reply]')).toHaveCount(0);
+    await expect((await openMenu(c)).locator('[role="menuitem"]')).toHaveText(['წაშლა']);
     await expect(acts(page).locator('[data-edit]')).toBeVisible();
     await noXss(page);
   });
@@ -398,10 +421,12 @@ test.describe('პოსტის გვერდი: გუნდი', () => {
       'rpc/moderate_comment': (body) => { list = list.map((c) => (c.id === body.cid ? { ...c, status: body.hide ? 'hidden' : 'published', hidden_reason: body.hide ? body.reason : null } : c)); return null; },
     }) });
     await page.goto(`/posts/view/?id=${P1}`);
-    const first = page.locator(`[data-comment="${C1}"]`);
+    const first = cm(page, C1);
+    await expect((await openMenu(first)).locator('[role="menuitem"]')).toHaveText(['დაბრუნება']);
     await first.locator('[data-restore]').click();
     await expect(first).not.toHaveClass(/is-hidden/);
-    const second = page.locator(`[data-comment="${C2}"]`);
+    const second = cm(page, C2);
+    await expect((await openMenu(second)).locator('[role="menuitem"]')).toHaveText(['შეატყობინე', 'დამალვა', 'ბმულის კოპირება']);
     await second.locator('[data-hide]').click();
     await second.locator('[data-reason-form] input').fill('სპამი');
     await second.locator('[data-reason-form]').getByRole('button', { name: 'დამალვა' }).click();
@@ -410,8 +435,8 @@ test.describe('პოსტის გვერდი: გუნდი', () => {
     // საკუთარი დამალული: დაბრუნების ღილაკი არ ჩანს
     list = [note({ status: 'hidden', hidden_reason: 'სპამი', mine: true, username: 'tester' })];
     await page.reload();
-    await expect(page.locator(`[data-comment="${C1}"] [data-hidden]`)).toBeVisible();
-    await expect(page.locator(`[data-comment="${C1}"] [data-restore]`)).toHaveCount(0);
+    await expect(cm(page, C1).locator('[data-hidden]')).toBeVisible();
+    await expect(cm(page, C1).locator('[data-restore]')).toHaveCount(0);
   });
 
   test('ბაზის უარი დამალვაზე ფორმაშივე ჩანს', async ({ page }) => {
@@ -423,6 +448,335 @@ test.describe('პოსტის გვერდი: გუნდი', () => {
     await form.getByRole('button', { name: 'დამალვა' }).click();
     await expect(form.locator('.msg')).toHaveText('ამის უფლება არ გაქვს.');
     await expect(view(page).locator('[data-hidden-note]')).toBeHidden();
+  });
+});
+
+test.describe('კომენტარების ხე', () => {
+  const C3 = 'ffffffff-0000-4000-8000-0000000000f3';
+  const C4 = '11111111-0000-4000-8000-000000000014';
+  const C5 = '22222222-0000-4000-8000-000000000025';
+  const me = { username: 'tester', display_name: 'ტესტერი', mine: true };
+  const gone = (status) => ({ status, body: null, username: null, display_name: null });
+  const tops = (page) => page.locator('[data-comment-list] > .comment');
+  const kids = (c) => c.locator(':scope > [data-replies] > .comment');
+  const order = (page) => tops(page).evaluateAll((els) => els.map((e) => e.dataset.comment));
+
+  test('პასუხები მშობლის ქვეშ ჩანს, ნებისმიერ სიღრმეზე; ჩანს ჯამი და შესწორების ნიშანი', async ({ page }) => {
+    await mockSupabase(page, { db: viewDb({ 'rpc/comment_list': [
+      note({ score: 5 }),
+      note({ id: C2, parent_id: C1, body: 'პასუხი პირველს', username: 'tester', edited_at: '2026-10-03T10:00:00Z', score: -2 }),
+      note({ id: C3, parent_id: C2, body: `პასუხი პასუხს ${XSS}`, username: 'gamer_one' }),
+      note({ id: C4, body: 'მეორე მთავარი', username: 'gamer_one', created_at: '2026-10-05T10:00:00Z' }),
+    ] }) });
+    await page.goto(`/posts/view/?id=${P1}`);
+    await expect(tops(page)).toHaveCount(2);
+    await expect(kids(cm(page, C1))).toHaveCount(1);
+    await expect(text(kids(cm(page, C1)))).toHaveText('პასუხი პირველს');
+    await expect(text(kids(cm(page, C2)))).toContainText('პასუხი პასუხს <img');
+    await expect(bar(cm(page, C1)).locator('[data-score]')).toHaveText('5');
+    await expect(bar(cm(page, C2)).locator('[data-score]')).toHaveText('-2');
+    await expect(head(cm(page, C2)).locator('[data-edited]')).toHaveText('შესწორებულია');
+    await expect(head(cm(page, C1)).locator('[data-edited]')).toHaveCount(0);
+    await expect(page.locator('[data-comments] [data-count]')).toHaveText('4');
+    await expect(page.locator('[data-comments]')).not.toContainText('null');
+    await noXss(page);
+    await noOverflow(page);
+  });
+
+  test('წევრი პასუხობს კომენტარს: მოკლე არ იგზავნება; პასუხი მშობლის ქვეშ ჩნდება', async ({ page }) => {
+    const list = [note()];
+    const calls = await mockSupabase(page, { signedIn: true, db: viewDb({
+      'rpc/comment_list': () => list,
+      'rpc/add_comment': (body) => { list.push(note({ id: C2, parent_id: body.p_parent, body: body.p_body, ...me })); return C2; },
+    }) });
+    await page.goto(`/posts/view/?id=${P1}`);
+    const c = cm(page, C1);
+    await bar(c).locator('[data-reply]').click();
+    const form = c.locator('[data-reply-form]');
+    await expect(form).toHaveClass(/ph-no-capture/);
+    await expect(form.locator('textarea')).toBeFocused();
+    await form.locator('textarea').fill(' ა ');
+    await form.getByRole('button', { name: 'პასუხი' }).click();
+    await expect(form.locator('.msg')).toHaveText('კომენტარი ცარიელია.');
+    expect(rpc(calls, 'add_comment')).toEqual([]);
+    await form.getByRole('button', { name: 'გაუქმება' }).click();
+    await expect(form).toHaveCount(0);
+    await bar(c).locator('[data-reply]').click();
+    await form.locator('textarea').fill('  გეთანხმები, განათება მაგარია.  ');
+    await form.getByRole('button', { name: 'პასუხი' }).click();
+    await expect(kids(c)).toHaveCount(1);
+    await expect(text(kids(c))).toHaveText('გეთანხმები, განათება მაგარია.');
+    await expect(kids(c)).toHaveClass(/is-target/);
+    await expect(form).toHaveCount(0);
+    await expect(page.locator('[data-comments] [data-count]')).toHaveText('2');
+    expect(rpc(calls, 'add_comment')).toEqual([{ pid: P1, p_body: 'გეთანხმები, განათება მაგარია.', p_parent: C1 }]);
+    await noOverflow(page);
+  });
+
+  test('ხმა: მომწონს, მოხსნა, არ მომწონს, შეცვლა; საკუთარზე გამორთულია', async ({ page }) => {
+    const calls = await mockSupabase(page, { signedIn: true, db: viewDb({
+      'rpc/comment_list': [note({ score: 3 }), note({ id: C2, body: 'ჩემი კომენტარი', score: 1, ...me })],
+      'rpc/vote_comment': (body) => 3 + body.p_value,
+    }) });
+    await page.goto(`/posts/view/?id=${P1}`);
+    const b = bar(cm(page, C1));
+    const [up, down, score] = [b.locator('[data-up]'), b.locator('[data-down]'), b.locator('[data-score]')];
+    await expect(up).toHaveAttribute('aria-label', 'მომწონს');
+    await expect(down).toHaveAttribute('aria-label', 'არ მომწონს');
+    await expect(score).toHaveText('3');
+    await up.click();
+    await expect(score).toHaveText('4');
+    await expect(up).toHaveAttribute('aria-pressed', 'true');
+    await up.click();
+    await expect(score).toHaveText('3');
+    await expect(up).toHaveAttribute('aria-pressed', 'false');
+    await down.click();
+    await expect(score).toHaveText('2');
+    await expect(down).toHaveAttribute('aria-pressed', 'true');
+    await up.click();
+    await expect(score).toHaveText('4');
+    await expect(up).toHaveAttribute('aria-pressed', 'true');
+    await expect(down).toHaveAttribute('aria-pressed', 'false');
+    expect(rpc(calls, 'vote_comment')).toEqual([{ cid: C1, p_value: 1 }, { cid: C1, p_value: 0 }, { cid: C1, p_value: -1 }, { cid: C1, p_value: 1 }]);
+    const own = bar(cm(page, C2));
+    await expect(own.locator('[data-score]')).toHaveText('1');
+    for (const sel of ['[data-up]', '[data-down]']) {
+      await expect(own.locator(sel)).toBeDisabled();
+      await expect(own.locator(sel)).toHaveAttribute('title', 'საკუთარ კომენტარს ხმას ვერ მისცემ');
+    }
+  });
+
+  test('უკვე მიცემული ხმა მონიშნულია', async ({ page }) => {
+    await mockSupabase(page, { signedIn: true, db: viewDb({ 'rpc/comment_list': [note({ score: 2, my_vote: 1 }), note({ id: C2, username: 'gamer_one', score: -1, my_vote: -1 })] }) });
+    await page.goto(`/posts/view/?id=${P1}`);
+    await expect(bar(cm(page, C1)).locator('[data-up]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(bar(cm(page, C1)).locator('[data-down]')).toHaveAttribute('aria-pressed', 'false');
+    await expect(bar(cm(page, C2)).locator('[data-down]')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  test('ავტორი ასწორებს კომენტარს მენიუდან; სხვისაზე შესწორება არ აქვს', async ({ page }) => {
+    let list = [note(), note({ id: C2, body: 'ძველი ტექსტი', ...me })];
+    const calls = await mockSupabase(page, { signedIn: true, db: viewDb({
+      'rpc/comment_list': () => list,
+      'rpc/edit_comment': (body) => { list = list.map((c) => (c.id === body.cid ? { ...c, body: body.p_body, edited_at: '2026-10-04T10:00:00Z' } : c)); return null; },
+    }) });
+    await page.goto(`/posts/view/?id=${P1}`);
+    const c = cm(page, C2);
+    await (await openMenu(c)).locator('[data-edit]').click();
+    await expect(menuOf(c)).toBeHidden();
+    const form = c.locator('[data-edit-form]');
+    await expect(form).toHaveClass(/ph-no-capture/);
+    await expect(form.locator('textarea')).toHaveValue('ძველი ტექსტი');
+    await form.locator('textarea').fill('ა');
+    await form.getByRole('button', { name: 'შენახვა' }).click();
+    await expect(form.locator('.msg')).toHaveText('კომენტარი ცარიელია.');
+    expect(rpc(calls, 'edit_comment')).toEqual([]);
+    await form.locator('textarea').fill('  ახალი ტექსტი  ');
+    await form.getByRole('button', { name: 'შენახვა' }).click();
+    await expect(text(c)).toHaveText('ახალი ტექსტი');
+    await expect(head(c).locator('[data-edited]')).toHaveText('შესწორებულია');
+    await expect(form).toHaveCount(0);
+    expect(rpc(calls, 'edit_comment')).toEqual([{ cid: C2, p_body: 'ახალი ტექსტი' }]);
+    await expect(cm(page, C1).locator('[data-edit]')).toHaveCount(0);
+    await noOverflow(page);
+  });
+
+  test('ბაზის უარი ხმაზე, პასუხზე, შესწორებაზე და წაშლაზე გასაგებად ჩანს; ტექსტი არ იკარგება', async ({ page }) => {
+    await mockSupabase(page, {
+      signedIn: true,
+      db: viewDb({ 'rpc/comment_list': [note({ score: 2 }), note({ id: C2, body: 'ჩემი კომენტარი', ...me })], 'rpc/delete_comment': false }),
+      fail: {
+        'rpc/vote_comment': { status: 400, message: 'bad vote' },
+        'rpc/add_comment': { status: 400, message: 'not found' },
+        'rpc/edit_comment': { status: 400, message: 'bad comment' },
+      },
+    });
+    await page.goto(`/posts/view/?id=${P1}`);
+    const other = cm(page, C1);
+    await bar(other).locator('[data-up]').click();
+    await expect(other.locator(':scope > .msg')).toHaveText('ხმა ვერ ჩაითვალა. განაახლე გვერდი.');
+    await expect(bar(other).locator('[data-score]')).toHaveText('2');
+    await expect(bar(other).locator('[data-up]')).toHaveAttribute('aria-pressed', 'false');
+    await bar(other).locator('[data-reply]').click();
+    const reply = other.locator('[data-reply-form]');
+    await reply.locator('textarea').fill('პასუხი წაშლილ კომენტარს');
+    await reply.getByRole('button', { name: 'პასუხი' }).click();
+    await expect(reply.locator('.msg')).toContainText('ვერ მოიძებნა');
+    await expect(reply.locator('textarea')).toHaveValue('პასუხი წაშლილ კომენტარს');
+    const mine = cm(page, C2);
+    await (await openMenu(mine)).locator('[data-edit]').click();
+    const edit = mine.locator('[data-edit-form]');
+    await edit.locator('textarea').fill('შესწორებული ტექსტი');
+    await edit.getByRole('button', { name: 'შენახვა' }).click();
+    await expect(edit.locator('.msg')).toHaveText('კომენტარი ცარიელია ან ძალიან გრძელი.');
+    await expect(edit.locator('textarea')).toHaveValue('შესწორებული ტექსტი');
+    const del = (await openMenu(mine)).locator('[data-delete]');
+    await del.click();
+    await del.click();
+    await expect(mine.locator(':scope > .msg')).toHaveText('ვერ წაიშალა. განაახლე გვერდი.');
+    await expect(tops(page)).toHaveCount(2);
+  });
+
+  test('პასუხებიანი კომენტარის წაშლის შემდეგ ცარიელი ადგილი და პასუხები რჩება', async ({ page }) => {
+    let list = [note({ id: C2, body: 'ჩემი კომენტარი', ...me }), note({ parent_id: C2 })];
+    const calls = await mockSupabase(page, { signedIn: true, db: viewDb({
+      'rpc/comment_list': () => list,
+      'rpc/delete_comment': () => { list = list.map((c) => (c.id === C2 ? { ...c, ...gone('deleted'), mine: false } : c)); return true; },
+    }) });
+    await page.goto(`/posts/view/?id=${P1}`);
+    const del = (await openMenu(cm(page, C2))).locator('[data-delete]');
+    await del.click();
+    await del.click();
+    await expect(cm(page, C2)).toHaveClass(/is-gone/);
+    await expect(head(cm(page, C2))).toContainText('კომენტარი წაშლილია');
+    await expect(text(cm(page, C1))).toBeVisible();
+    await expect(page.locator('[data-comments] [data-count]')).toHaveText('1');
+    expect(rpc(calls, 'delete_comment')).toEqual([{ cid: C2 }]);
+  });
+
+  test('წაშლილი და დამალული კომენტარი პასუხებით ცარიელ ადგილად ჩანს; უპასუხო არ ჩანს', async ({ page }) => {
+    await mockSupabase(page, { signedIn: true, db: viewDb({ 'rpc/comment_list': [
+      note(gone('deleted')),
+      note({ id: C2, parent_id: C1, body: 'პასუხი წაშლილს', username: 'gamer_one' }),
+      note({ id: C3, ...gone('hidden') }),
+      note({ id: C4, parent_id: C3, body: 'პასუხი დამალულს', username: 'gamer_one' }),
+      note({ id: C5, ...gone('deleted') }),
+    ] }) });
+    await page.goto(`/posts/view/?id=${P1}`);
+    await expect(tops(page)).toHaveCount(2);
+    await expect(cm(page, C5)).toHaveCount(0);
+    for (const [id, said] of [[C1, 'კომენტარი წაშლილია'], [C3, 'კომენტარი დამალა გუნდმა']]) {
+      const c = cm(page, id);
+      await expect(c).toHaveClass(/is-gone/);
+      await expect(head(c)).toContainText(said);
+      // ცარიელ ადგილზე მხოლოდ ჩაკეცვის ღილაკია
+      await expect(head(c).locator('button')).toHaveCount(1);
+      await expect(c.locator(':scope > .comment-acts, :scope > .comment-body')).toHaveCount(0);
+      await expect(head(c).locator('a')).toHaveCount(0);
+    }
+    await expect(text(cm(page, C2))).toHaveText('პასუხი წაშლილს');
+    await expect(text(cm(page, C4))).toHaveText('პასუხი დამალულს');
+    await expect(page.locator('[data-comments] [data-count]')).toHaveText('2');
+  });
+
+  test('დალაგება: საუკეთესო, ახალი, ძველი; ერთ კომენტარზე არჩევანი არ ჩანს', async ({ page }) => {
+    let list = [
+      note({ score: 1 }),
+      note({ id: C2, username: 'gamer_one', score: 7, created_at: '2026-10-03T10:00:00Z' }),
+      note({ id: C3, username: 'gamer_one', score: 0, created_at: '2026-10-04T10:00:00Z' }),
+    ];
+    await mockSupabase(page, { db: viewDb({ 'rpc/comment_list': () => list }) });
+    await page.goto(`/posts/view/?id=${P1}`);
+    const select = page.locator('[data-sort]');
+    await expect(page.locator('[data-tools]')).toBeVisible();
+    await expect(page.getByLabel('დალაგება')).toHaveValue('best');
+    await expect(select.locator('option')).toHaveText(['საუკეთესო', 'ახალი', 'ძველი']);
+    await expect.poll(() => order(page)).toEqual([C2, C1, C3]);
+    await select.selectOption('new');
+    await expect.poll(() => order(page)).toEqual([C3, C2, C1]);
+    await select.selectOption('old');
+    await expect.poll(() => order(page)).toEqual([C1, C2, C3]);
+    await noOverflow(page);
+    list = [note()];
+    await page.reload();
+    await expect(tops(page)).toHaveCount(1);
+    await expect(page.locator('[data-tools]')).toBeHidden();
+  });
+
+  test('ხე იკეცება და იშლება', async ({ page }) => {
+    await mockSupabase(page, { db: viewDb({ 'rpc/comment_list': [
+      note(), note({ id: C2, parent_id: C1, body: 'პასუხი', username: 'gamer_one' }), note({ id: C3, parent_id: C2, body: 'პასუხის პასუხი', username: 'gamer_one' }),
+    ] }) });
+    await page.goto(`/posts/view/?id=${P1}`);
+    const c = cm(page, C1);
+    const fold = head(c).locator('[data-fold]');
+    await expect(fold).toHaveText('[–]');
+    await expect(fold).toHaveAttribute('aria-expanded', 'true');
+    await expect(fold).toHaveAttribute('aria-label', 'ჩაკეცვა');
+    await fold.click();
+    await expect(fold).toHaveText('[+2]');
+    await expect(fold).toHaveAttribute('aria-expanded', 'false');
+    await expect(fold).toHaveAttribute('aria-label', 'გაშლა');
+    await expect(text(c)).toBeHidden();
+    await expect(cm(page, C2)).toBeHidden();
+    await expect(head(c).locator('a')).toBeVisible();
+    await fold.click();
+    await expect(text(c)).toBeVisible();
+    await expect(cm(page, C3)).toBeVisible();
+  });
+
+  test('„⋯“ მენიუ: იხსნება ღილაკით; იხურება Escape-ით, გარეთ დაჭერით და იმავე ღილაკით', async ({ page }) => {
+    await mockSupabase(page, { signedIn: true, db: viewDb({ 'rpc/comment_list': [note(), note({ id: C2, username: 'gamer_one' })] }) });
+    await page.goto(`/posts/view/?id=${P1}`);
+    const c = cm(page, C1);
+    await expect(dots(c)).toHaveAttribute('aria-haspopup', 'menu');
+    await expect(dots(c)).toHaveAttribute('aria-expanded', 'false');
+    await expect(dots(c)).toHaveAttribute('aria-label', 'მეტი მოქმედება');
+    await expect(menuOf(c)).toBeHidden();
+    await expect(menuOf(c)).toHaveAttribute('role', 'menu');
+    await openMenu(c);
+    await expect(dots(c)).toHaveAttribute('aria-expanded', 'true');
+    await noOverflow(page);
+    await page.keyboard.press('Escape');
+    await expect(menuOf(c)).toBeHidden();
+    await expect(dots(c)).toBeFocused();
+    await expect(dots(c)).toHaveAttribute('aria-expanded', 'false');
+    await openMenu(c);
+    await view(page).locator('[data-title]').click();
+    await expect(menuOf(c)).toBeHidden();
+    await openMenu(c);
+    await dots(c).click();
+    await expect(menuOf(c)).toBeHidden();
+    // მეორე მენიუს გახსნა პირველს ხურავს
+    await openMenu(c);
+    await openMenu(cm(page, C2));
+    await expect(menuOf(c)).toBeHidden();
+    await expect(dots(c)).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  test('ბმულით მოსვლა კომენტარს გამოყოფს; მენიუდან ბმული კოპირდება', async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { window.__copied = t; } } });
+    });
+    await mockSupabase(page, { db: viewDb({ 'rpc/comment_list': [note(), note({ id: C2, username: 'gamer_one', body: 'მეორე კომენტარი' })] }) });
+    await page.goto(`/posts/view/?id=${P1}#c-${C2}`);
+    await expect(cm(page, C2)).toHaveClass(/is-target/);
+    await expect(cm(page, C2)).toHaveAttribute('id', `c-${C2}`);
+    await expect(cm(page, C1)).not.toHaveClass(/is-target/);
+    await (await openMenu(cm(page, C1))).locator('[data-link]').click();
+    await expect(menuOf(cm(page, C1))).toBeHidden();
+    await expect(cm(page, C1).locator(':scope > .msg')).toHaveText('ბმული დაკოპირდა.');
+    const copied = await page.evaluate(() => window.__copied);
+    expect(copied.endsWith(`/posts/view/?id=${P1}#c-${C1}`)).toBe(true);
+    await noXss(page);
+  });
+
+  test('ღრმა ჯაჭვი ვიწრო ეკრანზეც ეტევა: მეოთხე საფეხურის შემდეგ პასუხი აღარ იწევა', async ({ page }) => {
+    const id = (n) => `${String(n).padStart(8, '0')}-0000-4000-8000-000000000000`;
+    const list = Array.from({ length: 8 }, (_, i) => note({ id: id(i + 1), parent_id: i ? id(i) : null, body: `საფეხური ${i + 1} ${'გრძელისიტყვაუჰაეროდ'.repeat(5)}` }));
+    await mockSupabase(page, { signedIn: true, db: viewDb({ 'rpc/comment_list': list }) });
+    await page.goto(`/posts/view/?id=${P1}`);
+    await expect(page.locator('[data-comment-list] .comment')).toHaveCount(8);
+    await expect(page.locator('[data-comment-list] .replies')).toHaveCount(7);
+    await expect(page.locator('[data-comment-list] .replies.flat')).toHaveCount(3);
+    await openMenu(cm(page, id(8)));
+    await noOverflow(page);
+    const width = await text(cm(page, id(8))).evaluate((el) => el.getBoundingClientRect().width);
+    expect(width).toBeGreaterThan(200);
+  });
+
+  test('დამალულ პოსტზე ხმა, პასუხი, შესწორება და შეტყობინება გამორთულია', async ({ page }) => {
+    await mockSupabase(page, { signedIn: true, db: viewDb({
+      'rpc/my_rank': 1, 'rpc/post_get': [full({ status: 'hidden', hidden_reason: 'სპამი' })],
+      'rpc/comment_list': [note(), note({ id: C2, body: 'ჩემი კომენტარი', ...me })],
+    }) });
+    await page.goto(`/posts/view/?id=${P1}`);
+    await expect(tops(page)).toHaveCount(2);
+    await expect(page.locator('[data-comment-box]')).toBeHidden();
+    await expect(page.locator('[data-comment-list] [data-reply]')).toHaveCount(0);
+    for (const sel of ['[data-up]', '[data-down]']) await expect(bar(cm(page, C1)).locator(sel)).toBeDisabled();
+    await expect((await openMenu(cm(page, C1))).locator('[role="menuitem"]')).toHaveText(['დამალვა', 'ბმულის კოპირება']);
+    await expect((await openMenu(cm(page, C2))).locator('[role="menuitem"]')).toHaveText(['წაშლა', 'დამალვა', 'ბმულის კოპირება']);
   });
 });
 
