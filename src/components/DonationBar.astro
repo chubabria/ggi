@@ -78,15 +78,16 @@ const v = goal ? donationView(goal, goalProgress(goal)) : null;
   /* ვიწრო ეკრანი: სახელი და თანხა ზემოთ, ზოლი შუაში, ვადა ქვემოთ; პროცენტი და ღილაკი მარჯვნივ. */
   @media (max-width: 720px) {
     .don { font-size: 12px; }
-    .don-in { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto; grid-template-areas: 'heart goal sum pct btn' 'heart track track pct btn' 'heart date date pct btn'; align-items: center; gap: 5px 10px; width: auto; min-height: 64px; padding: 8px 12px 8px 16px; }
+    .don-in { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto; grid-template-areas: 'heart goal sum pct btn' 'heart track track pct btn' 'heart date date pct btn'; align-items: center; gap: 5px 8px; width: auto; min-height: 64px; padding: 8px 12px 8px 16px; }
     .don-label { grid-area: heart; }
     .don-goal { grid-area: goal; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .don-goal b { font-weight: 700; color: var(--white); }
     .don-track { grid-area: track; height: 6px; min-width: 0; }
     .don-sum { grid-area: sum; font-size: 11px; }
     .don-pct { grid-area: pct; font-size: 14px; }
-    .don-date { grid-area: date; padding: 0; border: 0; font-size: 11px; gap: 5px; }
-    .don-date svg { width: 12px; height: 12px; }
+    /* ვადა ყოველთვის ერთ ხაზზეა: თუ „დარჩა N დღე“ არ ეტევა, მეორე ხაზზე გადადის და იმალება (თარიღი რჩება). */
+    .don-date { grid-area: date; padding: 0; border: 0; font-size: 11px; line-height: 16px; gap: 0 5px; flex-wrap: wrap; height: 16px; overflow: hidden; white-space: nowrap; min-width: 0; }
+    .don-date svg { width: 12px; height: 12px; flex: none; }
     .don-date b { color: var(--text); }
     .don-btn { grid-area: btn; padding: 0 10px; }
   }

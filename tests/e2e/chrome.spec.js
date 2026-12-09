@@ -61,6 +61,27 @@ test.describe('მხარდაჭერის ზოლი', () => {
     expect(box.height).toBeGreaterThanOrEqual(44);
     expect(box.width).toBeLessThanOrEqual(page.viewportSize().width);
   });
+
+  // QA 1.4: ტელეფონზე თარიღი ორ ხაზად ტყდებოდა და ზოლი ზედმეტად მაღალი ხდებოდა.
+  for (const width of [412, 375, 320]) {
+    test(`ვიწრო ეკრანი ${width}px: ვადა ერთ ხაზზეა და თარიღი ყოველთვის ჩანს`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto('/');
+      const bar = bars(page).first();
+      await expect(bar.locator('[data-don-until]')).toBeVisible();
+      expect((await bar.locator('[data-don-until]').boundingBox()).height).toBeLessThanOrEqual(18);
+      expect((await bar.locator('.don-date').boundingBox()).height).toBeLessThanOrEqual(18);
+      expect((await bar.boundingBox()).height).toBeLessThanOrEqual(72);
+      // „დარჩა N დღე“ ან მთლიანად ჩანს, ან საერთოდ არა: ნახევრად მოჭრილი არ რჩება.
+      const cut = await bar.locator('.don-date').evaluate((d) => {
+        const box = d.getBoundingClientRect(); const left = d.querySelector('[data-don-left]').getBoundingClientRect();
+        const inside = left.top < box.bottom - 1;
+        return inside && (left.right > box.right + 1 || left.bottom > box.bottom + 2);
+      });
+      expect(cut).toBe(false);
+      await noOverflow(page);
+    });
+  }
 });
 
 test.describe('მთავარი მენიუ', () => {
