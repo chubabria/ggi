@@ -279,7 +279,7 @@ import { url } from '../../lib/url.js';
       thread = mountThread($('[data-comments]'), {
         list: () => supabase.rpc('event_comment_list', { eid: id }),
         addRpc: 'add_event_comment',
-        addArgs: (body, parent) => threadArgs('eid', id, body, parent),
+        addArgs: (body, parent, media) => threadArgs('eid', id, body, parent, media),
         user, rank, urls,
         track: () => ({ kind: 'event' }),
       });

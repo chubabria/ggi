@@ -450,6 +450,22 @@ describe('პოსტები', () => {
     expect(privacy).toMatch(/რევიუებს, შეფასებებს, პოსტებს, კომენტარებს, მოწონებებს, ხმებს/);
     expect(privacy).toContain('საჯაროდ ჩანს მხოლოდ ჯამი');
   });
+
+  it('სურათი, გიფი და ემოჯი: წესებში წერია ლიმიტები და ვინ ხსნის; კონფიდენციალურობაში, სად ინახება და რა იშლება', () => {
+    const rules = page('how-we-work/index.html');
+    expect(rules).toContain('<strong>სურათი, გიფი და ემოჯი.</strong>');
+    expect(rules).toContain('ერთი სურათი (JPG, PNG, WebP) ან გიფი, 5 MB-მდე');
+    expect(rules).toContain('დღეში მაქსიმუმ 60 ფაილი');
+    expect(rules).toContain('მოდერატორი ხსნის მიზეზით');
+    expect(rules).not.toContain('სურათის ატვირთვა ჯერ არ არის');
+    const privacy = page('privacy/index.html');
+    expect(privacy).toContain('კომენტარზე მიბმული სურათი ან გიფი საჯაროა');
+    expect(privacy).toContain('გიფი უცვლელად იტვირთება');
+    expect(privacy).toContain('კომენტარებზე მიბმული სურათები ინახება Supabase-ის ფაილების საცავში');
+    expect(privacy).toContain('კომენტარებზე ატვირთული სურათები ანგარიშის წაშლამდე იშლება საცავიდან');
+    // ატვირთვის ზოლი გვერდზე მხოლოდ სკრიპტით ჩნდება; გვერდის კოდში სხვა საიტიდან სურათი არ იტვირთება
+    for (const rel of ['posts/view/index.html', 'events/view/index.html']) expect(page(rel), rel).not.toMatch(/giphy|tenor/i);
+  });
 });
 
 describe('ივენთები', () => {
@@ -554,7 +570,7 @@ describe('ივენთები', () => {
     const privacy = page('privacy/index.html');
     expect(privacy).toContain('<strong>ივენთები და ანგარიშები:</strong>');
     expect(privacy).toContain('ფაილს ბმულით ნებისმიერი ხსნის');
-    expect(privacy).toContain('ივენთის დოკუმენტები (ფოტო და PDF) ინახება Supabase-ის ფაილების საცავში');
+    expect(privacy).toContain('ივენთის დოკუმენტები (ფოტო და PDF) და კომენტარებზე მიბმული სურათები ინახება Supabase-ის ფაილების საცავში');
     expect(privacy).toContain('გამოქვეყნებული ფინანსური ჩანაწერი არ იშლება');
   });
 });

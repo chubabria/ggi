@@ -87,6 +87,35 @@ const { heading = 'კომენტარები', label = 'შენი კ
   .reply-form .msg, .reason-form .msg { flex-basis: 100%; margin: 0; }
   .reason-form { margin-top: 10px; }
   .reason-form input { flex: 1 1 260px; min-width: 0; }
+  /* სურათი ან გიფი კომენტარში: ზომა შეზღუდულია, დაჭერით სრული იხსნება. */
+  .comment-media { display: inline-block; margin: 0 0 8px; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); line-height: 0; max-width: min(100%, 420px); }
+  .comment-media img { display: block; max-width: 100%; max-height: 360px; width: auto; height: auto; }
+  .comment.is-hidden > .comment-media { opacity: .5; }
+  .media-gone { margin: 0 0 8px; }
+
+  /* ტექსტის ველის ქვედა ზოლი: ემოჯი და სურათის მიმაგრება. */
+  .composer { display: grid; gap: 10px; margin: 0 0 14px; }
+  .reply-form .composer { margin: 0; }
+  .composer-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .composer .tool {
+    font: inherit; font-size: .87rem; font-weight: 600; color: var(--soft, var(--text)); background: transparent; border: 1px solid var(--line2);
+    border-radius: 8px; min-height: 36px; padding: 0 10px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+  }
+  .composer .tool:hover, .composer .tool[aria-expanded='true'] { background: var(--panel2); color: var(--white); }
+  .emoji-pop {
+    max-width: 420px; max-height: 240px; overflow-y: auto; padding: 10px; background: var(--panel); border: 1px solid var(--line2); border-radius: 10px;
+    display: grid; gap: 8px;
+  }
+  .emoji-pop[hidden] { display: none; }
+  .emoji-group p { margin: 0 0 4px; }
+  .emoji-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(36px, 1fr)); gap: 2px; }
+  .emoji { font-size: 1.25rem; line-height: 1; min-height: 36px; background: transparent; border: 0; border-radius: 6px; cursor: pointer; padding: 0; }
+  .emoji:hover, .emoji:focus-visible { background: var(--panel2); }
+  .media-msg { font-size: .9rem; margin: 0; color: var(--hot); }
+  .media-msg:empty { display: none; }
+  .media-preview { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
+  .media-preview[hidden] { display: none; }
+  .media-preview img { max-width: 160px; max-height: 120px; border-radius: 8px; border: 1px solid var(--line); }
   .comment-box { margin-top: 20px; background: transparent; border-style: dashed; border-color: #343844; }
   .comment-box p { margin: 0; }
 </style>

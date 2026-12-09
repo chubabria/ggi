@@ -246,7 +246,7 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name }))
             h('a', { class: 'who', href: `${root.dataset.profileUrl}?u=${encodeURIComponent(r.username)}` }, r.display_name || r.username), ' · ',
             h('a', { href: place(r) }, r.title), ` · ${fmtDate(r.at)}`,
             off && ' · ', off && h('span', { class: 'tag accent' }, 'დამალულია')),
-          h('p', { class: 'pre' }, r.excerpt),
+          h('p', { class: 'pre' }, r.excerpt || (isPost ? '' : '(მხოლოდ სურათი)')),
           off && h('p', { class: 'small muted' }, `დამალვის მიზეზი: ${r.hidden_reason || 'მითითებული არ არის'}`),
           Number(r.flags) > 0 && h('div', { class: 'small', 'data-flags': '' },
             h('strong', {}, `შეტყობინება: ${r.flags}`),

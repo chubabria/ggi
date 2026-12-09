@@ -140,7 +140,7 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
       thread = mountThread($('[data-comments]'), {
         list: () => supabase.rpc('comment_list', { pid: id }),
         addRpc: 'add_comment',
-        addArgs: (body, parent) => commentArgs(id, body, parent),
+        addArgs: (body, parent, media) => commentArgs(id, body, parent, media),
         user, rank, urls,
         track: () => ({ kind: post?.kind }),
       });

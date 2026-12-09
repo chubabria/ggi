@@ -1,11 +1,13 @@
 // კომენტარების ხე პოსტის ან ივენთის ქვეშ: პასუხი, ხმა, შესწორება, წაშლა, „შეატყობინე“ და გუნდის დამალვა.
-// წესებს ბაზა წყვეტს (supabase/migrations/008_posts.sql, 010_comment_threads.sql); აქ მხოლოდ ღილაკები და ფორმებია.
+// წესებს ბაზა წყვეტს (supabase/migrations/008_posts.sql, 010_comment_threads.sql, 011_comment_media.sql); აქ მხოლოდ
+// ღილაკები და ფორმებია. კომენტარს შეიძლება ერთი სურათი ან გიფი ჰქონდეს (src/lib/media.js).
 // მომხმარებლის ტექსტი ყოველთვის textContent-ით ჩაიწერება (h), არასდროს innerHTML-ით.
-import { supabase } from './supabase.js';
+import { supabase, supabaseUrl } from './supabase.js';
 import { h } from './dom.js';
 import { capture } from './analytics.js';
 import { LIMITS, SORTS, MAX_INDENT, segments, flagArgs, flagAnswer, reasonText, explain, editCommentArgs, voteValue, buildTree, countLive, countReplies, isGone, isPostId } from './posts.js';
 import { profileLink, when } from './post-card.js';
+import { MEDIA_BUCKET, MEDIA_TYPES, EMOJI, mediaCheck, mediaPath, mediaUrl, isGif, prepare, explainUpload, insertAt } from './media.js';
 
 export const tell = (el, text, kind = '') => { el.textContent = text; el.className = `msg ${kind}`; };
 
@@ -144,10 +146,106 @@ export function modButton(fn, key, row, slot, note, after, cls = 'btn ghost smal
   } }, 'დაბრუნება');
 }
 
+// ── ტექსტის ველის ზოლი: ემოჯი და სურათი ─────────────────────────────────────
+// ერთდროულად ერთი ემოჯის ფანჯარაა ღია; იხურება გარეთ დაჭერით ან Escape-ით.
+let openPop = null;
+function closePop() {
+  if (!openPop) return;
+  openPop.pop.hidden = true;
+  openPop.btn.setAttribute('aria-expanded', 'false');
+  openPop = null;
+}
+if (typeof document !== 'undefined') {
+  document.addEventListener('click', (e) => { if (openPop && !openPop.wrap.contains(e.target)) closePop(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !openPop) return;
+    const { btn } = openPop;
+    closePop();
+    btn.focus();
+  });
+}
+
+// area = ტექსტის ველი. media = true: ველს შეიძლება ერთი სურათი ან გიფი მიება (ახალი კომენტარი და პასუხი).
+// აბრუნებს { el, has(), upload(), clear() }: upload() ტვირთავს არჩეულ ფაილს → { path, gif } | { path: null } | { error }.
+export function composer(area, { media = false } = {}) {
+  let file = null;
+  let shown = null; // წინასწარი ნახვის დროებითი მისამართი
+  // ფაილის შეცდომა ზოლის ქვეშ; ფორმის საკუთარი შეტყობინება (.msg) ცალკეა.
+  const note = h('p', { class: 'media-msg', role: 'status' });
+
+  const put = (emoji) => {
+    const next = insertAt(area.value, area.selectionStart, area.selectionEnd, emoji);
+    if ([...next.value].length > LIMITS.comment[1]) return;
+    area.value = next.value;
+    area.focus();
+    area.setSelectionRange(next.caret, next.caret);
+  };
+  const pop = h('div', { class: 'emoji-pop', 'data-emoji-pop': '', role: 'group', 'aria-label': 'ემოჯი', hidden: true },
+    ...EMOJI.map((g) => h('div', { class: 'emoji-group' },
+      h('p', { class: 'small muted' }, g.name),
+      h('div', { class: 'emoji-grid' }, ...g.list.map((e) => h('button', { class: 'emoji', type: 'button', 'data-emoji': e, onclick: () => put(e) }, e))))));
+  const smile = h('button', { class: 'tool', type: 'button', 'data-emoji-open': '', 'aria-label': 'ემოჯი', title: 'ემოჯი', 'aria-expanded': 'false' }, '😊');
+
+  const preview = h('div', { class: 'media-preview', 'data-media-preview': '', hidden: true });
+  const input = !media ? null : h('input', { type: 'file', accept: Object.keys(MEDIA_TYPES).join(','), hidden: true, 'data-media-input': '', 'aria-label': 'სურათი ან გიფი' });
+  const pick = !media ? null : h('button', { class: 'tool', type: 'button', 'data-media-pick': '', title: 'სურათი ან გიფი (მაქსიმუმ ერთი)', onclick: () => input.click() }, '🖼️ ', h('span', {}, 'სურათი / GIF'));
+  const optional = !area.required;
+
+  function clear() {
+    file = null;
+    if (shown) URL.revokeObjectURL(shown);
+    shown = null;
+    if (input) input.value = '';
+    preview.replaceChildren();
+    preview.hidden = true;
+    area.required = !optional;
+    note.textContent = '';
+  }
+  input?.addEventListener('change', () => {
+    const picked = input.files[0];
+    if (!picked) return;
+    const checked = mediaCheck(picked);
+    clear();
+    if (checked.error) { note.textContent = checked.error; return; }
+    file = picked;
+    shown = URL.createObjectURL(picked);
+    // სურათიანი კომენტარი ტექსტის გარეშეც იგზავნება.
+    area.required = false;
+    preview.replaceChildren(
+      h('img', { src: shown, alt: 'არჩეული სურათი' }),
+      h('button', { class: 'btn small ghost', type: 'button', 'data-media-clear': '', onclick: clear }, 'სურათის მოხსნა'));
+    preview.hidden = false;
+  });
+
+  async function upload() {
+    if (!file) return { path: null };
+    const ready = await prepare(file);
+    if (ready.error) return ready;
+    const path = mediaPath(crypto.randomUUID(), ready.ext);
+    const { error } = await supabase.storage.from(MEDIA_BUCKET).upload(path, ready.blob, { contentType: ready.type, upsert: false });
+    return error ? { error: explainUpload(error) } : { path, gif: ready.ext === 'gif' };
+  }
+
+  // ემოჯის ფანჯარა ზოლის ქვეშ იშლება და ფორმას ქვემოთ წევს: ღილაკებს არ ფარავს და ტელეფონზეც ეტევა.
+  const el = h('div', { class: 'composer', 'data-composer': '' }, h('div', { class: 'composer-bar' }, smile, pick, input), pop, preview, note);
+  smile.addEventListener('click', () => {
+    const mine = openPop?.wrap === el;
+    closePop();
+    if (mine) return;
+    pop.hidden = false;
+    smile.setAttribute('aria-expanded', 'true');
+    openPop = { wrap: el, pop, btn: smile };
+  });
+  return { el, has: () => Boolean(file), upload, clear };
+}
+
+// ატვირთული ფაილის წაშლა კალათიდან (როცა კომენტარი ვერ დაიწერა ან წაიშალა). შეცდომა წევრს არ აჩერებს.
+const dropMedia = async (path) => { try { await supabase.storage.from(MEDIA_BUCKET).remove([path]); } catch { /* ფაილი რჩება; გუნდს შეუძლია წაშალოს */ } };
+
 // ── ხე ──────────────────────────────────────────────────────────────────────
 // root = სექცია (src/components/Thread.astro). opts:
 //   list()            → supabase.rpc(...) კომენტარების სიისთვის
-//   addRpc, addArgs   → დაწერის ფუნქცია და (ტექსტი, მშობელი) → { args } ან { error }
+//   addRpc, addArgs   → დაწერის ფუნქცია და (ტექსტი, მშობელი, სურათი) → { args } ან { error }
 //   user, rank, urls  → შესული წევრი (ან null), მისი საფეხური, { profile }
 //   track             → ანალიტიკის თვისებები (მაგ. { kind }) ან ფუნქცია, რომელიც მათ აბრუნებს
 // აბრუნებს { load, setOpen }: setOpen(false) კრძალავს წერას და ხმას (მაგ. დამალული პოსტი).
@@ -169,18 +267,42 @@ export function mountThread(root, opts) {
   const anchor = (id) => `c-${id}`;
   const linkTo = (id) => `${location.origin}${location.pathname}${location.search}#${anchor(id)}`;
 
-  // პასუხის ან შესწორების ფორმა კომენტარის ქვეშ.
-  function writeForm(slot, { label, button, value = '', attr, send }) {
-    const area = h('textarea', { maxlength: String(LIMITS.comment[1]), required: true, 'aria-label': label, placeholder: label });
+  // ახალი კომენტარი ან პასუხი: ჯერ ტექსტი მოწმდება, მერე იტვირთება სურათი (თუ არის), მერე იწერება კომენტარი.
+  // აბრუნებს შეცდომის ტექსტს ან null-ს.
+  async function post(value, parent, comp) {
+    const probe = opts.addArgs(value, parent, comp.has() ? true : null);
+    if (probe.error) return probe.error;
+    const up = await comp.upload();
+    if (up.error) return up.error;
+    const res = opts.addArgs(value, parent, up.path);
+    const { data, error } = res.error ? { error: null } : await supabase.rpc(opts.addRpc, res.args);
+    if (res.error || error) {
+      // კომენტარი ვერ დაიწერა: ფაილი კალათაში უპატრონოდ არ უნდა დარჩეს.
+      if (up.path) await dropMedia(up.path);
+      return res.error || explain(error);
+    }
+    if (parent) folded.delete(parent);
+    jump = isPostId(data) ? data : null;
+    capture('comment_add', { ...track(), ...(parent ? { reply: true } : {}), ...(up.path ? { media: up.gif ? 'gif' : 'image' } : {}) });
+    comp.clear();
+    await load();
+    return null;
+  }
+
+  // პასუხის ან შესწორების ფორმა კომენტარის ქვეშ. media = შეიძლება თუ არა სურათის მიმაგრება; optional = ტექსტი
+  // სავალდებულო არ არის (შესწორებისას, თუ კომენტარს უკვე აქვს სურათი).
+  function writeForm(slot, { label, button, value = '', attr, send, media = false, optional = false }) {
+    const area = h('textarea', { maxlength: String(LIMITS.comment[1]), required: !optional, 'aria-label': label, placeholder: label });
     area.value = value;
+    const comp = composer(area, { media });
     const note = h('p', { class: 'msg', role: 'status' });
     const go = h('button', { class: 'btn small', type: 'submit' }, button);
-    const el = h('form', { class: 'reply-form ph-no-capture', [attr]: '' }, area,
+    const el = h('form', { class: 'reply-form ph-no-capture', [attr]: '' }, area, comp.el,
       h('div', { class: 'acts' }, go, h('button', { class: 'btn small ghost', type: 'button', onclick: () => slot.replaceChildren() }, 'გაუქმება')), note);
     el.addEventListener('submit', async (e) => {
       e.preventDefault();
       go.disabled = true;
-      const failed = await send(area.value);
+      const failed = await send(area.value, comp);
       go.disabled = false;
       if (failed) tell(note, failed, 'err');
     });
@@ -252,8 +374,9 @@ export function mountThread(root, opts) {
 
     const edit = c.mine && !hidden && open && h('button', { class: item, type: 'button', 'data-edit': '', onclick: () => {
       closeMenu();
-      writeForm(slot, { label: 'შენი კომენტარი', button: 'შენახვა', value: c.body, attr: 'data-edit-form', send: async (value) => {
-        const res = editCommentArgs(c.id, value);
+      const pictured = Boolean(c.media || c.media_removed);
+      writeForm(slot, { label: 'შენი კომენტარი', button: 'შენახვა', value: c.body, attr: 'data-edit-form', optional: pictured, send: async (value) => {
+        const res = editCommentArgs(c.id, value, pictured);
         if (res.error) return res.error;
         const { error } = await supabase.rpc('edit_comment', res.args);
         if (error) return explain(error);
@@ -266,8 +389,27 @@ export function mountThread(root, opts) {
       const { data, error } = await supabase.rpc('delete_comment', { cid: c.id });
       closeMenu();
       if (error || data !== true) { tell(note, error ? explain(error) : 'ვერ წაიშალა. განაახლე გვერდი.', 'err'); return; }
+      // კომენტართან ერთად მისი სურათიც იშლება კალათიდან.
+      if (c.media) await dropMedia(c.media);
       await load();
     });
+    // გუნდი ხსნის სურათს, რომელიც წესებს არღვევს: ფაილი იშლება, კომენტარზე რჩება ტექსტი და მიზეზი.
+    const unpic = rank >= 1 && c.media && h('button', { class: item, type: 'button', 'data-media-remove': '', onclick: () => {
+      closeMenu();
+      askReason(slot, {
+        label: 'რატომ იხსნება სურათი (ყველა დაინახავს)', button: 'სურათის მოხსნა',
+        check: (value) => { const res = reasonText(value); return res.error ? { error: explain({ message: 'reason required' }) } : res; },
+        run: async (res) => {
+          // ჯერ ფაილი იშლება: ბაზა უარს ამბობს, სანამ ფაილი ადგილზეა.
+          const gone = await supabase.storage.from(MEDIA_BUCKET).remove([c.media]);
+          if (gone.error) return { message: 'file not removed' };
+          const { error } = await supabase.rpc('remove_comment_media', { cid: c.id, reason: res.reason });
+          if (error) return error;
+          await load();
+          return null;
+        },
+      });
+    } }, 'სურათის მოხსნა');
     const copy = h('button', { class: item, type: 'button', 'data-link': '', onclick: async () => {
       closeMenu();
       try { await navigator.clipboard.writeText(linkTo(c.id)); tell(note, 'ბმული დაკოპირდა.', 'ok'); }
@@ -277,22 +419,18 @@ export function mountThread(root, opts) {
       edit, del,
       user && !c.mine && !hidden && open && flagButton({ comment: c.id }, c.flagged, slot, note, item),
       rank >= 1 && modButton('moderate_comment', 'cid', c, slot, note, load, item),
+      unpic,
       !hidden && copy,
     ]);
 
     const reply = user && !hidden && open && h('button', { class: 'reply', type: 'button', 'data-reply': '', onclick: () => {
-      writeForm(slot, { label: 'შენი პასუხი', button: 'პასუხი', attr: 'data-reply-form', send: async (value) => {
-        const res = opts.addArgs(value, c.id);
-        if (res.error) return res.error;
-        const { data, error } = await supabase.rpc(opts.addRpc, res.args);
-        if (error) return explain(error);
-        folded.delete(c.id);
-        jump = isPostId(data) ? data : null;
-        capture('comment_add', { ...track(), reply: true });
-        await load();
-        return null;
-      } });
+      writeForm(slot, { label: 'შენი პასუხი', button: 'პასუხი', attr: 'data-reply-form', media: true, send: (value, comp) => post(value, c.id, comp) });
     } }, 'პასუხი');
+
+    // სურათი მხოლოდ ჩვენი კალათიდან იტვირთება; დაჭერით სრული ზომა იხსნება. თუ ფაილი აღარ არსებობს, ადგილი ქრება.
+    const src = mediaUrl(supabaseUrl, c.media);
+    const pic = src && h('a', { class: 'comment-media', href: src, target: '_blank', rel: 'noopener noreferrer', 'data-media': isGif(c.media) ? 'gif' : 'image' },
+      h('img', { src, alt: isGif(c.media) ? 'კომენტარზე მიბმული გიფი' : 'კომენტარზე მიბმული სურათი', loading: 'lazy', decoding: 'async', onerror: (e) => e.currentTarget.closest('a')?.remove() }));
 
     // append null-ს ტექსტად ჩაწერდა („null“), ამიტომ ცარიელი ნაწილები იფილტრება.
     article.append(...[
@@ -304,7 +442,9 @@ export function mountThread(root, opts) {
           c.edited_at && h('span', { class: 'small muted', 'data-edited': '' }, 'შესწორებულია'),
           hidden && h('span', { class: 'tag', 'data-hidden': '' }, `დამალულია: ${c.hidden_reason || 'მიზეზი მითითებული არ არის'}`)),
         menu),
-      h('p', { class: 'comment-body' }, ...rich(c.body)),
+      c.body && h('p', { class: 'comment-body' }, ...rich(c.body)),
+      pic,
+      c.media_removed && h('p', { class: 'small muted media-gone', 'data-media-removed': '' }, `სურათი მოხსნა გუნდმა: ${c.media_removed}`),
       !hidden && h('div', { class: 'comment-acts' }, votes(c, note), reply),
       slot, note, kids,
     ].filter(Boolean));
@@ -337,20 +477,19 @@ export function mountThread(root, opts) {
 
   select?.addEventListener('change', () => { if (Object.hasOwn(SORTS, select.value)) { sort = select.value; render(); } });
 
+  // მთავარი ფორმა: ტექსტის ველის ქვეშ ემოჯის და სურათის ზოლი.
+  const mainComp = form ? composer(form.elements.body, { media: true }) : null;
+  if (mainComp) (form.elements.body.closest('.field') || form.elements.body).after(mainComp.el);
   form?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const res = opts.addArgs(form.elements.body.value, null);
-    if (res.error) { tell(formNote, res.error, 'err'); return; }
     const btn = form.querySelector('button[type="submit"]');
     btn.disabled = true;
-    const { data, error } = await supabase.rpc(opts.addRpc, res.args);
+    tell(formNote, mainComp.has() ? 'იტვირთება…' : '');
+    const failed = await post(form.elements.body.value, null, mainComp);
     btn.disabled = false;
-    if (error) { tell(formNote, explain(error), 'err'); return; }
+    if (failed) { tell(formNote, failed, 'err'); return; }
     form.reset();
     tell(formNote, '');
-    jump = isPostId(data) ? data : null;
-    capture('comment_add', { ...track() });
-    await load();
   });
 
   function setOpen(on) {

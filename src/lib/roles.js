@@ -19,7 +19,7 @@ export const ACTION_NAMES = {
   post_hide: 'დამალა პოსტი', post_restore: 'დააბრუნა პოსტი', comment_hide: 'დამალა კომენტარი', comment_restore: 'დააბრუნა კომენტარი',
   flags_dismiss: 'დახურა შეტყობინებები',
   event_approve: 'გამოაქვეყნა ივენთი', event_reject: 'უარყო ივენთი', event_hide: 'დამალა ივენთი', event_restore: 'დააბრუნა ივენთი',
-  doc_remove: 'მოხსნა დოკუმენტი',
+  doc_remove: 'მოხსნა დოკუმენტი', media_remove: 'მოხსნა სურათი კომენტარიდან',
 };
 const REWARD_KINDS = { claim: 'ვინც მოასწრებს', raffle: 'გათამაშება' }; // იგივეა, რაც src/lib/rewards.js-ში
 
@@ -47,7 +47,7 @@ export function describeLog(entry, { roles = ROLE_NAMES, badges = {} } = {}) {
     case 'reward_draw': return ` — მონაწილე: ${d.entrants}, გამარჯვებული: ${d.winners}`;
     case 'reward_end': return ` — ${d.status === 'cancelled' ? 'გაუქმდა' : 'დასრულდა'}`;
     case 'post_hide': case 'post_restore': return `${d.title ? ` — „${d.title}“` : ''}${d.reason ? ` — მიზეზი: ${d.reason}` : ''}`;
-    case 'comment_hide': return d.reason ? ` — მიზეზი: ${d.reason}` : '';
+    case 'comment_hide': case 'media_remove': return d.reason ? ` — მიზეზი: ${d.reason}` : '';
     case 'flags_dismiss': return d.count ? ` — ${d.count} შეტყობინება, ნაწერი რჩება` : '';
     case 'event_reject': case 'event_hide': return d.reason ? ` — მიზეზი: ${d.reason}` : '';
     case 'doc_remove': return `${d.label ? ` — „${d.label}“` : ''}${d.reason ? ` — მიზეზი: ${d.reason}` : ''}`;

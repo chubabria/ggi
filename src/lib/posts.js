@@ -1,6 +1,8 @@
 // პოსტები და კომენტარები. წესებს ბაზა წყვეტს (supabase/migrations/008_posts.sql); აქ მხოლოდ ის არის,
 // რა წარწერა ჩანდეს, ფორმების შემოწმება გაგზავნამდე და ტექსტში ბმულების უსაფრთხო გამოყოფა.
 
+import { isMediaPath } from './media.js';
+
 // კატეგორიები. გასაღებები იგივეა, რაც ბაზაში.
 export const KINDS = { talk: 'განხილვა', question: 'კითხვა', devlog: 'დევლოგი', team: 'ვეძებ გუნდს' };
 export const KIND_HINTS = {
@@ -50,32 +52,37 @@ export function editArgs(pid, f) {
   return res.error ? res : { args: { pid, ...res.args } };
 }
 
-// კომენტარის ტექსტი → მოჭრილი ტექსტი ან შეცდომა.
-function commentBody(body) {
+// კომენტარის ტექსტი → მოჭრილი ტექსტი ან შეცდომა. სურათიან კომენტარს (withMedia) ტექსტი შეიძლება არ ჰქონდეს.
+function commentBody(body, withMedia = false) {
   const b = text(body);
-  if (len(b) < LIMITS.comment[0]) return { error: 'კომენტარი ცარიელია.' };
+  if (withMedia && b === '') return { body: '' };
+  if (len(b) < LIMITS.comment[0]) return { error: withMedia ? 'ტექსტი ძალიან მოკლეა: დაწერე მეტი ან დატოვე მხოლოდ სურათი.' : 'კომენტარი ცარიელია.' };
   if (len(b) > LIMITS.comment[1]) return { error: `კომენტარი ძალიან გრძელია (მაქსიმუმ ${LIMITS.comment[1]} სიმბოლო).` };
   return { body: b };
 }
 
 // კომენტარი ან პასუხი → დაწერის ფუნქციის არგუმენტები ან შეცდომა. key = რის ქვეშ იწერება ('pid' პოსტი, 'eid' ივენთი);
 // parent = კომენტარი, რომელსაც ვპასუხობთ (ან null).
-export function threadArgs(key, id, body, parent = null) {
+// media = ატვირთული ფაილის სახელი (src/lib/media.js), ან true: „სურათი იქნება“, როცა ტექსტს ატვირთვამდე ვამოწმებთ.
+export function threadArgs(key, id, body, parent = null, media = null) {
   if (!isPostId(id) || (parent != null && !isPostId(parent))) return { error: 'ვერ მოიძებნა. განაახლე გვერდი.' };
-  const res = commentBody(body);
-  return res.error ? res : { args: { [key]: id, p_body: res.body, p_parent: parent ?? null } };
+  if (media != null && media !== true && !isMediaPath(media)) return { error: 'სურათი ვერ მიება. სცადე თავიდან.' };
+  const res = commentBody(body, media != null);
+  if (res.error) return res;
+  const args = { [key]: id, p_body: res.body, p_parent: parent ?? null };
+  return { args: typeof media === 'string' ? { ...args, p_media: media } : args };
 }
 
 // კომენტარი პოსტზე → add_comment-ის არგუმენტები ან შეცდომა.
-export function commentArgs(pid, body, parent = null) {
+export function commentArgs(pid, body, parent = null, media = null) {
   if (!isPostId(pid)) return { error: 'პოსტი ვერ მოიძებნა.' };
-  return threadArgs('pid', pid, body, parent);
+  return threadArgs('pid', pid, body, parent, media);
 }
 
 // კომენტარის შესწორება → edit_comment-ის არგუმენტები ან შეცდომა.
-export function editCommentArgs(cid, body) {
+export function editCommentArgs(cid, body, withMedia = false) {
   if (!isPostId(cid)) return { error: 'ვერ მოიძებნა. განაახლე გვერდი.' };
-  const res = commentBody(body);
+  const res = commentBody(body, withMedia);
   return res.error ? res : { args: { cid, p_body: res.body } };
 }
 
@@ -111,6 +118,9 @@ const ERR = {
   'reason required': `დაწერე მიზეზი (${LIMITS.reason[0]}-დან ${LIMITS.reason[1]} სიმბოლომდე).`,
   'too many flags': 'დღეს უკვე ბევრი შეტყობინება გააგზავნე. სცადე ხვალ.',
   'bad vote': 'ხმა ვერ ჩაითვალა. განაახლე გვერდი.',
+  'bad media': 'სურათი ვერ მიება. სცადე თავიდან.',
+  'no file': 'სურათი ვერ აიტვირთა. სცადე თავიდან.',
+  'file not removed': 'ჯერ ფაილი უნდა წაიშალოს. სცადე თავიდან.',
   forbidden: 'ამის უფლება არ გაქვს.',
 };
 export function explain(error) {

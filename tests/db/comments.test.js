@@ -55,7 +55,7 @@ describe('უფლებები', () => {
     for (const who of [null, alice, admin]) {
       await expect(call(who, 'comment_place_open', [pid, null])).rejects.toThrow(/permission denied/);
       await expect(call(who, 'sweep_deleted_comments')).rejects.toThrow(/permission denied/);
-      await expect(call(who, 'insert_comment', [pid, null, 'პირდაპირ ჩაწერა', null])).rejects.toThrow(/permission denied/);
+      await expect(call(who, 'insert_comment', [pid, null, 'პირდაპირ ჩაწერა', null, null])).rejects.toThrow(/permission denied/);
       await expect(t.as(who, 'select * from public.thread_rows($1, null)', [pid])).rejects.toThrow(/permission denied/);
     }
   });
@@ -64,7 +64,7 @@ describe('უფლებები', () => {
     const cid = await say(bob);
     await say(carol, 'პასუხი', cid);
     const rows = await thread(alice);
-    expect(Object.keys(rows[0]).sort()).toEqual(['body', 'created_at', 'display_name', 'edited_at', 'flagged', 'hidden_reason', 'id', 'mine', 'my_vote', 'parent_id', 'score', 'status', 'username']);
+    expect(Object.keys(rows[0]).sort()).toEqual(['body', 'created_at', 'display_name', 'edited_at', 'flagged', 'hidden_reason', 'id', 'media', 'media_removed', 'mine', 'my_vote', 'parent_id', 'score', 'status', 'username']);
     expect(JSON.stringify(rows)).not.toContain(bob);
   });
 });

@@ -5,6 +5,10 @@ export const USER = { id: '11111111-1111-4111-8111-111111111111', email: 'tester
 export const OTHER = { id: '22222222-2222-4222-8222-222222222222' };
 export const XSS = '<img src=x onerror="window.__xss=1"><script>window.__xss=1</script>';
 
+// 1×1 წერტილი: ნამდვილი PNG და GIF, რომ ბრაუზერმა სურათად წაიკითხოს.
+export const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+export const GIF = Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64');
+
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'access-control-expose-headers': '*' };
 
@@ -65,7 +69,12 @@ export async function mockSupabase(page, { signedIn = false, db = {}, fail = {},
     // fail['storage/remove'] = { status, message } Storage-ის შეცდომის ფორმით.
     if (url.pathname.startsWith('/storage/v1/')) {
       const path = url.pathname.replace('/storage/v1/object/', '');
-      if (method === 'GET') return route.fulfill({ status: 200, headers: { ...CORS, 'content-type': 'application/pdf' }, body: '%PDF-1.4' });
+      // საჯარო ფაილის წაკითხვა: სურათზე პატარა PNG, სხვაზე PDF; fail['storage/get'] = სახელის ნაწილი, რომელზეც 404 ბრუნდება.
+      if (method === 'GET') {
+        if (fail['storage/get'] && path.includes(fail['storage/get'])) return json(404, { statusCode: '404', error: 'not_found', message: 'Object not found' });
+        if (/[.](jpg|png|webp|gif)$/.test(path)) return route.fulfill({ status: 200, headers: { ...CORS, 'content-type': 'image/png' }, body: PNG });
+        return route.fulfill({ status: 200, headers: { ...CORS, 'content-type': 'application/pdf' }, body: '%PDF-1.4' });
+      }
       const op = method === 'DELETE' ? 'remove' : 'upload';
       calls.push({ method, storage: op, path, body, type: req.headers()['content-type'] || '' });
       const bad = fail[`storage/${op}`];
