@@ -395,6 +395,43 @@ test.describe('რას ვხედავთ: მოვლენები', ()
     expect(sent(ph)).not.toContain('საიდუმლო');
   });
 
+  test('ივენთის დამატება და ანგარიშის გამოქვეყნება ითვლება; სათაური, თანხები და შენიშვნა არ მიდის', async ({ page }) => {
+    const EID = 'aaaaaaaa-0000-4000-8000-00000000e001';
+    const past = new Date(Date.now() - 20 * 864e5).toISOString().slice(0, 10);
+    const event = { id: EID, kind: 'meetup', title: 'საიდუმლო მითაფი', organizer: 'საიდუმლო გუნდი', starts_on: past, ends_on: null, place: 'საიდუმლო ადგილი',
+      about: 'საიდუმლო აღწერა, რომელიც ანალიტიკაში არ უნდა მოხვდეს.', link: null, open_books: true, status: 'published', status_reason: null, report_at: null, report_note: null,
+      report_edited_at: null, created_at: '2026-10-01T10:00:00Z', edited_at: null, username: 'tester', display_name: 'ტესტერი', mine: true, comments: 0 };
+    const ph = await watch(page);
+    await mockSupabase(page, { signedIn: true, db: { 'rpc/submit_event': EID, 'rpc/event_get': [event], 'rpc/event_doc_list': [], 'rpc/event_comment_list': [], 'rpc/my_rank': 0,
+      'rpc/event_report': [{ id: 1, type: 'income', amount: 7777.77, currency: 'GEL', party: 'საიდუმლო სპონსორი', purpose: 'საიდუმლო შენატანი', on_date: past, voided_at: null, void_reason: null, created_at: '2026-11-20T10:00:00Z', late: false }],
+      'rpc/publish_event_report': 'ok', profile_stats: [profile()] } });
+    await answered(page, 'yes');
+    await page.goto('/events/new/');
+    await expect.poll(() => names(ph), T).toContain('$pageview');
+    await page.locator('#event-kind').selectOption('meetup');
+    await page.locator('#event-title').fill(event.title);
+    await page.locator('#event-organizer').fill(event.organizer);
+    await page.locator('#event-starts').fill(past);
+    await page.locator('#event-place').fill(event.place);
+    await page.locator('#event-about').fill(event.about);
+    await page.locator('input[name="openBooks"]').check();
+    await page.locator('[data-submit]').click();
+    await page.waitForURL(/\/events\/view\//);
+    const added = () => ph.events.filter((e) => e.event === 'event_submit').map((e) => ({ kind: e.properties.kind, open_books: e.properties.open_books }));
+    await expect.poll(added, T).toEqual([{ kind: 'meetup', open_books: true }]);
+
+    await page.goto(`/events/manage/?id=${EID}`);
+    await page.locator('#report-note').fill('საიდუმლო შენიშვნა');
+    const pub = page.locator('[data-publish]');
+    await pub.click();
+    await pub.click();
+    await expect(page.locator('[data-publish-msg]')).toHaveText('ანგარიში გამოქვეყნდა.');
+    await expect.poll(() => names(ph).filter((n) => n === 'event_report'), T).toHaveLength(1);
+    await page.waitForTimeout(3500);
+    const all = sent(ph);
+    for (const secret of ['საიდუმლო', '7777', USER.id]) expect(all).not.toContain(secret);
+  });
+
   test('სიახლის წაკითხვა ითვლება სტუმარზეც, ერთხელ', async ({ page }) => {
     const ph = await watch(page);
     await mockSupabase(page);

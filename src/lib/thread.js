@@ -13,14 +13,14 @@ export const tell = (el, text, kind = '') => { el.textContent = text; el.classNa
 export const rich = (body) => segments(body).map((s) =>
   (s.href ? h('a', { href: s.href, target: '_blank', rel: 'nofollow ugc noopener noreferrer' }, s.text) : s.text));
 
-// წაშლა ორი დაჭერით: პირველი ეკითხება, მეორე შლის.
-export function twice(btn, run) {
+// შეუქცევადი მოქმედება ორი დაჭერით: პირველი ეკითხება, მეორე ასრულებს.
+export function twice(btn, run, ask = 'ნამდვილად წაიშალოს?') {
   const label = btn.textContent;
   let timer = null;
   btn.addEventListener('click', async () => {
     if (!btn.dataset.armed) {
       btn.dataset.armed = '1';
-      btn.textContent = 'ნამდვილად წაიშალოს?';
+      btn.textContent = ask;
       timer = setTimeout(() => { delete btn.dataset.armed; btn.textContent = label; }, 5000);
       return;
     }
@@ -72,8 +72,9 @@ export function dotsMenu(items) {
 }
 
 // ── მიზეზის ფორმა, „შეატყობინე“, გუნდის დამალვა ─────────────────────────────
-// მიზეზის პატარა ფორმა ნაწერის ქვეშ: „შეატყობინე“ (წევრი) და „დამალვა“ (გუნდი).
-export function askReason(slot, { label, button, check, run }) {
+// მიზეზის პატარა ფორმა ნაწერის ქვეშ: „შეატყობინე“ (წევრი) და „დამალვა“ (გუნდი). said = ბაზის შეცდომის თარგმანი
+// (ივენთებს საკუთარი აქვს: src/lib/events.js).
+export function askReason(slot, { label, button, check, run, said = explain }) {
   const input = h('input', { maxlength: '300', required: true, 'aria-label': label, placeholder: label });
   const note = h('p', { class: 'msg', role: 'status' });
   const send = h('button', { class: 'btn small', type: 'submit' }, button);
@@ -86,7 +87,7 @@ export function askReason(slot, { label, button, check, run }) {
     send.disabled = true;
     const error = await run(res);
     send.disabled = false;
-    if (error) tell(note, explain(error), 'err');
+    if (error) tell(note, said(error), 'err');
   });
   slot.replaceChildren(form);
   input.focus();

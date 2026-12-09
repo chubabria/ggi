@@ -1,0 +1,112 @@
+---
+// ივენთები და მათი ფინანსური ანგარიშები. ივენთს ამატებს ნებისმიერი წევრი, აქვეყნებს ადმინი; ანგარიშს ავსებს
+// ორგანიზატორი. რა ჩანს და ვის, წყვეტს ბაზა (supabase/migrations/009_events.sql).
+import Base from '../../layouts/Base.astro';
+import { LIMITS } from '../../lib/events.js';
+import { url } from '../../lib/url.js';
+---
+<Base title="ივენთები" path="/events/" description="ქართული გეიმინგ ივენთები და მათი ღია ფინანსური ანგარიშები: რა შემოვიდა, რა დაიხარჯა და რა დარჩა, დოკუმენტებით.">
+  <h1>ივენთები</h1>
+  <p class="muted lead">
+    ჯემები, მითაფები, ტურნირები და კონფერენციები. ორგანიზატორს შეუძლია აქვე დადოს ივენთის ფინანსური ანგარიში:
+    რა შემოვიდა, რაზე დაიხარჯა და რა დარჩა, ჩეკებითა და ინვოისებით. ეს ნებაყოფლობითია; ვინც დებს, ივენთს აქვს ნიშანი
+    <span class="tag report-open">ღია ანგარიში</span>. <a href={url('/how-we-work/#events')}>როგორ მუშაობს</a>
+  </p>
+
+  <div data-events data-view-url={url('/events/view/')} data-new-url={url('/events/new/')} data-manage-url={url('/events/manage/')}>
+    <div class="events-bar">
+      <a class="btn" href={url('/events/new/')} data-add>დაამატე ივენთი</a>
+    </div>
+
+    <section data-mine hidden>
+      <div class="section-head"><h2>ჩემი ივენთები</h2></div>
+      <div class="post-list" data-mine-list></div>
+    </section>
+
+    <p class="muted" data-state role="status">იტვირთება…</p>
+
+    <section data-upcoming hidden>
+      <div class="section-head"><h2>მომავალი</h2><span data-upcoming-count></span></div>
+      <div class="post-list" data-upcoming-list></div>
+    </section>
+
+    <section data-past hidden>
+      <div class="section-head"><h2>ჩატარებული</h2><span data-past-count></span></div>
+      <div class="post-list" data-past-list></div>
+    </section>
+
+    <p class="small muted note">
+      ანგარიში ორგანიზატორისაა: GGI მას არ ამოწმებს. ანგარიში ქვეყნდება ივენთიდან {LIMITS.reportDays} დღეში; თუ ორგანიზატორი დაჰპირდა
+      და ვადა გავიდა, ივენთზე ჩანს „ანგარიში მოლოდინში“.
+    </p>
+  </div>
+</Base>
+
+<style>
+  .lead { max-width: 760px; }
+  .lead .tag { vertical-align: baseline; }
+  .events-bar { display: flex; justify-content: flex-end; margin: 20px 0 0; }
+  [data-state] { margin: 24px 0 14px; }
+  .note { max-width: 760px; margin: 28px 0 0; }
+  [data-mine] :global(.mine-acts) { display: flex; flex-wrap: wrap; gap: 10px; }
+  [data-mine] :global(.mine-status) { margin: 0; }
+</style>
+
+<script>
+  import { supabase, currentUser } from '../../lib/supabase.js';
+  import { h } from '../../lib/dom.js';
+  import { STATUS_NAMES, isEventId, splitEvents, todayTbilisi, dateRange, kindName } from '../../lib/events.js';
+  import { eventCard, reportBadge } from '../../lib/event-card.js';
+
+  const root = document.querySelector('[data-events]');
+  if (root) {
+    const $ = (s) => root.querySelector(s);
+    const d = root.dataset;
+    const urls = { view: d.viewUrl, new: d.newUrl, manage: d.manageUrl };
+    const state = $('[data-state]');
+    const today = todayTbilisi();
+    const say = (text, err = false) => { state.className = err ? 'msg err' : 'muted'; state.textContent = text; state.hidden = !text; };
+
+    function fill(name, rows) {
+      $(`[data-${name}]`).hidden = !rows.length;
+      $(`[data-${name}-count]`).textContent = rows.length ? String(rows.length) : '';
+      $(`[data-${name}-list]`).replaceChildren(...rows.map((e) => eventCard(e, { urls, today })).filter(Boolean));
+    }
+
+    // ორგანიზატორის საკუთარი ივენთები, განხილვაში მყოფიც: სტატუსი, მიზეზი და რა შეუძლია ახლა.
+    function mineCard(e) {
+      const status = Object.hasOwn(STATUS_NAMES, e.status) ? STATUS_NAMES[e.status] : e.status;
+      return h('article', { class: 'panel post-card', 'data-my-event': e.id },
+        h('div', { class: 'tags' },
+          h('span', { class: 'tag' }, kindName(e.kind)),
+          h('span', { class: e.status === 'published' ? 'tag good' : 'tag', 'data-status': e.status }, status),
+          e.status === 'published' && reportBadge(e, today)),
+        h('h3', { class: 'post-title' }, h('a', { href: `${urls.view}?id=${e.id}` }, e.title)),
+        h('p', { class: 'small muted post-meta' }, dateRange(e)),
+        e.status_reason && h('p', { class: 'small mine-status', 'data-reason': '' }, `მიზეზი: ${e.status_reason}`),
+        e.status === 'pending' && h('p', { class: 'small muted mine-status' }, 'გუნდი ნახავს და გამოაქვეყნებს. მანამდე ივენთს მხოლოდ შენ ხედავ.'),
+        h('div', { class: 'mine-acts' },
+          e.status === 'published' && h('a', { class: 'btn small', href: `${urls.manage}?id=${e.id}`, 'data-manage': '' }, e.report_at ? 'ანგარიშის მართვა' : (Number(e.lines) ? 'ანგარიშის გაგრძელება' : 'ანგარიშის დაწყება')),
+          e.status !== 'hidden' && h('a', { class: 'btn ghost small', href: `${urls.new}?edit=${e.id}`, 'data-edit': '' }, 'შესწორება')));
+    }
+
+    if (!supabase) say('ივენთები რეგისტრაციის ჩართვის შემდეგ გამოჩნდება.');
+    else {
+      const user = await currentUser();
+      const [list, mine] = await Promise.all([
+        supabase.rpc('event_list', {}),
+        user ? supabase.rpc('my_events') : Promise.resolve({ data: [] }),
+      ]);
+      const own = (Array.isArray(mine.data) ? mine.data : []).filter((e) => isEventId(e?.id));
+      $('[data-mine]').hidden = !own.length;
+      $('[data-mine-list]').replaceChildren(...own.map(mineCard));
+      if (list.error || !Array.isArray(list.data)) say('ივენთები ვერ ჩაიტვირთა. სცადე გვერდის განახლება.', true);
+      else {
+        const { upcoming, past } = splitEvents(list.data, today);
+        fill('upcoming', upcoming);
+        fill('past', past);
+        say(upcoming.length || past.length ? '' : 'ივენთი ჯერ არ არის. დაამატე პირველი.');
+      }
+    }
+  }
+</script>
