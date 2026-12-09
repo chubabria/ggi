@@ -16,7 +16,7 @@ const names = (list) => list.map((r) => r.name);
 
 describe('ტიპი', () => {
   it('სოლო ცალკეა; კომპანია, გუნდი და უცნობი ფორმა სტუდიაა', () => {
-    expect(Object.keys(TYPES)).toEqual(['studio', 'solo']);
+    expect(Object.keys(TYPES)).toEqual(['studio', 'solo', 'early']);
     expect(typeOf('solo')).toBe('solo');
     for (const kind of ['company', 'team', undefined, null, '', 'სხვა']) expect(typeOf(kind)).toBe('studio');
   });
@@ -133,5 +133,24 @@ describe('როლის ცნობა ტექსტიდან', () => {
     expect(Object.keys(ROLES)).toEqual(['dev', 'art', 'design', 'audio', 'qa']);
     expect(isRole('art')).toBe(true);
     for (const bad of ['all', '', 'toString', undefined]) expect(isRole(bad)).toBe(false);
+  });
+});
+
+describe('გუნდი: ვისაც ჯერ საჩვენებელი არაფერი აქვს', () => {
+  it('თამაშის, საიტის და მაღაზიის გვერდის გარეშე ჩანაწერი ცალკე ტიპია', async () => {
+    const { showsSomething, matches } = await import('../../src/lib/studio-catalog.js');
+    expect(showsSomething({ games: 0, links: { LinkedIn: 'https://www.linkedin.com/in/x', Instagram: 'https://www.instagram.com/x' } })).toBe(false);
+    expect(showsSomething({})).toBe(false);
+    expect(showsSomething({ games: 1 })).toBe(true);
+    expect(showsSomething({ website: 'https://fndr.ge/' })).toBe(true);
+    expect(showsSomething({ links: { Steam: 'https://store.steampowered.com/app/2412280/' } })).toBe(true);
+    expect(showsSomething({ links: { 'itch.io': 'https://nebitula.itch.io/' } })).toBe(true);
+    expect(typeOf('solo', false)).toBe('early'); expect(typeOf('team', false)).toBe('early'); expect(typeOf('team', true)).toBe('studio');
+    // „ყველა“ გუნდებს არ აჩვენებს; მათი ჩანართი მხოლოდ მათ.
+    const all = { type: 'all', q: '', city: '', platform: '', focus: '' };
+    expect(matches({ type: 'early', name: 'Rodi' }, all)).toBe(false);
+    expect(matches({ type: 'studio', name: 'Kolkhi' }, all)).toBe(true);
+    expect(matches({ type: 'early', name: 'Rodi' }, { ...all, type: 'early' })).toBe(true);
+    expect(matches({ type: 'studio', name: 'Kolkhi' }, { ...all, type: 'early' })).toBe(false);
   });
 });

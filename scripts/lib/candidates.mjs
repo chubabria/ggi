@@ -85,9 +85,9 @@ export function notOwnSite(url) {
 }
 
 // კატალოგში სტუდია რაღაცით უნდა ჩანდეს: საკუთარი საიტით ან მაღაზიის გვერდით, საიდანაც მისი თამაში წამოვა.
-const STORE = /^https:\/\/(store\.steampowered\.com\/(app|developer|publisher|curator)\/|play\.google\.com\/store\/|apps\.apple\.com\/|[a-z0-9-]+\.itch\.io(\/|$))/i;
-export const hasShowcase = (f) => (isUrl(f?.website) && !notOwnSite(f.website)) || Object.values(f?.links ?? {}).some((u) => STORE.test(String(u)));
+export const hasShowcase = (f) => (isUrl(f?.website) && !notOwnSite(f.website)) || Object.values(f?.links ?? {}).some((u) => STORE_PAGE.test(String(u)));
 
+import { STORE_PAGE } from '../../src/lib/studio-catalog.js';
 export const candidateUrls = (c) => [c.fields?.website, ...Object.values(c.fields?.links ?? {})].filter(isUrl);
 
 // 1) ფორმის შემოწმება, ქსელის გარეშე. existing: [{ slug, name, urls: [] }], rejected: [{ name }].

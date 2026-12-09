@@ -13,7 +13,8 @@ const post = (n, over = {}) => ({
 
 const cards = (page) => page.locator('#studios [data-card]');
 const shown = (page) => page.locator('#studios [data-card]:visible');
-const rows = (page) => cards(page).evaluateAll((els) => els.map((e) => ({
+// მთავარი სია: „გუნდი“ (ვისაც ჯერ საჩვენებელი არაფერი აქვს) მხოლოდ თავის ჩანართში ჩანს.
+const rows = (page) => cards(page).evaluateAll((els) => els.filter((e) => e.dataset.type !== 'early').map((e) => ({
   type: e.dataset.type, name: e.dataset.name, city: e.dataset.city, games: Number(e.dataset.games),
   platforms: e.dataset.platforms ? e.dataset.platforms.split('|') : [], focus: e.dataset.focus ? e.dataset.focus.split('|') : [],
 })));
@@ -48,6 +49,24 @@ test.describe('სტუდიების კატალოგი', () => {
     await expect(page.locator('[data-none]')).toBeHidden();
     await expect(page.locator('[data-add]')).toBeVisible();
     await expect(page.locator('[data-add]')).toHaveAttribute('href', /\/how-we-work\/#studios$/);
+    await noOverflow(page);
+  });
+
+  test('გუნდი ცალკე ჩანართშია და მთავარ სიაში არ ჩანს', async ({ page }) => {
+    await page.goto('/studios/');
+    const early = await cards(page).evaluateAll((els) => els.filter((e) => e.dataset.type === 'early').map((e) => e.dataset.name));
+    expect(early.length).toBeGreaterThan(0);
+    for (const name of early) expect(await shownNames(page)).not.toContain(name);
+    await expect(page.locator('[data-early-note]')).toBeHidden();
+    await seg(page, 'early').click();
+    await expect(shown(page)).toHaveCount(early.length);
+    expect((await shownNames(page)).sort()).toEqual([...early].sort());
+    await expect(page.locator('[data-early-note]')).toBeVisible();
+    await expect(page).toHaveURL(/type=early/);
+    // არცერთს არ აქვს თამაში კატალოგში.
+    expect(await shown(page).evaluateAll((els) => els.every((e) => e.dataset.games === '0'))).toBe(true);
+    await clear(page).click();
+    await expect(page.locator('[data-early-note]')).toBeHidden();
     await noOverflow(page);
   });
 

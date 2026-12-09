@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import YAML from 'yaml';
 import { estimate, span, usd } from '../../src/lib/revenue.js';
+import { typeOf, showsSomething } from '../../src/lib/studio-catalog.js';
 import { GENRES, PLATFORMS, STATUS, AI, PRICE, LIMITS as CARD_LIMITS, cardOf } from '../../src/lib/cards.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -929,21 +930,29 @@ describe('ახალი ჩარჩო და სტუდიების კ
 
   it('კატალოგი: ყველა სტუდია ერთხელ, სწორი ტიპით და თავის გვერდზე ბმულით', () => {
     const page = html('studios/index.html');
-    const cards = page.match(/<a class="scard (studio|solo)"[^>]*>/g);
+    const cards = page.match(/<a class="scard (studio|solo|early)"[^>]*>/g);
     expect(cards).toHaveLength(studios.length);
-    for (const s of studios) {
-      const type = s.data.kind === 'solo' ? 'solo' : 'studio';
-      expect(cards.filter((c) => c.includes(`href="${BASE}studios/${s.slug}/"`) && c.includes(`data-type="${type}"`)), s.slug).toHaveLength(1);
+    // „გუნდი“ (early): ვისაც არც თამაში აქვს კატალოგში, არც საიტი, არც მაღაზიის გვერდი. მთავარ სიაში არ ითვლება.
+    const games = frontmatter('games');
+    const typeOfStudio = (st) => typeOf(st.data.kind, showsSomething({ games: games.filter((g) => g.data.studio === st.slug).length, website: st.data.website, links: st.data.links }));
+    const n = { studio: 0, solo: 0, early: 0 };
+    for (const st of studios) {
+      const type = typeOfStudio(st); n[type]++;
+      const mine = cards.filter((c) => c.includes(`href="${BASE}studios/${st.slug}/"`) && c.includes(`data-type="${type}"`));
+      expect(mine, st.slug).toHaveLength(1);
+      expect(/ hidden[ >]/.test(mine[0]), `${st.slug}: მხოლოდ გუნდია თავიდან დამალული`).toBe(type === 'early');
     }
-    const solo = studios.filter((s) => s.data.kind === 'solo').length;
-    expect(solo).toBeGreaterThan(0);
-    expect(page).toContain(`<b data-n="studio">${studios.length - solo}</b>`);
-    expect(page).toContain(`<b data-n="solo">${solo}</b>`);
-    expect(page).toContain(`<b data-shown>${studios.length}</b> ნაჩვენებია`);
+    expect(n.solo).toBeGreaterThan(0); expect(n.studio).toBeGreaterThan(0);
+    const main = n.studio + n.solo;
+    expect(page).toContain(`<b data-n="studio">${n.studio}</b>`);
+    expect(page).toContain(`<b data-n="solo">${n.solo}</b>`);
+    expect(page).toContain(`<b data-shown>${main}</b> ნაჩვენებია`);
     // ტიპის ღილაკებზე იგივე რიცხვებია.
-    expect(page).toMatch(new RegExp(`data-type="all" aria-pressed="true">.*?ყველა<span>${studios.length}</span>`));
-    expect(page).toMatch(new RegExp(`data-type="studio" aria-pressed="false">.*?სტუდია<span>${studios.length - solo}</span>`));
-    expect(page).toMatch(new RegExp(`data-type="solo" aria-pressed="false">.*?სოლო<span>${solo}</span>`));
+    expect(page).toMatch(new RegExp(`data-type="all" aria-pressed="true">.*?ყველა<span>${main}</span>`));
+    expect(page).toMatch(new RegExp(`data-type="studio" aria-pressed="false">.*?სტუდია<span>${n.studio}</span>`));
+    expect(page).toMatch(new RegExp(`data-type="solo" aria-pressed="false">.*?სოლო<span>${n.solo}</span>`));
+    if (n.early) expect(page).toMatch(new RegExp(`data-type="early" aria-pressed="false">.*?გუნდი<span>${n.early}</span>`));
+    else expect(page).not.toContain('data-type="early" aria-pressed');
   });
 
   it('კატალოგი: ფილტრებში მხოლოდ ის ჩანს, რაც მონაცემებშია', () => {
