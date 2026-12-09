@@ -346,7 +346,9 @@ test.describe('რას ვხედავთ: მოვლენები', ()
     await mockSupabase(page, { signedIn: true, db: {
       'rpc/post_get': [{ id: PID, kind: 'devlog', title: 'დემო მზადაა', body: 'პოსტის ტექსტი, რომელიც საჯაროა და ყველას უჩანს.', game_slug: 'hellven', username: 'gamer_one', display_name: 'გეიმერი',
         created_at: '2026-10-01T10:00:00Z', edited_at: null, status: 'published', hidden_reason: null, comments: 0, likes: 3, liked: false, mine: false, flagged: false }],
-      'rpc/comment_list': [], 'rpc/my_rank': 0, 'rpc/like_post': 4, 'rpc/add_comment': PID, 'rpc/flag_content': 'ok', profile_stats: [profile()],
+      'rpc/comment_list': [{ id: 'dddddddd-0000-4000-8000-0000000000d1', parent_id: null, body: 'სხვისი კომენტარი', username: 'dev_nika', display_name: '', created_at: '2026-10-02T10:00:00Z',
+        edited_at: null, score: 0, my_vote: 0, status: 'published', hidden_reason: null, mine: false, flagged: false }],
+      'rpc/my_rank': 0, 'rpc/like_post': 4, 'rpc/add_comment': PID, 'rpc/vote_comment': 1, 'rpc/flag_content': 'ok', profile_stats: [profile()],
     } });
     await answered(page, 'yes');
     await page.goto(`/posts/view/?id=${PID}`);
@@ -363,6 +365,13 @@ test.describe('რას ვხედავთ: მოვლენები', ()
       { event: 'comment_add', kind: 'devlog', target: undefined },
       { event: 'content_flag', kind: undefined, target: 'post' },
     ]);
+    // პასუხი და ხმა კომენტარზე: ითვლება მხოლოდ ის, რომ მოხდა
+    await page.locator('[data-comment-list] [data-up]').click();
+    await page.locator('[data-comment-list] [data-reply]').click();
+    await page.locator('[data-reply-form] textarea').fill(COMMENT);
+    await page.locator('[data-reply-form] button[type="submit"]').click();
+    const thread = () => ph.events.filter((e) => ['comment_vote', 'comment_add'].includes(e.event)).map((e) => [e.event, e.properties.kind, e.properties.value, e.properties.reply]);
+    await expect.poll(thread, T).toEqual([['comment_add', 'devlog', undefined, undefined], ['comment_vote', 'devlog', 'up', undefined], ['comment_add', 'devlog', undefined, true]]);
     await page.waitForTimeout(3500); // PostHog მოვლენებს ჯგუფად აგზავნის
     const all = sent(ph);
     for (const secret of [COMMENT, 'საიდუმლო', REASON, USER.id]) expect(all).not.toContain(secret);
@@ -384,6 +393,43 @@ test.describe('რას ვხედავთ: მოვლენები', ()
     await page.waitForTimeout(3500);
     expect(names(ph)).not.toContain('$autocapture'); // ფორმის გვერდზე დაჭერები არ იწერება
     expect(sent(ph)).not.toContain('საიდუმლო');
+  });
+
+  test('ივენთის დამატება და ანგარიშის გამოქვეყნება ითვლება; სათაური, თანხები და შენიშვნა არ მიდის', async ({ page }) => {
+    const EID = 'aaaaaaaa-0000-4000-8000-00000000e001';
+    const past = new Date(Date.now() - 20 * 864e5).toISOString().slice(0, 10);
+    const event = { id: EID, kind: 'meetup', title: 'საიდუმლო მითაფი', organizer: 'საიდუმლო გუნდი', starts_on: past, ends_on: null, place: 'საიდუმლო ადგილი',
+      about: 'საიდუმლო აღწერა, რომელიც ანალიტიკაში არ უნდა მოხვდეს.', link: null, open_books: true, status: 'published', status_reason: null, report_at: null, report_note: null,
+      report_edited_at: null, created_at: '2026-10-01T10:00:00Z', edited_at: null, username: 'tester', display_name: 'ტესტერი', mine: true, comments: 0 };
+    const ph = await watch(page);
+    await mockSupabase(page, { signedIn: true, db: { 'rpc/submit_event': EID, 'rpc/event_get': [event], 'rpc/event_doc_list': [], 'rpc/event_comment_list': [], 'rpc/my_rank': 0,
+      'rpc/event_report': [{ id: 1, type: 'income', amount: 7777.77, currency: 'GEL', party: 'საიდუმლო სპონსორი', purpose: 'საიდუმლო შენატანი', on_date: past, voided_at: null, void_reason: null, created_at: '2026-11-20T10:00:00Z', late: false }],
+      'rpc/publish_event_report': 'ok', profile_stats: [profile()] } });
+    await answered(page, 'yes');
+    await page.goto('/events/new/');
+    await expect.poll(() => names(ph), T).toContain('$pageview');
+    await page.locator('#event-kind').selectOption('meetup');
+    await page.locator('#event-title').fill(event.title);
+    await page.locator('#event-organizer').fill(event.organizer);
+    await page.locator('#event-starts').fill(past);
+    await page.locator('#event-place').fill(event.place);
+    await page.locator('#event-about').fill(event.about);
+    await page.locator('input[name="openBooks"]').check();
+    await page.locator('[data-submit]').click();
+    await page.waitForURL(/\/events\/view\//);
+    const added = () => ph.events.filter((e) => e.event === 'event_submit').map((e) => ({ kind: e.properties.kind, open_books: e.properties.open_books }));
+    await expect.poll(added, T).toEqual([{ kind: 'meetup', open_books: true }]);
+
+    await page.goto(`/events/manage/?id=${EID}`);
+    await page.locator('#report-note').fill('საიდუმლო შენიშვნა');
+    const pub = page.locator('[data-publish]');
+    await pub.click();
+    await pub.click();
+    await expect(page.locator('[data-publish-msg]')).toHaveText('ანგარიში გამოქვეყნდა.');
+    await expect.poll(() => names(ph).filter((n) => n === 'event_report'), T).toHaveLength(1);
+    await page.waitForTimeout(3500);
+    const all = sent(ph);
+    for (const secret of ['საიდუმლო', '7777', USER.id]) expect(all).not.toContain(secret);
   });
 
   test('სიახლის წაკითხვა ითვლება სტუმარზეც, ერთხელ', async ({ page }) => {

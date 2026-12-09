@@ -60,6 +60,20 @@ export async function mockSupabase(page, { signedIn = false, db = {}, fail = {},
       return json(200, {});
     }
 
+    // Storage (ივენთის დოკუმენტები): ატვირთვა POST /storage/v1/object/<ყუთი>/<ბილიკი>, წაშლა DELETE /storage/v1/object/<ყუთი>
+    // სხეულით { prefixes }. calls-ში იწერება { storage: 'upload' | 'remove', path, body, type }; fail['storage/upload'] და
+    // fail['storage/remove'] = { status, message } Storage-ის შეცდომის ფორმით.
+    if (url.pathname.startsWith('/storage/v1/')) {
+      const path = url.pathname.replace('/storage/v1/object/', '');
+      if (method === 'GET') return route.fulfill({ status: 200, headers: { ...CORS, 'content-type': 'application/pdf' }, body: '%PDF-1.4' });
+      const op = method === 'DELETE' ? 'remove' : 'upload';
+      calls.push({ method, storage: op, path, body, type: req.headers()['content-type'] || '' });
+      const bad = fail[`storage/${op}`];
+      if (bad) return json(bad.status || 400, { statusCode: String(bad.status || 400), error: bad.error || 'Error', message: bad.message || 'failed' });
+      if (op === 'remove') return json(200, (body?.prefixes || []).map((name) => ({ name })));
+      return json(200, { Id: 'ffffffff-0000-4000-8000-00000000000f', Key: path });
+    }
+
     const table = url.pathname.replace('/rest/v1/', '');
     if (method !== 'GET') {
       calls.push({ method, table, query: Object.fromEntries(url.searchParams), body });

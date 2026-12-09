@@ -1,0 +1,92 @@
+---
+// კომენტარების სექცია პოსტის ან ივენთის ქვეშ. შიგთავსს ავსებს src/lib/thread.js (mountThread);
+// აქ მხოლოდ ჩარჩოა: სათაური, დალაგება, სია და ახალი კომენტარის ფორმა.
+import { LIMITS, SORTS } from '../lib/posts.js';
+import { url } from '../lib/url.js';
+
+const { heading = 'კომენტარები', label = 'შენი კომენტარი', guest = 'კომენტარის დასაწერად' } = Astro.props;
+---
+<section class="comments" id="comments" data-comments hidden>
+  <div class="section-head">
+    <h2>{heading}</h2><span data-count></span>
+  </div>
+  <div class="thread-tools" data-tools hidden>
+    <label for="comment-sort">დალაგება</label>
+    <select id="comment-sort" data-sort>
+      {Object.entries(SORTS).map(([key, name]) => <option value={key}>{name}</option>)}
+    </select>
+  </div>
+  <div class="thread" data-comment-list></div>
+  <div class="panel comment-box ph-no-capture" data-comment-box>
+    <p class="muted" data-guest hidden>{guest} <a href={url('/login/')}>შედი ანგარიშში</a>.</p>
+    <form data-comment-form hidden>
+      <div class="field">
+        <label for="comment-body">{label}</label>
+        <textarea id="comment-body" name="body" maxlength={LIMITS.comment[1]} required></textarea>
+      </div>
+      <button class="btn" type="submit">დაწერა</button>
+      <p class="msg" data-comment-msg role="status"></p>
+    </form>
+  </div>
+</section>
+
+<style is:global>
+  /* კომენტარებს JS ქმნის, ამიტომ სტილი საერთოა და არა კომპონენტზე მიბმული. */
+  .comments { max-width: 760px; }
+  .comments .msg:empty { display: none; }
+  .thread-tools { display: flex; align-items: center; gap: 10px; margin: -6px 0 10px; }
+  .thread-tools label { margin: 0; }
+  .thread-tools select { width: auto; padding: 6px 10px; font-size: .9rem; }
+  .comment { padding: 14px 0 2px; scroll-margin-top: 90px; }
+  .thread > .comment { border-bottom: 1px solid var(--line); padding-bottom: 12px; }
+  .comment-head { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 4px; }
+  .comment-who { flex: 1 1 auto; min-width: 0; min-height: 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; }
+  .comment-body { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 8px; }
+  .comment.is-hidden > .comment-body { color: var(--muted); }
+  .comment.is-target > .comment-head, .comment.is-target > .comment-body { background: var(--panel2); box-shadow: 0 0 0 6px var(--panel2); border-radius: 4px; }
+  .comment.is-folded > :not(.comment-head) { display: none; }
+  .comment-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; }
+  .replies { margin-left: 9px; padding-left: 16px; border-left: 2px solid var(--line); }
+  .replies.flat { margin-left: 0; padding-left: 0; border-left: 0; }
+  @media (max-width: 640px) { .replies { margin-left: 4px; padding-left: 10px; } }
+
+  /* ჩაკეცვა, ხმა, პასუხი: პატარა ღილაკები ჩარჩოს გარეშე. */
+  .fold, .vote, .reply, .dots {
+    font: inherit; color: var(--muted); background: transparent; border: 0; border-radius: 6px; cursor: pointer;
+    min-width: 32px; min-height: 32px; padding: 0 6px; display: inline-flex; align-items: center; justify-content: center;
+  }
+  .fold { font: 600 .8rem var(--mono, monospace); padding: 0 2px; min-width: 0; }
+  .fold:hover, .vote:hover:not([disabled]), .reply:hover, .dots:hover { color: var(--white); background: var(--panel2); }
+  .votes { display: inline-flex; align-items: center; gap: 2px; }
+  .vote { font-size: .8rem; }
+  .vote[disabled] { opacity: .45; cursor: not-allowed; }
+  .vote.up[aria-pressed='true'] { color: var(--hot); }
+  .vote.down[aria-pressed='true'] { color: #7aa2ff; }
+  .score { min-width: 1.6em; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .reply { font-size: .87rem; font-weight: 600; }
+
+  /* „⋯“ მენიუ კომენტარის მარჯვენა კიდეზე. */
+  .menu-wrap { position: relative; flex: none; }
+  .dots { font-size: 1.3rem; line-height: 1; }
+  .menu {
+    position: absolute; right: 0; top: calc(100% + 4px); z-index: 20; min-width: 190px; padding: 6px;
+    background: var(--panel); border: 1px solid var(--line2); border-radius: 10px; box-shadow: 0 10px 30px rgba(0, 0, 0, .45);
+    display: grid; gap: 2px;
+  }
+  .menu-item {
+    font: inherit; font-size: .9rem; text-align: left; color: var(--text); background: transparent; border: 0; border-radius: 6px;
+    min-height: 38px; padding: 0 12px; cursor: pointer; white-space: nowrap;
+  }
+  .menu-item:hover:not([disabled]) { background: var(--panel2); color: var(--white); }
+  .menu-item[disabled] { color: var(--muted); cursor: not-allowed; }
+  .menu-item[data-armed] { color: var(--hot); }
+
+  .reply-form { display: grid; gap: 10px; margin: 6px 0 10px; }
+  .reply-form textarea { min-height: 90px; }
+  .reply-form .acts, .reason-form { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .reply-form .msg, .reason-form .msg { flex-basis: 100%; margin: 0; }
+  .reason-form { margin-top: 10px; }
+  .reason-form input { flex: 1 1 260px; min-width: 0; }
+  .comment-box { margin-top: 20px; background: transparent; border-style: dashed; border-color: #343844; }
+  .comment-box p { margin: 0; }
+</style>
