@@ -73,6 +73,17 @@ export function urlKey(url) {
   return (u.hostname.replace(/^www\./, '') + u.pathname.replace(/\/+$/, '')).toLowerCase();
 }
 
+// website სტუდიის საკუთარი საიტია. მაღაზია, სოციალური ქსელი და ბმულების გვერდი links-ში იწერება
+// (კატალოგში ასე მოხვდა steamdeck.com და linktr.ee ვებგვერდად).
+const NOT_OWN_SITE = ['steampowered.com', 'steamcommunity.com', 'steamdeck.com', 'play.google.com', 'apps.apple.com', 'facebook.com', 'instagram.com',
+  'youtube.com', 'youtu.be', 'x.com', 'twitter.com', 'tiktok.com', 'linkedin.com', 't.me', 'discord.gg', 'discord.com', 'linktr.ee', 'bit.ly', 'beacons.ai', 'patreon.com'];
+export function notOwnSite(url) {
+  try {
+    const host = new URL(url).hostname.toLowerCase().replace(/^www\./, '');
+    return NOT_OWN_SITE.some((d) => host === d || host.endsWith(`.${d}`));
+  } catch { return false; }
+}
+
 export const candidateUrls = (c) => [c.fields?.website, ...Object.values(c.fields?.links ?? {})].filter(isUrl);
 
 // 1) ფორმის შემოწმება, ქსელის გარეშე. existing: [{ slug, name, urls: [] }], rejected: [{ name }].
@@ -102,6 +113,7 @@ export function checkShape(slug, c, { existing = [], rejected = [], include = {}
   for (const k of ['focus', 'platforms']) if (f[k] !== undefined && !(Array.isArray(f[k]) && f[k].every((x) => typeof x === 'string' && x.trim()))) p.push(`fields.${k}: სტრიქონების სია`);
   for (const k of ['city', 'hqCountry']) if (f[k] !== undefined && (typeof f[k] !== 'string' || !f[k].trim())) p.push(`fields.${k}: ტექსტი`);
   if (f.website !== undefined && !isUrl(f.website)) p.push('fields.website: ბმული არ არის');
+  else if (f.website !== undefined && notOwnSite(f.website)) p.push('fields.website: ეს სტუდიის საკუთარი საიტი არ არის (მაღაზია, სოციალური ქსელი ან ბმულების გვერდი): გადაიტანე fields.links-ში');
   if (f.links !== undefined) {
     if (!f.links || typeof f.links !== 'object' || Array.isArray(f.links)) p.push('fields.links: სახელი → ბმული');
     else for (const [n, u] of Object.entries(f.links)) if (!isUrl(u)) p.push(`fields.links.${n}: ბმული არ არის`);

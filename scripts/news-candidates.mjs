@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseFeed, feedImages } from './lib/feed.mjs';
-import { topicOf, pick, RELEASES_URL, releaseAppIds, releaseFinding, checkNewsText, newsFileName, newsMarkdown, ogImage, safeImage, withImage } from './lib/news.mjs';
+import { topicOf, pick, RELEASES_URL, releaseAppIds, releaseFinding, checkNewsText, newsFileName, newsMarkdown, ogImage, safeImage, withImage, withoutImage } from './lib/news.mjs';
 import { QUESTIONS, fingerprint, reviewProblems } from './lib/review.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -50,25 +50,53 @@ async function allFeedImages() {
 }
 const steamHeader = async (id) => safeImage(JSON.parse(await get(`https://store.steampowered.com/api/appdetails?appids=${id}&cc=us&l=english`, 'application/json'))?.[id]?.data?.header_image);
 
+// სურათი მართლა იტვირთება სხვა საიტიდან? ზოგი გამოცემა მისამართს იძლევა, მაგრამ გარე საიტს სურათს არ აჩვენებს (403).
+// ამოწმებს ისე, როგორც ბრაუზერი ჩვენი გვერდიდან მოითხოვს: Referer-ის გარეშე.
+async function imageLoads(url) {
+  try {
+    const res = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36', accept: 'image/avif,image/webp,image/*,*/*;q=0.8' }, signal: AbortSignal.timeout(15000) });
+    const ok = res.ok && /^image\//.test(res.headers.get('content-type') ?? '');
+    await res.body?.cancel();
+    return ok;
+  } catch { return false; }
+}
+async function firstLoading(candidates) {
+  for (const u of candidates) if (u && await imageLoads(u)) return u;
+  return undefined;
+}
+
 if (cmd === 'images') {
-  // უკვე გამოქვეყნებულ AI ამბებს, რომლებსაც სურათი არ აქვთ, სურათი ემატება წყაროდან.
-  let added = 0;
+  // გამოქვეყნებული AI ამბები: ვისაც სურათი არ აქვს, ემატება წყაროდან; ვისი სურათიც აღარ იტვირთება, იხსნება (ბარათი თემის ფერით ჩანს).
+  let added = 0, removed = 0;
   const fromFeeds = await allFeedImages();
   for (const file of fs.readdirSync(NEWS).filter((f) => f.endsWith('.md'))) {
-    const md = fs.readFileSync(path.join(NEWS, file), 'utf8');
+    let md = fs.readFileSync(path.join(NEWS, file), 'utf8');
     const src = /^sourceUrl:\s*"([^"]+)"/m.exec(md)?.[1];
-    if (!src || !/^ai:\s*true/m.test(md) || /^image:/m.test(md)) continue;
+    if (!src || !/^ai:\s*true/m.test(md)) continue;
+    const has = /^image:\s*"([^"]+)"/m.exec(md)?.[1];
+    if (has) {
+      if (await imageLoads(has)) continue;
+      md = withoutImage(md); removed++;
+      console.log(`✗ ${file}: სურათი აღარ იტვირთება, მოიხსნა`);
+    }
     const app = /^https:\/\/store\.steampowered\.com\/app\/(\d+)\//.exec(src)?.[1];
     let image;
-    try { image = app ? await steamHeader(app) : (await articleImage(src)) ?? safeImage(fromFeeds.get(src)); } catch { image = undefined; }
+    try { image = await firstLoading(app ? [await steamHeader(app)] : [await articleImage(src), safeImage(fromFeeds.get(src))].filter((u) => u !== has)); } catch { image = undefined; }
     const next = withImage(md, image);
-    if (next !== md) { fs.writeFileSync(path.join(NEWS, file), next); added++; }
-    console.log(`${next !== md ? '✓' : '–'} ${file}`);
+    if (next !== md) { added++; console.log(`✓ ${file}`); }
+    fs.writeFileSync(path.join(NEWS, file), next);
     await sleep(300);
   }
-  console.log(`\nსურათი დაემატა ${added} ამბავს.`);
+  console.log(`\nსურათი დაემატა ${added} ამბავს, მოიხსნა ${removed}.`);
 } else if (cmd === 'scan') {
   if (!config?.enabled) { console.log('სიახლეების აგენტი პარამეტრებში გამორთულია (news.enabled).'); process.exit(0); }
+  // მეორე ცდის ამბები ელოდება: წყაროებს თავიდან არ ვკითხულობთ, რომ ისინი არ დაიკარგოს.
+  const waitingRetry = (readJson(FINDINGS, null)?.findings ?? []).filter((x) => x.retry);
+  if (waitingRetry.length) {
+    console.log(`მეორე ცდა: ${waitingRetry.length} ამბავი. დაწერე თავიდან, უარის მიზეზის გათვალისწინებით:`);
+    for (const x of waitingRetry) console.log(`  [${x.topic}] ${x.title} [${x.id}]\n    უარის მიზეზი: ${x.retry.reason}`);
+    process.exit(0);
+  }
   const seen = readJson(SEEN, []);
   const unreadable = [];
   let items = [];
@@ -88,7 +116,7 @@ if (cmd === 'images') {
   const findings = pick(items, { seen, cutoff: Date.now() - config.days * 864e5, limits, published });
   // სურათი: სტატიის საკუთარი გასაზიარებელი სურათი. გვერდიდან მხოლოდ ეს მისამართი გადმოდის; ტექსტს აგენტი ვერ ხედავს.
   for (const f of findings) {
-    f.image = (await articleImage(f.url)) ?? safeImage(feedImage.get(f.url));
+    f.image = await firstLoading([await articleImage(f.url), safeImage(feedImage.get(f.url))]);
     await sleep(300);
   }
 
@@ -120,6 +148,7 @@ if (cmd === 'images') {
   const seen = readJson(SEEN, []);
   const taken = new Set(fs.readdirSync(NEWS));
   const titles = readJson(TITLES, []);
+  const retry = [];
   let bad = 0, waiting = 0, done = 0;
   for (const it of f.findings) {
     const text = readJson(path.join(TEXTS, `${it.id}.json`), null);
@@ -127,12 +156,20 @@ if (cmd === 'images') {
     if (problems.length) { bad++; console.log(`✗ ${it.id}\n${list(problems)}`); continue; }
     const bundle = { finding: it, text };
     if (cmd === 'check') { console.log(`✓ ${it.id}${text.skip ? ` (გამოტოვებულია: ${text.reason})` : ''}`); continue; }
-    if (cmd === 'for-review') { if (!text.skip) console.log(JSON.stringify({ id: it.id, sha: fingerprint(bundle), questions: QUESTIONS.news, source: it, georgianText: text }, null, 1)); continue; }
+    if (cmd === 'for-review') { if (!text.skip) console.log(JSON.stringify({ id: it.id, sha: fingerprint(bundle), questions: QUESTIONS.news, source: { ...it, retry: undefined }, georgianText: text }, null, 1)); continue; }
     const mark = () => { seen.push(it.id); fs.rmSync(path.join(TEXTS, `${it.id}.json`), { force: true }); fs.rmSync(path.join(REVIEWS, `${it.id}.json`), { force: true }); };
     if (text.skip) { mark(); console.log(`– ${it.id}: გამოტოვებულია (${text.reason})`); continue; }
     const review = readJson(path.join(REVIEWS, `${it.id}.json`), null);
     // ამბავი, რომელსაც გადამმოწმებელმა უარი უთხრა, შემდეგ გაშვებაზე თავიდან არ უნდა მოვიდეს.
-    if (review?.verdict === 'no' && review.sha === fingerprint(bundle)) { mark(); console.log(`– ${it.id}: რევიუმ უარი უთხრა (${review.reason})`); continue; }
+    if (review?.verdict === 'no' && review.sha === fingerprint(bundle)) {
+      // პირველი უარი: აგენტს ერთი მეორე ცდა აქვს, უარის მიზეზით ხელში. მეორე უარი საბოლოოა.
+      if (!it.retry) {
+        retry.push({ ...it, retry: { reason: String(review.reason || 'მიზეზი არ წერია').slice(0, 500) } });
+        fs.rmSync(path.join(TEXTS, `${it.id}.json`), { force: true }); fs.rmSync(path.join(REVIEWS, `${it.id}.json`), { force: true });
+        console.log(`↻ ${it.id}: რევიუმ უარი უთხრა, მეორე ცდა (${review.reason})`);
+      } else { mark(); console.log(`– ${it.id}: რევიუმ მეორედაც უარი უთხრა (${review.reason})`); }
+      continue;
+    }
     const rp = reviewProblems('news', bundle, review);
     if (rp.length) { waiting++; console.log(`⏸ ${it.id}\n${list(rp)}`); continue; }
     const file = newsFileName(it, taken); taken.add(file);
@@ -144,8 +181,10 @@ if (cmd === 'images') {
   if (cmd === 'apply') {
     fs.writeFileSync(SEEN, JSON.stringify(seen.slice(-3000), null, 0) + '\n');
     fs.writeFileSync(TITLES, JSON.stringify(titles.slice(-400), null, 1) + '\n');
-    fs.rmSync(FINDINGS);
+    if (retry.length) fs.writeFileSync(FINDINGS, JSON.stringify({ date: f.date, findings: retry, unreadable: [] }, null, 2) + '\n');
+    else fs.rmSync(FINDINGS);
     console.log(`\nჩაიწერა ${done}, რევიუს გარეშე დარჩა ${waiting}, ტექსტის გარეშე ან შეცდომით ${bad}.`);
+    if (retry.length) console.log(`მეორე ცდა სჭირდება ${retry.length} ამბავს: კიდევ ერთხელ news-scout (ის მათ თავიდან დაწერს) და reviewer.`);
   } else if (cmd === 'check') process.exitCode = bad ? 1 : 0;
 } else {
   console.log('გამოყენება: node scripts/news-candidates.mjs scan | check | for-review | apply | images');

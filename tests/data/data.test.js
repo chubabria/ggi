@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import YAML from 'yaml';
 import { validateLedger, validateGoals, validateAds } from '../../src/lib/validate.js';
 import { validateStats } from '../../scripts/lib/stats.mjs';
+import { notOwnSite } from '../../scripts/lib/candidates.mjs';
 import { sniffImage, imageSize } from '../../src/lib/cards.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -92,6 +93,8 @@ describe('სტუდიები და ვაკანსიები', () =>
     for (const k of ['name', 'summary', 'source']) expect(s.data[k], k).toBeTruthy();
     expect(['georgian', 'foreign']).toContain(s.data.origin);
     for (const k of ['website', 'careersUrl']) if (s.data[k]) expect(isUrl(s.data[k]), k).toBe(true);
+    // website სტუდიის საკუთარი საიტია; მაღაზია, სოციალური ქსელი და ბმულების გვერდი links-ში იწერება.
+    if (s.data.website) expect(notOwnSite(s.data.website), `website: ${s.data.website}`).toBe(false);
     if (s.data.logo) {
       // ლოგო ჩვენთან ინახება (სხვის სერვერზე არ მივუთითებთ), კვადრატულია და პატარა: ბარათზე 48, სტუდიის გვერდზე 120 პიქსელია.
       expect(s.data.logo).toBe(`/img/studios/${s.slug}.webp`);

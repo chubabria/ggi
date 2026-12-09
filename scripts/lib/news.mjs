@@ -118,6 +118,8 @@ export function checkNewsText(finding, text) {
   return p;
 }
 
+export const withoutImage = (md) => String(md).replace(/^image:.*\r?\n/m, '');
+
 // ── საიტის ფაილი ──────────────────────────────────────────────────────────
 const y = (v) => JSON.stringify(String(v));
 export function newsFileName(finding, taken = new Set()) {
