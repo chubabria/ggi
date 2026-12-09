@@ -1,0 +1,38 @@
+{
+  "studios": {
+    "enabled": true,
+    "maxPerRun": 8,
+    "retryPending": true,
+    "sources": {
+      "steam": true,
+      "itch": true,
+      "mobileStores": true,
+      "georgianMedia": true,
+      "gameJams": true,
+      "foreignStudioOffices": true
+    },
+    "include": {
+      "solo": true,
+      "foreign": true
+    },
+    "activeWithinYears": 5
+  },
+  "jobs": {
+    "enabled": true,
+    "maxPerRun": 15,
+    "recheckDays": 60
+  },
+  "review": {
+    "enabled": true,
+    "auditPublished": true
+  },
+  "watch": {
+    "enabled": true,
+    "newGames": true,
+    "statusChanges": true,
+    "news": true,
+    "newsDays": 8,
+    "maxNewsPerRun": 5,
+    "developerAliases": {}
+  }
+}

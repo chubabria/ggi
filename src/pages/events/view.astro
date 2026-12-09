@@ -1,0 +1,290 @@
+---
+// ერთი ივენთი: აღწერა, ფინანსური ანგარიში დოკუმენტებით და კითხვები. /events/view/?id=<ნომერი>. გვერდი სტატიკურია,
+// ყველაფერი ბაზიდან მოდის (supabase/migrations/009_events.sql) და მხოლოდ ტექსტად ჩაიწერება.
+import Base from '../../layouts/Base.astro';
+import Thread from '../../components/Thread.astro';
+import { url } from '../../lib/url.js';
+---
+<Base title="ივენთი" path="/events/view/" description="ივენთი და მისი ფინანსური ანგარიში GGI-ზე.">
+  <div data-event data-list-url={url('/events/')} data-new-url={url('/events/new/')} data-manage-url={url('/events/manage/')} data-profile-url={url('/profile/')}>
+    <nav class="crumbs" aria-label="ნავიგაცია"><a href={url('/events/')}>← ივენთები</a></nav>
+    <p class="muted" data-state role="status">იტვირთება…</p>
+
+    <article class="event" data-view hidden>
+      <div data-tags></div>
+      <h1 data-title></h1>
+      <p class="notice" data-status-note hidden></p>
+      <dl class="facts" data-facts></dl>
+      <div class="post-body" data-about></div>
+      <div class="acts" data-acts></div>
+      <div data-slot></div>
+      <p class="msg" data-msg role="status"></p>
+    </article>
+
+    <section class="report" id="report" data-books hidden>
+      <div class="section-head"><h2>ფინანსური ანგარიში</h2><span data-report-when></span></div>
+      <p class="muted" data-report-state hidden></p>
+      <div data-report-body hidden>
+        <p class="notice">
+          ეს ანგარიში ორგანიზატორისაა. GGI მას არ ამოწმებს: ციფრებისა და დოკუმენტების სისწორეზე პასუხს ორგანიზატორი აგებს.
+          თუ რამე გაუგებარია, იკითხე ქვემოთ.
+        </p>
+        <div class="totals" data-totals></div>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>თარიღი</th><th>ვისგან / ვისთვის</th><th>რისთვის</th><th class="num">თანხა</th><th>დოკუმენტები</th></tr></thead>
+            <tbody data-lines></tbody>
+          </table>
+        </div>
+        <div data-note-wrap hidden>
+          <h3>ორგანიზატორის შენიშვნა</h3>
+          <p class="post-body" data-note></p>
+        </div>
+        <div data-docs-wrap hidden>
+          <h3>საერთო დოკუმენტები</h3>
+          <ul class="docs" data-docs></ul>
+        </div>
+        <div data-doc-slot></div>
+        <p class="msg" data-doc-msg role="status"></p>
+      </div>
+    </section>
+
+    <Thread heading="კითხვები და კომენტარები" label="შენი კითხვა ან კომენტარი" guest="კითხვის დასასმელად" />
+  </div>
+</Base>
+
+<style>
+  .event { max-width: 760px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .event h1 { margin: 6px 0 0; font-size: clamp(1.6rem, 3.6vw, 2.2rem); overflow-wrap: anywhere; }
+  .event p { margin: 0; }
+  .facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; margin: 4px 0; }
+  .facts :global(dt) { color: var(--muted); font-size: .87rem; }
+  .facts :global(dd) { margin: 0; overflow-wrap: anywhere; }
+  .post-body { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); font-size: 1.02rem; line-height: 1.65; margin: 8px 0; }
+  .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  [data-event] :global(.msg:empty) { display: none; }
+  .report { max-width: 960px; }
+  .report h3 { margin: 28px 0 10px; font-size: 1.05rem; }
+  .totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 0 0 18px; }
+  .totals :global(.total) { padding: 16px 18px; display: grid; gap: 6px; }
+  .totals :global(.total-row) { display: flex; justify-content: space-between; gap: 12px; font-variant-numeric: tabular-nums; }
+  .totals :global(.total-row.sum) { border-top: 1px solid var(--line); padding-top: 8px; color: var(--white); font-weight: 700; }
+  .report :global(tr.is-void td:not(.docs-cell)) { color: var(--muted); }
+  .report :global(tr.is-void .amount), .report :global(tr.is-void .purpose) { text-decoration: line-through; }
+  .report :global(.amount.in) { color: var(--good); }
+  .report :global(.line-note) { display: block; font-size: .8rem; color: var(--muted); text-decoration: none; }
+  /* ვიწრო ეკრანზე ცხრილი არ იკუმშება ასო-ასო: გვერდზე გადაიხვევა (.table-scroll). */
+  .report table { min-width: 720px; }
+  .report :global(td) { overflow-wrap: break-word; }
+  .report :global(td.day), .report :global(td.num) { white-space: nowrap; }
+  .report :global(.doc-list), .docs { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .report :global(.doc) { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+  .report :global(.doc-drop) { font: inherit; font-size: .8rem; color: var(--muted); background: transparent; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }
+  .report :global(.doc-drop:hover) { color: var(--hot); }
+</style>
+
+<script>
+  import { supabase, supabaseUrl, currentUser } from '../../lib/supabase.js';
+  import { h, fmtDate } from '../../lib/dom.js';
+  import { money } from '../../config.js';
+  import { threadArgs } from '../../lib/posts.js';
+  import { isEventId, LINE_TYPES, BUCKET, reportState, reportDeadline, totals, fmtDay, shortDay, dateRange, docUrl, isPdf, reasonText, explain } from '../../lib/events.js';
+  import { eventTags } from '../../lib/event-card.js';
+  import { profileLink } from '../../lib/post-card.js';
+  import { mountThread, tell, rich, twice, askReason } from '../../lib/thread.js';
+
+  const root = document.querySelector('[data-event]');
+  if (root) {
+    const $ = (s) => root.querySelector(s);
+    const d = root.dataset;
+    const urls = { profile: d.profileUrl };
+    const state = $('[data-state]');
+    const msg = $('[data-msg]');
+    const say = (text, err = false) => { state.className = err ? 'msg err' : 'muted'; state.textContent = text; state.hidden = !text; };
+    const id = new URLSearchParams(location.search).get('id');
+    const baseTitle = document.title;
+    let user = null;
+    let rank = 0;
+    let event = null;
+    let thread = null;
+
+    // გუნდის გადაწყვეტილება: გამოქვეყნება მიზეზის გარეშე, უარყოფა და დამალვა მიზეზით.
+    async function decide(status, reason = null) {
+      const { error } = await supabase.rpc('decide_event', { eid: event.id, p_status: status, reason });
+      if (error) return error;
+      await load();
+      return null;
+    }
+    const decideNow = (label, attr) => h('button', { class: 'btn small', type: 'button', [attr]: '', onclick: async (ev) => {
+      const btn = ev.currentTarget;
+      btn.disabled = true;
+      const error = await decide('published');
+      if (error) { btn.disabled = false; tell(msg, explain(error), 'err'); }
+    } }, label);
+    const decideWhy = (label, status, ask, attr) => h('button', { class: 'btn ghost small', type: 'button', [attr]: '', onclick: () => askReason($('[data-slot]'), {
+      label: ask, button: label, check: reasonText, said: explain, run: (res) => decide(status, res.reason),
+    }) }, label);
+
+    function renderEvent() {
+      const e = event;
+      document.title = `${e.title} — ${baseTitle}`;
+      $('[data-tags]').replaceChildren(eventTags(e));
+      $('[data-title]').textContent = e.title;
+      const note = $('[data-status-note]');
+      const why = e.status_reason ? ` მიზეზი: ${e.status_reason}` : '';
+      note.hidden = e.status === 'published';
+      note.textContent = e.status === 'pending' ? 'ივენთი განხილვაშია: გუნდი ნახავს და გამოაქვეყნებს. მანამდე სხვებს არ უჩანს.'
+        : e.status === 'rejected' ? `ივენთი უარყოფილია და სხვებს არ უჩანს.${why} შესწორების შემდეგ ისევ გუნდთან წავა.`
+          : e.status === 'hidden' ? `ივენთი დამალულია და სხვებს არ უჩანს.${why}` : '';
+      const link = e.link && /^https:\/\//.test(e.link) ? h('a', { href: e.link, target: '_blank', rel: 'nofollow ugc noopener noreferrer', 'data-link': '' }, e.link) : null;
+      $('[data-facts]').replaceChildren(...[
+        ['როდის', h('span', { 'data-when': '' }, dateRange(e))],
+        ['სად', h('span', { 'data-place': '' }, e.place)],
+        ['ორგანიზატორი', h('span', { 'data-organizer': '' }, e.organizer)],
+        link && ['ბმული', link],
+        ['დაამატა', e.username ? profileLink(urls, e) : 'წაშლილი ანგარიში'],
+      ].filter(Boolean).flatMap(([name, value]) => [h('dt', {}, name), h('dd', {}, value)]));
+      $('[data-about]').replaceChildren(...rich(e.about));
+
+      $('[data-slot]').replaceChildren();
+      $('[data-acts]').replaceChildren(...[
+        e.mine && e.status === 'published' && h('a', { class: 'btn small', href: `${d.manageUrl}?id=${e.id}`, 'data-manage': '' }, e.report_at ? 'ანგარიშის მართვა' : 'ანგარიშის შევსება'),
+        e.mine && e.status !== 'hidden' && h('a', { class: 'btn ghost small', href: `${d.newUrl}?edit=${e.id}`, 'data-edit': '' }, 'შესწორება'),
+        e.mine && ['pending', 'rejected'].includes(e.status) && twice(h('button', { class: 'btn ghost small', type: 'button', 'data-delete': '' }, 'წაშლა'), async () => {
+          const { data, error } = await supabase.rpc('delete_event', { eid: e.id });
+          if (error || data !== true) { tell(msg, error ? explain(error) : 'ვერ წაიშალა. განაახლე გვერდი.', 'err'); return; }
+          location.href = d.listUrl;
+        }),
+        rank >= 2 && ['pending', 'rejected'].includes(e.status) && decideNow('გამოქვეყნება', 'data-approve'),
+        rank >= 2 && e.status === 'pending' && decideWhy('უარყოფა', 'rejected', 'უარყოფის მიზეზი (ორგანიზატორი დაინახავს)', 'data-reject'),
+        rank >= 2 && e.status === 'published' && decideWhy('დამალვა', 'hidden', 'დამალვის მიზეზი (ორგანიზატორი დაინახავს)', 'data-hide'),
+        rank >= 2 && e.status === 'hidden' && decideNow('დაბრუნება', 'data-restore'),
+      ].filter(Boolean));
+    }
+
+    // დოკუმენტი: ბმული ფაილზე; მოხსნილზე მხოლოდ სახელი და მიზეზი. გუნდს აქვს „მოხსნა“ (ფაილი იშლება, ჩანაწერი რჩება).
+    function docItem(doc) {
+      const href = doc.status === 'published' ? docUrl(supabaseUrl, doc.path) : null;
+      const kind = isPdf(doc.path) ? 'PDF' : 'ფოტო';
+      const drop = rank >= 1 && href && h('button', { class: 'doc-drop', type: 'button', 'data-doc-remove': '', onclick: () => askReason($('[data-doc-slot]'), {
+        label: `რატომ იხსნება „${doc.label}“ (ყველა დაინახავს)`, button: 'მოხსნა', check: reasonText, said: explain,
+        run: async (res) => {
+          // ჯერ ფაილი იშლება, მერე ჩანაწერი ინიშნება მოხსნილად: ბაზა უარს ამბობს, სანამ ფაილი ადგილზეა.
+          const gone = await supabase.storage.from(BUCKET).remove([doc.path]);
+          if (gone.error) return { message: 'file not removed' };
+          const { error } = await supabase.rpc('remove_event_doc', { did: doc.id, reason: res.reason });
+          if (error) return error;
+          await loadReport();
+          return null;
+        },
+      }) }, 'მოხსნა');
+      return h('li', { class: 'doc', 'data-doc': doc.id },
+        href ? h('a', { href, target: '_blank', rel: 'noopener noreferrer' }, doc.label) : h('span', { class: 'muted' }, doc.label),
+        href ? h('span', { class: 'small muted' }, kind) : h('span', { class: 'small muted', 'data-removed': '' }, `მოხსნა გუნდმა: ${doc.removed_reason || 'მიზეზი მითითებული არ არის'}`),
+        drop);
+    }
+
+    function renderReport(lines, docs) {
+      const e = event;
+      const st = reportState(e);
+      const deadline = st === 'none' ? '' : fmtDay(reportDeadline(e));
+      const hasBooks = lines.length > 0 || docs.length > 0;
+      const stateEl = $('[data-report-state]');
+      const draft = !e.report_at && hasBooks; // მონახაზს მხოლოდ ორგანიზატორი და გუნდი ხედავს
+      stateEl.textContent = e.report_at ? ''
+        : draft ? 'მონახაზი: ანგარიში ჯერ არ გამოქვეყნებულა. ამას მხოლოდ ორგანიზატორი და გუნდი ხედავს.'
+          : st === 'promised' ? `ორგანიზატორი დაჰპირდა, რომ ივენთის შემდეგ ფინანსურ ანგარიშს დადებს. ვადა: ${deadline}.`
+            : st === 'due' ? `ანგარიში მზადდება. ვადა: ${deadline}.`
+              : st === 'overdue' ? `ანგარიში მოლოდინშია: ვადა ${deadline}-ს გავიდა.`
+                : 'ამ ივენთის ფინანსური ანგარიში არ დევს. ანგარიშის დადება ნებაყოფლობითია.';
+      stateEl.hidden = !stateEl.textContent;
+      stateEl.dataset.reportState = e.report_at ? 'open' : draft ? 'draft' : st;
+      $('[data-report-when]').textContent = e.report_at
+        ? `გამოქვეყნდა ${fmtDate(e.report_at)}${e.report_edited_at ? ` · შენიშვნა შესწორდა ${fmtDate(e.report_edited_at)}` : ''}` : '';
+      $('[data-report-body]').hidden = !hasBooks;
+      if (!hasBooks) return;
+
+      $('[data-totals]').replaceChildren(...totals(lines).map((t) => h('div', { class: 'panel total', 'data-total': t.currency },
+        h('div', { class: 'total-row' }, h('span', { class: 'muted' }, 'შემოვიდა'), h('span', { 'data-income': '' }, money(t.income, t.currency))),
+        h('div', { class: 'total-row' }, h('span', { class: 'muted' }, 'დაიხარჯა'), h('span', { 'data-expense': '' }, money(t.expense, t.currency))),
+        h('div', { class: 'total-row sum' }, h('span', {}, 'ნაშთი'), h('span', { 'data-balance': '' }, money(t.balance, t.currency))))));
+
+      const byLine = new Map();
+      for (const doc of docs) if (doc.line_id != null) byLine.set(String(doc.line_id), [...(byLine.get(String(doc.line_id)) || []), doc]);
+      $('[data-lines]').replaceChildren(...lines.map((l) => {
+        const own = byLine.get(String(l.id)) || [];
+        const income = l.type === 'income';
+        return h('tr', { class: l.voided_at ? 'is-void' : null, 'data-line': l.id, 'data-type': l.type },
+          h('td', { class: 'day' }, shortDay(l.on_date)),
+          h('td', {}, l.party || h('span', { class: 'muted' }, income ? 'ანონიმური' : '—')),
+          h('td', {},
+            h('span', { class: 'purpose' }, l.purpose),
+            l.voided_at && h('span', { class: 'line-note', 'data-void': '' }, `გაუქმდა ${fmtDate(l.voided_at)}: ${l.void_reason || ''}`),
+            l.late && h('span', { class: 'line-note', 'data-late': '' }, `დაემატა გამოქვეყნების შემდეგ, ${fmtDate(l.created_at)}`)),
+          h('td', { class: 'num' }, h('span', { class: income ? 'amount in' : 'amount', title: LINE_TYPES[l.type] }, `${income ? '+' : '−'}${money(l.amount, l.currency)}`)),
+          h('td', { class: 'docs-cell' }, own.length ? h('ul', { class: 'doc-list' }, ...own.map(docItem)) : h('span', { class: 'muted' }, '—')));
+      }));
+
+      $('[data-note-wrap]').hidden = !e.report_note;
+      $('[data-note]').replaceChildren(...rich(e.report_note || ''));
+      const general = docs.filter((doc) => doc.line_id == null);
+      $('[data-docs-wrap]').hidden = !general.length;
+      $('[data-docs]').replaceChildren(...general.map(docItem));
+    }
+
+    async function loadReport() {
+      const [lines, docs] = await Promise.all([
+        supabase.rpc('event_report', { eid: id }),
+        supabase.rpc('event_doc_list', { eid: id }),
+      ]);
+      $('[data-doc-slot]').replaceChildren();
+      if (lines.error || docs.error || !Array.isArray(lines.data) || !Array.isArray(docs.data)) {
+        $('[data-report-body]').hidden = true;
+        const el = $('[data-report-state]');
+        el.hidden = false;
+        el.className = 'msg err';
+        el.textContent = 'ანგარიში ვერ ჩაიტვირთა. სცადე გვერდის განახლება.';
+        return;
+      }
+      $('[data-report-state]').className = 'muted';
+      renderReport(lines.data, docs.data);
+    }
+
+    async function load() {
+      const { data, error } = await supabase.rpc('event_get', { eid: id });
+      if (error) { say('ივენთი ვერ ჩაიტვირთა. სცადე გვერდის განახლება.', true); return; }
+      event = Array.isArray(data) ? data[0] : null;
+      if (!event) {
+        for (const sel of ['[data-view]', '[data-books]', '[data-comments]']) $(sel).hidden = true;
+        say('ივენთი ვერ მოიძებნა: შეიძლება წაიშალა ან ჯერ არ გამოქვეყნებულა.', true);
+        return;
+      }
+      say('');
+      renderEvent();
+      $('[data-view]').hidden = false;
+      $('[data-books]').hidden = false;
+      await loadReport();
+      // კითხვები მხოლოდ გამოქვეყნებულ ივენთზეა.
+      const open = event.status === 'published';
+      $('[data-comments]').hidden = !open;
+      thread.setOpen(open);
+      if (open) await thread.load();
+    }
+
+    if (!supabase) say('ივენთები რეგისტრაციის ჩართვის შემდეგ გამოჩნდება.');
+    else if (!isEventId(id)) say('ივენთი ვერ მოიძებნა.', true);
+    else {
+      user = await currentUser();
+      if (user) rank = Number((await supabase.rpc('my_rank')).data) || 0;
+      thread = mountThread($('[data-comments]'), {
+        list: () => supabase.rpc('event_comment_list', { eid: id }),
+        addRpc: 'add_event_comment',
+        addArgs: (body, parent, media) => threadArgs('eid', id, body, parent, media),
+        user, rank, urls,
+        track: () => ({ kind: 'event' }),
+      });
+      await load();
+      if (location.hash === '#comments') $('[data-comments]').scrollIntoView();
+    }
+  }
+</script>

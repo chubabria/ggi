@@ -34,7 +34,7 @@ const frontmatter = (dir) => fs.readdirSync(path.join(root, 'src/content', dir))
 
 describe('გვერდები', () => {
   it.each(['index.html', 'news/index.html', 'games/index.html', 'studios/index.html', 'jobs/index.html', 'finances/index.html',
-    'support/index.html', 'how-we-work/index.html', 'privacy/index.html', 'login/index.html', 'profile/index.html', 'unsubscribe/index.html', 'admin/index.html', 'videos/index.html', 'leaderboard/index.html', 'rewards/index.html', 'playtests/index.html', '404.html'])('არსებობს %s', (rel) => {
+    'support/index.html', 'how-we-work/index.html', 'privacy/index.html', 'login/index.html', 'profile/index.html', 'unsubscribe/index.html', 'admin/index.html', 'admin/analytics/index.html', 'videos/index.html', 'leaderboard/index.html', 'rewards/index.html', 'playtests/index.html', '404.html'])('არსებობს %s', (rel) => {
     expect(pages.some((p) => p.rel === rel)).toBe(true);
   });
 
@@ -267,6 +267,16 @@ describe('გატესტე თამაში', () => {
     for (const p of pages) expect(p.html, p.rel).toContain(`<a href="${BASE}playtests/">გატესტე თამაში</a>`); // ქვედა ზოლი
   });
 
+  it('ანალიტიკის გვერდი: ბმული გუნდის გვერდიდან, სამი პერიოდი, მონაცემი და გასაღები გვერდში არ დევს', () => {
+    expect(page('admin/index.html')).toMatch(new RegExp(`<p[^>]*data-insights-link[^>]*\\shidden[^>]*><a[^>]*href="${BASE}admin/analytics/"`));
+    const html = page('admin/analytics/index.html');
+    expect(html).toContain(`data-login-url="${BASE}login/"`);
+    expect(html).toMatch(/<div[^>]*data-view[^>]*\shidden[\s>]/);
+    expect(attrs(html.match(/<select[^>]*id="period"[\s\S]*?<\/select>/)[0], /<option value="([^"]+)"/g)).toEqual(['7', '30', '90']);
+    expect(html).toMatch(/<option value="30"[^>]*selected/);
+    expect(html).not.toMatch(/phx_|POSTHOG_PERSONAL_API_KEY=|eu\.posthog\.com\/api/);
+  });
+
   it('გუნდის გვერდზე ტესტის ფორმაში ყველა თამაშია', () => {
     const html = page('admin/index.html');
     const form = html.match(/<form[^>]*data-playtest-form[\s\S]*?<\/form>/)[0];
@@ -335,7 +345,7 @@ describe('ანალიტიკა', () => {
 
   it('პირად გვერდებზე დაჭერები არ იწერება (ph-no-capture), საჯაროზე იწერება', () => {
     const main = (rel) => pages.find((p) => p.rel === rel).html.match(/<main[^>]*>/)[0];
-    for (const rel of ['profile/index.html', 'admin/index.html', 'login/index.html', 'unsubscribe/index.html']) expect(main(rel), rel).toMatch(/class="[^"]*\bph-no-capture\b/);
+    for (const rel of ['profile/index.html', 'admin/index.html', 'admin/analytics/index.html', 'login/index.html', 'unsubscribe/index.html']) expect(main(rel), rel).toMatch(/class="[^"]*\bph-no-capture\b/);
     for (const rel of ['index.html', 'games/index.html', 'news/index.html', 'rewards/index.html', 'privacy/index.html']) expect(main(rel), rel).not.toMatch(/ph-no-capture/);
     for (const p of pages) expect(p.html, p.rel).toMatch(/<div class="auth ph-no-capture"[^>]* data-auth/); // ზედა ზოლში წევრის სახელი ჩნდება
     expect(pages.find((p) => p.rel === 'rewards/index.html').html).toMatch(/<section class="ph-no-capture"[^>]* data-mine hidden/);
@@ -395,6 +405,11 @@ describe('პოსტები', () => {
     expect(html).toMatch(/<div class="[^"]*\bph-no-capture\b[^"]*"[^>]*data-comment-box/);
     expect(html).toMatch(/<textarea[^>]*name="body"[^>]*maxlength="2000"/);
     expect(html.match(/<main[^>]*>/)[0]).not.toMatch(/ph-no-capture/);
+    // კომენტარების ხე: სია ცარიელია, დალაგების არჩევანი დამალულია და სამი წესი აქვს
+    expect(html).toMatch(/<div class="thread"[^>]*data-comment-list[^>]*><\/div>/);
+    expect(html).toMatch(/<div class="thread-tools"[^>]*data-tools[^>]*\shidden[\s>]/);
+    expect(html).toMatch(/<label for="comment-sort"[^>]*>დალაგება<\/label>/);
+    expect([...html.matchAll(/<option value="(\w+)"[^>]*>([^<]+)<\/option>/g)].map((m) => `${m[1]}:${m[2]}`)).toEqual(['best:საუკეთესო', 'new:ახალი', 'old:ძველი']);
   });
 
   it('დაწერის ფორმა: ოთხი კატეგორია, ყველა თამაში, ლიმიტები; გვერდი ანალიტიკისთვის დახურულია', () => {
@@ -439,9 +454,133 @@ describe('პოსტები', () => {
     const rules = page('how-we-work/index.html');
     expect(rules).toMatch(/<h2 id="posts"[^>]*>პოსტები და კომენტარები<\/h2>/);
     expect(rules).toMatch(/ყოველი „მომწონს“, რომელსაც შენი[\s\S]{0,200}?ერთ პოსტზე მაქსიმუმ 20\)<\/td><td class="num"[^>]*>\+1<\/td>/);
-    for (const text of ['რა არ შეიძლება.', 'კრიტიკა შეიძლება.', 'დამალვა მიზეზით.', 'დღეში მაქსიმუმ 5 პოსტი და 50 კომენტარი', 'განხილვა, კითხვა, დევლოგი, ვეძებ გუნდს']) expect(rules, text).toContain(text);
+    for (const text of ['რა არ შეიძლება.', 'კრიტიკა შეიძლება.', 'დამალვა მიზეზით.', 'დღეში მაქსიმუმ 5 პოსტი და 50 კომენტარი', 'განხილვა, კითხვა, დევლოგი, ვეძებ გუნდს', 'პასუხი და წაშლა.', 'ხმა კომენტარზე.', 'ქულას არ იძლევა და არ აკლებს']) expect(rules, text).toContain(text);
     const privacy = page('privacy/index.html');
     expect(privacy).toContain('<strong>პოსტები და კომენტარები:</strong>');
-    expect(privacy).toMatch(/რევიუებს, შეფასებებს, პოსტებს, კომენტარებს, მოწონებებს/);
+    expect(privacy).toMatch(/რევიუებს, შეფასებებს, პოსტებს, კომენტარებს, მოწონებებს, ხმებს/);
+    expect(privacy).toContain('საჯაროდ ჩანს მხოლოდ ჯამი');
+  });
+
+  it('სურათი, გიფი და ემოჯი: წესებში წერია ლიმიტები და ვინ ხსნის; კონფიდენციალურობაში, სად ინახება და რა იშლება', () => {
+    const rules = page('how-we-work/index.html');
+    expect(rules).toContain('<strong>სურათი, გიფი და ემოჯი.</strong>');
+    expect(rules).toContain('ერთი სურათი (JPG, PNG, WebP) ან გიფი, 5 MB-მდე');
+    expect(rules).toContain('დღეში მაქსიმუმ 60 ფაილი');
+    expect(rules).toContain('მოდერატორი ხსნის მიზეზით');
+    expect(rules).not.toContain('სურათის ატვირთვა ჯერ არ არის');
+    const privacy = page('privacy/index.html');
+    expect(privacy).toContain('კომენტარზე მიბმული სურათი ან გიფი საჯაროა');
+    expect(privacy).toContain('გიფი უცვლელად იტვირთება');
+    expect(privacy).toContain('კომენტარებზე მიბმული სურათები ინახება Supabase-ის ფაილების საცავში');
+    expect(privacy).toContain('კომენტარებზე ატვირთული სურათები ანგარიშის წაშლამდე იშლება საცავიდან');
+    // ატვირთვის ზოლი გვერდზე მხოლოდ სკრიპტით ჩნდება; გვერდის კოდში სხვა საიტიდან სურათი არ იტვირთება
+    for (const rel of ['posts/view/index.html', 'events/view/index.html']) expect(page(rel), rel).not.toMatch(/giphy|tenor/i);
+  });
+});
+
+describe('ივენთები', () => {
+  const page = (rel) => pages.find((p) => p.rel === rel).html;
+  const HELPERS = ['events/view/index.html', 'events/new/index.html', 'events/manage/index.html'];
+
+  it.each(['events/index.html', ...HELPERS])('არსებობს %s', (rel) => {
+    expect(pages.some((p) => p.rel === rel)).toBe(true);
+  });
+
+  it('ძირში ყველა გვერდზე არის „ივენთები“', () => {
+    for (const p of pages) {
+      const foot = p.html.match(/<footer[\s\S]*?<\/footer>/)[0];
+      expect(foot, p.rel).toMatch(new RegExp(`<a href="${BASE}events/"[^>]*>ივენთები</a>`));
+    }
+  });
+
+  it('სია აწყობისას ცარიელია: ივენთები მხოლოდ ბაზიდან მოდის', () => {
+    const html = page('events/index.html');
+    expect(html).toContain(`data-view-url="${BASE}events/view/"`);
+    expect(html).toContain(`data-new-url="${BASE}events/new/"`);
+    expect(html).toContain(`data-manage-url="${BASE}events/manage/"`);
+    expect(html).toMatch(new RegExp(`<a[^>]*href="${BASE}events/new/"[^>]*data-add`));
+    for (const name of ['mine', 'upcoming', 'past']) {
+      expect(html, name).toMatch(new RegExp(`<section[^>]*data-${name}[^>]*\\shidden[\\s>]`));
+      expect(html, name).toMatch(new RegExp(`<div class="post-list"[^>]*data-${name}-list[^>]*></div>`));
+    }
+    expect(html).toContain(`href="${BASE}how-we-work/#events"`);
+    expect(html).toContain('GGI მას არ ამოწმებს');
+    expect(html).toContain('30 დღეში');
+  });
+
+  it('ივენთის გვერდი აწყობისას ცარიელია; ანგარიშზე წერია, რომ GGI არ ამოწმებს', () => {
+    const html = page('events/view/index.html');
+    expect(html).toMatch(/<h1[^>]*data-title[^>]*><\/h1>/);
+    expect(html).toMatch(/<article[^>]*data-view[^>]*\shidden[\s>]/);
+    expect(html).toMatch(/<section[^>]*id="report"[^>]*data-books[^>]*\shidden[\s>]/);
+    expect(html).toMatch(/<tbody[^>]*data-lines[^>]*><\/tbody>/);
+    expect(html).toMatch(/<ul[^>]*data-docs[^>]*><\/ul>/);
+    expect(html).toContain('ეს ანგარიში ორგანიზატორისაა. GGI მას არ ამოწმებს');
+    expect(html).toMatch(/<section[^>]*data-comments[^>]*\shidden[\s>]/);
+    expect(html).toMatch(/<h2[^>]*>კითხვები და კომენტარები<\/h2>/);
+    expect(html).toMatch(/<div class="[^"]*\bph-no-capture\b[^"]*"[^>]*data-comment-box/);
+    expect(html).toContain(`data-manage-url="${BASE}events/manage/"`);
+  });
+
+  it('დამატების ფორმა: ხუთი ტიპი, ლიმიტები, ნებაყოფლობითი დაპირება; გვერდი ანალიტიკისთვის დახურულია', () => {
+    const html = page('events/new/index.html');
+    expect(html.match(/<main[^>]*>/)[0]).toMatch(/class="[^"]*\bph-no-capture\b/);
+    const form = html.match(/<form[^>]*data-form[\s\S]*?<\/form>/)[0];
+    expect(form).toMatch(/<form[^>]*\shidden[\s>]/);
+    expect([...form.matchAll(/<option value="(\w+)"[^>]*>([^<]+)<\/option>/g)].map((m) => `${m[1]}:${m[2]}`))
+      .toEqual(['jam:ჯემი', 'meetup:მითაფი', 'tournament:ტურნირი', 'conference:კონფერენცია', 'other:სხვა']);
+    expect(form).toMatch(/<input[^>]*name="title"[^>]*minlength="5"[^>]*maxlength="120"/);
+    expect(form).toMatch(/<textarea[^>]*name="about"[^>]*maxlength="4000"/);
+    expect(form).toMatch(/<input[^>]*name="starts"[^>]*type="date"[^>]*required/);
+    expect(form).toMatch(/<input[^>]*type="checkbox"[^>]*name="openBooks"/);
+    expect(form).not.toMatch(/name="openBooks"[^>]*required/);
+    expect(form).toContain('ნებაყოფლობითია');
+    expect(form).toContain('30 დღეში');
+    expect(form).toContain(`href="${BASE}how-we-work/#events"`);
+  });
+
+  it('ანგარიშის გვერდი: სტრიქონის და დოკუმენტის ფორმა, პირადი მონაცემების გაფრთხილება; ანალიტიკისთვის დახურულია', () => {
+    const html = page('events/manage/index.html');
+    expect(html.match(/<main[^>]*>/)[0]).toMatch(/class="[^"]*\bph-no-capture\b/);
+    expect(html).toMatch(/<div[^>]*data-body[^>]*\shidden[\s>]/);
+    const line = html.match(/<form[^>]*data-line-form[\s\S]*?<\/form>/)[0];
+    expect(attrs(line, /<option value="([^"]+)"/g)).toEqual(['income', 'expense', 'GEL', 'USD', 'EUR']);
+    expect(line).toMatch(/<input[^>]*name="purpose"[^>]*minlength="3"[^>]*maxlength="200"/);
+    expect(line).toContain('მხოლოდ მისი თანხმობით');
+    const doc = html.match(/<form[^>]*data-doc-form[\s\S]*?<\/form>/)[0];
+    expect(doc).toMatch(/<input[^>]*type="file"[^>]*accept="image\/jpeg,image\/png,image\/webp,application\/pdf"[^>]*required/);
+    expect(doc).toContain('მაქსიმუმ 5 MB');
+    expect(doc).toMatch(/<input[^>]*type="checkbox"[^>]*name="redacted"[^>]*required/);
+    expect(html).toContain('ატვირთვამდე დაფარე პირადი მონაცემები');
+    expect(html).toMatch(/<textarea[^>]*name="note"[^>]*maxlength="1000"/);
+    expect(html).toMatch(/<button[^>]*type="button"[^>]*data-publish/);
+  });
+
+  it('დამხმარე გვერდები sitemap-ში არ არის, სია არის', () => {
+    const maps = fs.readdirSync(dist).filter((f) => /^sitemap.*\.xml$/.test(f)).map((f) => fs.readFileSync(path.join(dist, f), 'utf8')).join('');
+    expect(maps).toMatch(/\/events\/<\/loc>/);
+    for (const rel of HELPERS) expect(maps, rel).not.toContain(`/${rel.replace('index.html', '')}`);
+  });
+
+  it('ფინანსების გვერდი ივენთებზე მიუთითებს; გუნდის გვერდზე არის ივენთების რიგი', () => {
+    const fin = page('finances/index.html');
+    expect(fin).toMatch(new RegExp(`<a[^>]*href="${BASE}events/"[^>]*>ივენთები და ანგარიშები</a>`));
+    expect(fin).not.toContain('მალე: ნებისმიერი');
+    const admin = page('admin/index.html');
+    expect(admin).toContain(`data-event-url="${BASE}events/view/"`);
+    expect(admin).toMatch(/<section[^>]*id="events"[^>]*data-events-admin[^>]*\shidden[\s>]/);
+  });
+
+  it('წესებში და კონფიდენციალურობაში წერია, ვინ ამატებს, ვინ პასუხობს ანგარიშზე და რა ხდება ფაილებით', () => {
+    const rules = page('how-we-work/index.html');
+    expect(rules).toMatch(/<h2 id="events"[^>]*>ივენთები და ღია ანგარიშები<\/h2>/);
+    for (const text of ['ივენთს აქვეყნებს ადმინი.', 'ანგარიში ორგანიზატორისაა.', 'ნიშანი „ღია ანგარიში“.', 'ვადა.', 'გამოქვეყნებული ჩანაწერი არ იშლება.', 'პირადი მონაცემები.', 'ჯემი, მითაფი, ტურნირი, კონფერენცია, სხვა', '30 დღეში', 'მაქსიმუმ 5 MB', 'ანონიმური']) {
+      expect(rules, text).toContain(text);
+    }
+    const privacy = page('privacy/index.html');
+    expect(privacy).toContain('<strong>ივენთები და ანგარიშები:</strong>');
+    expect(privacy).toContain('ფაილს ბმულით ნებისმიერი ხსნის');
+    expect(privacy).toContain('ივენთის დოკუმენტები (ფოტო და PDF) და კომენტარებზე მიბმული სურათები ინახება Supabase-ის ფაილების საცავში');
+    expect(privacy).toContain('გამოქვეყნებული ფინანსური ჩანაწერი არ იშლება');
   });
 });

@@ -107,6 +107,7 @@ import { POINTS } from '../lib/levels.js';
 </style>
 
 <script>
+  import { MEDIA_BUCKET } from '../lib/media.js';
   import { supabase, currentUser } from '../lib/supabase.js';
   import { h, fmtDate } from '../lib/dom.js';
   import { levelFor, BADGES, POINTS } from '../lib/levels.js';
@@ -216,7 +217,15 @@ import { POINTS } from '../lib/levels.js';
         location.replace(root.dataset.loginUrl);
       });
       $('[data-delete]').addEventListener('click', async () => {
-        if (!confirm('ანგარიში, პროფილი და ყველა რევიუ წაიშლება. ეს შეუქცევადია. გავაგრძელო?')) return;
+        if (!confirm('ანგარიში, პროფილი, ყველა რევიუ და კომენტარებზე ატვირთული სურათები წაიშლება. ეს შეუქცევადია. გავაგრძელო?')) return;
+        // კომენტარებზე ატვირთულ სურათებს მხოლოდ პატრონი შლის, ამიტომ ისინი ანგარიშის წაშლამდე იშლება.
+        const media = await supabase.rpc('my_comment_media');
+        const files = Array.isArray(media.data) ? media.data.filter((f) => typeof f === 'string') : [];
+        let failed = Boolean(media.error);
+        for (let i = 0; i < files.length && !failed; i += 100) {
+          failed = Boolean((await supabase.storage.from(MEDIA_BUCKET).remove(files.slice(i, i + 100))).error);
+        }
+        if (failed) { alert('შენი ატვირთული სურათები ვერ წაიშალა, ამიტომ ანგარიში არ წაშლილა. სცადე თავიდან.'); return; }
         const { error } = await supabase.rpc('delete_my_account');
         if (error) { alert('ანგარიში ვერ წაიშალა. სცადე თავიდან.'); return; }
         await supabase.auth.signOut();

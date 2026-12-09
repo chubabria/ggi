@@ -62,7 +62,7 @@ export function urlKey(url) {
 export const candidateUrls = (c) => [c.fields?.website, ...Object.values(c.fields?.links ?? {})].filter(isUrl);
 
 // 1) ფორმის შემოწმება, ქსელის გარეშე. existing: [{ slug, name, urls: [] }], rejected: [{ name }].
-export function checkShape(slug, c, { existing = [], rejected = [] } = {}) {
+export function checkShape(slug, c, { existing = [], rejected = [], include = {} } = {}) {
   const p = [];
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) || slug.length > 80) p.push('ფაილის სახელი: მხოლოდ a-z, 0-9 და ტირე');
   if (!c || typeof c !== 'object') return ['ფაილი ობიექტი არ არის'];
@@ -76,6 +76,9 @@ export function checkShape(slug, c, { existing = [], rejected = [] } = {}) {
   for (const k of Object.keys(f)) if (!FIELDS.includes(k)) p.push(`fields.${k}: ასეთი ველი არ არსებობს`);
   for (const [k, allowed] of Object.entries(ENUMS)) if (f[k] !== undefined && !allowed.includes(f[k])) p.push(`fields.${k}: დასაშვებია ${allowed.join(' | ')}`);
   if (!f.origin) p.push('fields.origin აკლია');
+  // პარამეტრებით გამორთული ტიპები (agents/config.json).
+  if (include.foreign === false && f.origin === 'foreign') p.push('უცხოური სტუდიები პარამეტრებში გამორთულია (studios.include.foreign)');
+  if (include.solo === false && f.kind === 'solo') p.push('სოლო დეველოპერები პარამეტრებში გამორთულია (studios.include.solo)');
   if (f.origin === 'foreign' && !f.hqCountry) p.push('უცხოურ სტუდიას hqCountry სჭირდება (მტკიცებულებით)');
   if (f.founded !== undefined && !(Number.isInteger(f.founded) && f.founded >= 1980 && f.founded <= new Date().getFullYear())) p.push('fields.founded: წელი');
   for (const k of ['focus', 'platforms']) if (f[k] !== undefined && !(Array.isArray(f[k]) && f[k].every((x) => typeof x === 'string' && x.trim()))) p.push(`fields.${k}: სტრიქონების სია`);

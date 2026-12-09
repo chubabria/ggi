@@ -7,6 +7,7 @@ founded: 2014
 focus: ["დეველოპმენტი","გამომცემლობა","აუთსორსი","მობილური"]
 platforms: ["iOS","Android"]
 website: "https://www.appidea.com/"
+careersUrl: "https://www.appidea.com/careers"
 links:
   "LinkedIn": "https://www.linkedin.com/company/appidea-games"
   "App Store": "https://apps.apple.com/us/developer/appidea/id995922286"

@@ -1,0 +1,88 @@
+{
+  "name": "G5 Entertainment",
+  "found": "2026-12-09",
+  "fields": {
+    "origin": "foreign",
+    "kind": "company",
+    "city": "თბილისი",
+    "hqCountry": "შვედეთი",
+    "focus": [
+      "დეველოპმენტი",
+      "გამომცემლობა",
+      "მობილური",
+      "PC თამაშები"
+    ],
+    "website": "https://corporate.g5.com/",
+    "summary": "შვედური კომპანია სტოკჰოლმიდან, რომელიც უფასო თამაშებს ქმნის და გამოსცემს სმარტფონებისთვის, ტაბლეტებისა და კომპიუტერებისთვის; საქართველოში ოფისი გახსნა და თბილისში ვაკანსიები აქვს."
+  },
+  "evidence": [
+    {
+      "supports": [
+        "georgia",
+        "hqCountry",
+        "kind"
+      ],
+      "url": "https://www.thestar.com.my/tech/tech-news/2022/06/22/swedish-gaming-firm-upended-by-war-opens-new-hubs-across-europe",
+      "quote": "Stockholm-based G5 Entertainment AB is now conducting a major overhaul of its organisational footprint by opening offices in Georgia, Malta, Montenegro and Turkey."
+    },
+    {
+      "supports": [
+        "georgia",
+        "city"
+      ],
+      "url": "https://jobs.g5.com/georgia/others",
+      "quote": "Vice President of Product Tbilisi Extensive experience in product management and product decision-making within F2P game development, preferably in casual games."
+    },
+    {
+      "supports": [
+        "games",
+        "focus"
+      ],
+      "url": "https://corporate.g5.com/",
+      "quote": "G5 Entertainment Group develops and publishes high quality free-to-play games for smartphones, tablets and personal computers"
+    },
+    {
+      "supports": [
+        "hqCountry"
+      ],
+      "url": "https://corporate.g5.com/",
+      "quote": "G5 Entertainment is publicly listed on Nasdaq Stockholm's main market mid-cap segment under trade symbol G5EN.ST."
+    }
+  ],
+  "checked": "2026-12-09",
+  "review": {
+    "sha": "214c31a5a67dc4e5",
+    "verdict": "ok",
+    "answers": {
+      "located": {
+        "ok": true,
+        "why": "thestar.com.my (2022): „Stockholm-based G5 Entertainment AB is now conducting a major overhaul of its organisational footprint by opening offices in Georgia, Malta, Montenegro and Turkey“ – Georgia ქვეყნების სიაშია (მალტა, მონტენეგრო, თურქეთი), ე.ი. ქვეყანაა და არა შტატი. მეორე, დამოუკიდებელი: თვითონ კომპანიის jobs.g5.com/georgia გვერდი „Open positions in Georgia“ სათაურით და სამი ვაკანსიით, რომელთა ადგილი Tbilisi-ა. ერთი პრესაა, მეორე კომპანიის საკუთარი გვერდი."
+      },
+      "games": {
+        "ok": true,
+        "why": "corporate.g5.com: „develops and publishes high quality free-to-play games for smartphones, tablets and personal computers that are family friendly“ – თამაშებია, კაზინო ან ფსონები არ არის."
+      },
+      "sameStudio": {
+        "ok": true,
+        "why": "სამივე გვერდი G5 Entertainment AB-ზეა: thestar ამბობს Stockholm-based და Nasdaq Stockholm, corporate.g5.com ამბობს Nasdaq Stockholm G5EN.ST, jobs.g5.com იმავე g5.com დომენზეა."
+      },
+      "fields": {
+        "ok": true,
+        "why": "kind company: „G5 Entertainment AB“, საჯარო კომპანია Nasdaq Stockholm-ზე. hqCountry შვედეთი: „Stockholm-based“ და Nasdaq Stockholm. city თბილისი: ვაკანსიების ადგილი „Tbilisi“ „Positions in Georgia“ გვერდზე. focus: „develops and publishes ... games for smartphones, tablets and personal computers“. founded, size და platforms კანდიდატში არ არის."
+      },
+      "summary": {
+        "ok": true,
+        "why": "შვედური/სტოკჰოლმი, უფასო თამაშების შექმნა და გამოცემა სმარტფონებზე, ტაბლეტებსა და კომპიუტერებზე, ოფისი საქართველოში და ვაკანსიები თბილისში – ყველა ციტატებშია; შეფასება არ არის."
+      },
+      "active": {
+        "ok": true,
+        "why": "jobs.g5.com/georgia/others ახლა აჩვენებს ღია ვაკანსიებს თბილისში (მათ შორის Vice President of Product, F2P game development); corporate.g5.com-ზე ბოლო პრესრელიზები 2026 წლის ნოემბრისაა."
+      },
+      "notDuplicate": {
+        "ok": true,
+        "why": "known-ის სიაში G5 ან მსგავსი სახელი არ არის; src/content/studios-ში g5 ფაილი არ არის."
+      }
+    },
+    "date": "2026-12-09"
+  }
+}

@@ -1,0 +1,83 @@
+import { describe, it, expect } from 'vitest';
+import { searchAppIds, steamGame, sharesDeveloper, ownDeveloperNames, steamNews, checkText, gameFile, gameSlug, setStatus, newsDraft } from '../../scripts/lib/watch.mjs';
+
+const details = (o = {}) => ({ 10: { success: true, data: { type: 'game', name: 'Kolkhi Quest', header_image: 'https://cdn.example/h.jpg', developers: ['Kolkhi'], genres: [{ description: 'Adventure' }], platforms: { windows: true, linux: true }, release_date: { coming_soon: false, date: 'Dec 1, 2026' }, short_description: 'Explore <b>3</b> islands.', is_free: false, price_overview: { final_formatted: '$9.99' }, ...o } } });
+
+describe('Steam-ის პასუხების გარჩევა', () => {
+  it('ძებნიდან აპების ნომრები', () => {
+    expect(searchAppIds({ items: [{ logo: 'https://x/steam/apps/10/capsule.jpg' }, { logo: 'https://x/steam/apps/22/abc/capsule.jpg' }, { logo: 'https://x/steam/apps/10/c.jpg' }, { logo: 'bad' }] })).toEqual(['10', '22']);
+  });
+  it('თამაშის ფაქტები მაღაზიიდან', () => {
+    const g = steamGame(details(), '10');
+    expect(g).toMatchObject({ name: 'Kolkhi Quest', genre: 'Adventure', platforms: ['Windows', 'Linux'], status: 'released', released: 'Dec 1, 2026', storeUrl: 'https://store.steampowered.com/app/10/', summaryEn: 'Explore 3 islands.', free: false, priceUnknown: false });
+    expect(steamGame(details({ release_date: { coming_soon: true, date: 'Coming soon' }, price_overview: undefined }), '10')).toMatchObject({ status: 'in-development', released: null, priceUnknown: true });
+  });
+  it('DLC, დემო და წარუმატებელი პასუხი თამაში არ არის', () => {
+    expect(steamGame(details({ type: 'dlc' }), '10')).toBe(null);
+    expect(steamGame({ 10: { success: false } }, '10')).toBe(null);
+    expect(steamGame(details({ name: 'Kolkhi Quest - Prologue' }), '10')).toBe(null);
+    expect(steamGame(details({ name: 'Demolition Kolkhi' }), '10')).not.toBe(null);
+  });
+});
+
+describe('ვისი თამაშია', () => {
+  it('დეველოპერის სახელი სტუდიისაა, თუ სახელს ჰგავს ან ადამიანმა დაადასტურა', () => {
+    expect(ownDeveloperNames('Happy Bat Games', ['Happy Bat', 'DIG Games'])).toEqual({ own: ['Happy Bat'], unconfirmed: ['DIG Games'] });
+    expect(ownDeveloperNames('Abelix Games', ['Giorgi Abelashvili'], ['giorgi abelashvili'])).toEqual({ own: ['Giorgi Abelashvili'], unconfirmed: [] });
+    expect(ownDeveloperNames('LisiSoft', ['Lisisoft', 'LisiSoft']).own).toEqual(['Lisisoft', 'LisiSoft']);
+  });
+  it('თამაში ითვლება მხოლოდ მაშინ, თუ მის გვერდზე იგივე დეველოპერი წერია', () => {
+    const g = steamGame(details(), '10');
+    expect(sharesDeveloper(g, ['kolkhi'])).toBe(true);
+    expect(sharesDeveloper(g, ['Kolkhi Publishing'])).toBe(false);
+  });
+});
+
+describe('განცხადებები', () => {
+  const now = Date.parse('2026-12-09T00:00:00Z');
+  const item = (o) => ({ gid: '1', title: 'Big update', date: (now - 864e5) / 1000, feedname: 'steam_community_announcements', contents: '[b]Hello[/b] <i>all</i>', appid: 10, ...o });
+  const json = { appnews: { newsitems: [item(), item({ gid: '2', tags: ['patchnotes'] }), item({ gid: '3', feedname: 'PC Gamer' }), item({ gid: '4', date: (now - 30 * 864e5) / 1000 }), item({ gid: '5' })] } };
+  it('მხოლოდ დეველოპერის, ვადაში, უნახავი და არა შესწორებების სია', () => {
+    const r = steamNews(json, { since: now - 8 * 864e5, seen: ['5'] });
+    expect(r.map((n) => n.gid)).toEqual(['1']);
+    expect(r[0]).toMatchObject({ text: 'Hello all', url: 'https://store.steampowered.com/news/app/10/view/1' });
+  });
+});
+
+describe('ქართული ტექსტის შემოწმება', () => {
+  const game = { kind: 'game', facts: steamGame(details(), '10') };
+  const news = { kind: 'news', game: 'Kolkhi Quest', title: 'Demo out on 12 December', text: 'The demo has 3 levels.', date: '2026-12-08T10:00:00.000Z', url: 'https://store.steampowered.com/news/app/10/view/1' };
+  const ka = { title: 'Kolkhi Quest-ის დემო 12 დეკემბერს გამოდის', summary: 'დემოში 3 დონეა.', body: 'დეველოპერმა გამოაცხადა, რომ დემო 12 დეკემბერს გამოვა. მასში 3 დონეა.', tags: ['Kolkhi Quest'] };
+  it('სწორი ტექსტები გადის', () => {
+    expect(checkText(game, { summary: 'სათავგადასავლო თამაში 3 კუნძულზე.' })).toEqual([]);
+    expect(checkText(news, ka)).toEqual([]);
+    expect(checkText(news, { skip: true, reason: 'წვრილი შესწორებებია' })).toEqual([]);
+  });
+  it('რიცხვი, რომელიც წყაროში არ წერია, ვარდება', () => {
+    expect(checkText(game, { summary: 'სათავგადასავლო თამაში 5 კუნძულზე.' }).join()).toMatch(/რიცხვი წყაროში არ წერია: 5/);
+    expect(checkText(news, { ...ka, body: 'დემოში 30 დონეა.' }).join()).toMatch(/30/);
+  });
+  it('შეფასება, ძახილი, არაქართული და აკლებული ველი', () => {
+    expect(checkText(game, { summary: 'საუკეთესო თამაში კუნძულებზე.' }).join()).toMatch(/შეფასება/);
+    expect(checkText(game, { summary: 'An adventure game.' }).join()).toMatch(/ქართულად/);
+    expect(checkText(news, { ...ka, tags: [] }).join()).toMatch(/tags/);
+    expect(checkText(news, null).join()).toMatch(/ტექსტი ჯერ არ არის/);
+    expect(checkText(news, { skip: true }).join()).toMatch(/მიზეზი/);
+    expect(checkText(game, { skip: true, reason: 'x' }).join()).toMatch(/თამაშს ვერ გამოტოვებ/);
+    expect(checkText(game, { summary: 'სათავგადასავლო თამაში 🌟' }).join()).toMatch(/სმაილი/);
+  });
+  it('თამაშზე AI მხოლოდ აღწერას წერს', () => {
+    expect(checkText(game, { summary: 'სათავგადასავლო თამაში.', genre: 'RPG' }).join()).toMatch(/genre: თამაშზე მხოლოდ summary/);
+  });
+  it('ფაილები: თამაში მაღაზიის ფაქტებით, სიახლე ყოველთვის დრაფტად', () => {
+    const md = gameFile(game.facts, { slug: 'kolkhi-games', name: 'Kolkhi Games' }, 'სათავგადასავლო თამაში.', '2026-12-09');
+    expect(md).toContain('developer: "Kolkhi Games"'); expect(md).toContain('status: "released"'); expect(md).toContain('studio: "kolkhi-games"'); expect(md).toContain('added: 2026-12-09');
+    const d = newsDraft(news, ka);
+    expect(d.file).toBe('2026-12-08-demo-out-on-12-december.md');
+    expect(d.content).toContain('draft: true'); expect(d.content).toContain('ai: true'); expect(d.content).toContain('sourceName: "Steam: Kolkhi Quest"');
+  });
+  it('სახელი არ მეორდება; სტატუსი იცვლება მხოლოდ თავის ხაზზე', () => {
+    expect(gameSlug('Kolkhi Quest', new Set(['kolkhi-quest']))).toBe('kolkhi-quest-2');
+    expect(setStatus('---\nname: "X"\nstatus: "in-development"\nfree: false\n---\n', 'released')).toBe('---\nname: "X"\nstatus: "released"\nfree: false\n---\n');
+  });
+});

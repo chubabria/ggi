@@ -1,0 +1,36 @@
+{
+  "studio": "tripledot-studios",
+  "found": "2026-12-09",
+  "careersUrl": "https://job-boards.eu.greenhouse.io/tripledotstudios",
+  "foundVia": "https://www.tripledot.com/",
+  "sources": [
+    {
+      "type": "greenhouse",
+      "url": "https://boards-api.greenhouse.io/v1/boards/tripledotstudios/jobs",
+      "match": "Tbilisi|Tblisi|Batumi|Georgia|თბილისი|საქართველო"
+    }
+  ],
+  "checked": "2026-12-09",
+  "seenJobs": [
+    {
+      "title": "Data Analyst",
+      "url": "https://job-boards.eu.greenhouse.io/tripledotstudios/jobs/4988622101"
+    },
+    {
+      "title": "Fraud Analyst",
+      "url": "https://job-boards.eu.greenhouse.io/tripledotstudios/jobs/4988626101"
+    },
+    {
+      "title": "Game Designer / AI Game Prototyper",
+      "url": "https://job-boards.eu.greenhouse.io/tripledotstudios/jobs/5043846101"
+    },
+    {
+      "title": "Senior Game Content Designer (AI-Assisted)",
+      "url": "https://job-boards.eu.greenhouse.io/tripledotstudios/jobs/5033993101"
+    },
+    {
+      "title": "Senior Game Economy Designer",
+      "url": "https://job-boards.eu.greenhouse.io/tripledotstudios/jobs/5028838101"
+    }
+  ]
+}

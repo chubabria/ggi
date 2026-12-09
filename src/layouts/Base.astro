@@ -76,6 +76,7 @@ const analyticsOn = Boolean(import.meta.env.PUBLIC_POSTHOG_KEY);
           <li><a href={url('/leaderboard/')}>ლიდერბორდი</a></li>
           <li><a href={url('/rewards/')}>ჯილდოები</a></li>
           <li><a href={url('/playtests/')}>გატესტე თამაში</a></li>
+          <li><a href={url('/events/')}>ივენთები</a></li>
           <li><a href={url('/how-we-work/')}>როგორ ვმუშაობთ</a></li>
           <li><a href={url('/finances/')}>საჯარო ფინანსები</a></li>
           <li><a href={url('/support/')}>მხარდაჭერა და რეკლამა</a></li>
@@ -254,6 +255,9 @@ const analyticsOn = Boolean(import.meta.env.PUBLIC_POSTHOG_KEY);
   a.tag:hover { color: var(--white); text-decoration: none; background: #232732; }
   .tag.accent { color: var(--white); background: var(--red); }
   .tag.good { color: var(--good); background: var(--good-bg); }
+  /* ივენთის ანგარიშის ნიშანი (src/lib/event-card.js). */
+  .tag.report-open { color: var(--good); background: var(--good-bg); }
+  .tag.report-overdue { color: var(--hot); }
   .tag.dot::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
   .tags { display: flex; gap: 8px; flex-wrap: wrap; }
   .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 56px 0 18px; }

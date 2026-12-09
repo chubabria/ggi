@@ -1,6 +1,8 @@
 // პოსტები და კომენტარები. წესებს ბაზა წყვეტს (supabase/migrations/008_posts.sql); აქ მხოლოდ ის არის,
 // რა წარწერა ჩანდეს, ფორმების შემოწმება გაგზავნამდე და ტექსტში ბმულების უსაფრთხო გამოყოფა.
 
+import { isMediaPath } from './media.js';
+
 // კატეგორიები. გასაღებები იგივეა, რაც ბაზაში.
 export const KINDS = { talk: 'განხილვა', question: 'კითხვა', devlog: 'დევლოგი', team: 'ვეძებ გუნდს' };
 export const KIND_HINTS = {
@@ -50,14 +52,42 @@ export function editArgs(pid, f) {
   return res.error ? res : { args: { pid, ...res.args } };
 }
 
-// კომენტარი → add_comment-ის არგუმენტები ან შეცდომა.
-export function commentArgs(pid, body) {
+// კომენტარის ტექსტი → მოჭრილი ტექსტი ან შეცდომა. სურათიან კომენტარს (withMedia) ტექსტი შეიძლება არ ჰქონდეს.
+function commentBody(body, withMedia = false) {
   const b = text(body);
-  if (!isPostId(pid)) return { error: 'პოსტი ვერ მოიძებნა.' };
-  if (len(b) < LIMITS.comment[0]) return { error: 'კომენტარი ცარიელია.' };
+  if (withMedia && b === '') return { body: '' };
+  if (len(b) < LIMITS.comment[0]) return { error: withMedia ? 'ტექსტი ძალიან მოკლეა: დაწერე მეტი ან დატოვე მხოლოდ სურათი.' : 'კომენტარი ცარიელია.' };
   if (len(b) > LIMITS.comment[1]) return { error: `კომენტარი ძალიან გრძელია (მაქსიმუმ ${LIMITS.comment[1]} სიმბოლო).` };
-  return { args: { pid, p_body: b } };
+  return { body: b };
 }
+
+// კომენტარი ან პასუხი → დაწერის ფუნქციის არგუმენტები ან შეცდომა. key = რის ქვეშ იწერება ('pid' პოსტი, 'eid' ივენთი);
+// parent = კომენტარი, რომელსაც ვპასუხობთ (ან null).
+// media = ატვირთული ფაილის სახელი (src/lib/media.js), ან true: „სურათი იქნება“, როცა ტექსტს ატვირთვამდე ვამოწმებთ.
+export function threadArgs(key, id, body, parent = null, media = null) {
+  if (!isPostId(id) || (parent != null && !isPostId(parent))) return { error: 'ვერ მოიძებნა. განაახლე გვერდი.' };
+  if (media != null && media !== true && !isMediaPath(media)) return { error: 'სურათი ვერ მიება. სცადე თავიდან.' };
+  const res = commentBody(body, media != null);
+  if (res.error) return res;
+  const args = { [key]: id, p_body: res.body, p_parent: parent ?? null };
+  return { args: typeof media === 'string' ? { ...args, p_media: media } : args };
+}
+
+// კომენტარი პოსტზე → add_comment-ის არგუმენტები ან შეცდომა.
+export function commentArgs(pid, body, parent = null, media = null) {
+  if (!isPostId(pid)) return { error: 'პოსტი ვერ მოიძებნა.' };
+  return threadArgs('pid', pid, body, parent, media);
+}
+
+// კომენტარის შესწორება → edit_comment-ის არგუმენტები ან შეცდომა.
+export function editCommentArgs(cid, body, withMedia = false) {
+  if (!isPostId(cid)) return { error: 'ვერ მოიძებნა. განაახლე გვერდი.' };
+  const res = commentBody(body, withMedia);
+  return res.error ? res : { args: { cid, p_body: res.body } };
+}
+
+// ხმის ღილაკი: იმავე მიმართულებაზე მეორედ დაჭერა ხმას ხსნის. pressed = 1 ან -1.
+export const voteValue = (current, pressed) => (Number(current) === pressed ? 0 : pressed);
 
 // „შეატყობინე“ → flag_content-ის არგუმენტები ან შეცდომა. target = { post } ან { comment }.
 export function flagArgs(target, reason) {
@@ -87,6 +117,10 @@ const ERR = {
   'not yourself': 'საკუთარ ნაწერზე ეს არ მუშაობს.',
   'reason required': `დაწერე მიზეზი (${LIMITS.reason[0]}-დან ${LIMITS.reason[1]} სიმბოლომდე).`,
   'too many flags': 'დღეს უკვე ბევრი შეტყობინება გააგზავნე. სცადე ხვალ.',
+  'bad vote': 'ხმა ვერ ჩაითვალა. განაახლე გვერდი.',
+  'bad media': 'სურათი ვერ მიება. სცადე თავიდან.',
+  'no file': 'სურათი ვერ აიტვირთა. სცადე თავიდან.',
+  'file not removed': 'ჯერ ფაილი უნდა წაიშალოს. სცადე თავიდან.',
   forbidden: 'ამის უფლება არ გაქვს.',
 };
 export function explain(error) {
@@ -174,3 +208,43 @@ export const queueParts = (rows) => {
   const list = Array.isArray(rows) ? rows : [];
   return { flagged: list.filter((r) => r.status === 'published'), hidden: list.filter((r) => r.status !== 'published') };
 };
+
+// ── კომენტარების ხე ─────────────────────────────────────────────────────────
+// ბაზა კომენტარებს ერთ სიად აბრუნებს (comment_list / event_comment_list); ხეს აქ ვაწყობთ parent_id-ით.
+export const SORTS = { best: 'საუკეთესო', new: 'ახალი', old: 'ძველი' };
+// რამდენ საფეხურამდე იწევა პასუხი მარჯვნივ; უფრო ღრმა პასუხი იმავე ხაზზე რჩება (ვიწრო ეკრანზე ტექსტი რომ არ დაიკარგოს).
+export const MAX_INDENT = 4;
+
+const time = (c) => new Date(c.created_at).getTime() || 0;
+const byOld = (a, b) => time(a) - time(b);
+const ORDER = {
+  old: byOld,
+  new: (a, b) => byOld(b, a),
+  best: (a, b) => (Number(b.score) || 0) - (Number(a.score) || 0) || byOld(a, b),
+};
+
+// ცარიელი ადგილი: წაშლილი კომენტარი ან დამალული, რომლის ტექსტსაც ეს მნახველი ვერ ხედავს.
+export const isGone = (c) => c?.status !== 'published' && c?.body == null;
+
+// სია → ხე: [{ ...კომენტარი, replies: [...] }], არჩეული წესით დალაგებული ყველა საფეხურზე.
+// კომენტარი, რომლის მშობელიც სიაში არ არის, ზედა საფეხურზე ჩნდება; ცარიელი ადგილი პასუხების გარეშე არ ჩანს.
+export function buildTree(rows, sort = 'best') {
+  const list = (Array.isArray(rows) ? rows : []).filter((c) => isPostId(c?.id));
+  const nodes = new Map(list.map((c) => [c.id, { ...c, replies: [] }]));
+  const tops = [];
+  for (const n of nodes.values()) {
+    const parent = n.parent_id && n.parent_id !== n.id ? nodes.get(n.parent_id) : null;
+    (parent ? parent.replies : tops).push(n);
+  }
+  const cmp = ORDER[Object.hasOwn(ORDER, sort) ? sort : 'best'];
+  const tidy = (arr) => arr
+    .map((n) => ({ ...n, replies: tidy(n.replies) }))
+    .filter((n) => !isGone(n) || n.replies.length)
+    .sort(cmp);
+  return tidy(tops);
+}
+
+// რამდენი კომენტარი ჩანს (ცარიელი ადგილები არ ითვლება).
+export const countLive = (rows) => (Array.isArray(rows) ? rows : []).filter((c) => c?.status === 'published').length;
+// რამდენი პასუხია კომენტარის ქვეშ, ყველა საფეხურზე.
+export const countReplies = (node) => (node?.replies || []).reduce((sum, r) => sum + (isGone(r) ? 0 : 1) + countReplies(r), 0);

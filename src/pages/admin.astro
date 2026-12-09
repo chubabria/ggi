@@ -10,12 +10,13 @@ import { url } from '../lib/url.js';
 const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name })).sort((a, b) => a.name.localeCompare(b.name));
 ---
 <Base title="გუნდის გვერდი" path="/admin/" description="GGI-ის გუნდის გვერდი: რევიუების მოდერაცია, ქულები, ბეჯები და როლები. მხოლოდ გუნდის წევრებისთვის." noCapture>
-  <div data-admin data-login-url={url('/login/')} data-games-url={url('/games/')} data-profile-url={url('/profile/')} data-post-url={url('/posts/view/')} data-game-names={JSON.stringify(Object.fromEntries(games.map((g) => [g.slug, g.name])))}>
+  <div data-admin data-login-url={url('/login/')} data-games-url={url('/games/')} data-profile-url={url('/profile/')} data-post-url={url('/posts/view/')} data-event-url={url('/events/view/')} data-game-names={JSON.stringify(Object.fromEntries(games.map((g) => [g.slug, g.name])))}>
     <h1>გუნდის გვერდი</h1>
     <p class="muted" data-state role="status">იტვირთება…</p>
 
     <div data-view hidden>
       <p class="small muted">შენი როლი: <strong data-my-role></strong>. ყველა მოქმედება ჟურნალში იწერება.</p>
+      <p data-insights-link hidden><a class="btn small ghost" href={url('/admin/analytics/')}>ანალიტიკა: სად ჩერდებიან და რას იყენებენ →</a></p>
 
       <section id="reviews">
         <div class="section-head left"><h2>რევიუები</h2><span class="small muted">ბოლო 50</span></div>
@@ -25,6 +26,11 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name }))
       <section id="posts">
         <div class="section-head left"><h2>პოსტები და კომენტარები</h2><span class="small muted">წევრების შეტყობინებები და დამალული ნაწერები</span></div>
         <div class="list" data-content></div>
+      </section>
+
+      <section id="events" data-events-admin hidden>
+        <div class="section-head left"><h2>ივენთები</h2><span class="small muted">წევრების დამატებული ივენთები: აქვეყნებს, უარყოფს და მალავს ადმინი</span></div>
+        <div class="list" data-event-queue></div>
       </section>
 
       <section id="claims">
@@ -132,6 +138,7 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name }))
   import { REPORT_STATUS, isBuildUrl, minutesText, dayOf, openArgs, editArgs, digest } from '../lib/playtests.js';
   import { forgetOpenTests } from '../lib/playtest-tags.js';
   import { isPostId, queueParts, reasonText } from '../lib/posts.js';
+  import { kindName as eventKind, queueParts as eventParts, dateRange } from '../lib/events.js';
 
   const root = document.querySelector('[data-admin]');
   const $ = (s) => root.querySelector(s);
@@ -158,6 +165,7 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name }))
     state.hidden = true;
     $('[data-view]').hidden = false;
     $('[data-my-role]').textContent = ROLE_NAMES[Object.keys(ROLE_RANK).find((r) => ROLE_RANK[r] === rank)];
+    $('[data-insights-link]').hidden = rank < 2;
     const names = new Map();
     const nameOf = (id) => names.get(id) || 'წაშლილი ანგარიში';
     async function learn(ids) {
@@ -207,7 +215,9 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name }))
       const { data, error } = await supabase.rpc('staff_content');
       if (error || !Array.isArray(data)) return box.replaceChildren(h('p', { class: 'msg err' }, FAIL));
       const again = () => Promise.all([loadContent(), loadLog()]);
-      const { flagged, hidden } = queueParts(data.filter((r) => isPostId(r.post_id)));
+      // კომენტარი პოსტის ან ივენთის ქვეშაა: ბმული იქ მიდის, სადაც დაიწერა.
+      const { flagged, hidden } = queueParts(data.filter((r) => isPostId(r.post_id) || isPostId(r.event_id)));
+      const place = (r) => `${isPostId(r.post_id) ? `${root.dataset.postUrl}?id=${r.post_id}` : `${root.dataset.eventUrl}?id=${r.event_id}`}${r.kind === 'comment' ? `#c-${r.comment_id}` : ''}`;
       const card = (r) => {
         const isPost = r.kind === 'post';
         const off = r.status !== 'published';
@@ -236,9 +246,9 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name }))
           h('p', { class: 'small muted' },
             h('span', { class: 'tag' }, isPost ? 'პოსტი' : 'კომენტარი'), ' ',
             h('a', { class: 'who', href: `${root.dataset.profileUrl}?u=${encodeURIComponent(r.username)}` }, r.display_name || r.username), ' · ',
-            h('a', { href: `${root.dataset.postUrl}?id=${r.post_id}` }, r.title), ` · ${fmtDate(r.at)}`,
+            h('a', { href: place(r) }, r.title), ` · ${fmtDate(r.at)}`,
             off && ' · ', off && h('span', { class: 'tag accent' }, 'დამალულია')),
-          h('p', { class: 'pre' }, r.excerpt),
+          h('p', { class: 'pre' }, r.excerpt || (isPost ? '' : '(მხოლოდ სურათი)')),
           off && h('p', { class: 'small muted' }, `დამალვის მიზეზი: ${r.hidden_reason || 'მითითებული არ არის'}`),
           Number(r.flags) > 0 && h('div', { class: 'small', 'data-flags': '' },
             h('strong', {}, `შეტყობინება: ${r.flags}`),
@@ -247,6 +257,54 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name }))
       };
       box.replaceChildren(...[...flagged, ...hidden].map(card));
       if (!flagged.length && !hidden.length) box.replaceChildren(h('p', { class: 'muted' }, 'შეტყობინება და დამალული ნაწერი არ არის.'));
+    }
+
+    // ივენთების რიგი (ადმინი): ჯერ გადასაწყვეტი, მერე დამალული.
+    async function loadEvents() {
+      const box = $('[data-event-queue]');
+      $('[data-events-admin]').hidden = false;
+      const { data, error } = await supabase.rpc('staff_events');
+      if (error || !Array.isArray(data)) return box.replaceChildren(h('p', { class: 'msg err' }, FAIL));
+      const again = () => Promise.all([loadEvents(), loadLog()]);
+      const { pending, hidden } = eventParts(data);
+      const decide = (e, status, reason = null) => supabase.rpc('decide_event', { eid: e.id, p_status: status, reason });
+      const card = (e) => {
+        const off = e.status === 'hidden';
+        const msg = h('p', { class: 'msg', role: 'status' });
+        let controls;
+        if (off) {
+          const back = h('button', { class: 'btn', type: 'button', 'data-restore': '' }, 'დაბრუნება');
+          back.addEventListener('click', act(back, msg, () => decide(e, 'published'), again));
+          controls = h('div', { class: 'row' }, back);
+        } else {
+          const ok = h('button', { class: 'btn', type: 'button', 'data-approve': '' }, 'გამოქვეყნება');
+          const reason = h('input', { 'aria-label': 'უარყოფის მიზეზი', placeholder: 'უარყოფის მიზეზი (ორგანიზატორი დაინახავს)', maxlength: '300' });
+          const no = h('button', { class: 'btn ghost', type: 'submit', 'data-reject': '' }, 'უარყოფა');
+          controls = h('form', { class: 'row' }, ok, reason, no);
+          ok.addEventListener('click', act(ok, msg, () => decide(e, 'published'), again));
+          controls.addEventListener('submit', (ev) => {
+            ev.preventDefault();
+            const res = reasonText(reason.value);
+            if (res.error) { msg.className = 'msg err'; msg.textContent = res.error; return; }
+            act(no, msg, () => decide(e, 'rejected', res.reason), again)();
+          });
+        }
+        return h('article', { class: `item${off ? ' hidden-review' : ''}`, 'data-event-item': e.id, 'data-status': e.status },
+          h('p', { class: 'small muted' },
+            h('span', { class: 'tag' }, eventKind(e.kind)), ' ',
+            e.username ? h('a', { class: 'who', href: `${root.dataset.profileUrl}?u=${encodeURIComponent(e.username)}` }, e.display_name || e.username) : h('span', { class: 'who' }, 'წაშლილი ანგარიში'),
+            ` · ${fmtDate(e.created_at)}`,
+            e.open_books && ' · ', e.open_books && h('span', { class: 'tag' }, 'ანგარიშს დაჰპირდა'),
+            off && ' · ', off && h('span', { class: 'tag accent' }, 'დამალულია')),
+          h('p', {}, h('a', { class: 'who', href: `${root.dataset.eventUrl}?id=${e.id}` }, e.title)),
+          h('p', { class: 'small muted' }, `${e.organizer} · ${dateRange(e)} · ${e.place}`),
+          h('p', { class: 'pre' }, e.about),
+          e.link && h('p', { class: 'small' }, e.link),
+          off && h('p', { class: 'small muted' }, `დამალვის მიზეზი: ${e.status_reason || 'მითითებული არ არის'}`),
+          controls, msg);
+      };
+      box.replaceChildren(...[...pending, ...hidden].map(card));
+      if (!pending.length && !hidden.length) box.replaceChildren(h('p', { class: 'muted' }, 'გადასაწყვეტი და დამალული ივენთი არ არის.'));
     }
 
     async function loadClaims() {
@@ -507,6 +565,6 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name }))
     }
 
     $('[data-search]').addEventListener('submit', (e) => { e.preventDefault(); loadUsers(e.target.q.value.trim()); });
-    await Promise.all([loadReviews(), loadContent(), loadClaims(), loadUsers(), loadLog(), rank >= 2 && loadRewards(), loadPlaytests()]);
+    await Promise.all([loadReviews(), loadContent(), loadClaims(), loadUsers(), loadLog(), rank >= 2 && loadRewards(), rank >= 2 && loadEvents(), loadPlaytests()]);
   }
 </script>

@@ -7,6 +7,7 @@ size: "1-5"
 focus: ["დეველოპმენტი","აუთსორსი","არტი","თანადეველოპმენტი","PC თამაშები"]
 platforms: ["Windows"]
 website: "https://lutorgames.com/mountain-rescue-caucasus"
+careersUrl: "https://lutorgames.com/career/"
 links:
   "Facebook": "https://www.facebook.com/mountainrescuecaucasus/"
   "Instagram": "https://www.instagram.com/mountain_rescue_caucasus"

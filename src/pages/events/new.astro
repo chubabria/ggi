@@ -1,0 +1,174 @@
+---
+// ივენთის დამატება და შესწორება: /events/new/ და /events/new/?edit=<ნომერი>. წესებს ბაზა ამოწმებს
+// (supabase/migrations/009_events.sql); ფორმა იგივეს ამოწმებს გაგზავნამდე, რომ შეცდომა მაშინვე ჩანდეს.
+import Base from '../../layouts/Base.astro';
+import { KINDS, LIMITS } from '../../lib/events.js';
+import { url } from '../../lib/url.js';
+---
+<Base title="დაამატე ივენთი" path="/events/new/" description="დაამატე ქართული გეიმინგ ივენთი GGI-ზე და, თუ გინდა, დადე მისი ფინანსური ანგარიში." noCapture>
+  <div class="write" data-event-form data-view-url={url('/events/view/')} data-list-url={url('/events/')}>
+    <nav class="crumbs" aria-label="ნავიგაცია"><a href={url('/events/')}>← ივენთები</a></nav>
+    <h1 data-heading>დაამატე ივენთი</h1>
+    <p class="muted" data-state role="status">იტვირთება…</p>
+    <p class="muted" data-guest hidden>ივენთის დასამატებლად <a href={url('/login/')}>შედი ანგარიშში</a>. რეგისტრაცია უფასოა.</p>
+
+    <form class="panel" data-form hidden>
+      <div class="field">
+        <label for="event-kind">ტიპი</label>
+        <select id="event-kind" name="kind" required>
+          {Object.entries(KINDS).map(([k, name]) => <option value={k}>{name}</option>)}
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="event-title">სათაური</label>
+        <input id="event-title" name="title" minlength={LIMITS.title[0]} maxlength={LIMITS.title[1]} required autocomplete="off" />
+      </div>
+
+      <div class="field">
+        <label for="event-organizer">ორგანიზატორი (ორგანიზაცია, გუნდი ან სახელი)</label>
+        <input id="event-organizer" name="organizer" minlength={LIMITS.organizer[0]} maxlength={LIMITS.organizer[1]} required autocomplete="off" />
+      </div>
+
+      <div class="row">
+        <div class="field">
+          <label for="event-starts">დაწყება</label>
+          <input id="event-starts" name="starts" type="date" min={LIMITS.firstDay} required />
+        </div>
+        <div class="field">
+          <label for="event-ends">დასრულება (თუ ერთ დღეზე მეტია)</label>
+          <input id="event-ends" name="ends" type="date" min={LIMITS.firstDay} />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="event-place">ადგილი (ქალაქი და ადგილი, ან „ონლაინ“)</label>
+        <input id="event-place" name="place" minlength={LIMITS.place[0]} maxlength={LIMITS.place[1]} required autocomplete="off" />
+      </div>
+
+      <div class="field">
+        <label for="event-about">აღწერა</label>
+        <textarea id="event-about" name="about" maxlength={LIMITS.about[1]} required
+          placeholder={`მინიმუმ ${LIMITS.about[0]} სიმბოლო: რა ხდება, ვისთვისაა, როგორ ჩაეწერონ.`}></textarea>
+      </div>
+
+      <div class="field">
+        <label for="event-link">ბმული (რეგისტრაცია ან ივენთის გვერდი; არასავალდებულო)</label>
+        <input id="event-link" name="link" type="url" maxlength={LIMITS.link[1]} placeholder="https://…" autocomplete="off" />
+      </div>
+
+      <label class="check">
+        <input type="checkbox" name="openBooks" />
+        <span>
+          <strong>ივენთის შემდეგ ფინანსურ ანგარიშს დავდებ</strong>
+          <span class="small muted">
+            ნებაყოფლობითია. თუ მონიშნავ, ივენთზე გამოჩნდება, რომ ანგარიშს დებ, და ივენთის დასრულებიდან {LIMITS.reportDays} დღეში
+            უნდა გამოაქვეყნო; ვადის შემდეგ ჩანს „ანგარიში მოლოდინში“. გამოქვეყნებულ ივენთზე ამ დაპირებას უკან ვერ წაიღებ.
+          </span>
+        </span>
+      </label>
+
+      <p class="small muted">
+        ივენთი ჯერ გუნდთან მიდის: ადმინი ნახავს, რომ ნამდვილი გეიმინგ ივენთია, და გამოაქვეყნებს. მანამდე მხოლოდ შენ ხედავ.{' '}
+        <a href={url('/how-we-work/#events')}>წესები</a>
+      </p>
+      <div class="acts">
+        <button class="btn" type="submit" data-submit>გაგზავნა</button>
+        <a class="btn ghost" href={url('/events/')} data-cancel>გაუქმება</a>
+      </div>
+      <p class="msg" data-msg role="status"></p>
+    </form>
+  </div>
+</Base>
+
+<style>
+  .write { max-width: 760px; }
+  .write h1 { margin-top: 0; }
+  .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 16px; }
+  #event-about { min-height: 200px; }
+  .check { display: flex; gap: 12px; align-items: flex-start; margin: 4px 0 18px; padding: 14px; border: 1px solid var(--line2); border-radius: 10px; cursor: pointer; }
+  .check:has(input:checked) { border-color: var(--red); background: var(--panel2); }
+  .check input { width: auto; margin-top: 4px; flex: none; }
+  .check > span { display: grid; gap: 4px; min-width: 0; }
+  .check strong { color: var(--white); font-size: .95rem; }
+  .acts { display: flex; flex-wrap: wrap; gap: 10px; }
+  form .msg:empty { display: none; }
+  form p { margin: 0 0 14px; }
+  form .msg { margin: 10px 0 0; }
+</style>
+
+<script>
+  import { supabase, currentUser } from '../../lib/supabase.js';
+  import { capture } from '../../lib/analytics.js';
+  import { isEventId, eventArgs, editEventArgs, explain } from '../../lib/events.js';
+
+  const root = document.querySelector('[data-event-form]');
+  if (root) {
+    const $ = (s) => root.querySelector(s);
+    const state = $('[data-state]');
+    const form = $('[data-form]');
+    const msg = $('[data-msg]');
+    const submit = $('[data-submit]');
+    // ველებს elements-ით ვიღებთ: ფორმას საკუთარი title თვისებაც აქვს.
+    const el = form.elements;
+    const say = (text, err = false) => { state.className = err ? 'msg err' : 'muted'; state.textContent = text; state.hidden = !text; };
+    const tell = (text, kind = '') => { msg.textContent = text; msg.className = `msg ${kind}`; };
+    const editId = new URLSearchParams(location.search).get('edit');
+    const viewUrl = (id) => `${root.dataset.viewUrl}?id=${id}`;
+
+    function fill(e) {
+      el.kind.value = e.kind;
+      el.title.value = e.title;
+      el.organizer.value = e.organizer;
+      el.starts.value = e.starts_on;
+      el.ends.value = e.ends_on || '';
+      el.place.value = e.place;
+      el.about.value = e.about;
+      el.link.value = e.link || '';
+      el.openBooks.checked = Boolean(e.open_books);
+      // გამოქვეყნებულ ივენთზე დაპირება უკან აღარ მიდის (ბაზაც ასე იქცევა).
+      el.openBooks.disabled = Boolean(e.open_books) && (e.status === 'published' || Boolean(e.report_at));
+    }
+
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const f = {
+        kind: el.kind.value, title: el.title.value, organizer: el.organizer.value, starts: el.starts.value, ends: el.ends.value,
+        place: el.place.value, about: el.about.value, link: el.link.value, openBooks: el.openBooks.checked,
+      };
+      const res = editId ? editEventArgs(editId, f) : eventArgs(f);
+      if (res.error) { tell(res.error, 'err'); return; }
+      submit.disabled = true;
+      tell('ინახება…');
+      const { data, error } = await supabase.rpc(editId ? 'edit_event' : 'submit_event', res.args);
+      if (error || (!editId && !isEventId(data))) {
+        submit.disabled = false;
+        tell(error ? explain(error) : 'ვერ შეინახა. სცადე ცოტა ხანში.', 'err');
+        return;
+      }
+      if (!editId) await capture('event_submit', { kind: res.args.p_kind, open_books: res.args.p_open_books }, { leaving: true });
+      location.href = viewUrl(editId || data);
+    });
+
+    if (!supabase) say('ივენთები რეგისტრაციის ჩართვის შემდეგ გამოჩნდება.');
+    else if (!(await currentUser())) { say(''); $('[data-guest]').hidden = false; }
+    else if (editId) {
+      $('[data-heading]').textContent = 'ივენთის შესწორება';
+      submit.textContent = 'შენახვა';
+      const { data, error } = isEventId(editId) ? await supabase.rpc('event_get', { eid: editId }) : { data: [], error: null };
+      const e = Array.isArray(data) ? data[0] : null;
+      if (error) say('ივენთი ვერ ჩაიტვირთა. სცადე გვერდის განახლება.', true);
+      else if (!e || !e.mine) say('ეს ივენთი ვერ მოიძებნა ან შენი არ არის.', true);
+      else if (e.status === 'hidden') say(`ეს ივენთი დამალულია (${e.status_reason || 'მიზეზი მითითებული არ არის'}) და ვერ შესწორდება.`, true);
+      else {
+        fill(e);
+        $('[data-cancel]').href = viewUrl(e.id);
+        say(e.status === 'rejected' ? `ივენთი უარყოფილია (${e.status_reason || 'მიზეზი მითითებული არ არის'}). შესწორების შემდეგ ისევ გუნდთან წავა.` : '');
+        form.hidden = false;
+      }
+    } else {
+      say('');
+      form.hidden = false;
+    }
+  }
+</script>

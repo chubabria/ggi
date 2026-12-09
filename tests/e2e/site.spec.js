@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { mockSupabase } from './mock.js';
 
-const PAGES = ['/', '/news/', '/games/', '/games/hellven/', '/studios/', '/studios/anti-gaming-studio/', '/jobs/', '/finances/', '/support/', '/how-we-work/', '/privacy/', '/login/', '/leaderboard/', '/rewards/', '/playtests/', '/posts/', '/posts/new/'];
+const PAGES = ['/', '/news/', '/games/', '/games/hellven/', '/studios/', '/studios/anti-gaming-studio/', '/jobs/', '/finances/', '/support/', '/how-we-work/', '/privacy/', '/login/', '/leaderboard/', '/rewards/', '/playtests/', '/posts/', '/posts/new/', '/events/', '/events/new/', '/events/manage/'];
 const menu = (page) => page.getByRole('navigation', { name: 'მთავარი მენიუ' });
 
 test.beforeEach(async ({ page }) => { await mockSupabase(page); });

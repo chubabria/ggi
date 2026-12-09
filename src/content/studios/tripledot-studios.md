@@ -9,6 +9,7 @@ size: "200+"
 focus: ["დეველოპმენტი","მობილური"]
 platforms: []
 website: "https://www.tripledot.com/"
+careersUrl: "https://job-boards.eu.greenhouse.io/tripledotstudios"
 summary: "მობილური თამაშების საერთაშორისო კომპანია ლონდონიდან, რომელსაც თბილისშიც აქვს სამუშაო ადგილები."
 source: "ავტომატური ძიება, შემოწმებული წყაროები: greenhouse.io, hitmarker.net, builtin.com"
 added: 2026-12-09

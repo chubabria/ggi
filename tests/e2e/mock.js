@@ -5,6 +5,10 @@ export const USER = { id: '11111111-1111-4111-8111-111111111111', email: 'tester
 export const OTHER = { id: '22222222-2222-4222-8222-222222222222' };
 export const XSS = '<img src=x onerror="window.__xss=1"><script>window.__xss=1</script>';
 
+// 1×1 წერტილი: ნამდვილი PNG და GIF, რომ ბრაუზერმა სურათად წაიკითხოს.
+export const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+export const GIF = Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64');
+
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'access-control-expose-headers': '*' };
 
@@ -58,6 +62,35 @@ export async function mockSupabase(page, { signedIn = false, db = {}, fail = {},
       calls.push({ method, path: url.pathname, query: Object.fromEntries(url.searchParams), body });
       if (url.pathname.endsWith('/otp')) return fail.otp ? json(429, { error: 'rate limit' }) : json(200, {});
       return json(200, {});
+    }
+
+    // Storage (ივენთის დოკუმენტები): ატვირთვა POST /storage/v1/object/<ყუთი>/<ბილიკი>, წაშლა DELETE /storage/v1/object/<ყუთი>
+    // სხეულით { prefixes }. calls-ში იწერება { storage: 'upload' | 'remove', path, body, type }; fail['storage/upload'] და
+    // fail['storage/remove'] = { status, message } Storage-ის შეცდომის ფორმით.
+    if (url.pathname.startsWith('/storage/v1/')) {
+      const path = url.pathname.replace('/storage/v1/object/', '');
+      // საჯარო ფაილის წაკითხვა: სურათზე პატარა PNG, სხვაზე PDF; fail['storage/get'] = სახელის ნაწილი, რომელზეც 404 ბრუნდება.
+      if (method === 'GET') {
+        if (fail['storage/get'] && path.includes(fail['storage/get'])) return json(404, { statusCode: '404', error: 'not_found', message: 'Object not found' });
+        if (/[.](jpg|png|webp|gif)$/.test(path)) return route.fulfill({ status: 200, headers: { ...CORS, 'content-type': 'image/png' }, body: PNG });
+        return route.fulfill({ status: 200, headers: { ...CORS, 'content-type': 'application/pdf' }, body: '%PDF-1.4' });
+      }
+      const op = method === 'DELETE' ? 'remove' : 'upload';
+      calls.push({ method, storage: op, path, body, type: req.headers()['content-type'] || '' });
+      const bad = fail[`storage/${op}`];
+      if (bad) return json(bad.status || 400, { statusCode: String(bad.status || 400), error: bad.error || 'Error', message: bad.message || 'failed' });
+      if (op === 'remove') return json(200, (body?.prefixes || []).map((name) => ({ name })));
+      return json(200, { Id: 'ffffffff-0000-4000-8000-00000000000f', Key: path });
+    }
+
+    // სერვერული ფუნქციები (Edge Functions): POST /functions/v1/<სახელი>. calls-ში იწერება { fn, body };
+    // db['fn/<სახელი>'] = პასუხი ან ფუნქცია (body) => პასუხი; fail['fn/<სახელი>'] = { status, error } (404-ზე და { status, code }-ზე სხეული Supabase-ის კარიბჭის ფორმისაა).
+    if (url.pathname.startsWith('/functions/v1/')) {
+      const fn = url.pathname.replace('/functions/v1/', '');
+      calls.push({ method, fn, body });
+      const bad = fail[`fn/${fn}`];
+      if (bad) return json(bad.status || 500, bad.status === 404 ? { code: 'NOT_FOUND', message: 'Requested function was not found' } : bad.code ? { code: bad.code, message: 'refused' } : { error: bad.error || 'failed' });
+      return json(200, (typeof db[`fn/${fn}`] === 'function' ? db[`fn/${fn}`](body) : db[`fn/${fn}`]) ?? null);
     }
 
     const table = url.pathname.replace('/rest/v1/', '');
