@@ -1,6 +1,7 @@
 ---
 // ივენთის დამატება და შესწორება: /events/new/ და /events/new/?edit=<ნომერი>. წესებს ბაზა ამოწმებს
-// (supabase/migrations/009_events.sql); ფორმა იგივეს ამოწმებს გაგზავნამდე, რომ შეცდომა მაშინვე ჩანდეს.
+// (supabase/migrations/009_events.sql, 016_event_page.sql); ფორმა იგივეს ამოწმებს გაგზავნამდე, რომ შეცდომა მაშინვე ჩანდეს.
+// ყდა, ფოტოები, ბილეთი და ბმულები ივენთის შენახვის შემდეგ ცალკე მიდის: ატვირთვას ივენთის ნომერი სჭირდება.
 import Base from '../../layouts/Base.astro';
 import { KINDS, LIMITS } from '../../lib/events.js';
 import { url } from '../../lib/url.js';
@@ -57,6 +58,41 @@ import { url } from '../../lib/url.js';
         <input id="event-link" name="link" type="url" maxlength={LIMITS.link[1]} placeholder="https://…" autocomplete="off" />
       </div>
 
+      <h2 class="group">ყდა და ფოტოები</h2>
+      <div class="field">
+        <label for="event-cover">ყდის სურათი (არასავალდებულო)</label>
+        <div class="cover-now" data-cover-now hidden>
+          <img data-cover-img alt="ახლანდელი ყდა" />
+          <button class="btn ghost small" type="button" data-cover-drop>ყდის მოხსნა</button>
+        </div>
+        <input id="event-cover" name="cover" type="file" accept="image/jpeg,image/png,image/webp" />
+        <span class="small muted">ფართო სურათი ჯობია (დაახლოებით 21:8). JPG, PNG ან WebP; ატვირთვამდე საიტი თვითონ ამცირებს.</span>
+      </div>
+      <div class="field">
+        <label for="event-photos">ფოტოები (არასავალდებულო, მაქსიმუმ {LIMITS.photos})</label>
+        <ul class="photo-list" data-photo-list hidden></ul>
+        <input id="event-photos" name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple />
+        <span class="small muted">ატვირთე მხოლოდ ის ფოტოები, რომელთა გამოქვეყნების უფლება გაქვს. ივენთის შემდეგაც შეგიძლია დაამატო.</span>
+      </div>
+
+      <h2 class="group">ბილეთი და ბმულები</h2>
+      <div class="row">
+        <div class="field">
+          <label for="event-price">ბილეთის ფასი (არასავალდებულო)</label>
+          <input id="event-price" name="ticketPrice" maxlength={LIMITS.price} placeholder="მაგ: 25 ₾-დან ან უფასო" autocomplete="off" />
+        </div>
+        <div class="field">
+          <label for="event-ticket">ბილეთის ბმული (გამყიდველის საიტი)</label>
+          <input id="event-ticket" name="ticketUrl" type="url" maxlength={LIMITS.link[1]} placeholder="https://…" autocomplete="off" />
+        </div>
+      </div>
+      <p class="small muted">GGI ბილეთებს არ ყიდის და ფულს არ იღებს: ღილაკი პირდაპირ გამყიდველის საიტზე გადადის.</p>
+      <div class="field">
+        <label id="event-links-label">დამატებითი ბმულები (მაქსიმუმ {LIMITS.links}): Facebook-ის ივენთი, Discord, რეგისტრაციის ფორმა…</label>
+        <div class="links" data-links role="group" aria-labelledby="event-links-label"></div>
+        <button class="btn ghost small" type="button" data-link-add>+ ბმული</button>
+      </div>
+
       <label class="check">
         <input type="checkbox" name="openBooks" />
         <span>
@@ -86,6 +122,20 @@ import { url } from '../../lib/url.js';
   .write h1 { margin-top: 0; }
   .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 16px; }
   #event-about { min-height: 200px; }
+  h2.group { margin: 26px 0 14px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 1.05rem; }
+  .field > .small { display: block; margin-top: 6px; }
+  .cover-now { display: grid; gap: 8px; justify-items: start; margin-bottom: 10px; }
+  .cover-now img { width: 100%; max-width: 420px; aspect-ratio: 21 / 8; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); display: block; }
+  .photo-list { list-style: none; margin: 0 0 10px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
+  .photo-list :global(li) { display: grid; gap: 6px; justify-items: start; min-width: 0; }
+  .photo-list :global(img) { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); display: block; }
+  .links { display: grid; gap: 8px; }
+  .links:not(:empty) { margin-bottom: 8px; }
+  .links :global(.link-row) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto; gap: 8px; align-items: center; }
+  @media (max-width: 560px) {
+    .links :global(.link-row) { grid-template-columns: minmax(0, 1fr) auto; }
+    .links :global(.link-row input:first-child) { grid-column: 1 / -1; }
+  }
   .check { display: flex; gap: 12px; align-items: flex-start; margin: 4px 0 18px; padding: 14px; border: 1px solid var(--line2); border-radius: 10px; cursor: pointer; }
   .check:has(input:checked) { border-color: var(--red); background: var(--panel2); }
   .check input { width: auto; margin-top: 4px; flex: none; }
@@ -98,9 +148,11 @@ import { url } from '../../lib/url.js';
 </style>
 
 <script>
-  import { supabase, currentUser } from '../../lib/supabase.js';
+  import { supabase, supabaseUrl, currentUser } from '../../lib/supabase.js';
+  import { h } from '../../lib/dom.js';
   import { capture } from '../../lib/analytics.js';
-  import { isEventId, eventArgs, editEventArgs, explain } from '../../lib/events.js';
+  import { prepareCover } from '../../lib/cards.js';
+  import { isEventId, eventArgs, editEventArgs, extrasArgs, explain, explainMediaUpload, LIMITS, MEDIA_BUCKET, mediaPath, mediaUrl, isMediaPath, safeLinks } from '../../lib/events.js';
 
   const root = document.querySelector('[data-event-form]');
   if (root) {
@@ -113,8 +165,85 @@ import { url } from '../../lib/url.js';
     const el = form.elements;
     const say = (text, err = false) => { state.className = err ? 'msg err' : 'muted'; state.textContent = text; state.hidden = !text; };
     const tell = (text, kind = '') => { msg.textContent = text; msg.className = `msg ${kind}`; };
-    const editId = new URLSearchParams(location.search).get('edit');
+    // ახალი ივენთი შენახვის შემდეგ შესწორების რეჟიმში გადადის: თუ ყდა ან ფოტო ვერ აიტვირთა, მეორე ცდა ივენთს აღარ აორმაგებს.
+    let editId = new URLSearchParams(location.search).get('edit');
     const viewUrl = (id) => `${root.dataset.viewUrl}?id=${id}`;
+    const NO_ID = '00000000-0000-4000-8000-000000000000';
+    let photos = []; // ივენთზე უკვე მიბმული ფოტოები
+
+    // ── დამატებითი ბმულები ──
+    const linkRows = $('[data-links]');
+    const linkAdd = $('[data-link-add]');
+    const syncLinks = () => { linkAdd.hidden = linkRows.children.length >= LIMITS.links; };
+    function addLink(l = {}) {
+      if (linkRows.children.length >= LIMITS.links) return null;
+      const row = h('div', { class: 'link-row', 'data-link-row': '' },
+        h('input', { 'data-link-label': '', maxlength: String(LIMITS.linkLabel[1]), 'aria-label': 'ბმულის სახელი', placeholder: 'სახელი, მაგ: Discord', autocomplete: 'off', value: l.label || '' }),
+        h('input', { 'data-link-url': '', type: 'url', maxlength: String(LIMITS.link[1]), 'aria-label': 'ბმულის მისამართი', placeholder: 'https://…', autocomplete: 'off', value: l.url || '' }),
+        h('button', { class: 'btn ghost small', type: 'button', 'aria-label': 'ბმულის წაშლა', 'data-link-drop': '', onclick: () => { row.remove(); syncLinks(); } }, '×'));
+      linkRows.append(row);
+      syncLinks();
+      return row;
+    }
+    linkAdd.addEventListener('click', () => addLink()?.querySelector('input').focus());
+    const linkValues = () => [...linkRows.children].map((row) => ({ label: row.querySelector('[data-link-label]').value, url: row.querySelector('[data-link-url]').value }));
+
+    // ── ყდა და ფოტოები ──
+    const removeFiles = async (paths) => { try { await supabase.storage.from(MEDIA_BUCKET).remove(paths); } catch { /* ფაილი რჩება; ივენთზე აღარ ჩანს */ } };
+    function showMedia(e) {
+      const cover = mediaUrl(supabaseUrl, e?.cover);
+      $('[data-cover-now]').hidden = !cover;
+      if (cover) $('[data-cover-img]').src = cover;
+      else $('[data-cover-img]').removeAttribute('src');
+      photos = (Array.isArray(e?.photos) ? e.photos : []).filter((p) => isEventId(p?.id) && isMediaPath(p.path));
+      const list = $('[data-photo-list]');
+      list.hidden = !photos.length;
+      list.replaceChildren(...photos.map((p) => h('li', { 'data-photo': p.id },
+        h('img', { src: mediaUrl(supabaseUrl, p.path), alt: '', loading: 'lazy' }),
+        h('button', { class: 'btn ghost small', type: 'button', 'data-photo-drop': '', onclick: async (ev) => {
+          ev.currentTarget.disabled = true;
+          const { data, error } = await supabase.rpc('drop_event_photo', { pid: p.id });
+          if (error) { ev.target.disabled = false; tell(explain(error), 'err'); return; }
+          if (typeof data === 'string') await removeFiles([data]);
+          await refreshMedia();
+        } }, 'მოხსნა'))));
+    }
+    // მხოლოდ სურათებს აახლებს: ფორმაში ჩაწერილ, ჯერ შეუნახავ ტექსტს არ ეხება.
+    async function refreshMedia() {
+      const { data } = await supabase.rpc('event_get', { eid: editId });
+      if (Array.isArray(data) && data[0]) showMedia(data[0]);
+    }
+    $('[data-cover-drop]').addEventListener('click', async (ev) => {
+      const btn = ev.currentTarget;
+      btn.disabled = true;
+      const { data, error } = await supabase.rpc('set_event_cover', { eid: editId, p_path: null });
+      btn.disabled = false;
+      if (error) { tell(explain(error), 'err'); return; }
+      if (typeof data === 'string') await removeFiles([data]);
+      await refreshMedia();
+    });
+    function editMode() {
+      $('[data-heading]').textContent = 'ივენთის შესწორება';
+      submit.textContent = 'შენახვა';
+      $('[data-cancel]').href = viewUrl(editId);
+    }
+    // ბილეთი, ბმულები და სურათები უკვე შენახულ ივენთზე. აბრუნებს შეცდომის ტექსტს ან ''.
+    async function saveExtras(id, args, images) {
+      if (args) {
+        const { error } = await supabase.rpc('set_event_extras', { ...args, eid: id });
+        if (error) return explain(error);
+      }
+      for (const img of images) {
+        const path = mediaPath(id, crypto.randomUUID(), img.ext);
+        const up = await supabase.storage.from(MEDIA_BUCKET).upload(path, img.blob, { contentType: img.type, upsert: false });
+        if (up.error) return explainMediaUpload(up.error);
+        const { data, error } = await supabase.rpc(img.cover ? 'set_event_cover' : 'add_event_photo', { eid: id, p_path: path });
+        if (error) { await removeFiles([path]); return explain(error); }
+        // ძველი ყდის ფაილი აღარ სჭირდება.
+        if (img.cover && typeof data === 'string') await removeFiles([data]);
+      }
+      return '';
+    }
 
     function fill(e) {
       el.kind.value = e.kind;
@@ -125,6 +254,12 @@ import { url } from '../../lib/url.js';
       el.place.value = e.place;
       el.about.value = e.about;
       el.link.value = e.link || '';
+      el.ticketPrice.value = e.ticket_price || '';
+      el.ticketUrl.value = e.ticket_url || '';
+      linkRows.replaceChildren();
+      for (const l of safeLinks(e.links)) addLink(l);
+      syncLinks();
+      showMedia(e);
       el.openBooks.checked = Boolean(e.open_books);
       // გამოქვეყნებულ ივენთზე დაპირება უკან აღარ მიდის (ბაზაც ასე იქცევა).
       el.openBooks.disabled = Boolean(e.open_books) && (e.status === 'published' || Boolean(e.report_at));
@@ -138,23 +273,57 @@ import { url } from '../../lib/url.js';
       };
       const res = editId ? editEventArgs(editId, f) : eventArgs(f);
       if (res.error) { tell(res.error, 'err'); return; }
+      const extra = extrasArgs(editId || NO_ID, { ticketUrl: el.ticketUrl.value, ticketPrice: el.ticketPrice.value, links: linkValues() });
+      if (extra.error) { tell(extra.error, 'err'); return; }
+      const coverFile = el.cover.files[0] || null;
+      const photoFiles = [...el.photos.files];
+      if (photos.length + photoFiles.length > LIMITS.photos) {
+        tell(`ერთ ივენთზე მაქსიმუმ ${LIMITS.photos} ფოტოა${photos.length ? ` (უკვე დევს ${photos.length})` : ''}.`, 'err');
+        return;
+      }
       submit.disabled = true;
+      // სურათები ჯერ მზადდება: თუ რომელიმე არ ვარგა, ივენთი ჯერ არ გაგზავნილა.
+      const images = [];
+      if (coverFile || photoFiles.length) tell('სურათები მზადდება…');
+      for (const [file, cover] of [...(coverFile ? [[coverFile, true]] : []), ...photoFiles.map((p) => [p, false])]) {
+        const img = await prepareCover(file, cover ? 'ყდა' : 'ფოტო');
+        if (img.error) { submit.disabled = false; tell(cover ? img.error : `${file.name}: ${img.error}`, 'err'); return; }
+        images.push({ ...img, cover });
+      }
       tell('ინახება…');
-      const { data, error } = await supabase.rpc(editId ? 'edit_event' : 'submit_event', res.args);
-      if (error || (!editId && !isEventId(data))) {
+      const creating = !editId;
+      const { data, error } = await supabase.rpc(creating ? 'submit_event' : 'edit_event', res.args);
+      if (error || (creating && !isEventId(data))) {
         submit.disabled = false;
         tell(error ? explain(error) : 'ვერ შეინახა. სცადე ცოტა ხანში.', 'err');
         return;
       }
-      if (!editId) await capture('event_submit', { kind: res.args.p_kind, open_books: res.args.p_open_books }, { leaving: true });
-      location.href = viewUrl(editId || data);
+      const a = extra.args;
+      const empty = !a.p_ticket_url && !a.p_ticket_price && !a.p_links.length;
+      if (creating) {
+        editId = data;
+        history.replaceState(null, '', `?edit=${editId}`);
+        editMode();
+        await capture('event_submit', { kind: res.args.p_kind, open_books: res.args.p_open_books }, { leaving: true });
+      }
+      // ახალ ივენთზე ცარიელი ბილეთი და ბმულები ცალკე აღარ მიდის; შესწორებისას მიდის, რომ წაშლილი ველი გასუფთავდეს.
+      const failed = await saveExtras(editId, creating && empty ? null : a, images);
+      if (failed) {
+        el.cover.value = '';
+        el.photos.value = '';
+        await refreshMedia();
+        submit.disabled = false;
+        tell(`ივენთი შეინახა, მაგრამ არა ყველაფერი: ${failed} რაც ვერ აიტვირთა, თავიდან აირჩიე და შეინახე.`, 'err');
+        return;
+      }
+      location.href = viewUrl(editId);
     });
 
     if (!supabase) say('ივენთები რეგისტრაციის ჩართვის შემდეგ გამოჩნდება.');
     else if (!(await currentUser())) { say(''); $('[data-guest]').hidden = false; }
     else if (editId) {
-      $('[data-heading]').textContent = 'ივენთის შესწორება';
-      submit.textContent = 'შენახვა';
+      editMode();
+      $('[data-cancel]').href = root.dataset.listUrl;
       const { data, error } = isEventId(editId) ? await supabase.rpc('event_get', { eid: editId }) : { data: [], error: null };
       const e = Array.isArray(data) ? data[0] : null;
       if (error) say('ივენთი ვერ ჩაიტვირთა. სცადე გვერდის განახლება.', true);
@@ -168,6 +337,7 @@ import { url } from '../../lib/url.js';
       }
     } else {
       say('');
+      syncLinks();
       form.hidden = false;
     }
   }

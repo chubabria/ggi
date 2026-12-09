@@ -25,7 +25,9 @@ export const ACTION_NAMES = {
   agents_settings: 'შეცვალა პარამეტრები',
   studio_approve: 'დაუმტკიცა სტუდია', studio_reject: 'უარყო სტუდიის მოთხოვნა', studio_revoke: 'გაუუქმა სტუდიის მართვა', catalog_sync: 'განაახლა ბაზაში',
   card_approve: 'დაუმტკიცა თამაშის ბარათი', card_reject: 'უარყო თამაშის ბარათი',
+  event_media_remove: 'მოხსნა ივენთის სურათი', slide_add: 'დაამატა სლაიდი მთავარ გვერდზე', slide_remove: 'მოხსნა სლაიდი მთავარი გვერდიდან',
 };
+const SLIDE_KINDS = { news: 'სიახლე', game: 'თამაში', event: 'ივენთი', post: 'პოსტი' }; // იგივეა, რაც src/lib/slides.js-ში
 const REWARD_KINDS = { claim: 'ვინც მოასწრებს', raffle: 'გათამაშება' }; // იგივეა, რაც src/lib/rewards.js-ში
 
 // ვისზე ან რაზეა ჩანაწერი, როცა ის წევრს არ ეხება (ჯილდო, ტესტი). null = ეხება წევრს (target_user).
@@ -37,6 +39,7 @@ export function logSubject(entry) {
   if (a === 'agents_settings') return 'აგენტები';
   if (a === 'catalog_sync') return 'თამაშების სია';
   if (a.startsWith('event_') || a === 'doc_remove') return entry.detail?.title || 'ივენთი';
+  if (a.startsWith('slide_')) return entry.detail?.label || 'სლაიდი';
   return null;
 }
 
@@ -57,6 +60,8 @@ export function describeLog(entry, { roles = ROLE_NAMES, badges = {}, studios = 
     case 'comment_hide': case 'media_remove': return d.reason ? ` — მიზეზი: ${d.reason}` : '';
     case 'flags_dismiss': return d.count ? ` — ${d.count} შეტყობინება, ნაწერი რჩება` : '';
     case 'event_reject': case 'event_hide': return d.reason ? ` — მიზეზი: ${d.reason}` : '';
+    case 'event_media_remove': return ` — ${d.what === 'cover' ? 'ყდა' : 'ფოტო'}${d.reason ? ` — მიზეზი: ${d.reason}` : ''}`;
+    case 'slide_add': case 'slide_remove': return d.kind ? ` — ${SLIDE_KINDS[d.kind] || d.kind}` : '';
     case 'doc_remove': return `${d.label ? ` — „${d.label}“` : ''}${d.reason ? ` — მიზეზი: ${d.reason}` : ''}`;
     case 'agents_settings': return describeSettingsLog(d);
     // ტესტი დეველოპერმა მართა და არა გუნდმა.

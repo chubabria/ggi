@@ -138,9 +138,9 @@ export const coverPath = (userId, id, ext) => `${userId}/${id}.${ext}`;
 // საჯარო ბმული ყდაზე. უცნობი ფორმის სახელზე null: სურათი მხოლოდ ჩვენი კალათიდან იტვირთება.
 export const coverUrl = (supabaseUrl, path) =>
   (isCoverPath(path) ? `${String(supabaseUrl).replace(/\/+$/, '')}/storage/v1/object/public/${COVER_BUCKET}/${path}` : null);
-export function coverCheck(file) {
+export function coverCheck(file, what = 'ყდა') {
   const type = String(file?.type ?? '');
-  if (!Object.hasOwn(COVER_TYPES, type)) return { error: 'ყდა უნდა იყოს სურათი: JPG, PNG ან WebP.' };
+  if (!Object.hasOwn(COVER_TYPES, type)) return { error: `${what} უნდა იყოს სურათი: JPG, PNG ან WebP.` };
   const size = Number(file?.size);
   if (!(size > 0)) return { error: 'ფაილი ცარიელია.' };
   if (size > COVER_LIMITS.sourceBytes) return { error: `სურათი ძალიან დიდია (მაქსიმუმ ${COVER_LIMITS.sourceBytes / 1048576} MB).` };
@@ -155,13 +155,14 @@ export function coverSize(width, height, max = COVER_LIMITS.side) {
   const k = Math.min(1, max / Math.max(w, hgt));
   return { width: Math.max(1, Math.round(w * k)), height: Math.max(1, Math.round(hgt * k)) };
 }
-export async function prepareCover(file) {
-  const checked = coverCheck(file);
+// what = რა ჰქვია სურათს შეცდომის ტექსტში („ყდა“, „ფოტო“): იგივე მომზადებას ივენთის გვერდიც იყენებს.
+export async function prepareCover(file, what = 'ყდა') {
+  const checked = coverCheck(file, what);
   if (checked.error) return checked;
   try {
     const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
     const size = coverSize(bitmap.width, bitmap.height);
-    if (size.width < 320 || size.height < 180) return { error: 'ყდა ძალიან პატარაა: მინიმუმ 320×180 პიქსელი.' };
+    if (size.width < 320 || size.height < 180) return { error: `${what} ძალიან პატარაა: მინიმუმ 320×180 პიქსელი.` };
     const canvas = Object.assign(document.createElement('canvas'), size);
     canvas.getContext('2d').drawImage(bitmap, 0, 0, size.width, size.height);
     bitmap.close?.();

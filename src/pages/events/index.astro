@@ -53,7 +53,7 @@ import { url } from '../../lib/url.js';
 </style>
 
 <script>
-  import { supabase, currentUser } from '../../lib/supabase.js';
+  import { supabase, supabaseUrl, currentUser } from '../../lib/supabase.js';
   import { h } from '../../lib/dom.js';
   import { STATUS_NAMES, isEventId, splitEvents, todayTbilisi, dateRange, kindName } from '../../lib/events.js';
   import { eventCard, reportBadge } from '../../lib/event-card.js';
@@ -70,7 +70,7 @@ import { url } from '../../lib/url.js';
     function fill(name, rows) {
       $(`[data-${name}]`).hidden = !rows.length;
       $(`[data-${name}-count]`).textContent = rows.length ? String(rows.length) : '';
-      $(`[data-${name}-list]`).replaceChildren(...rows.map((e) => eventCard(e, { urls, today })).filter(Boolean));
+      $(`[data-${name}-list]`).replaceChildren(...rows.map((e) => eventCard(e, { urls, today, supabaseUrl })).filter(Boolean));
     }
 
     // ორგანიზატორის საკუთარი ივენთები, განხილვაში მყოფიც: სტატუსი, მიზეზი და რა შეუძლია ახლა.

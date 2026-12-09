@@ -13,6 +13,8 @@ export const LIMITS = {
   party: [2, 120], purpose: [3, 200], label: [2, 120], note: 1000, reason: [3, 300],
   amountMax: 100000000, pending: 3, lines: 300, docs: 100, uploadsPerDay: 40, fileBytes: 5242880,
   firstDay: '2010-01-01', aheadDays: 1100, spanDays: 60, reportDays: 30,
+  // ივენთის გვერდი (016_event_page.sql): ბილეთი, დამატებითი ბმულები, ყდა და ფოტოები.
+  price: 40, linkLabel: [2, 40], links: 6, photos: 12, mediaPerDay: 60,
 };
 // დოკუმენტები Supabase Storage-ის საჯარო ყუთში დევს; ნებადართული ტიპი → ფაილის გაფართოება.
 export const BUCKET = 'event-docs';
@@ -26,6 +28,8 @@ const CONTROL = /[\u0000-\u001f\u007f-\u009f]/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const DOC_PATH = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}[.](jpg|png|webp|pdf)$/;
 const LINK = /^https:\/\/[^\s<>"']+$/;
+
+const MEDIA_PATH = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}[.](jpg|png|webp)$/;
 
 export const isEventId = isPostId;
 export const kindName = (k) => (Object.hasOwn(KINDS, k) ? KINDS[k] : 'ივენთი');
@@ -155,6 +159,71 @@ export function docArgs(eid, line, path, label) {
 export const docUrl = (supabaseUrl, path) => (isDocPath(path) ? `${String(supabaseUrl).replace(/\/+$/, '')}/storage/v1/object/public/${BUCKET}/${path}` : null);
 export const isPdf = (path) => String(path ?? '').endsWith('.pdf');
 
+// ── ივენთის გვერდი: ბილეთი, ბმულები, ყდა და ფოტოები ─────────────────────────
+// ყდა და ფოტოები ცალკე საჯარო ყუთშია; სახელი: <ივენთის ნომერი>/<შემთხვევითი ნომერი>.<გაფართოება>.
+export const MEDIA_BUCKET = 'event-media';
+export const mediaPath = (eid, id, ext) => `${eid}/${id}.${ext}`;
+export const isMediaPath = (p) => typeof p === 'string' && MEDIA_PATH.test(p);
+// საჯარო ბმული სურათზე. უცნობი ფორმის ბილიკზე null: სურათი მხოლოდ ჩვენი ყუთიდან ჩანს.
+export const mediaUrl = (supabaseUrl, path) => (isMediaPath(path) ? `${String(supabaseUrl).replace(/\/+$/, '')}/storage/v1/object/public/${MEDIA_BUCKET}/${path}` : null);
+const isLink = (u) => typeof u === 'string' && LINK.test(u) && between(u, LIMITS.link);
+// ბაზიდან მოსული ბმულების სია → მხოლოდ სწორი { label, url } წყვილები (გვერდი სხვას ბმულად არ აქცევს).
+export const safeLinks = (links) => (Array.isArray(links) ? links : [])
+  .filter((l) => l && typeof l.label === 'string' && l.label.trim() && isLink(l.url))
+  .slice(0, LIMITS.links).map((l) => ({ label: l.label, url: l.url }));
+// ბილეთი: { price, url } ან null, თუ არც ფასია და არც ბმული.
+export function ticketOf(e) {
+  const price = typeof e?.ticket_price === 'string' ? e.ticket_price.trim() : '';
+  const url = isLink(e?.ticket_url) ? e.ticket_url : null;
+  return price || url ? { price: price || null, url } : null;
+}
+// ბმულის საიტის სახელი („tkt.ge“): ბილეთის ღილაკის ქვეშ წერია, სად ხდება გაყიდვა.
+export function hostOf(u) {
+  try { return isLink(u) ? new URL(u).hostname.replace(/^www[.]/, '') : ''; } catch { return ''; }
+}
+// ფორმა → set_event_extras-ის არგუმენტები ან შეცდომა. links = [{ label, url }]; სრულად ცარიელი სტრიქონი გამოტოვებულია.
+export function extrasArgs(eid, f) {
+  if (!isEventId(eid)) return { error: 'ივენთი ვერ მოიძებნა.' };
+  const url = text(f?.ticketUrl);
+  const price = text(f?.ticketPrice);
+  if (url && !isLink(url)) return { error: 'ბილეთის ბმული უნდა იწყებოდეს https://-ით.' };
+  if (CONTROL.test(price) || len(price) > LIMITS.price) return { error: `ბილეთის ფასი მოკლედ დაწერე, ერთ ხაზზე (მაქსიმუმ ${LIMITS.price} სიმბოლო).` };
+  const links = [];
+  for (const row of Array.isArray(f?.links) ? f.links : []) {
+    const label = text(row?.label);
+    const href = text(row?.url);
+    if (!label && !href) continue;
+    if (CONTROL.test(label) || !between(label, LIMITS.linkLabel)) return { error: `ბმულს სახელი დაარქვი (${LIMITS.linkLabel[0]}-დან ${LIMITS.linkLabel[1]} სიმბოლომდე).` };
+    if (!isLink(href)) return { error: `ბმული „${label}“ უნდა იწყებოდეს https://-ით.` };
+    links.push({ label, url: href });
+  }
+  if (links.length > LIMITS.links) return { error: `მაქსიმუმ ${LIMITS.links} დამატებითი ბმული.` };
+  return { args: { eid, p_ticket_url: url || null, p_ticket_price: price || null, p_links: links } };
+}
+// კალენდრის ფაილი (.ics) მთელი დღის ივენთად. ტექსტი ICS-ის წესით იფარება; არასწორ ივენთზე null.
+export function icsFile(e, pageUrl = '') {
+  if (!isEventId(e?.id) || !isDay(e.starts_on)) return null;
+  const esc = (s) => String(s ?? '').replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/([,;])/g, '\\$1');
+  const compact = (d) => d.replaceAll('-', '');
+  const last = isDay(e.ends_on) && e.ends_on >= e.starts_on ? e.ends_on : e.starts_on;
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//GGI//Events//KA', 'BEGIN:VEVENT',
+    `UID:${e.id}@ggi`, `DTSTAMP:${compact(e.starts_on)}T000000Z`,
+    `DTSTART;VALUE=DATE:${compact(e.starts_on)}`, `DTEND;VALUE=DATE:${compact(addDays(last, 1))}`,
+    `SUMMARY:${esc(e.title)}`, `LOCATION:${esc(e.place)}`, pageUrl && `URL:${esc(pageUrl)}`,
+    'END:VEVENT', 'END:VCALENDAR'].filter(Boolean).join('\r\n') + '\r\n';
+}
+
+// Storage-ის შეცდომა ყდის ან ფოტოს ატვირთვისას.
+export function explainMediaUpload(error) {
+  const msg = String(error?.message ?? '').toLowerCase();
+  if (msg.includes('maximum allowed size') || msg.includes('too large')) return 'სურათი ძალიან დიდია. სცადე უფრო მსუბუქი ფაილი.';
+  if (msg.includes('mime type')) return 'ატვირთე სურათი: JPG, PNG ან WebP.';
+  if (msg.includes('row-level security') || msg.includes('unauthorized')) return `სურათი ვერ აიტვირთა: დღეში მაქსიმუმ ${LIMITS.mediaPerDay} სურათია, დამალულ ივენთზე კი ატვირთვა არ შეიძლება.`;
+  return 'სურათი ვერ აიტვირთა. სცადე ცოტა ხანში.';
+}
+// ივენთი დასრულდა? (ბილეთის ღილაკი და კალენდარი მხოლოდ მომავალ და მიმდინარე ივენთზეა)
+export const isOver = (e, today = todayTbilisi()) => Boolean(lastDay(e)) && lastDay(e) < today;
+
 // ── ანგარიშის მდგომარეობა ───────────────────────────────────────────────────
 // open     = ანგარიში გამოქვეყნებულია (ნიშანი „ღია ანგარიში“)
 // promised = ორგანიზატორი დაჰპირდა ანგარიშს, ივენთი ჯერ არ დასრულებულა
@@ -225,6 +294,10 @@ const ERR = {
   'empty report': 'ანგარიში ცარიელია: დაამატე ერთი სტრიქონი მაინც.',
   'bad report': `შენიშვნა ძალიან გრძელია (მაქსიმუმ ${LIMITS.note} სიმბოლო).`,
   'bad decision': 'ეს გადაწყვეტილება ამ ივენთზე არ მუშაობს. განაახლე გვერდი.',
+  'bad ticket': 'ბილეთის ბმული ან ფასი არასწორია.',
+  'bad links': 'დამატებითი ბმულები არასწორია: თითოს სახელი და https:// მისამართი სჭირდება.',
+  'bad media': 'სურათი ვერ მიება ივენთს. ატვირთე თავიდან.',
+  'too many photos': `ერთ ივენთზე მაქსიმუმ ${LIMITS.photos} ფოტოა.`,
   'reason required': `დაწერე მიზეზი (${LIMITS.reason[0]}-დან ${LIMITS.reason[1]} სიმბოლომდე).`,
   'not found': 'ვერ მოიძებნა: შეიძლება წაიშალა ან დაიმალა. განაახლე გვერდი.',
   forbidden: 'ამის უფლება არ გაქვს.',

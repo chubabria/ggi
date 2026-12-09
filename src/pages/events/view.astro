@@ -1,6 +1,7 @@
 ---
 // ერთი ივენთი: აღწერა, ფინანსური ანგარიში დოკუმენტებით და კითხვები. /events/view/?id=<ნომერი>. გვერდი სტატიკურია,
-// ყველაფერი ბაზიდან მოდის (supabase/migrations/009_events.sql) და მხოლოდ ტექსტად ჩაიწერება.
+// ყველაფერი ბაზიდან მოდის (supabase/migrations/009_events.sql, 016_event_page.sql) და მხოლოდ ტექსტად ჩაიწერება.
+// ზემოთ ყდაა, მარცხნივ აღწერა და ფოტოები, მარჯვნივ ბილეთი (ბმული გამყიდველის საიტზე), ბმულები და კალენდარი.
 import Base from '../../layouts/Base.astro';
 import Thread from '../../components/Thread.astro';
 import { url } from '../../lib/url.js';
@@ -11,15 +12,46 @@ import { url } from '../../lib/url.js';
     <p class="muted" data-state role="status">იტვირთება…</p>
 
     <article class="event" data-view hidden>
-      <div data-tags></div>
-      <h1 data-title></h1>
-      <p class="notice" data-status-note hidden></p>
-      <dl class="facts" data-facts></dl>
-      <div class="post-body" data-about></div>
-      <div class="acts" data-acts></div>
-      <div data-slot></div>
-      <p class="msg" data-msg role="status"></p>
+      <div class="ev-cover" data-cover hidden><img data-cover-img alt="" /></div>
+      <div class="ev-grid">
+        <div class="ev-main">
+          <div class="ev-tags" data-tags></div>
+          <h1 data-title></h1>
+          <p class="notice" data-status-note hidden></p>
+          <ul class="ev-facts" data-facts></ul>
+          <div class="post-body" data-about></div>
+          <p class="small muted" data-by></p>
+          <section class="ev-photos" data-photos-wrap hidden>
+            <h2>ფოტოები</h2>
+            <ul class="ev-gallery" data-photos></ul>
+          </section>
+          <div class="acts" data-acts></div>
+          <div data-slot></div>
+          <p class="msg" data-msg role="status"></p>
+        </div>
+        <aside class="ev-side" data-side aria-label="ბილეთი და ბმულები">
+          <div class="panel ev-ticket" data-ticket hidden></div>
+          <div class="panel" data-links-wrap hidden>
+            <span class="small muted">ბმულები</span>
+            <ul class="ev-links" data-links></ul>
+          </div>
+          <div class="panel" data-cal hidden>
+            <span class="small muted">კალენდარი</span>
+            <a data-ics download="event.ics">დაამატე კალენდარში</a>
+          </div>
+        </aside>
+      </div>
     </article>
+
+    <dialog class="ev-box" data-box aria-label="ფოტო">
+      <img data-box-img alt="" />
+      <div class="ev-box-nav">
+        <button class="btn ghost small" type="button" data-box-prev aria-label="წინა ფოტო">←</button>
+        <span class="small muted" data-box-count></span>
+        <button class="btn ghost small" type="button" data-box-next aria-label="შემდეგი ფოტო">→</button>
+        <button class="btn small" type="button" data-box-close>დახურვა</button>
+      </div>
+    </dialog>
 
     <section class="report" id="report" data-books hidden>
       <div class="section-head"><h2>ფინანსური ანგარიში</h2><span data-report-when></span></div>
@@ -54,12 +86,52 @@ import { url } from '../../lib/url.js';
 </Base>
 
 <style>
-  .event { max-width: 760px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  .event h1 { margin: 6px 0 0; font-size: clamp(1.6rem, 3.6vw, 2.2rem); overflow-wrap: anywhere; }
+  .event { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .event h1 { margin: 0; font-size: clamp(1.7rem, 3.8vw, 2.5rem); overflow-wrap: anywhere; }
   .event p { margin: 0; }
-  .facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; margin: 4px 0; }
-  .facts :global(dt) { color: var(--muted); font-size: .87rem; }
-  .facts :global(dd) { margin: 0; overflow-wrap: anywhere; }
+  .ev-cover { position: relative; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); aspect-ratio: 21 / 8; background: var(--panel); }
+  .ev-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .ev-cover :global(.media-drop) { position: absolute; top: 10px; right: 10px; }
+  .ev-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 28px; align-items: start; }
+  .ev-grid.no-side { grid-template-columns: minmax(0, 760px); }
+  .ev-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; }
+  .ev-facts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .ev-facts :global(li) { display: grid; gap: 2px; align-content: start; padding: 12px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; min-width: 0; }
+  .ev-facts :global(b) { color: var(--white); overflow-wrap: anywhere; }
+  .ev-photos h2 { margin: 10px 0 10px; font-size: 1.1rem; }
+  .ev-gallery { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .ev-gallery :global(li) { position: relative; min-width: 0; }
+  .ev-gallery :global(.photo) { display: block; width: 100%; padding: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--panel); cursor: zoom-in; }
+  .ev-gallery :global(.photo:hover), .ev-gallery :global(.photo:focus-visible) { border-color: var(--red); }
+  .ev-gallery :global(img) { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; display: block; }
+  .ev-gallery :global(.media-drop) { position: absolute; top: 6px; right: 6px; }
+  .event :global(.media-drop) { font: inherit; font-size: .78rem; color: var(--white); background: rgba(10, 11, 14, .82); border: 1px solid var(--line2); border-radius: 8px; padding: 3px 8px; cursor: pointer; }
+  .event :global(.media-drop:hover) { border-color: var(--red); }
+  .ev-side { display: grid; gap: 12px; position: sticky; top: 84px; min-width: 0; }
+  .ev-side .panel { display: grid; gap: 8px; padding: 16px; }
+  .ev-ticket { border-color: var(--red); }
+  .ev-ticket :global(.price) { font: 700 1.7rem var(--display); color: var(--white); overflow-wrap: anywhere; }
+  .ev-ticket :global(.btn) { text-align: center; }
+  .ev-links { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .ev-links :global(a), .ev-side [data-ics] { overflow-wrap: anywhere; }
+  .ev-box { width: min(1100px, 100% - 24px); max-height: calc(100% - 24px); padding: 12px; border: 1px solid var(--line2); border-radius: var(--radius); background: var(--panel); color: var(--text); }
+  .ev-box::backdrop { background: rgba(5, 6, 8, .86); }
+  .ev-box img { display: block; max-width: 100%; max-height: calc(100vh - 130px); margin: 0 auto; border-radius: 8px; }
+  .ev-box-nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; margin-top: 10px; }
+  .ev-box-nav [data-box-close] { margin-left: 12px; }
+  @media (max-width: 820px) {
+    /* ტელეფონზე ჯერ სათაური და ფაქტები, მერე ბილეთი და ბმულები, მერე დანარჩენი. */
+    .ev-grid { display: flex; flex-direction: column; align-items: stretch; gap: 14px; }
+    .ev-main { display: contents; }
+    .ev-main > * { order: 5; }
+    .ev-main > .ev-tags { order: 1; }
+    .ev-main > h1, .ev-main > .notice { order: 2; }
+    .ev-main > .ev-facts { order: 3; }
+    .ev-side { position: static; order: 4; }
+    .ev-facts { grid-template-columns: minmax(0, 1fr); }
+    .ev-cover { aspect-ratio: 16 / 9; }
+    .ev-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
   .post-body { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); font-size: 1.02rem; line-height: 1.65; margin: 8px 0; }
   .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
   [data-event] :global(.msg:empty) { display: none; }
@@ -88,7 +160,8 @@ import { url } from '../../lib/url.js';
   import { h, fmtDate } from '../../lib/dom.js';
   import { money } from '../../config.js';
   import { threadArgs } from '../../lib/posts.js';
-  import { isEventId, LINE_TYPES, BUCKET, reportState, reportDeadline, totals, fmtDay, shortDay, dateRange, docUrl, isPdf, reasonText, explain } from '../../lib/events.js';
+  import { isEventId, LINE_TYPES, BUCKET, MEDIA_BUCKET, reportState, reportDeadline, totals, fmtDay, shortDay, dateRange, docUrl, isPdf, reasonText, explain,
+    mediaUrl, isMediaPath, safeLinks, ticketOf, hostOf, icsFile, isOver } from '../../lib/events.js';
   import { eventTags } from '../../lib/event-card.js';
   import { profileLink } from '../../lib/post-card.js';
   import { mountThread, tell, rich, twice, askReason } from '../../lib/thread.js';
@@ -107,6 +180,41 @@ import { url } from '../../lib/url.js';
     let rank = 0;
     let event = null;
     let thread = null;
+    let icsUrl = null;
+    let shots = []; // ფოტოების ბმულები დიდი ხედისთვის
+    let shotAt = 0;
+
+    // ── ფოტოს დიდი ხედი ──
+    const box = $('[data-box]');
+    function showShot(i) {
+      if (!shots.length) return;
+      shotAt = (i + shots.length) % shots.length;
+      $('[data-box-img]').src = shots[shotAt];
+      $('[data-box-count]').textContent = `${shotAt + 1} / ${shots.length}`;
+      for (const sel of ['[data-box-prev]', '[data-box-next]']) $(sel).hidden = shots.length < 2;
+      if (!box.open) box.showModal();
+    }
+    $('[data-box-prev]').addEventListener('click', () => showShot(shotAt - 1));
+    $('[data-box-next]').addEventListener('click', () => showShot(shotAt + 1));
+    $('[data-box-close]').addEventListener('click', () => box.close());
+    box.addEventListener('click', (ev) => { if (ev.target === box) box.close(); });
+    box.addEventListener('keydown', (ev) => {
+      if (ev.key === 'ArrowLeft') showShot(shotAt - 1);
+      else if (ev.key === 'ArrowRight') showShot(shotAt + 1);
+    });
+
+    // გუნდი ხსნის ყდას ან ფოტოს მიზეზით: ჯერ ჩანაწერი (ჟურნალში იწერება), მერე ფაილი.
+    const mediaDrop = (path, what) => rank >= 1 && h('button', { class: 'media-drop', type: 'button', 'data-media-remove': '', onclick: () => askReason($('[data-slot]'), {
+      label: `რატომ იხსნება ${what} (ჟურნალში ჩაიწერება)`, button: 'მოხსნა', check: reasonText, said: explain,
+      run: async (res) => {
+        const { error } = await supabase.rpc('remove_event_media', { eid: event.id, p_path: path, reason: res.reason });
+        if (error) return error;
+        try { await supabase.storage.from(MEDIA_BUCKET).remove([path]); } catch { /* ჩანაწერი მოხსნილია; ფაილი აღარსად ჩანს */ }
+        await load();
+        return null;
+      },
+    }) }, 'მოხსნა');
+    const out = (href, text, attr) => h('a', { href, target: '_blank', rel: 'nofollow ugc noopener noreferrer', [attr]: '' }, `${text} ↗`);
 
     // გუნდის გადაწყვეტილება: გამოქვეყნება მიზეზის გარეშე, უარყოფა და დამალვა მიზეზით.
     async function decide(status, reason = null) {
@@ -136,15 +244,56 @@ import { url } from '../../lib/url.js';
       note.textContent = e.status === 'pending' ? 'ივენთი განხილვაშია: გუნდი ნახავს და გამოაქვეყნებს. მანამდე სხვებს არ უჩანს.'
         : e.status === 'rejected' ? `ივენთი უარყოფილია და სხვებს არ უჩანს.${why} შესწორების შემდეგ ისევ გუნდთან წავა.`
           : e.status === 'hidden' ? `ივენთი დამალულია და სხვებს არ უჩანს.${why}` : '';
-      const link = e.link && /^https:\/\//.test(e.link) ? h('a', { href: e.link, target: '_blank', rel: 'nofollow ugc noopener noreferrer', 'data-link': '' }, e.link) : null;
       $('[data-facts]').replaceChildren(...[
-        ['როდის', h('span', { 'data-when': '' }, dateRange(e))],
-        ['სად', h('span', { 'data-place': '' }, e.place)],
-        ['ორგანიზატორი', h('span', { 'data-organizer': '' }, e.organizer)],
-        link && ['ბმული', link],
-        ['დაამატა', e.username ? profileLink(urls, e) : 'წაშლილი ანგარიში'],
-      ].filter(Boolean).flatMap(([name, value]) => [h('dt', {}, name), h('dd', {}, value)]));
+        ['როდის', 'data-when', dateRange(e)],
+        ['სად', 'data-place', e.place],
+        ['ვინ ატარებს', 'data-organizer', e.organizer],
+      ].map(([name, attr, value]) => h('li', {}, h('span', { class: 'small muted' }, name), h('b', { [attr]: '' }, value))));
       $('[data-about]').replaceChildren(...rich(e.about));
+      $('[data-by]').replaceChildren('დაამატა: ', e.username ? profileLink(urls, e) : 'წაშლილი ანგარიში');
+
+      // ყდა და ფოტოები: მხოლოდ ჩვენი ყუთიდან.
+      const cover = mediaUrl(supabaseUrl, e.cover);
+      const coverEl = $('[data-cover]');
+      coverEl.hidden = !cover;
+      coverEl.querySelector('[data-media-remove]')?.remove();
+      if (cover) { $('[data-cover-img]').src = cover; coverEl.append(mediaDrop(e.cover, 'ყდა') || ''); }
+      else $('[data-cover-img]').removeAttribute('src');
+      const photos = (Array.isArray(e.photos) ? e.photos : []).filter((p) => isMediaPath(p?.path));
+      shots = photos.map((p) => mediaUrl(supabaseUrl, p.path));
+      $('[data-photos-wrap]').hidden = !photos.length;
+      $('[data-photos]').replaceChildren(...photos.map((p, i) => h('li', { 'data-photo': p.id || '' },
+        h('button', { class: 'photo', type: 'button', 'aria-label': `ფოტო ${i + 1} / ${photos.length}: გადიდება`, onclick: () => showShot(i) }, h('img', { src: shots[i], alt: '', loading: 'lazy', decoding: 'async' })),
+        mediaDrop(p.path, 'ფოტო'))));
+
+      // ბილეთი: ფასი და ღილაკი გამყიდველის საიტზე. დასრულებულ ივენთზე ღილაკი აღარ ჩანს.
+      const over = isOver(e);
+      const ticket = ticketOf(e);
+      const ticketEl = $('[data-ticket]');
+      ticketEl.hidden = !ticket;
+      ticketEl.replaceChildren(...(ticket ? [
+        h('span', { class: 'small muted' }, 'ბილეთი'),
+        ticket.price && h('strong', { class: 'price', 'data-price': '' }, ticket.price),
+        ticket.url && !over && h('a', { class: 'btn', href: ticket.url, target: '_blank', rel: 'nofollow ugc noopener noreferrer', 'data-ticket-link': '' }, 'ბილეთის ყიდვა ↗'),
+        ticket.url && !over && h('span', { class: 'small muted', 'data-ticket-note': '' }, `გაყიდვა ხდება ${hostOf(ticket.url)}-ზე. GGI ფულს არ იღებს.`),
+        over && h('span', { class: 'small muted', 'data-ticket-over': '' }, 'ივენთი დასრულდა.'),
+      ] : []).filter(Boolean));
+      const links = [
+        e.link && /^https:\/\//.test(e.link) && h('li', {}, out(e.link, 'ივენთის გვერდი', 'data-link')),
+        ...safeLinks(e.links).map((l) => h('li', {}, out(l.url, l.label, 'data-extra-link'))),
+      ].filter(Boolean);
+      $('[data-links-wrap]').hidden = !links.length;
+      $('[data-links]').replaceChildren(...links);
+      // კალენდრის ფაილი: მხოლოდ გამოქვეყნებულ, ჯერ დაუსრულებელ ივენთზე.
+      if (icsUrl) URL.revokeObjectURL(icsUrl);
+      const ics = e.status === 'published' && !over ? icsFile(e, location.href.split('#')[0]) : null;
+      icsUrl = ics ? URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' })) : null;
+      $('[data-cal]').hidden = !icsUrl;
+      if (icsUrl) $('[data-ics]').href = icsUrl;
+      else $('[data-ics]').removeAttribute('href');
+      const side = Boolean(ticket || links.length || icsUrl);
+      $('[data-side]').hidden = !side;
+      root.querySelector('.ev-grid').classList.toggle('no-side', !side);
 
       $('[data-slot]').replaceChildren();
       $('[data-acts]').replaceChildren(...[

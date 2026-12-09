@@ -172,9 +172,9 @@ test.describe('ივენთის გვერდი', () => {
     await expect(view(page).locator('[data-status-note]')).toBeHidden();
     await expect(view(page).locator('[data-place]')).toHaveText('თბილისი, Impact Hub');
     await expect(view(page).locator('[data-organizer]')).toHaveText('GGI');
-    await expect(view(page).locator('[data-facts] [data-link]')).toHaveAttribute('href', 'https://example.com/jam');
-    await expect(view(page).locator('[data-facts] [data-link]')).toHaveAttribute('rel', /nofollow/);
-    await expect(view(page).locator('[data-facts]').getByRole('link', { name: 'გეიმერი' })).toHaveAttribute('href', /\/profile\/\?u=gamer_one$/);
+    await expect(view(page).locator('[data-links] [data-link]')).toHaveAttribute('href', 'https://example.com/jam');
+    await expect(view(page).locator('[data-links] [data-link]')).toHaveAttribute('rel', /nofollow/);
+    await expect(view(page).locator('[data-by]').getByRole('link', { name: 'გეიმერი' })).toHaveAttribute('href', /\/profile\/\?u=gamer_one$/);
     await expect(view(page).locator('[data-about]')).toContainText('სამდღიანი ჯემი თბილისში');
     await expect(view(page).locator('[data-about] a')).toHaveAttribute('href', 'https://example.com/jam');
     await expect(acts(page).locator('a, button')).toHaveCount(0);

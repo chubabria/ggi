@@ -2,6 +2,7 @@
 // გუნდის გვერდი: რევიუებისა და პოსტების მოდერაცია, ქულები და ბეჯები, როლები, ჯილდოები, ტესტირება, მოქმედებების ჟურნალი.
 // ვის რა შეუძლია, წყვეტს ბაზა (supabase/migrations/002_roles.sql, 006_rewards.sql, 007_playtests.sql, 008_posts.sql); აქ მხოლოდ ღილაკები ჩანს ან იმალება.
 import Base from '../layouts/Base.astro';
+import { SLIDE_KINDS, SLIDE_LIMIT } from '../lib/slides.js';
 import { allGames, allStudios } from '../lib/content.js';
 import { GROUPS } from '../lib/agent-settings.js';
 import fileConfig from '../../agents/config.json';
@@ -16,7 +17,7 @@ const studios = (await allStudios()).map((s) => ({ slug: s.id, name: s.data.name
 const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, studio: g.data.studio })).sort((a, b) => a.name.localeCompare(b.name));
 ---
 <Base title="გუნდის გვერდი" path="/admin/" description="GGI-ის გუნდის გვერდი: რევიუების მოდერაცია, ქულები, ბეჯები და როლები. მხოლოდ გუნდის წევრებისთვის." noCapture>
-  <div data-admin data-login-url={url('/login/')} data-games-url={url('/games/')} data-profile-url={url('/profile/')} data-post-url={url('/posts/view/')} data-event-url={url('/events/view/')} data-game-names={JSON.stringify(Object.fromEntries(games.map((g) => [g.slug, g.name])))}>
+  <div data-admin data-login-url={url('/login/')} data-games-url={url('/games/')} data-profile-url={url('/profile/')} data-post-url={url('/posts/view/')} data-event-url={url('/events/view/')} data-news-url={url('/news/')} data-game-names={JSON.stringify(Object.fromEntries(games.map((g) => [g.slug, g.name])))}>
     <h1>გუნდის გვერდი</h1>
     <p class="muted" data-state role="status">იტვირთება…</p>
 
@@ -32,6 +33,21 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
       <section id="posts">
         <div class="section-head left"><h2>პოსტები და კომენტარები</h2><span class="small muted">წევრების შეტყობინებები და დამალული ნაწერები</span></div>
         <div class="list" data-content></div>
+      </section>
+
+      <section id="slides" data-slides-admin hidden data-catalog-url={url('/news/slides.json')}>
+        <div class="section-head left"><h2>მთავარი გვერდის სლაიდები</h2><span class="small muted">რა ჩანს ზედა ბანერში პირველი სლაიდის შემდეგ; ცვლის ადმინი</span></div>
+        <p class="small muted">პირველი სლაიდი მუდმივია. აქ ამატებ სიახლეს, თამაშს, ივენთს ან პოსტს (მაქსიმუმ {SLIDE_LIMIT}); სათაური, ტექსტი და სურათი
+          თვითონ იმ ჩანაწერიდან მოდის. დამალული ან წაშლილი პოსტი და ივენთი სლაიდიდან თავისით ქრება.</p>
+        <div class="list" data-slide-list></div>
+        <form class="row" data-slide-form>
+          <select name="kind" aria-label="რა ემატება">
+            {Object.entries(SLIDE_KINDS).map(([k, name]) => <option value={k}>{name}</option>)}
+          </select>
+          <select name="ref" aria-label="რომელი" required><option value="">იტვირთება…</option></select>
+          <button class="btn" type="submit" data-slide-add>სლაიდად დამატება</button>
+        </form>
+        <p class="msg" data-slide-msg role="status"></p>
       </section>
 
       <section id="events" data-events-admin hidden>
@@ -156,6 +172,7 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
   [data-admin] section { margin-top: 36px; }
   [data-admin] .section-head.left { justify-content: flex-start; gap: 12px; }
   [data-admin] .list { display: grid; gap: 12px; }
+  [data-admin] [data-slide-form] { margin-top: 12px; }
   [data-admin] .item { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; display: grid; gap: 10px; }
   [data-admin] .item.hidden-review { border-color: var(--red); }
   [data-admin] .item p { margin: 0; overflow-wrap: anywhere; }
@@ -208,6 +225,7 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
   import { isPostId, queueParts, reasonText } from '../lib/posts.js';
   import { SPEC, clean, fromForm, aliasesText, changes } from '../lib/agent-settings.js';
   import { kindName as eventKind, queueParts as eventParts, dateRange } from '../lib/events.js';
+  import { SLIDE_KINDS, slideArgs, explain as explainSlide } from '../lib/slides.js';
 
   const root = document.querySelector('[data-admin]');
   const $ = (s) => root.querySelector(s);
@@ -329,6 +347,88 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
       box.replaceChildren(...[...flagged, ...hidden].map(card));
       if (!flagged.length && !hidden.length) box.replaceChildren(h('p', { class: 'muted' }, 'შეტყობინება და დამალული ნაწერი არ არის.'));
     }
+
+    // მთავარი გვერდის სლაიდები (ადმინი): სია რიგით, გადაადგილება, მოხსნა და დამატება.
+    const slideBox = $('[data-slides-admin]');
+    const slideForm = $('[data-slide-form]');
+    const slideMsg = $('[data-slide-msg]');
+    const slideLists = {}; // ტიპი → [{ ref, label, text }]
+    let slideCatalog = null; // /news/slides.json: სიახლეები და თამაშები საიტის ფაილებიდან
+    async function loadSlides() {
+      const box = $('[data-slide-list]');
+      slideBox.hidden = false;
+      const { data, error } = await supabase.rpc('staff_slides');
+      if (error || !Array.isArray(data)) return box.replaceChildren(h('p', { class: 'msg err' }, FAIL));
+      const again = () => Promise.all([loadSlides(), loadLog()]);
+      const d = root.dataset;
+      const href = (s) => (s.kind === 'news' ? `${d.newsUrl}${s.ref}/` : s.kind === 'game' ? `${d.gamesUrl}${s.ref}/` : `${s.kind === 'event' ? d.eventUrl : d.postUrl}?id=${s.ref}`);
+      box.replaceChildren(...data.map((s, i) => {
+        const msg = h('p', { class: 'msg', role: 'status' });
+        const btn = (label, name, attr, call, off = false) => {
+          const b = h('button', { class: 'btn ghost small', type: 'button', 'aria-label': name, [attr]: '', disabled: off }, label);
+          b.addEventListener('click', act(b, msg, call, again));
+          return b;
+        };
+        return h('article', { class: 'item', 'data-slide-item': s.id, 'data-kind': s.kind },
+          h('p', {},
+            h('span', { class: 'small muted' }, `${i + 2}. `), h('span', { class: 'tag' }, SLIDE_KINDS[s.kind] || s.kind), ' ',
+            h('a', { class: 'who', href: href(s) }, s.label),
+            !s.live && ' · ', !s.live && h('span', { class: 'tag accent', 'data-slide-off': '' }, 'ახლა არ ჩანს: დამალულია ან წაშლილია')),
+          h('div', { class: 'row' },
+            btn('↑', 'ზემოთ აწევა', 'data-slide-up', () => supabase.rpc('move_slide', { sid: s.id, p_up: true }), i === 0),
+            btn('↓', 'ქვემოთ ჩაწევა', 'data-slide-down', () => supabase.rpc('move_slide', { sid: s.id, p_up: false }), i === data.length - 1),
+            btn('მოხსნა', 'სლაიდის მოხსნა', 'data-slide-remove', () => supabase.rpc('remove_slide', { sid: s.id }))),
+          msg);
+      }));
+      if (!data.length) box.replaceChildren(h('p', { class: 'muted' }, 'დამატებითი სლაიდი არ არის: მთავარ გვერდზე მხოლოდ მუდმივი ბანერი ჩანს.'));
+    }
+    // ასარჩევი სია ტიპის მიხედვით; ერთხელ იტვირთება. null = ვერ ჩაიტვირთა.
+    async function slideChoices(kind) {
+      if (slideLists[kind]) return slideLists[kind];
+      let rows;
+      if (kind === 'news' || kind === 'game') {
+        if (!slideCatalog) {
+          const res = await fetch(slideBox.dataset.catalogUrl);
+          slideCatalog = res.ok ? await res.json() : null;
+        }
+        if (!slideCatalog) return null;
+        rows = kind === 'news'
+          ? Object.entries(slideCatalog.news || {}).sort((a, b) => String(b[1].date).localeCompare(String(a[1].date))).map(([ref, n]) => ({ ref, label: n.title, text: `${n.date} · ${n.title}` }))
+          : Object.entries(slideCatalog.games || {}).sort((a, b) => String(a[1].name).localeCompare(String(b[1].name))).map(([ref, g]) => ({ ref, label: g.name, text: g.name }));
+      } else {
+        const { data, error } = kind === 'event' ? await supabase.rpc('event_list', { p_limit: 100 }) : await supabase.rpc('post_feed', { p_limit: 50 });
+        if (error || !Array.isArray(data)) return null;
+        rows = data.map((x) => ({ ref: x.id, label: x.title, text: kind === 'event' ? `${x.title} (${dateRange(x)})` : `${x.title} — ${x.display_name || x.username || 'წაშლილი ანგარიში'}` }));
+      }
+      slideLists[kind] = rows;
+      return rows;
+    }
+    async function fillSlideRefs() {
+      const kind = slideForm.elements.kind.value;
+      const sel = slideForm.elements.ref;
+      sel.replaceChildren(h('option', { value: '' }, 'იტვირთება…'));
+      let rows = null;
+      try { rows = await slideChoices(kind); } catch { rows = null; }
+      if (slideForm.elements.kind.value !== kind) return; // ამასობაში სხვა ტიპი აირჩიეს
+      sel.replaceChildren(h('option', { value: '' }, !rows ? 'სია ვერ ჩაიტვირთა' : rows.length ? 'აირჩიე…' : 'ასარჩევი არაფერია'),
+        ...(rows || []).map((r) => h('option', { value: r.ref }, r.text)));
+    }
+    slideForm.elements.kind.addEventListener('change', fillSlideRefs);
+    slideForm.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const kind = slideForm.elements.kind.value;
+      const ref = slideForm.elements.ref.value;
+      const res = slideArgs(kind, ref, (slideLists[kind] || []).find((r) => r.ref === ref)?.label);
+      if (res.error) { slideMsg.className = 'msg err'; slideMsg.textContent = res.error; return; }
+      const btn = $('[data-slide-add]');
+      btn.disabled = true; slideMsg.className = 'msg'; slideMsg.textContent = '';
+      const { error } = await supabase.rpc('add_slide', res.args);
+      btn.disabled = false;
+      if (error) { slideMsg.className = 'msg err'; slideMsg.textContent = explainSlide(error); return; }
+      slideForm.elements.ref.value = '';
+      slideMsg.className = 'msg ok'; slideMsg.textContent = 'დაემატა: მთავარ გვერდზე უკვე ჩანს.';
+      await Promise.all([loadSlides(), loadLog()]);
+    });
 
     // ივენთების რიგი (ადმინი): ჯერ გადასაწყვეტი, მერე დამალული.
     async function loadEvents() {
@@ -810,6 +910,6 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
     }
 
     $('[data-search]').addEventListener('submit', (e) => { e.preventDefault(); loadUsers(e.target.q.value.trim()); });
-    await Promise.all([loadReviews(), loadContent(), loadClaims(), loadUsers(), loadLog(), rank >= 2 && loadRewards(), rank >= 2 && loadEvents(), rank >= 2 && loadAgents(), loadPlaytests(), rank >= 2 && syncCatalog().then(() => Promise.all([loadDevelopers(), loadCards()]))]);
+    await Promise.all([loadReviews(), loadContent(), loadClaims(), loadUsers(), loadLog(), rank >= 2 && loadRewards(), rank >= 2 && loadEvents(), rank >= 2 && loadSlides().then(fillSlideRefs), rank >= 2 && loadAgents(), loadPlaytests(), rank >= 2 && syncCatalog().then(() => Promise.all([loadDevelopers(), loadCards()]))]);
   }
 </script>

@@ -793,3 +793,93 @@ describe('ივენთები', () => {
     expect(privacy).toContain('გამოქვეყნებული ფინანსური ჩანაწერი არ იშლება');
   });
 });
+
+describe('ივენთის გვერდი და მთავარი გვერდის სლაიდერი', () => {
+  const html = (rel) => pages.find((p) => p.rel === rel).html;
+
+  it('ივენთის გვერდს აქვს ადგილი ყდის, ფოტოების, ბილეთის, ბმულებისა და კალენდრისთვის; აწყობისას ცარიელია', () => {
+    const view = html('events/view/index.html');
+    expect(view).toMatch(/<div class="ev-cover"[^>]*data-cover[^>]*\shidden[\s>]/);
+    expect(view).toMatch(/<ul class="ev-facts"[^>]*data-facts[^>]*><\/ul>/);
+    expect(view).toMatch(/<section[^>]*data-photos-wrap[^>]*\shidden[\s>]/);
+    expect(view).toMatch(/<ul class="ev-gallery"[^>]*data-photos[^>]*><\/ul>/);
+    expect(view).toMatch(/<div class="panel ev-ticket"[^>]*data-ticket[^>]*\shidden[^>]*><\/div>/);
+    expect(view).toMatch(/<div[^>]*data-links-wrap[^>]*\shidden[\s>]/);
+    expect(view).toMatch(/<div[^>]*data-cal[^>]*\shidden[\s>]/);
+    expect(view).toMatch(/<a[^>]*data-ics[^>]*download="event\.ics"[^>]*>დაამატე კალენდარში<\/a>/);
+    expect(view).toMatch(/<dialog[^>]*data-box/);
+  });
+
+  it('ივენთის ფორმა: ყდა, ფოტოები, ბილეთი და ბმულები იმავე ლიმიტებით, რაც ბაზაშია', () => {
+    const form = html('events/new/index.html').match(/<form[^>]*data-form[\s\S]*?<\/form>/)[0];
+    expect(form).toMatch(/<input[^>]*name="cover"[^>]*type="file"[^>]*accept="image\/jpeg,image\/png,image\/webp"/);
+    expect(form).toMatch(/<input[^>]*name="photos"[^>]*type="file"[^>]*accept="image\/jpeg,image\/png,image\/webp"[^>]*multiple/);
+    expect(form).toMatch(/<input[^>]*name="ticketPrice"[^>]*maxlength="40"/);
+    expect(form).toMatch(/<input[^>]*name="ticketUrl"[^>]*type="url"[^>]*maxlength="300"/);
+    expect(form).toContain('მაქსიმუმ 12)');
+    expect(form).toContain('მაქსიმუმ 6)');
+    expect(form).toContain('GGI ბილეთებს არ ყიდის და ფულს არ იღებს');
+    expect(form).toMatch(/<div class="links"[^>]*data-links[^>]*><\/div>/);
+    expect(form).toMatch(/<button[^>]*data-link-add/);
+  });
+
+  it('მთავარი გვერდის ბანერი სლაიდერია: პირველი სლაიდი გვერდშივეა, ისრები დამალულია, სანამ სხვა სლაიდი არ დაემატება', () => {
+    const home = html('index.html');
+    const tag = home.match(/<section class="hero"[^>]*>/)[0];
+    expect(tag).toContain('data-slider');
+    expect(tag).toContain(`data-catalog-url="${BASE}news/slides.json"`);
+    for (const [name, to] of [['news', 'news/'], ['games', 'games/'], ['event', 'events/view/'], ['post', 'posts/view/']]) expect(tag).toContain(`data-${name}-url="${BASE}${to}"`);
+    const slides = home.match(/<div class="slides"[^>]*data-slides[^>]*>[\s\S]*?<div class="wrap slider-nav"/)[0];
+    expect(slides.match(/<div class="slide[ "]/g)).toHaveLength(1);
+    expect(slides).toMatch(/<div class="slide is-on"[^>]*data-slide="home"/);
+    expect(slides).toMatch(/<h1[^>]*>Built in <em[^>]*>Georgia<\/em>\./);
+    expect(slides).toMatch(new RegExp(`<a class="btn"[^>]*href="${BASE}login/"`));
+    expect(home).toMatch(/<div class="wrap slider-nav"[^>]*data-slider-nav[^>]*\shidden[^>]*><\/div>/);
+    expect(home.match(/<h1[\s>]/g)).toHaveLength(1);
+  });
+
+  it('სლაიდების მასალა: ყველა გამოქვეყნებული სიახლე და ყველა თამაში, იმავე ტექსტით, რაც ფაილშია', () => {
+    const data = JSON.parse(fs.readFileSync(path.join(dist, 'news', 'slides.json'), 'utf8'));
+    const news = frontmatter('news').filter((n) => !n.data.draft);
+    const games = frontmatter('games');
+    expect(Object.keys(data.news).sort()).toEqual(news.map((n) => n.slug).sort());
+    expect(Object.keys(data.games).sort()).toEqual(games.map((g) => g.slug).sort());
+    for (const n of news) {
+      expect(data.news[n.slug].title, n.slug).toBe(n.data.title);
+      expect(data.news[n.slug].date, n.slug).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    }
+    for (const g of games) {
+      const got = data.games[g.slug];
+      expect(got, g.slug).toMatchObject({ name: g.data.name, developer: g.data.developer, genre: g.data.genre, summary: g.data.summary, storeName: g.data.storeName, storeUrl: g.data.storeUrl });
+      expect(got.image, g.slug).toBe(/^https?:\/\//.test(g.data.image) ? g.data.image : `${BASE.replace(/\/$/, '')}${g.data.image}`);
+      // საკუთარი სურათი ნამდვილად დევს საიტზე
+      if (!/^https?:\/\//.test(g.data.image)) expect(fs.existsSync(path.join(dist, g.data.image)), g.slug).toBe(true);
+    }
+    // დრაფტი სიახლე სლაიდად ვერ აირჩევა
+    for (const n of frontmatter('news').filter((x) => x.data.draft)) expect(data.news[n.slug]).toBeUndefined();
+  });
+
+  it('გუნდის გვერდზე სლაიდების განყოფილება დამალულია და ოთხი ტიპი აქვს', () => {
+    const admin = html('admin/index.html');
+    const tag = admin.match(/<section[^>]*data-slides-admin[^>]*>/)[0];
+    expect(tag).toMatch(/\shidden[\s>]/);
+    expect(tag).toContain(`data-catalog-url="${BASE}news/slides.json"`);
+    expect(admin).toContain(`data-news-url="${BASE}news/"`);
+    const form = admin.match(/<form[^>]*data-slide-form[\s\S]*?<\/form>/)[0];
+    expect([...form.match(/<select[^>]*name="kind"[\s\S]*?<\/select>/)[0].matchAll(/<option value="(\w+)"[^>]*>([^<]+)<\/option>/g)].map((m) => `${m[1]}:${m[2]}`))
+      .toEqual(['news:სიახლე', 'game:თამაში', 'event:ივენთი', 'post:პოსტი']);
+    expect(admin).toContain('მაქსიმუმ 8)');
+  });
+
+  it('წესებში და კონფიდენციალურობაში წერია ბილეთებზე, სურათებზე და ბანერზე', () => {
+    const rules = html('how-we-work/index.html');
+    expect(rules).toMatch(/<li id="tickets"[^>]*><strong>ბილეთები\.<\/strong> GGI ბილეთებს არ ყიდის და ფულს არ იღებს\./);
+    expect(rules).toMatch(/<li id="event-page"[^>]*><strong>ყდა, ფოტოები და ბმულები\.<\/strong>/);
+    expect(rules).toContain('12-მდე ფოტო და 6-მდე ბმული');
+    expect(rules).toMatch(/<li id="slider"[^>]*><strong>მთავარი გვერდის ბანერი\.<\/strong>/);
+    expect(rules).toContain('(მაქსიმუმ 8) ადმინი ირჩევს');
+    const privacy = html('privacy/index.html');
+    expect(privacy).toContain('ივენთის ყდა და ფოტოებიც საჯაროა');
+    expect(privacy).toContain('გამოქვეყნებული ივენთი თავისი სურათებით და ანგარიშით ანგარიშის წაშლის შემდეგაც რჩება');
+  });
+});
