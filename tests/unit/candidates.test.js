@@ -182,3 +182,13 @@ describe('სახელის სხვა ფორმა (aliases)', () => {
     expect(checkEvidence(c, p).join()).toMatch(/არცერთ გვერდზე არ წერია ზუსტად/);
   });
 });
+
+describe('website სტუდიის საკუთარი საიტია', () => {
+  it('მაღაზია, სოციალური ქსელი და ბმულების გვერდი ვებგვერდად არ გადის', async () => {
+    const { notOwnSite } = await import('../../scripts/lib/candidates.mjs');
+    for (const u of ['https://steamdeck.com/en/verified', 'https://linktr.ee/syntheticdomain', 'https://store.steampowered.com/developer/x', 'https://www.facebook.com/x', 'https://discord.gg/abc']) expect(notOwnSite(u), u).toBe(true);
+    for (const u of ['https://fndr.ge/', 'https://sollerstech.com/', 'https://nebitula.itch.io/', 'https://www.artstation.com/x', 'not a url']) expect(notOwnSite(u), u).toBe(false);
+    const c = good(); c.fields.website = 'https://linktr.ee/kolkhigames';
+    expect(checkShape('kolkhi-games', c).join()).toMatch(/საკუთარი საიტი არ არის/);
+  });
+});

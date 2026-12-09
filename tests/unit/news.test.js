@@ -194,3 +194,12 @@ describe('სურათი', () => {
     expect([...feedImages(xml)]).toEqual([['https://e.com/1', 'https://cdn.e.com/1.jpg'], ['https://e.com/2', 'https://cdn.e.com/2.jpg']]);
   });
 });
+
+describe('სურათის მოხსნა', () => {
+  it('მხოლოდ image ხაზი იშლება', async () => {
+    const { withImage, withoutImage } = await import('../../scripts/lib/news.mjs');
+    const md = '---\ntitle: "x"\nsourceUrl: "https://e.com/a"\ndraft: false\n---\n\nტექსტი\n';
+    expect(withoutImage(withImage(md, 'https://cdn.example.com/a.jpg'))).toBe(md);
+    expect(withoutImage(md)).toBe(md);
+  });
+});

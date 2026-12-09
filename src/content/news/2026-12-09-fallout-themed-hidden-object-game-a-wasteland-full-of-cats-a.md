@@ -7,7 +7,6 @@ topic: "world"
 ai: true
 sourceName: "Gematsu"
 sourceUrl: "https://www.gematsu.com/2026/12/fallout-themed-hidden-object-game-a-wasteland-full-of-cats-announced-for-pc-now-available"
-image: "https://www.gematsu.com/wp-content/uploads/2026/12/A-Wasteland-Full-of-Cats_2026_12-09-26_012.jpg"
 draft: false
 ---
 
