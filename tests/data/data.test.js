@@ -51,6 +51,17 @@ describe('თამაშების კატალოგი', () => {
   });
 });
 
+describe('ტექსტში HTML-ის კოდი არ რჩება', () => {
+  // იმპორტს ერთხელ შემოჰყვა „Cubert&#039;s Clean Sweep“: საიტი ამას ასოებად ბეჭდავს, აპოსტროფად კი არა.
+  it('კონტენტში და მონაცემებში &#039; / &amp; ტიპის ჩანაწერი არ არის', () => {
+    const ENTITY = /&#\d+;|&#x[0-9a-f]+;|&(amp|quot|apos|lt|gt|nbsp|rsquo|lsquo|ndash|mdash);/i;
+    const files = (dir, ext) => fs.readdirSync(path.join(root, dir), { recursive: true }).map(String).filter((f) => f.endsWith(ext)).map((f) => path.join(dir, f));
+    const bad = [...files('src/content', '.md'), ...files('src/data', '.json')]
+      .flatMap((f) => fs.readFileSync(path.join(root, f), 'utf8').split(/\r?\n/).map((line, i) => (ENTITY.test(line) ? `${f.replace(/\\/g, '/')}:${i + 1}` : null)).filter(Boolean));
+    expect(bad).toEqual([]);
+  });
+});
+
 describe('სიახლეები', () => {
   const news = readCollection('news');
   it.each(news.map((n) => [n.file, n]))('%s', (_f, n) => {

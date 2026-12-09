@@ -1,5 +1,5 @@
 ---
-name: "Cubert&#039;s Clean Sweep"
+name: "Cubert's Clean Sweep"
 developer: "Xebas / ხებასი"
 genre: "Puzzle"
 platforms: ["Windows", "Web"]

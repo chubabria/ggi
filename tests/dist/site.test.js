@@ -1089,6 +1089,31 @@ describe('თამაშის გვერდი: ტექსტები (QA
   });
 });
 
+describe('სიახლეები: თარიღი საქართველოს დროით (QA 6)', () => {
+  const day = (iso) => { const d = new Date(new Date(iso).getTime() + 4 * 3600e3); return `${d.getUTCDate()} ${['იანვარი', 'თებერვალი', 'მარტი', 'აპრილი', 'მაისი', 'ივნისი', 'ივლისი', 'აგვისტო', 'სექტემბერი', 'ოქტომბერი', 'ნოემბერი', 'დეკემბერი'][d.getUTCMonth()]}, ${d.getUTCFullYear()}`; };
+  const times = (html) => [...html.matchAll(/<time datetime="([^"]+)"[^>]*>([^<]+)<\/time>/g)].map((m) => ({ iso: m[1], text: m[2] }));
+
+  it('სიახლის გვერდზე და სიაში დღე UTC+4-ით ითვლება, აწყობის მანქანის დროით კი არა', () => {
+    const news = pages.filter((p) => /^news\/.+\/index\.html$/.test(p.rel));
+    expect(news.length).toBeGreaterThan(0);
+    let late = 0;
+    for (const p of [...news, pages.find((x) => x.rel === 'news/index.html')]) {
+      const found = times(p.html);
+      expect(found.length, p.rel).toBeGreaterThan(0);
+      for (const t of found) {
+        expect(t.text, `${p.rel} ${t.iso}`).toBe(day(t.iso));
+        if (new Date(t.iso).getUTCHours() >= 20) late++;
+      }
+    }
+    // ერთი მაინც უნდა იყოს ისეთი, სადაც UTC-ის დღე და საქართველოს დღე განსხვავდება, თორემ ტესტი არაფერს ამოწმებს.
+    expect(late).toBeGreaterThan(0);
+  });
+
+  it('თამაშის სახელში HTML-ის კოდი არ ჩანს', () => {
+    for (const p of pages.filter((x) => /^games\//.test(x.rel))) expect(p.html, p.rel).not.toMatch(/&amp;#\d+;/);
+  });
+});
+
 describe('დეველოპერის კაბინეტი (QA 4)', () => {
   it('გადატანის ჩანაწერი საიტზე დევს და რეპოს ფაილს ემთხვევა', () => {
     const built = JSON.parse(fs.readFileSync(path.join(dist, 'dev/imported.json'), 'utf8'));

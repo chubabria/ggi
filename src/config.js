@@ -1,5 +1,5 @@
 // საიტის საერთო პარამეტრები ერთ ადგილას.
-import { kaDate, kaNumber } from './lib/ka.js';
+import { kaNumber, kaDay } from './lib/ka.js';
 const env = import.meta.env;
 
 export const site = {
@@ -38,4 +38,5 @@ export const statusLabels = {
 export const currencySign = { GEL: '₾', USD: '$', EUR: '€' };
 export const money = (amount, currency) => `${kaNumber(amount)} ${currencySign[currency] || currency}`;
 
-export const fmtDate = (d) => kaDate(d);
+// თარიღი ყველგან საქართველოს დროითაა (იხ. kaDay).
+export const fmtDate = (d) => kaDay(d);

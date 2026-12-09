@@ -20,6 +20,14 @@ export function kaDate(d, { utc = false } = {}) {
   return `${day} ${MONTHS[m]}, ${y}`;
 }
 
+// დღე საქართველოს დროით (UTC+4, ზაფხულის დრო არ არის), სადაც არ უნდა აეწყოს ან გაიხსნას გვერდი.
+// საიტი GitHub-ზე UTC-ით ეწყობა: 9 დეკემბერს 20:40 UTC-ზე გამოქვეყნებულ ამბავს „9 დეკემბერი“ ეწერებოდა,
+// თუმცა საქართველოში უკვე 10 იყო. მხოლოდ დღე („2026-12-09“, ანუ UTC შუაღამე) იმავე დღედ რჩება.
+export function kaDay(d) {
+  const date = valid(d);
+  return date ? kaDate(new Date(date.getTime() + 4 * 3600e3), { utc: true }) : '';
+}
+
 // „9 დეკ. 2026, 15:04“, მნახველის ადგილობრივი დროით.
 export function kaDateTime(d) {
   const date = valid(d);

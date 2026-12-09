@@ -4,7 +4,7 @@ import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { kaDate, kaDateTime, kaNumber, kaCompare, MONTHS, MONTHS_SHORT } from '../../src/lib/ka.js';
+import { kaDate, kaDay, kaDateTime, kaNumber, kaCompare, MONTHS, MONTHS_SHORT } from '../../src/lib/ka.js';
 import { money, fmtDate } from '../../src/config.js';
 import { fmtDay, dateRange } from '../../src/lib/events.js';
 
@@ -70,9 +70,37 @@ describe('kaCompare', () => {
   });
 });
 
+describe('kaDay: დღე საქართველოს დროით', () => {
+  it('საღამოს UTC საქართველოში უკვე მეორე დღეა', () => {
+    expect(kaDay('2026-12-09T19:59:59Z')).toBe('9 დეკემბერი, 2026');
+    expect(kaDay('2026-12-09T20:00:00Z')).toBe('10 დეკემბერი, 2026');
+    expect(kaDay('2026-12-09T20:40:00.000Z')).toBe('10 დეკემბერი, 2026');
+    expect(kaDay('2026-12-31T21:00:00Z')).toBe('1 იანვარი, 2027');
+  });
+  it('მხოლოდ დღე იმავე დღედ რჩება', () => {
+    expect(kaDay('2026-12-09')).toBe('9 დეკემბერი, 2026');
+    expect(kaDay(new Date('2026-12-09'))).toBe('9 დეკემბერი, 2026');
+    expect(kaDay('2026-03-01T00:00:00Z')).toBe('1 მარტი, 2026');
+  });
+  it('პასუხი მანქანის სასაათო სარტყელზე არ არის დამოკიდებული', () => {
+    const was = process.env.TZ;
+    try {
+      for (const tz of ['UTC', 'Asia/Tbilisi', 'America/Los_Angeles', 'Pacific/Auckland']) {
+        process.env.TZ = tz;
+        expect(kaDay('2026-12-09T20:40:00Z'), tz).toBe('10 დეკემბერი, 2026');
+        expect(kaDay('2026-12-09'), tz).toBe('9 დეკემბერი, 2026');
+        expect(fmtDate('2026-12-09T20:40:00Z'), tz).toBe('10 დეკემბერი, 2026');
+      }
+    } finally { if (was === undefined) delete process.env.TZ; else process.env.TZ = was; }
+  });
+  it('ცუდი მნიშვნელობა ცარიელ სტრიქონს აბრუნებს', () => {
+    for (const bad of ['', 'გუშინ', undefined, NaN, {}]) expect(kaDay(bad)).toBe('');
+  });
+});
+
 describe('საიტის ფორმატერები', () => {
   it('თარიღი და თანხა ახალ ფუნქციებს იყენებს', () => {
-    expect(fmtDate(new Date(2026, 11, 9))).toBe('9 დეკემბერი, 2026');
+    expect(fmtDate('2026-12-09')).toBe('9 დეკემბერი, 2026');
     expect(money(1234567.5, 'GEL')).toBe('1 234 567,5 ₾');
     expect(money(20, 'USD')).toBe('20 $');
     expect(fmtDay('2026-12-20')).toBe('20 დეკემბერი, 2026');
