@@ -1,0 +1,63 @@
+{
+  "name": "Felid Entertainment",
+  "found": "2026-12-09",
+  "fields": {
+    "origin": "georgian",
+    "city": "თბილისი",
+    "size": "1-5",
+    "focus": [
+      "დეველოპმენტი",
+      "PC თამაშები"
+    ],
+    "platforms": [
+      "Windows"
+    ],
+    "links": {
+      "Steam": "https://store.steampowered.com/app/2412280/",
+      "YouTube": "https://www.youtube.com/@felidentertainment"
+    },
+    "summary": "ქართული ინდი სტუდია თბილისიდან, რომელმაც Steam-ზე გამოუშვა სვლებზე დაფუძნებული ტაქტიკური როგლაიტი Valiant Tactics."
+  },
+  "evidence": [
+    {
+      "supports": [
+        "georgia",
+        "games"
+      ],
+      "url": "https://www.indie.io/news/liberation-starts-as-valiant-tactics-launches-on-steam",
+      "quote": "Felid Entertainment is a passionate indie game studio from scenic Georgia in the Caucasus Mountains."
+    },
+    {
+      "supports": [
+        "size"
+      ],
+      "url": "https://www.indie.io/news/liberation-starts-as-valiant-tactics-launches-on-steam",
+      "quote": "It is a trio of developers dedicated to crafting the ultimate in gaming experiences."
+    },
+    {
+      "supports": [
+        "georgia",
+        "city",
+        "size"
+      ],
+      "url": "https://turnbasedlovers.com/news/roguelite-rpg-valiant-tactics-gears-up-for-upcoming-release/",
+      "quote": "Felid Entertainment, a three–person studio based in Tbilisi, plans to release its first game, Valiant Tactics, on PC."
+    },
+    {
+      "supports": [
+        "games",
+        "focus"
+      ],
+      "url": "https://store.steampowered.com/app/2412280/",
+      "quote": "Developer: Felid Entertainment Publisher: indie.io"
+    },
+    {
+      "supports": [
+        "platforms"
+      ],
+      "url": "https://store.steampowered.com/app/2412280/",
+      "quote": "OS *: Windows XP, Windows Vista, Windows 7, Windows 8, Windows 10, Windows 11"
+    }
+  ],
+  "checked": "2026-12-09"
+}

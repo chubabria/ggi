@@ -1,0 +1,186 @@
+// სტუდიების კანდიდატების შემოწმება. სუფთა ფუნქციები: ქსელს და დისკს არ ეხება, ტესტებით მოწმდება.
+// აზრი: აგენტი (AI) მხოლოდ კანდიდატს წერს მტკიცებულებებით. საიტზე ხვდება მხოლოდ ის, რაც ამ კოდმა
+// თვითონ ნახა გვერდზე. AI-ის ნათქვამს აქ არავინ ენდობა.
+
+export const FIELDS = ['origin', 'kind', 'city', 'hqCountry', 'founded', 'size', 'focus', 'platforms', 'website', 'links', 'summary'];
+// ველები, რომლებსაც საკუთარი მტკიცებულება სჭირდება (supports-ში ველის სახელით). მტკიცებულების გარეშე ველი არ იწერება.
+export const NEEDS_EVIDENCE = ['kind', 'city', 'hqCountry', 'founded', 'size', 'focus', 'platforms'];
+const ENUMS = { origin: ['georgian', 'foreign'], kind: ['company', 'team', 'solo'], size: ['1-5', '6-20', '21-50', '51-200', '200+'] };
+const SUPPORTS = new Set(['georgia', 'games', ...NEEDS_EVIDENCE]);
+
+const GEO = /georgia|tbilisi|batumi|kutaisi|rustavi|sakartvelo|საქართველო|თბილის|ბათუმ|ქუთაის|რუსთავ|ქართულ|ქართველ/i;
+// აშშ-ის შტატი ჯორჯია: ყველაზე ადვილი შეცდომა ამ საქმეში.
+const US_STATE = /\b(Atlanta|Savannah|Alpharetta|Georgia Tech|State of Georgia|Georgia,? (USA|U\.S\.A?\.?|United States))\b|, GA\b/;
+
+// გვერდები, რომლებიც მაღაზიის აღწერას იმეორებენ: დამოუკიდებელ მეორე წყაროდ არ ითვლება.
+const MIRRORS = new Set(['rawg.io', 'vgdb.co', 'steampeaks.com', 'gamepressure.com', 'steamdb.info', 'steambase.io', 'igdb.com', 'mobygames.com', 'gg.deals', 'isthereanydeal.com', 'steamcharts.com']);
+const CITY = { 'თბილისი': /tbilisi|თბილის/i, 'ბათუმი': /batumi|ბათუმ/i, 'ქუთაისი': /kutaisi|ქუთაის/i, 'რუსთავი': /rustavi|რუსთავ/i };
+
+export const isUrl = (u) => { try { return /^https?:$/.test(new URL(u).protocol); } catch { return false; } };
+
+const ENTITIES = { nbsp: ' ', amp: '&', quot: '"', apos: "'", lt: '<', gt: '>', ndash: '-', mdash: '-', rsquo: "'", lsquo: "'", rdquo: '"', ldquo: '"' };
+// HTML → ხილული ტექსტი (სკრიპტების და სტილების გარეშე).
+export function pageText(html) {
+  return String(html ?? '')
+    .replace(/<(script|style|noscript|template)\b[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d)))
+    .replace(/&([a-z]+);/gi, (m, n) => ENTITIES[n.toLowerCase()] ?? m)
+    .replace(/\s+/g, ' ').trim();
+}
+
+// შედარებისთვის: მხოლოდ ასოები და ციფრები, პატარა ასოებით. სასვენი ნიშნების და ჰარების სხვაობა ციტატას არ აფუჭებს,
+// მაგრამ სიტყვა ან ციფრი თუ განსხვავდება, არ დაემთხვევა.
+export const compact = (s) => String(s ?? '').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+// სახელი მთლიანი სიტყვებით: „Error Games“ არ ემთხვევა „Terror Games“-ს.
+const words = (s) => ` ${String(s ?? '').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `;
+export const hasName = (text, name) => words(name).trim().length > 0 && words(text).includes(words(name));
+// ორი ციტატა ერთი და იგივე ტექსტია (პრესრელიზი, გადმოწერილი აღწერა), თუ 30 ასო-ციფრი ზედიზედ ემთხვევა.
+export function sameText(a, b) {
+  [a, b] = [compact(a), compact(b)].sort((x, y) => x.length - y.length);
+  if (a.length < 30) return b.includes(a);
+  for (let i = 0; i + 30 <= a.length; i++) if (b.includes(a.slice(i, i + 30))) return true;
+  return false;
+}
+export const hasQuote = (text, quote) => { const q = compact(quote); return q.length > 0 && compact(text).includes(q); };
+
+// საიტი „ორი დამოუკიდებელი წყაროს“ დასათვლელად: store.steampowered.com → steampowered.com, x.itch.io → itch.io.
+export function site(url) {
+  const labels = new URL(url).hostname.toLowerCase().replace(/^www\./, '').split('.');
+  const three = labels.length >= 3 && labels.at(-1).length === 2 && ['com', 'co', 'org', 'net', 'gov', 'edu', 'ac'].includes(labels.at(-2));
+  return labels.slice(three ? -3 : -2).join('.');
+}
+
+// ბმულის გასაღები დუბლიკატების საპოვნელად: პროტოკოლის, www-ს, ბოლო დახრილი ხაზის და ?query-ს გარეშე.
+export function urlKey(url) {
+  const u = new URL(url);
+  return (u.hostname.replace(/^www\./, '') + u.pathname.replace(/\/+$/, '')).toLowerCase();
+}
+
+export const candidateUrls = (c) => [c.fields?.website, ...Object.values(c.fields?.links ?? {})].filter(isUrl);
+
+// 1) ფორმის შემოწმება, ქსელის გარეშე. existing: [{ slug, name, urls: [] }], rejected: [{ name }].
+export function checkShape(slug, c, { existing = [], rejected = [] } = {}) {
+  const p = [];
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) || slug.length > 80) p.push('ფაილის სახელი: მხოლოდ a-z, 0-9 და ტირე');
+  if (!c || typeof c !== 'object') return ['ფაილი ობიექტი არ არის'];
+  if (typeof c.name !== 'string' || !c.name.trim()) p.push('name აკლია');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(c.found ?? '')) p.push('found: თარიღი YYYY-MM-DD');
+  const f = c.fields;
+  if (!f || typeof f !== 'object') return [...p, 'fields აკლია'];
+  const ev = Array.isArray(c.evidence) ? c.evidence : [];
+  if (!ev.length) p.push('evidence აკლია');
+
+  for (const k of Object.keys(f)) if (!FIELDS.includes(k)) p.push(`fields.${k}: ასეთი ველი არ არსებობს`);
+  for (const [k, allowed] of Object.entries(ENUMS)) if (f[k] !== undefined && !allowed.includes(f[k])) p.push(`fields.${k}: დასაშვებია ${allowed.join(' | ')}`);
+  if (!f.origin) p.push('fields.origin აკლია');
+  if (f.origin === 'foreign' && !f.hqCountry) p.push('უცხოურ სტუდიას hqCountry სჭირდება (მტკიცებულებით)');
+  if (f.founded !== undefined && !(Number.isInteger(f.founded) && f.founded >= 1980 && f.founded <= new Date().getFullYear())) p.push('fields.founded: წელი');
+  for (const k of ['focus', 'platforms']) if (f[k] !== undefined && !(Array.isArray(f[k]) && f[k].every((x) => typeof x === 'string' && x.trim()))) p.push(`fields.${k}: სტრიქონების სია`);
+  for (const k of ['city', 'hqCountry']) if (f[k] !== undefined && (typeof f[k] !== 'string' || !f[k].trim())) p.push(`fields.${k}: ტექსტი`);
+  if (f.website !== undefined && !isUrl(f.website)) p.push('fields.website: ბმული არ არის');
+  if (f.links !== undefined) {
+    if (!f.links || typeof f.links !== 'object' || Array.isArray(f.links)) p.push('fields.links: სახელი → ბმული');
+    else for (const [n, u] of Object.entries(f.links)) if (!isUrl(u)) p.push(`fields.links.${n}: ბმული არ არის`);
+  }
+  if (typeof f.summary !== 'string' || !f.summary.trim()) p.push('fields.summary აკლია');
+  else {
+    if (f.summary.length > 200) p.push('fields.summary: 200 სიმბოლოზე მეტია');
+    if (!/[ა-ჰ]/.test(f.summary)) p.push('fields.summary: ქართულად');
+    // აღწერაში რიცხვი მხოლოდ ის შეიძლება იყოს, რაც სახელში, ციტატებში ან დადასტურებულ დაარსების წელში წერია.
+    const known = [c.name, ...ev.map((e) => e?.quote)].join(' ').match(/\d+/g) ?? [];
+    for (const n of f.summary.match(/\d+/g) ?? []) if (Number(n) !== f.founded && !known.includes(n)) p.push(`fields.summary: რიცხვი ${n} არც ციტატებში წერია, არც დაარსების წელია`);
+  }
+
+  ev.forEach((e, i) => {
+    const at = `evidence[${i}]`;
+    if (!isUrl(e?.url)) p.push(`${at}.url: ბმული არ არის`);
+    if (typeof e?.quote !== 'string' || compact(e.quote).length < 20) p.push(`${at}.quote: მოკლეა (სულ ცოტა 20 ასო-ციფრი)`);
+    else if (e.quote.length > 300) p.push(`${at}.quote: 300 სიმბოლოზე მეტია`);
+    const s = Array.isArray(e?.supports) ? e.supports : [];
+    if (!s.length) p.push(`${at}.supports აკლია`);
+    for (const x of s) if (!SUPPORTS.has(x)) p.push(`${at}.supports: უცნობი მნიშვნელობა ${x}`);
+    if (s.includes('georgia') && typeof e?.quote === 'string' && !GEO.test(e.quote)) p.push(`${at}: ციტატაში საქართველო, ქალაქი ან „ქართული“ არ წერია`);
+  });
+  const of = (k) => ev.filter((e) => Array.isArray(e?.supports) && e.supports.includes(k) && isUrl(e.url));
+  // დამოუკიდებელი წყაროები: სხვადასხვა საიტი, არა სარკე-აგრეგატორი და არა ერთი და იგივე ტექსტი ორ ადგილას.
+  const indep = [];
+  for (const e of of('georgia')) {
+    if (MIRRORS.has(site(e.url)) || typeof e.quote !== 'string') continue;
+    if (!indep.some((k) => site(k.url) === site(e.url) || sameText(k.quote, e.quote))) indep.push(e);
+  }
+  if (indep.length < 2) p.push('საქართველოსთან კავშირს ორი დამოუკიდებელი მტკიცებულება სჭირდება (supports: georgia): ორი სხვადასხვა საიტი, სხვადასხვა ტექსტით; აგრეგატორი (rawg და მსგავსი) და გადაბეჭდილი პრესრელიზი მეორე წყაროდ არ ითვლება');
+  // მნიშვნელობა თვითონ ციტატაში უნდა ეწეროს, სადაც ამის შემოწმება შეიძლება.
+  const quoted = (k, test) => of(k).some((e) => typeof e.quote === 'string' && test(e.quote));
+  if (Number.isInteger(f.founded) && of('founded').length && !quoted('founded', (q) => q.includes(String(f.founded)))) p.push(`fields.founded: წელი ${f.founded} არცერთ founded-ციტატაში არ წერია`);
+  if (typeof f.city === 'string' && of('city').length && !quoted('city', (q) => (CITY[f.city] ?? { test: (x) => x.toLowerCase().includes(f.city.toLowerCase()) }).test(q))) p.push(`fields.city: „${f.city}“ არცერთ city-ციტატაში არ წერია`);
+  if (!of('games').length) p.push('მტკიცებულება აკლია, რომ თამაშებს აკეთებს (supports: games)');
+  for (const k of NEEDS_EVIDENCE) {
+    const set = f[k] !== undefined && !(Array.isArray(f[k]) && !f[k].length);
+    if (set && !of(k).length) p.push(`fields.${k}: მტკიცებულება არ აქვს. ან დაამატე (supports: ${k}), ან ველი წაშალე`);
+  }
+
+  // დუბლიკატები: უკვე საიტზეა ან ადრე უარყოფილია.
+  const name = compact(c.name);
+  const urls = new Set(candidateUrls(c).map(urlKey));
+  for (const s of existing) {
+    if (s.slug === slug || compact(s.name) === name) p.push(`უკვე საიტზეა: ${s.slug}`);
+    else if ((s.urls ?? []).filter(isUrl).some((u) => urls.has(urlKey(u)))) p.push(`იგივე ბმული აქვს არსებულ სტუდიას: ${s.slug}`);
+  }
+  if (rejected.some((r) => compact(r.name) === name)) p.push('ადრე უარყოფილია (agents/studios/rejected.json)');
+  return p;
+}
+
+// 2) მტკიცებულებების შემოწმება გადმოწერილ გვერდებზე. pages: Map<url, { html } | { error }>.
+export function checkEvidence(c, pages) {
+  const p = [];
+  const name = c.name;
+  const htmls = [];
+  (c.evidence ?? []).forEach((e, i) => {
+    const at = `evidence[${i}]`;
+    const page = pages.get(e.url);
+    if (!page || page.error) return p.push(`${at}: გვერდი ვერ წაიკითხა (${page?.error ?? 'არ გადმოწერილა'}): ${e.url}`);
+    htmls.push(page.html);
+    const text = pageText(page.html);
+    if (!hasQuote(text, e.quote)) return p.push(`${at}: ციტატა გვერდზე არ არის: ${e.url}`);
+    if (!hasName(text, name)) p.push(`${at}: გვერდზე სტუდიის სახელი „${c.name}“ არ წერია: ${e.url}`);
+    if (e.supports?.includes('georgia') && US_STATE.test(text)) p.push(`${at}: გვერდი აშშ-ის შტატ ჯორჯიას ახსენებს, სხვა წყარო აირჩიე: ${e.url}`);
+  });
+  // ბმული სტუდიისაა, თუ მის გვერდზე სტუდიის სახელი წერია, ან თუ მასზე უკვე შემოწმებული გვერდი (ან სტუდიის საიტი) აბმულებს.
+  const site_ = c.fields?.website;
+  const sitePage = isUrl(site_) ? pages.get(site_) : null;
+  if (isUrl(site_)) {
+    if (!sitePage || sitePage.error) p.push(`fields.website: ვერ წაიკითხა (${sitePage?.error ?? 'არ გადმოწერილა'})`);
+    else if (!hasName(pageText(sitePage.html) + ' ' + (sitePage.html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? ''), name)) p.push('fields.website: საიტზე სტუდიის სახელი არ წერია');
+    else htmls.push(sitePage.html);
+  }
+  const linked = compact(htmls.join(' ').replace(/https?:\/\/(www\.)?/gi, ' '));
+  for (const [n, u] of Object.entries(c.fields?.links ?? {})) {
+    if (!isUrl(u)) continue;
+    const page = pages.get(u);
+    const own = page && !page.error && hasName(pageText(page.html), name);
+    if (!own && !linked.includes(compact(urlKey(u)))) p.push(`fields.links.${n}: ვერ დადასტურდა, რომ ამ სტუდიისაა (არც მის გვერდზე წერია სახელი, არც შემოწმებული გვერდი აბმულებს)`);
+  }
+  return p;
+}
+
+// 3) საიტის ფაილი. იწერება მხოლოდ შემოწმებაგავლილი კანდიდატიდან.
+export function toStudioFile(c, today) {
+  const f = c.fields;
+  const sources = [...new Set(c.evidence.map((e) => site(e.url)))].join(', ');
+  const o = {
+    name: c.name.trim(), origin: f.origin, kind: f.kind, city: f.city, hqCountry: f.hqCountry, founded: f.founded, size: f.size,
+    focus: f.focus ?? [], platforms: f.platforms ?? [], website: f.website, links: f.links,
+    summary: f.summary.trim(), source: `ავტომატური ძიება, შემოწმებული წყაროები: ${sources}`,
+  };
+  const lines = [];
+  for (const [k, v] of Object.entries(o)) {
+    if (v === undefined || v === '') continue;
+    if (v && typeof v === 'object' && !Array.isArray(v)) {
+      if (Object.keys(v).length) lines.push(`${k}:`, ...Object.entries(v).map(([a, b]) => `  ${JSON.stringify(a)}: ${JSON.stringify(b)}`));
+    } else lines.push(`${k}: ${JSON.stringify(v)}`);
+  }
+  return `---\n${lines.join('\n')}\nadded: ${today}\n---\n`;
+}

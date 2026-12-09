@@ -1,0 +1,15 @@
+---
+name: "Tripledot Studios"
+origin: "foreign"
+kind: "company"
+city: "თბილისი"
+hqCountry: "დიდი ბრიტანეთი"
+founded: 2017
+size: "200+"
+focus: ["დეველოპმენტი","მობილური"]
+platforms: []
+website: "https://www.tripledot.com/"
+summary: "მობილური თამაშების საერთაშორისო კომპანია ლონდონიდან, რომელსაც თბილისშიც აქვს სამუშაო ადგილები."
+source: "ავტომატური ძიება, შემოწმებული წყაროები: greenhouse.io, hitmarker.net, builtin.com"
+added: 2026-12-09
+---

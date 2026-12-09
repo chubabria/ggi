@@ -1,0 +1,61 @@
+{
+  "name": "Tripledot Studios",
+  "found": "2026-12-09",
+  "fields": {
+    "origin": "foreign",
+    "kind": "company",
+    "city": "თბილისი",
+    "hqCountry": "დიდი ბრიტანეთი",
+    "founded": 2017,
+    "size": "200+",
+    "focus": [
+      "დეველოპმენტი",
+      "მობილური"
+    ],
+    "website": "https://www.tripledot.com/",
+    "summary": "მობილური თამაშების საერთაშორისო კომპანია ლონდონიდან, რომელსაც თბილისშიც აქვს სამუშაო ადგილები."
+  },
+  "evidence": [
+    {
+      "supports": [
+        "georgia",
+        "city"
+      ],
+      "url": "https://job-boards.eu.greenhouse.io/tripledotstudios/jobs/5043846101",
+      "quote": "Game Designer / AI Game Prototyper Tbilisi"
+    },
+    {
+      "supports": [
+        "games",
+        "kind",
+        "focus"
+      ],
+      "url": "https://job-boards.eu.greenhouse.io/tripledotstudios/jobs/5043846101",
+      "quote": "Tripledot Studios is one of the largest independent mobile games companies in the world."
+    },
+    {
+      "supports": [
+        "size"
+      ],
+      "url": "https://job-boards.eu.greenhouse.io/tripledotstudios/jobs/5043846101",
+      "quote": "with a global 2,500+ strong team across 12 studios"
+    },
+    {
+      "supports": [
+        "georgia",
+        "city"
+      ],
+      "url": "https://hitmarker.net/jobs/tripledot-studios-game-producer-hybrid-casual-4739241",
+      "quote": "Game Producer (Hybrid Casual) 🇬🇪 Tbilisi, Georgia"
+    },
+    {
+      "supports": [
+        "hqCountry",
+        "founded"
+      ],
+      "url": "https://builtin.com/job/game-designer-battle-mechanics/9829611",
+      "quote": "The Company HQ: London 405 Employees Year Founded: 2017"
+    }
+  ],
+  "checked": "2026-12-09"
+}

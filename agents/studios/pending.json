@@ -1,0 +1,21 @@
+[
+  {
+    "name": "Error Games",
+    "missing": "მეორე დამოუკიდებელი წყარო საქართველოსთან კავშირზე: ორივე ნაპოვნი ერთი პრესრელიზია",
+    "tried": [
+      "https://www.entrepreneur.com/ka/business-news/error-games-ma-200-000-laris/505839",
+      "https://www.marketer.ge/alchemist-404-roguelike-deckbuilder/",
+      "https://store.steampowered.com/app/5232950/Alchemist_404/"
+    ],
+    "date": "2026-12-09"
+  },
+  {
+    "name": "Surreal Genesis",
+    "missing": "მეორე დამოუკიდებელი წყარო საქართველოსთან კავშირზე: rawg.io Steam-ის აღწერას იმეორებს",
+    "tried": [
+      "https://store.steampowered.com/app/2772720/",
+      "https://rawg.io/games/veiled-tales"
+    ],
+    "date": "2026-12-09"
+  }
+]
