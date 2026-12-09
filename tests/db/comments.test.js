@@ -10,6 +10,8 @@ const post = (user, title = 'როგორ დავიწყო Godot-ით?
 const say = (user, body = 'კარგი კითხვაა.', parent = null, on = pid) => call(user, 'add_comment', [on, body, parent]);
 const vote = (user, cid, value) => call(user, 'vote_comment', [cid, value]);
 const thread = async (user = null, on = pid) => (await t.as(user, 'select * from public.comment_list($1)', [on])).rows;
+// სია დროით ლაგდება, ერთსა და იმავე წამს დაწერილი კი id-ით: სწრაფ მანქანაზე რიგი შემთხვევითია, ამიტომ შედარება რიგზე არ არის დამოკიდებული.
+const byId = (rows) => [...rows].sort((x, y) => String(x[0]).localeCompare(String(y[0])));
 const one = async (cid, user = null, on = pid) => (await thread(user, on)).find((c) => c.id === cid);
 const get = async (user = null, on = pid) => (await t.as(user, 'select * from public.post_get($1)', [on])).rows[0];
 const count = async (table) => Number((await t.admin(`select count(*) as n from public.${table}`)).rows[0].n);
@@ -74,9 +76,9 @@ describe('პასუხი', () => {
     const top = await say(bob, 'მთავარი კომენტარი');
     const reply = await say(carol, '  პასუხი ბობს  ', top);
     const deep = await say(alice, 'პასუხი პასუხზე', reply);
-    expect((await thread()).map((c) => [c.id, c.parent_id, c.body, c.username])).toEqual([
+    expect(byId((await thread()).map((c) => [c.id, c.parent_id, c.body, c.username]))).toEqual(byId([
       [top, null, 'მთავარი კომენტარი', 'bob'], [reply, top, 'პასუხი ბობს', 'carol'], [deep, reply, 'პასუხი პასუხზე', 'alice'],
-    ]);
+    ]));
     expect((await get()).comments).toBe(3);
   });
 
@@ -113,7 +115,7 @@ describe('პასუხი', () => {
     const q = await call(bob, 'add_event_comment', [eid, 'დარბაზი რა ღირდა?', null]);
     const a = await call(alice, 'add_event_comment', [eid, 'ანგარიშში წერია', q]);
     const rows = (await t.as(null, 'select * from public.event_comment_list($1)', [eid])).rows;
-    expect(rows.map((c) => [c.id, c.parent_id])).toEqual([[q, null], [a, q]]);
+    expect(byId(rows.map((c) => [c.id, c.parent_id]))).toEqual(byId([[q, null], [a, q]]));
     const onPost = await say(carol);
     await expect(call(bob, 'add_event_comment', [eid, 'არეული პასუხი', onPost])).rejects.toThrow(/not found/);
     await expect(say(bob, 'არეული პასუხი', q)).rejects.toThrow(/not found/);
@@ -248,7 +250,7 @@ describe('წაშლა', () => {
     const c = await say(alice, 'მესამე', b);
     await call(bob, 'delete_comment', [a]);
     await call(carol, 'delete_comment', [b]);
-    expect((await thread()).map((x) => [x.id, x.status])).toEqual([[a, 'deleted'], [b, 'deleted'], [c, 'published']]);
+    expect(byId((await thread()).map((x) => [x.id, x.status]))).toEqual(byId([[a, 'deleted'], [b, 'deleted'], [c, 'published']]));
     await call(alice, 'delete_comment', [c]);
     expect(await thread()).toEqual([]);
     expect(await count('post_comments')).toBe(0);
@@ -318,9 +320,9 @@ describe('ანგარიშის წაშლა', () => {
     await call(carol, 'flag_content', [null, withReply, 'სპამია აქ']);
     await t.as(bob, 'select public.delete_my_account()');
     const rows = await thread();
-    expect(rows.map((c) => [c.id, c.status, c.body, c.username])).toEqual([
+    expect(byId(rows.map((c) => [c.id, c.status, c.body, c.username]))).toEqual(byId([
       [withReply, 'deleted', null, null], [reply, 'published', 'ქეროლის პასუხი', 'carol'], [carols, 'published', 'ქეროლის კომენტარი', 'carol'],
-    ]);
+    ]));
     expect(rows.find((c) => c.id === carols).score).toBe(0);
     expect(rows.map((c) => c.id)).not.toContain(lonely);
     expect(rows.map((c) => c.id)).not.toContain(bobReply);

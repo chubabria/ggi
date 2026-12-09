@@ -555,7 +555,8 @@ describe('კითხვები და კომენტარები', ()
     const eid = await live();
     const a = await ask(bob, eid, '  პირველი კითხვა  ');
     const b = await ask(alice, eid, 'პასუხი ორგანიზატორისგან');
-    expect((await comments(eid)).map((c) => [c.id, c.body, c.username])).toEqual([[a, 'პირველი კითხვა', 'bob'], [b, 'პასუხი ორგანიზატორისგან', 'alice']]);
+    const byId = (rows) => [...rows].sort((x, y) => String(x[0]).localeCompare(String(y[0]))); // ერთ წამს დაწერილების რიგი შემთხვევითია
+    expect(byId((await comments(eid)).map((c) => [c.id, c.body, c.username]))).toEqual(byId([[a, 'პირველი კითხვა', 'bob'], [b, 'პასუხი ორგანიზატორისგან', 'alice']]));
     expect((await comments(eid, bob)).map((c) => c.mine)).toEqual([true, false]);
     expect((await get(eid)).comments).toBe(2);
     expect(Object.keys((await comments(eid))[0])).not.toContain('user_id');
