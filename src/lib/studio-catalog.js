@@ -2,9 +2,13 @@ import { kaCompare } from './ka.js';
 // სტუდიების კატალოგი (/studios/): ტიპი, ძებნა, ქალაქი, პლატფორმა, დალაგება და „ახალი გუნდები და ღია როლები“.
 // სუფთა ფუნქციები: გვერდი აწყობისას და ბრაუზერში ერთსა და იმავეს იყენებს, ტესტიც.
 
-// კატალოგში ორი ტიპია. კომპანია, გუნდი და უცნობი ფორმა „სტუდიაა“; სოლო დეველოპერი ცალკეა.
-export const TYPES = { studio: 'სტუდია', solo: 'სოლო' };
-export const typeOf = (kind) => (kind === 'solo' ? 'solo' : 'studio');
+// კატალოგში სამი ტიპია. კომპანია, გუნდი და უცნობი ფორმა „სტუდიაა“; სოლო დეველოპერი ცალკეა.
+// „გუნდი“ (early) არის ის, ვისაც ჯერ საჩვენებელი არაფერი აქვს: არც თამაში კატალოგში, არც საკუთარი საიტი, არც მაღაზიის გვერდი.
+// ასეთი ჩანაწერი მთავარ სიაში („ყველა“) არ ჩანს, მხოლოდ თავის ჩანართში; როგორც კი რამე გამოჩნდება, თავისით გადადის.
+export const TYPES = { studio: 'სტუდია', solo: 'სოლო', early: 'გუნდი' };
+export const STORE_PAGE = /^https:\/\/(store\.steampowered\.com\/(app|developer|publisher|curator)\/|play\.google\.com\/store\/|apps\.apple\.com\/|[a-z0-9-]+\.itch\.io(\/|$))/i;
+export const showsSomething = ({ games = 0, website, links } = {}) => games > 0 || Boolean(website) || Object.values(links ?? {}).some((u) => STORE_PAGE.test(String(u)));
+export const typeOf = (kind, shows = true) => (!shows ? 'early' : kind === 'solo' ? 'solo' : 'studio');
 
 // პლატფორმები ბარათზე და ფილტრში ჯგუფებად ჩანს: Windows და Linux ორივე „PC“-ა.
 const GROUP_OF = {
@@ -61,7 +65,7 @@ export const filterCount = (state) => [state.city, state.platform, state.focus].
 // row: { type, name, city, platforms: [ჯგუფები], focus: [], games, added, order }
 export function matches(row, state) {
   const q = fold(state.q);
-  return (state.type === 'all' || row.type === state.type)
+  return (state.type === 'all' ? row.type !== 'early' : row.type === state.type)
     && (!state.city || row.city === state.city)
     && (!state.platform || (row.platforms || []).includes(state.platform))
     && (!state.focus || (row.focus || []).includes(state.focus))

@@ -84,6 +84,10 @@ export function notOwnSite(url) {
   } catch { return false; }
 }
 
+// კატალოგში სტუდია რაღაცით უნდა ჩანდეს: საკუთარი საიტით ან მაღაზიის გვერდით, საიდანაც მისი თამაში წამოვა.
+export const hasShowcase = (f) => (isUrl(f?.website) && !notOwnSite(f.website)) || Object.values(f?.links ?? {}).some((u) => STORE_PAGE.test(String(u)));
+
+import { STORE_PAGE } from '../../src/lib/studio-catalog.js';
 export const candidateUrls = (c) => [c.fields?.website, ...Object.values(c.fields?.links ?? {})].filter(isUrl);
 
 // 1) ფორმის შემოწმება, ქსელის გარეშე. existing: [{ slug, name, urls: [] }], rejected: [{ name }].
@@ -112,6 +116,7 @@ export function checkShape(slug, c, { existing = [], rejected = [], include = {}
   if (f.founded !== undefined && !(Number.isInteger(f.founded) && f.founded >= 1980 && f.founded <= new Date().getFullYear())) p.push('fields.founded: წელი');
   for (const k of ['focus', 'platforms']) if (f[k] !== undefined && !(Array.isArray(f[k]) && f[k].every((x) => typeof x === 'string' && x.trim()))) p.push(`fields.${k}: სტრიქონების სია`);
   for (const k of ['city', 'hqCountry']) if (f[k] !== undefined && (typeof f[k] !== 'string' || !f[k].trim())) p.push(`fields.${k}: ტექსტი`);
+  if (!hasShowcase(f)) p.push('სტუდიას არც საკუთარი საიტი აქვს და არც მაღაზიის გვერდი (Steam, Google Play, App Store, itch.io): კატალოგში ცარიელი ბარათი გამოვა. გუნდი, რომელსაც ჯერ არაფერი აქვს გამოქვეყნებული, კატალოგში არ ემატება.');
   if (f.website !== undefined && !isUrl(f.website)) p.push('fields.website: ბმული არ არის');
   else if (f.website !== undefined && notOwnSite(f.website)) p.push('fields.website: ეს სტუდიის საკუთარი საიტი არ არის (მაღაზია, სოციალური ქსელი ან ბმულების გვერდი): გადაიტანე fields.links-ში');
   if (f.links !== undefined) {

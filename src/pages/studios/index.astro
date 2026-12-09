@@ -6,7 +6,7 @@ import Base from '../../layouts/Base.astro';
 import { allStudios, allGames } from '../../lib/content.js';
 import { allJobs, jobsOf } from '../../lib/jobs.js';
 import { originLabels, initials } from '../../lib/facets.js';
-import { TYPES, SORTS, ROLES, PLATFORM_ORDER, typeOf, platformGroups, compare, rolesIn } from '../../lib/studio-catalog.js';
+import { TYPES, SORTS, ROLES, PLATFORM_ORDER, typeOf, showsSomething, platformGroups, compare, rolesIn } from '../../lib/studio-catalog.js';
 import { KINDS } from '../../lib/posts.js';
 import { kaCompare } from '../../lib/ka.js';
 import { fmtDate } from '../../config.js';
@@ -16,10 +16,12 @@ const games = await allGames();
 const studios = await allStudios();
 const rows = studios.map((studio) => {
   const s = studio.data;
+  const count = games.filter((g) => g.data.studio === studio.id).length;
+  const type = typeOf(s.kind, showsSomething({ games: count, website: s.website, links: s.links }));
   return {
-    studio, type: typeOf(s.kind), name: s.name, city: s.city || '', focus: s.focus || [],
+    studio, type, label: type === 'early' && s.kind === 'solo' ? TYPES.solo : TYPES[type], name: s.name, city: s.city || '', focus: s.focus || [],
     platforms: platformGroups(s.platforms),
-    games: games.filter((g) => g.data.studio === studio.id).length,
+    games: count,
     jobs: jobsOf(studio.id).length,
     added: s.added ? new Date(s.added).toISOString().slice(0, 10) : '',
     sub: [s.origin === 'foreign' && originLabels.foreign, s.city, (s.focus || [])[0]].filter(Boolean).join(' · '),
@@ -34,6 +36,8 @@ const platforms = [...PLATFORM_ORDER.filter((p) => present.has(p)), ...[...prese
 const focuses = byCount(count(rows.flatMap((r) => r.focus)));
 const nStudio = rows.filter((r) => r.type === 'studio').length;
 const nSolo = rows.filter((r) => r.type === 'solo').length;
+const nEarly = rows.filter((r) => r.type === 'early').length;
+const nMain = rows.length - nEarly;
 
 const nameOf = Object.fromEntries(studios.map((s) => [s.id, s.data.name]));
 const JOBS_SHOWN = 8;
@@ -77,14 +81,15 @@ const postUrl = `${url('/posts/new/')}?kind=team`;
   <section id="catalog" class="catalog" data-catalog data-options={JSON.stringify({ cities, platforms, focuses })}>
     <div class="cat-head">
       <h2>სტუდიები და სოლო დეველოპერები</h2>
-      <span class="cat-shown"><b data-shown>{rows.length}</b> ნაჩვენებია</span>
+      <span class="cat-shown"><b data-shown>{nMain}</b> ნაჩვენებია</span>
     </div>
 
     <div class="cat-bar" role="search">
       <div class="seg" role="group" aria-label="ტიპი">
-        <button type="button" data-type="all" aria-pressed="true"><i aria-hidden="true"></i>ყველა<span>{rows.length}</span></button>
+        <button type="button" data-type="all" aria-pressed="true"><i aria-hidden="true"></i>ყველა<span>{nMain}</span></button>
         <button type="button" class="studio" data-type="studio" aria-pressed="false"><i aria-hidden="true"></i>{TYPES.studio}<span>{nStudio}</span></button>
         <button type="button" class="solo" data-type="solo" aria-pressed="false"><i aria-hidden="true"></i>{TYPES.solo}<span>{nSolo}</span></button>
+        {nEarly > 0 && <button type="button" class="early" data-type="early" aria-pressed="false"><i aria-hidden="true"></i>{TYPES.early}<span>{nEarly}</span></button>}
       </div>
       <div class="cat-q">
         <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
@@ -116,9 +121,10 @@ const postUrl = `${url('/posts/new/')}?kind=team`;
       <button type="button" class="cat-clear" data-clear hidden>გასუფთავება</button>
     </div>
 
+    <p class="cat-early" data-early-note hidden>გუნდები და დეველოპერები, რომლებსაც ჯერ არც გამოქვეყნებული თამაში აქვთ და არც საიტი. როგორც კი თამაში ან საიტი გამოჩნდება, მთავარ სიაში გადავლენ.</p>
     <div class="cat-grid" id="studios" data-grid>
       {rows.map((r) => (
-        <a class:list={['scard', r.type]} href={url(`/studios/${r.studio.id}/`)} data-card data-type={r.type} data-name={r.name} data-city={r.city}
+        <a class:list={['scard', r.type]} href={url(`/studios/${r.studio.id}/`)} data-card data-type={r.type} hidden={r.type === 'early'} data-name={r.name} data-city={r.city}
           data-platforms={r.platforms.join('|')} data-focus={r.focus.join('|')} data-games={r.games} data-added={r.added}>
           <span class="scard-strip" aria-hidden="true"></span>
           <span class="scard-body">
@@ -126,7 +132,7 @@ const postUrl = `${url('/posts/new/')}?kind=team`;
               {r.studio.data.logo
                 ? <img class="scard-logo" src={url(r.studio.data.logo)} alt="" width="52" height="52" loading="lazy" />
                 : <span class="scard-logo" aria-hidden="true">{initials(r.name)}</span>}
-              <span class="scard-type">{TYPES[r.type]}</span>
+              <span class="scard-type">{r.label}</span>
             </span>
             <span class="scard-text">
               <strong class="scard-name">{r.name}</strong>
@@ -208,7 +214,7 @@ const postUrl = `${url('/posts/new/')}?kind=team`;
     // ბარათებსაც აქვს data-type, data-city და სხვა: მართვის ელემენტებს ტეგით და ადგილით ვარჩევთ.
     q: root.querySelector('[data-q]'), city: root.querySelector('select[data-city]'), platform: root.querySelector('select[data-platform]'),
     sort: root.querySelector('[data-sort]'), shown: root.querySelector('[data-shown]'), none: root.querySelector('[data-none]'),
-    focus: root.querySelector('[data-focus-chip]'), more: root.querySelector('[data-more]'), filters: root.querySelector('[data-filters]'),
+    focus: root.querySelector('[data-focus-chip]'), early: root.querySelector('[data-early-note]'), more: root.querySelector('[data-more]'), filters: root.querySelector('[data-filters]'),
     badge: root.querySelector('[data-filter-count]'), segs: [...root.querySelectorAll('.seg [data-type]')],
     clear: root.querySelector('.cat-bar [data-clear]'),
   };
@@ -221,6 +227,7 @@ const postUrl = `${url('/posts/new/')}?kind=team`;
     for (const c of shown) grid.insertBefore(c.el, add);
     el.shown.textContent = String(shown.length);
     el.none.hidden = shown.length > 0;
+    el.early.hidden = state.type !== 'early';
     for (const b of el.segs) b.setAttribute('aria-pressed', String(b.dataset.type === state.type));
     if (el.q.value.trim() !== state.q.trim()) el.q.value = state.q;
     el.city.value = state.city;
@@ -332,7 +339,9 @@ const postUrl = `${url('/posts/new/')}?kind=team`;
   .seg button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 14px; background: transparent; border: 1px solid transparent; border-radius: 9px; color: var(--soft); font: 600 14px var(--font); cursor: pointer; }
   .seg button i { width: 8px; height: 8px; border-radius: 2px; background: var(--text); }
   .seg button span { font: 500 12px var(--mono); opacity: .8; }
-  .seg button.studio i { background: #e5202e; } .seg button.solo i { background: #3b82f6; }
+  .seg button.studio i { background: #e5202e; } .seg button.solo i { background: #3b82f6; } .seg button.early i { background: #8b5cf6; }
+  .seg button.early[aria-pressed='true'] { background: #1d1733; border-color: #3a2d6b; }
+  .cat-early { margin: 0 0 14px; padding: 10px 14px; border: 1px solid #3a2d6b; border-radius: 10px; background: #1d1733; color: #c9bff0; font-size: .92rem; }
   .seg button[aria-pressed='true'] { background: #22252e; border-color: var(--line2); color: var(--white); }
   .seg button.studio[aria-pressed='true'] { background: #2a1316; border-color: #4a1c21; }
   .seg button.solo[aria-pressed='true'] { background: #122036; border-color: #24406b; }
@@ -358,6 +367,7 @@ const postUrl = `${url('/posts/new/')}?kind=team`;
   .cat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; margin-top: 20px; }
   .scard { display: flex; flex-direction: column; overflow: hidden; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; color: var(--text); transition: transform .15s, border-color .15s; --main: #e5202e; --ink: #ff8a90; --tint: #2a1316; --edge: #4a1c21; }
   .scard.solo { --main: #3b82f6; --ink: #8ab8ff; --tint: #122036; --edge: #24406b; }
+  .scard.early { --main: #8b5cf6; --ink: #b9a6ff; --tint: #1d1733; --edge: #3a2d6b; }
   .scard[hidden] { display: none; }
   .scard:hover { text-decoration: none; transform: translateY(-3px); border-color: var(--line2); }
   .scard-strip { display: block; height: 4px; background: var(--main); }

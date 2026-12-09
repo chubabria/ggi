@@ -109,3 +109,10 @@ export function newsDraft(finding, text) {
   const item = { title: finding.title, date: new Date(finding.date), source: `Steam: ${finding.game}`, url: finding.url };
   return { file: draftFileName(item), content: draftMarkdown(item, text) };
 }
+
+// სტუდიის ფაილის თავში (frontmatter) ჩაწერილი Steam-ის თამაშების ნომრები.
+export function studioSteamApps(md) {
+  const head = String(md).split('---')[1] ?? '';
+  const re = /https?:\/\/store\.steampowered\.com\/app\/(\d+)/g;
+  return [...new Set([...head.matchAll(re)].map((m) => m[1]))];
+}

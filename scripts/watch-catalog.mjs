@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { steamAppId } from './lib/stats.mjs';
-import { searchAppIds, steamGame, sharesDeveloper, ownDeveloperNames, steamNews, checkText, gameFile, gameSlug, setStatus, newsDraft } from './lib/watch.mjs';
+import { searchAppIds, steamGame, sharesDeveloper, ownDeveloperNames, steamNews, checkText, gameFile, gameSlug, setStatus, newsDraft, studioSteamApps } from './lib/watch.mjs';
 import { QUESTIONS, fingerprint, reviewProblems } from './lib/review.mjs';
 import { storeKey, sameGame, findingId, studioStorePages, playUrl, playDeveloperApps, playGame, itchProfileGames, itchGame } from './lib/stores.mjs';
 
@@ -80,6 +80,20 @@ if (cmd === 'scan') {
   out.news = out.news.sort((a, b) => b.date.localeCompare(a.date)).slice(0, config.maxNewsPerRun);
 
   if (config.newGames) {
+    // სტუდიის ფაილში ჩაწერილი Steam-ის თამაშის ბმული: სტუდია ამ ბმულით დადასტურდა, ამიტომ თამაში მისია, სახელების შედარების გარეშე.
+    // ამის გარეშე აგენტის დამატებული სტუდია კატალოგში თამაშის გარეშე ჩანს.
+    for (const studio of studios.keys()) {
+      for (const id of studioSteamApps(fs.readFileSync(path.join(STUDIOS, `${studio}.md`), 'utf8')).filter((x) => !inCatalog.has(x) && !seen.games.includes(x))) {
+        try {
+          await sleep(400);
+          const facts = steamGame(await getJson(`https://store.steampowered.com/api/appdetails?appids=${id}&cc=us&l=english`), id);
+          if (!facts) continue;
+          inCatalog.add(id);
+          out.newGames.push({ id: `game-${id}`, kind: 'game', studio, studioName: studios.get(studio), matchedDeveloper: 'სტუდიის ფაილში ჩაწერილი ბმული', facts });
+          devs.set(studio, [...new Set([...(devs.get(studio) ?? []), ...facts.developers])]);
+        } catch (err) { out.unreadable.push(`${studio}: Steam ${id}: ${err.message}`); }
+      }
+    }
     for (const [studio, allNames] of devs) {
       const { own, unconfirmed } = ownDeveloperNames(studios.get(studio), allNames, config.developerAliases?.[studio]);
       // სახელი, რომელიც სტუდიის სახელს არ ჰგავს: შეიძლება იგივე ხალხია, შეიძლება თანადეველოპერი. ადამიანი წყვეტს.
