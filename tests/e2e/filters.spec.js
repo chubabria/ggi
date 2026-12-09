@@ -100,30 +100,4 @@ test.describe('თამაშების ფილტრები', () => {
   });
 });
 
-test.describe('სტუდიების ფილტრები', () => {
-  test('ფორმა და თემა', async ({ page }) => {
-    await page.goto('/studios/');
-    const all = await facets(page, '#studios');
-    const cards = visible(page, '#studios');
-    expect(all.length).toBeGreaterThan(1);
-    await expect(cards).toHaveCount(all.length);
-
-    await chip(page, 'focus', 'ინდი').click();
-    await expect(cards).toHaveCount(all.filter((f) => has(f, 'focus', 'ინდი')).length);
-    await expect(page).toHaveURL(/focus=/);
-    await expect(cards.first()).toContainText('Anti-Gaming Studio');
-
-    await page.locator('[data-more]').click();
-    await chip(page, 'kind', 'solo').click(); // ჯგუფებს შორის = და
-    await expect(cards).toHaveCount(all.filter((f) => has(f, 'focus', 'ინდი') && has(f, 'kind', 'solo')).length);
-    await chip(page, 'focus', 'ინდი').click();
-    await expect(cards).toHaveCount(all.filter((f) => has(f, 'kind', 'solo')).length);
-  });
-
-  test('სტუდიის გვერდის თემა სიაში იმავე ფილტრით გადადის', async ({ page }) => {
-    await page.goto('/studios/anti-gaming-studio/');
-    await page.locator('a.tag', { hasText: 'ინდი' }).click();
-    await expect(page).toHaveURL(/\/studios\/\?focus=/);
-    await expect(chip(page, 'focus', 'ინდი')).toHaveAttribute('aria-pressed', 'true');
-  });
-});
+// სტუდიების კატალოგის ფილტრები ცალკეა: tests/e2e/studios.spec.js

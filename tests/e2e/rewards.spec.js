@@ -38,7 +38,7 @@ test.describe('ჯილდოების გვერდი: სტუმა�
     await expect(page.locator('[data-mine]')).toBeHidden();
     await expect(page.locator('[data-me-line]')).toBeHidden();
     await expect(page.locator('[data-state]')).toBeHidden();
-    await expect(page.getByRole('button')).toHaveCount(0);
+    await expect(page.locator('main').getByRole('button')).toHaveCount(0); // ზედა ზოლის მენიუს ღილაკი არ ითვლება
   });
 
   test('დასრულებულები: გამარჯვებულები პროფილის ბმულით, გაუქმებული ცალკე', async ({ page }) => {

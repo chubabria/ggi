@@ -1,4 +1,5 @@
 // ყალბი Supabase ბრაუზერის ტესტებისთვის: იჭერს ყველა მოთხოვნას და პასუხობს მეხსიერებიდან.
+import { expect } from '@playwright/test';
 import { FAKE_SUPABASE } from '../../playwright.config.js';
 
 export const USER = { id: '11111111-1111-4111-8111-111111111111', email: 'tester@example.test' };
@@ -32,6 +33,19 @@ window.turnstile = {
   reset() { window.__captcha.resets++; this.solve(); },
   solve() { if (${JSON.stringify(mode)} === 'ok') setTimeout(() => this.o.callback('captcha-token-' + (window.__captcha.renders + window.__captcha.resets)), 0); },
 };`;
+
+// ვიწრო ეკრანზე მთავარი მენიუ ღილაკის ქვეშაა: ბმულზე დაჭერამდე უნდა გაიხსნას. ფართოზე არაფერს აკეთებს.
+export async function openMenu(page) {
+  const button = page.locator('[data-nav-toggle]');
+  await page.waitForLoadState('load'); // სტილის ჩატვირთვამდე ღილაკი ფართო ეკრანზეც „ჩანს“
+  await button.waitFor({ state: 'attached' });
+  if (!(await button.isVisible())) return;
+  // გვერდის ჩატვირთვისთანავე სკრიპტი შეიძლება ჯერ არ იყოს მიბმული: ვიმეორებთ, სანამ მენიუ არ გაიხსნება.
+  await expect(async () => {
+    if ((await button.getAttribute('aria-expanded')) !== 'true') await button.click();
+    await expect(button).toHaveAttribute('aria-expanded', 'true', { timeout: 500 });
+  }).toPass({ timeout: 10000 });
+}
 
 export async function mockSupabase(page, { signedIn = false, db = {}, fail = {}, captcha = 'ok' } = {}) {
   const calls = [];

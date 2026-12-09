@@ -1,43 +1,489 @@
 ---
+// სტუდიების კატალოგი. დიზაინი: Claude Design არტეფაქტი „GGI — თამაშის გვერდის რედიზაინი“, დაფა „სტუდიების კატალოგი“.
+// ზემოთ ციფრები, შუაში სტუდიები და სოლო დეველოპერები ფილტრებით, ქვემოთ „ახალი გუნდები და ღია როლები“:
+// სტუდიების ვაკანსიები (src/data/jobs.json) და პოსტები კატეგორიით „ვეძებ გუნდს“ (ბაზიდან, ბრაუზერში).
 import Base from '../../layouts/Base.astro';
-import StudioCard from '../../components/StudioCard.astro';
-import FilterBar from '../../components/FilterBar.astro';
 import { allStudios, allGames } from '../../lib/content.js';
-import { jobsOf } from '../../lib/jobs.js';
-import { studioFacets, originLabels, hiringLabels, kindLabels, sizeLabels } from '../../lib/facets.js';
-import { optionsFrom } from '../../lib/filter.js';
+import { allJobs, jobsOf } from '../../lib/jobs.js';
+import { originLabels, initials } from '../../lib/facets.js';
+import { TYPES, SORTS, ROLES, PLATFORM_ORDER, typeOf, platformGroups, compare, rolesIn } from '../../lib/studio-catalog.js';
+import { KINDS } from '../../lib/posts.js';
+import { fmtDate } from '../../config.js';
 import { url } from '../../lib/url.js';
 
 const games = await allGames();
-const studios = (await allStudios()).map((studio) => {
-  const jobCount = jobsOf(studio.id).length;
-  return { studio, jobCount, gameCount: games.filter((g) => g.data.studio === studio.id).length, facets: studioFacets(studio.data, jobCount) };
-});
-const groups = [
-  { key: 'origin', label: 'სტუდია', options: optionsFrom(studios, 'origin', originLabels), keepSingle: true },
-  { key: 'focus', label: 'თემა', options: optionsFrom(studios, 'focus'), keepSingle: true },
-  { key: 'hiring', label: 'ვაკანსიები', options: optionsFrom(studios, 'hiring', hiringLabels), keepSingle: true },
-  { key: 'kind', label: 'ფორმა', options: optionsFrom(studios, 'kind', kindLabels), more: true, keepSingle: true },
-  { key: 'city', label: 'ქალაქი', options: optionsFrom(studios, 'city'), more: true, keepSingle: true },
-  { key: 'size', label: 'გუნდის ზომა', options: optionsFrom(studios, 'size', sizeLabels), more: true, keepSingle: true },
-  { key: 'platform', label: 'პლატფორმა', options: optionsFrom(studios, 'platform'), more: true, keepSingle: true },
-];
+const studios = await allStudios();
+const rows = studios.map((studio) => {
+  const s = studio.data;
+  return {
+    studio, type: typeOf(s.kind), name: s.name, city: s.city || '', focus: s.focus || [],
+    platforms: platformGroups(s.platforms),
+    games: games.filter((g) => g.data.studio === studio.id).length,
+    jobs: jobsOf(studio.id).length,
+    added: s.added ? new Date(s.added).toISOString().slice(0, 10) : '',
+    sub: [s.origin === 'foreign' && originLabels.foreign, s.city, (s.focus || [])[0]].filter(Boolean).join(' · '),
+  };
+}).sort(compare('new'));
+
+const count = (list) => { const m = new Map(); for (const v of list) m.set(v, (m.get(v) || 0) + 1); return m; };
+const byCount = (m) => [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ka')).map(([v]) => v);
+const cities = byCount(count(rows.map((r) => r.city).filter(Boolean)));
+const present = new Set(rows.flatMap((r) => r.platforms));
+const platforms = [...PLATFORM_ORDER.filter((p) => present.has(p)), ...[...present].filter((p) => !PLATFORM_ORDER.includes(p)).sort()];
+const focuses = byCount(count(rows.flatMap((r) => r.focus)));
+const nStudio = rows.filter((r) => r.type === 'studio').length;
+const nSolo = rows.filter((r) => r.type === 'solo').length;
+
+const nameOf = Object.fromEntries(studios.map((s) => [s.id, s.data.name]));
+const JOBS_SHOWN = 8;
+const jobs = allJobs.slice(0, JOBS_SHOWN);
+const addUrl = url('/how-we-work/#studios');
+const postUrl = `${url('/posts/new/')}?kind=team`;
 ---
-<Base title="სტუდიები" path="/studios/" description="ქართული გეიმდევ სტუდიები და უცხოური სტუდიები, რომლებიც საქართველოში მუშაობენ: მიმართულებები, თამაშები და ვაკანსიები.">
-  <h1>სტუდიები</h1>
-  <p class="muted">
-    ქართული სტუდიები და უცხოური სტუდიები, რომლებსაც საქართველოში გუნდი ჰყავთ. სიაში მოხვედრა უფასოა და არ იყიდება.
-    <a href={url('/how-we-work/#studios')}>როგორ დავამატო სტუდია</a>
-  </p>
-  <FilterBar groups={groups} target="#studios" noun="სტუდია" />
-  <div class="grid cards" id="studios">
-    {studios.map(({ studio, jobCount, gameCount, facets }) => (
-      <div class="cell" data-facets={JSON.stringify(facets)}><StudioCard studio={studio} jobCount={jobCount} gameCount={gameCount} /></div>
-    ))}
-  </div>
+<Base title="სტუდიები" path="/studios/" description="ვინ ქმნის ქართულ თამაშებს: სტუდიები და სოლო დეველოპერები ერთ სიაში, ახალი გუნდები და ღია როლები.">
+  <section class="cat-hero">
+    <div>
+      <p class="cat-kicker">/// გეიმდევი</p>
+      <h1>ვინ ქმნის ქართულ თამაშებს</h1>
+      <p class="cat-lead">სტუდიები და სოლო დეველოპერები ერთ სიაში. ქვემოთ ახალი გუნდები და ღია როლები, თუ გუნდს ან ხალხს ეძებ.</p>
+    </div>
+    <a class="btn cat-add" href={addUrl} aria-label="დაამატე პროფილი"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>დაამატე პროფილი</span></a>
+  </section>
+
+  <section class="tiles" aria-label="სტუდიები ციფრებში" data-tiles>
+    <a class="tile studio" href="#catalog" data-pick="studio">
+      <span class="tile-name">სტუდია<i aria-hidden="true"></i></span>
+      <b data-n="studio">{nStudio}</b>
+      <span class="tile-sub">კომპანია ან გუნდი</span>
+    </a>
+    <a class="tile solo" href="#catalog" data-pick="solo">
+      <span class="tile-name"><span>სოლო<span class="tile-long"> დეველოპერი</span></span><i aria-hidden="true"></i></span>
+      <b data-n="solo">{nSolo}</b>
+      <span class="tile-sub">მარტო ქმნის თამაშს</span>
+    </a>
+    <a class="tile team" href="#forming">
+      <span class="tile-name">გუნდის ძებნა<i aria-hidden="true"></i></span>
+      <b data-n="team" data-team-count>0</b>
+      <span class="tile-sub">ეძებენ გუნდს ან თანაგუნდელს</span>
+    </a>
+    <a class="tile roles" href="#forming">
+      <span class="tile-name">ღია როლი<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+      <b data-n="roles">{allJobs.length}</b>
+      <span class="tile-sub">სტუდიების ვაკანსიები</span>
+    </a>
+  </section>
+
+  <section id="catalog" class="catalog" data-catalog data-options={JSON.stringify({ cities, platforms, focuses })}>
+    <div class="cat-head">
+      <h2>სტუდიები და სოლო დეველოპერები</h2>
+      <span class="cat-shown"><b data-shown>{rows.length}</b> ნაჩვენებია</span>
+    </div>
+
+    <div class="cat-bar" role="search">
+      <div class="seg" role="group" aria-label="ტიპი">
+        <button type="button" data-type="all" aria-pressed="true"><i aria-hidden="true"></i>ყველა<span>{rows.length}</span></button>
+        <button type="button" class="studio" data-type="studio" aria-pressed="false"><i aria-hidden="true"></i>{TYPES.studio}<span>{nStudio}</span></button>
+        <button type="button" class="solo" data-type="solo" aria-pressed="false"><i aria-hidden="true"></i>{TYPES.solo}<span>{nSolo}</span></button>
+      </div>
+      <div class="cat-q">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input type="search" data-q aria-label="ძებნა სახელით" placeholder="მოძებნე სახელით…" maxlength="60" autocomplete="off" />
+      </div>
+      <button type="button" class="cat-more" data-more aria-expanded="false" aria-controls="cat-filters">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>ფილტრები<span class="cat-badge" data-filter-count hidden></span>
+      </button>
+      <div class="cat-filters" id="cat-filters" data-filters>
+        <span class="sel">
+          <select data-city aria-label="ქალაქი">
+            <option value="">ყველა ქალაქი</option>
+            {cities.map((c) => <option value={c}>{c}</option>)}
+          </select>
+        </span>
+        <span class="sel">
+          <select data-platform aria-label="პლატფორმა">
+            <option value="">ყველა პლატფორმა</option>
+            {platforms.map((p) => <option value={p}>{p}</option>)}
+          </select>
+        </span>
+      </div>
+      <span class="sel sort">
+        <select data-sort aria-label="დალაგება">
+          {Object.entries(SORTS).map(([k, label]) => <option value={k}>{label}</option>)}
+        </select>
+      </span>
+      <button type="button" class="cat-focus" data-focus-chip hidden aria-label="თემის ფილტრის მოხსნა">თემა: <b></b><span aria-hidden="true"> ×</span></button>
+      <button type="button" class="cat-clear" data-clear hidden>გასუფთავება</button>
+    </div>
+
+    <div class="cat-grid" id="studios" data-grid>
+      {rows.map((r) => (
+        <a class:list={['scard', r.type]} href={url(`/studios/${r.studio.id}/`)} data-card data-type={r.type} data-name={r.name} data-city={r.city}
+          data-platforms={r.platforms.join('|')} data-focus={r.focus.join('|')} data-games={r.games} data-added={r.added}>
+          <span class="scard-strip" aria-hidden="true"></span>
+          <span class="scard-body">
+            <span class="scard-top">
+              {r.studio.data.logo
+                ? <img class="scard-logo" src={url(r.studio.data.logo)} alt="" width="52" height="52" loading="lazy" />
+                : <span class="scard-logo" aria-hidden="true">{initials(r.name)}</span>}
+              <span class="scard-type">{TYPES[r.type]}</span>
+            </span>
+            <span class="scard-text">
+              <strong class="scard-name">{r.name}</strong>
+              {r.sub && <span class="scard-sub">{r.sub}</span>}
+            </span>
+            {r.platforms.length > 0 && <span class="scard-plats">{r.platforms.map((p) => <span>{p}</span>)}</span>}
+          </span>
+          <span class="scard-foot">
+            <span><b>{r.games}</b> თამაში</span>
+            {r.jobs > 0 && <span class="scard-hiring" data-hiring>ეძებს კადრს</span>}
+          </span>
+        </a>
+      ))}
+      <a class="scard-add" href={addUrl} data-add>
+        <span class="scard-plus" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>
+        <span class="scard-add-text"><strong>აქ არ ხარ?</strong><span>დაამატე სტუდიის ან სოლო დეველოპერის პროფილი. სიაში მოხვედრა უფასოა და არ იყიდება.</span></span>
+      </a>
+    </div>
+    <div class="cat-none" role="status" data-none hidden>
+      <strong>ამ ფილტრებით ვერაფერი მოიძებნა</strong>
+      <button type="button" data-clear>ფილტრების გასუფთავება</button>
+    </div>
+  </section>
+
+  <section id="forming" class="forming" data-forming data-post-url={url('/posts/view/')} data-team-kind={KINDS.team}>
+    <div class="forming-head">
+      <div>
+        <p class="cat-kicker">/// ფორმირდება</p>
+        <h2>ახალი გუნდები და ღია როლები</h2>
+        <p class="forming-lead">სტუდიების ვაკანსიები და პოსტები, სადაც გუნდს ან თანაგუნდელს ეძებენ.</p>
+      </div>
+      <a class="btn forming-add" href={postUrl}><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>გამოაქვეყნე განცხადება</a>
+    </div>
+
+    <div class="role-chips" role="group" aria-label="როლი" data-roles>
+      <button type="button" data-role="all" aria-pressed="true">ყველა როლი</button>
+      {Object.entries(ROLES).map(([k, label]) => <button type="button" data-role={k} aria-pressed="false">{label}</button>)}
+    </div>
+
+    <div class="fgrid" data-posts>
+      {jobs.map((job) => (
+        <article class="fpost studio" data-fpost="job" data-roles={rolesIn(job.title).join(' ')}>
+          <div class="fpost-top"><span class="fpill">სტუდიის ვაკანსია</span><time datetime={job.firstSeen}>{fmtDate(job.firstSeen)}</time></div>
+          <div>
+            <h3>{nameOf[job.studio] ? <a href={url(`/studios/${job.studio}/`)}>{nameOf[job.studio]}</a> : job.studio}</h3>
+            <div class="fmeta">{[job.location, 'ვაკანსია'].filter(Boolean).join(' · ')}</div>
+          </div>
+          <div class="froles"><span class="flead">ეძებენ</span><div><span class="frole">{job.title}</span></div></div>
+          <div class="ffoot"><span>სტუდიის კარიერის გვერდიდან</span><a class="fgo" href={job.url} target="_blank" rel="noopener">დაუკავშირდი <span aria-hidden="true">→</span></a></div>
+        </article>
+      ))}
+    </div>
+    <p class="forming-none" role="status" data-posts-none hidden></p>
+    <p class="forming-more">
+      <a href={url('/jobs/')}>ყველა ვაკანსია →</a>
+      <a href={`${url('/posts/')}?kind=team`}>ყველა პოსტი „{KINDS.team}“ →</a>
+    </p>
+  </section>
 </Base>
 
-<style>
-  .cell { display: grid; }
-  .cards { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+<script>
+  import { parseState, toSearch, view, anyActive, filterCount, EMPTY, ROLES, rolesIn, isRole } from '../../lib/studio-catalog.js';
+  import { supabase } from '../../lib/supabase.js';
+  import { isPostId } from '../../lib/posts.js';
+  import { when } from '../../lib/post-card.js';
+  import { h } from '../../lib/dom.js';
+
+  // ── კატალოგი ──
+  const root = document.querySelector('[data-catalog]');
+  const options = JSON.parse(root.dataset.options);
+  const grid = root.querySelector('[data-grid]');
+  const add = grid.querySelector('[data-add]');
+  const split = (v) => (v ? v.split('|') : []);
+  const cards = [...grid.querySelectorAll('[data-card]')].map((el) => ({
+    el, type: el.dataset.type, name: el.dataset.name, city: el.dataset.city || '', platforms: split(el.dataset.platforms),
+    focus: split(el.dataset.focus), games: Number(el.dataset.games) || 0, added: el.dataset.added || '',
+  }));
+  const el = {
+    // ბარათებსაც აქვს data-type, data-city და სხვა: მართვის ელემენტებს ტეგით და ადგილით ვარჩევთ.
+    q: root.querySelector('[data-q]'), city: root.querySelector('select[data-city]'), platform: root.querySelector('select[data-platform]'),
+    sort: root.querySelector('[data-sort]'), shown: root.querySelector('[data-shown]'), none: root.querySelector('[data-none]'),
+    focus: root.querySelector('[data-focus-chip]'), more: root.querySelector('[data-more]'), filters: root.querySelector('[data-filters]'),
+    badge: root.querySelector('[data-filter-count]'), segs: [...root.querySelectorAll('.seg [data-type]')],
+    clear: root.querySelector('.cat-bar [data-clear]'),
+  };
+  let state = parseState(location.search, options);
+
+  function render() {
+    const shown = view(cards, state);
+    const on = new Set(shown);
+    for (const c of cards) c.el.hidden = !on.has(c);
+    for (const c of shown) grid.insertBefore(c.el, add);
+    el.shown.textContent = String(shown.length);
+    el.none.hidden = shown.length > 0;
+    for (const b of el.segs) b.setAttribute('aria-pressed', String(b.dataset.type === state.type));
+    if (el.q.value.trim() !== state.q.trim()) el.q.value = state.q;
+    el.city.value = state.city;
+    el.platform.value = state.platform;
+    el.sort.value = state.sort;
+    el.clear.hidden = !anyActive(state);
+    el.focus.hidden = !state.focus;
+    el.focus.querySelector('b').textContent = state.focus;
+    const n = filterCount(state);
+    el.badge.hidden = n === 0;
+    el.badge.textContent = String(n);
+    history.replaceState(null, '', location.pathname + toSearch(state) + location.hash);
+  }
+  const set = (patch) => { state = { ...state, ...patch }; render(); };
+
+  for (const b of el.segs) b.addEventListener('click', () => set({ type: b.dataset.type }));
+  el.q.addEventListener('input', () => set({ q: el.q.value }));
+  el.city.addEventListener('change', () => set({ city: el.city.value }));
+  el.platform.addEventListener('change', () => set({ platform: el.platform.value }));
+  el.sort.addEventListener('change', () => set({ sort: el.sort.value }));
+  el.focus.addEventListener('click', () => set({ focus: '' }));
+  for (const b of root.querySelectorAll('[data-clear]')) b.addEventListener('click', () => set({ ...EMPTY, sort: state.sort }));
+  for (const t of document.querySelectorAll('[data-tiles] [data-pick]')) t.addEventListener('click', () => set({ type: t.dataset.pick }));
+  // ვიწრო ეკრანზე ქალაქი და პლატფორმა ღილაკის ქვეშაა.
+  el.more.addEventListener('click', () => {
+    const open = el.more.getAttribute('aria-expanded') !== 'true';
+    el.more.setAttribute('aria-expanded', String(open));
+    el.filters.classList.toggle('open', open);
+  });
+  if (filterCount(state)) { el.more.setAttribute('aria-expanded', 'true'); el.filters.classList.add('open'); }
+  render();
+
+  // ── ახალი გუნდები და ღია როლები ──
+  const forming = document.querySelector('[data-forming]');
+  const list = forming.querySelector('[data-posts]');
+  const empty = forming.querySelector('[data-posts-none]');
+  const chips = [...forming.querySelectorAll('[data-role]')];
+  let role = 'all';
+  function renderRoles() {
+    let n = 0;
+    for (const a of list.querySelectorAll('[data-fpost]')) {
+      const show = role === 'all' || (a.dataset.roles || '').split(' ').includes(role);
+      a.hidden = !show;
+      if (show) n += 1;
+    }
+    for (const b of chips) b.setAttribute('aria-pressed', String(b.dataset.role === role));
+    empty.hidden = n > 0;
+    empty.textContent = n > 0 ? '' : role === 'all' ? 'განცხადება ჯერ არ არის. იყავი პირველი.' : 'ამ როლზე ახლა განცხადება არ არის.';
+  }
+  for (const b of chips) b.addEventListener('click', () => { role = isRole(b.dataset.role) ? b.dataset.role : 'all'; renderRoles(); });
+  renderRoles();
+
+  // პოსტები კატეგორიით „ვეძებ გუნდს“. ტექსტი მხოლოდ textContent-ით იწერება (h).
+  const TEAM_SHOWN = 8;
+  const clip = (text, max = 180) => { const c = [...String(text ?? '').replace(/\s+/g, ' ').trim()]; return c.length > max ? `${c.slice(0, max).join('').trimEnd()}…` : c.join(''); };
+  function teamCard(p) {
+    if (!isPostId(p?.id) || typeof p.title !== 'string') return null;
+    const roles = rolesIn(p.title, p.excerpt);
+    return h('article', { class: 'fpost team', 'data-fpost': 'post', 'data-roles': roles.join(' '), 'data-post-id': p.id },
+      h('div', { class: 'fpost-top' }, h('span', { class: 'fpill' }, forming.dataset.teamKind), h('time', { datetime: p.created_at }, when(p.created_at))),
+      h('div', {}, h('h3', {}, p.title), h('div', { class: 'fmeta' }, p.display_name || p.username || '')),
+      h('p', { class: 'fpitch' }, clip(p.excerpt)),
+      roles.length > 0 && h('div', { class: 'froles' }, h('span', { class: 'flead' }, 'ნახსენები როლები'), h('div', {}, roles.map((r) => h('span', { class: 'frole' }, ROLES[r])))),
+      h('div', { class: 'ffoot' }, h('span', {}, `კომენტარი: ${Number(p.comments) || 0}`),
+        h('a', { class: 'fgo', href: `${forming.dataset.postUrl}?id=${p.id}` }, 'დაუკავშირდი ', h('span', { 'aria-hidden': 'true' }, '→'))));
+  }
+  if (supabase) {
+    const { data, error } = await supabase.rpc('post_feed', { p_kind: 'team', p_game: null, p_author: null, p_before: null, p_limit: TEAM_SHOWN });
+    if (!error && Array.isArray(data)) {
+      const made = data.map(teamCard).filter(Boolean);
+      list.prepend(...made);
+      document.querySelector('[data-team-count]').textContent = made.length >= TEAM_SHOWN ? `${TEAM_SHOWN}+` : String(made.length);
+      renderRoles();
+    }
+  }
+</script>
+
+<style is:global>
+  /* სტუდიების კატალოგი. კლასებს ამ გვერდის წინსართი აქვს; სტილი გლობალურია, რადგან ბარათების ნაწილს სკრიპტი ქმნის. */
+  .cat-hero { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 32px; padding: 44px 0 28px; }
+  .cat-hero > div { flex: 1 1 520px; min-width: 0; }
+  .cat-kicker { margin: 0; font: 700 12px var(--mono); letter-spacing: 2px; color: var(--hot); }
+  .cat-hero h1 { margin: 8px 0 0; font-size: clamp(1.75rem, 5.2vw, 3rem); line-height: 1.08; letter-spacing: -1px; }
+  .cat-lead { margin: 12px 0 0; max-width: 600px; color: var(--soft); }
+  .cat-add { min-height: 48px; padding: 0 22px; }
+
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+  .tile { display: flex; flex-direction: column; gap: 10px; padding: 20px 22px; border: 1px solid #2c303a; border-radius: 16px; background: #16181e; color: var(--text); transition: transform .15s; }
+  .tile:hover { text-decoration: none; transform: translateY(-2px); }
+  .tile-name { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; font-weight: 700; color: #f3f1ec; }
+  .tile-name i { width: 12px; height: 12px; border-radius: 3px; background: currentColor; }
+  .tile b { font: 700 52px/1 var(--mono); letter-spacing: -2px; color: var(--white); }
+  .tile-sub { font-size: 13px; color: #a9afba; }
+  .tile.studio { background: #1e1013; border-color: #43191f; }
+  .tile.studio .tile-name { color: #ff8a90; } .tile.studio i { background: #e5202e; } .tile.studio .tile-sub { color: #c9a3a6; }
+  .tile.solo { background: #0f1828; border-color: #1e3357; }
+  .tile.solo .tile-name { color: #8ab8ff; } .tile.solo i { background: #3b82f6; } .tile.solo .tile-sub { color: #9fb2d0; }
+  .tile.team { background: #0e1c16; border-color: #1b3d2c; }
+  .tile.team .tile-name { color: #6fe3a8; } .tile.team i { background: #22c57a; } .tile.team .tile-sub { color: #9cc4b0; }
+
+  .catalog { margin-top: 64px; scroll-margin-top: 90px; }
+  .cat-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; }
+  .cat-head h2, .forming h2 { margin: 0; font-family: var(--display); font-size: 28px; letter-spacing: -.4px; }
+  .cat-shown { font-size: 14px; color: var(--muted); }
+  .cat-shown b { font-family: var(--mono); color: var(--white); }
+
+  .cat-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; }
+  .seg { display: flex; gap: 4px; padding: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+  .seg button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 14px; background: transparent; border: 1px solid transparent; border-radius: 9px; color: var(--soft); font: 600 14px var(--font); cursor: pointer; }
+  .seg button i { width: 8px; height: 8px; border-radius: 2px; background: var(--text); }
+  .seg button span { font: 500 12px var(--mono); opacity: .8; }
+  .seg button.studio i { background: #e5202e; } .seg button.solo i { background: #3b82f6; }
+  .seg button[aria-pressed='true'] { background: #22252e; border-color: var(--line2); color: var(--white); }
+  .seg button.studio[aria-pressed='true'] { background: #2a1316; border-color: #4a1c21; }
+  .seg button.solo[aria-pressed='true'] { background: #122036; border-color: #24406b; }
+  .cat-q { position: relative; flex: 1 1 200px; min-width: 0; color: var(--muted); }
+  .cat-q svg { position: absolute; left: 13px; top: 15px; pointer-events: none; }
+  .cat-q input { width: 100%; height: 48px; padding: 0 14px 0 40px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; color: var(--white); font: 14px var(--font); }
+  .cat-q input::placeholder { color: #8a909c; }
+  .cat-filters { display: contents; }
+  .sel { position: relative; flex: 0 1 160px; min-width: 0; }
+  .sel:has([data-platform]) { flex-basis: 198px; }
+  .sel.sort { flex-basis: 206px; }
+  .sel::after { content: ''; position: absolute; right: 15px; top: 19px; width: 7px; height: 7px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); pointer-events: none; }
+  .sel select { width: 100%; height: 48px; padding: 0 34px 0 14px; appearance: none; -webkit-appearance: none; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; color: var(--text); font: 14px var(--font); cursor: pointer; }
+  .sel select option { background: var(--panel); color: var(--text); }
+  .cat-more { display: none; }
+  .cat-clear, .cat-focus { height: 48px; padding: 0 10px; background: none; border: 0; color: var(--hot); font: 600 14px var(--font); cursor: pointer; }
+  .cat-focus { height: 36px; padding: 0 12px; border: 1px solid var(--line2); border-radius: 999px; color: var(--text); }
+  .cat-focus b { color: var(--white); }
+  .cat-clear[hidden], .cat-focus[hidden] { display: none; }
+  .cat-badge { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--red); color: var(--white); font: 500 12px/20px var(--mono); text-align: center; }
+  .cat-badge[hidden] { display: none; }
+
+  .cat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; margin-top: 20px; }
+  .scard { display: flex; flex-direction: column; overflow: hidden; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; color: var(--text); transition: transform .15s, border-color .15s; --main: #e5202e; --ink: #ff8a90; --tint: #2a1316; --edge: #4a1c21; }
+  .scard.solo { --main: #3b82f6; --ink: #8ab8ff; --tint: #122036; --edge: #24406b; }
+  .scard[hidden] { display: none; }
+  .scard:hover { text-decoration: none; transform: translateY(-3px); border-color: var(--line2); }
+  .scard-strip { display: block; height: 4px; background: var(--main); }
+  .scard-body { display: flex; flex-direction: column; gap: 14px; padding: 18px 18px 16px; flex: 1 1 auto; }
+  .scard-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .scard-logo { flex: none; width: 52px; height: 52px; border-radius: 12px; background: var(--tint); border: 1px solid var(--edge); display: grid; place-items: center; font: 700 16px var(--mono); color: var(--ink); }
+  img.scard-logo { object-fit: contain; background: var(--bg); border-color: var(--line); }
+  .scard-type { padding: 4px 10px; border-radius: 999px; background: var(--tint); color: var(--ink); font-size: 12px; font-weight: 700; }
+  .scard-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .scard-name { font: 700 18px/1.25 var(--display); color: var(--white); overflow-wrap: anywhere; }
+  .scard-sub { font-size: 13px; color: var(--muted); }
+  .scard-plats { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
+  .scard-plats span { padding: 2px 8px; border: 1px solid #2c303a; border-radius: 6px; font: 500 12px var(--mono); color: var(--soft); }
+  .scard-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 18px; border-top: 1px solid #22252e; font-size: 13px; color: var(--muted); }
+  .scard-foot b { font: 700 15px var(--mono); color: var(--white); }
+  .scard-hiring { display: inline-flex; align-items: center; gap: 6px; color: #6fe3a8; font-weight: 600; }
+  .scard-hiring::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #22c57a; }
+  .scard-add { display: flex; flex-direction: column; justify-content: center; gap: 8px; min-height: 240px; padding: 20px; border: 1px dashed var(--line2); border-radius: 16px; color: var(--text); transition: transform .15s, border-color .15s; }
+  .scard-add:hover { text-decoration: none; transform: translateY(-3px); border-color: var(--muted); }
+  .scard-plus { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 12px; background: #1a1c23; color: var(--white); }
+  .scard-add-text { display: flex; flex-direction: column; gap: 8px; }
+  .scard-add strong { font-size: 16px; color: var(--white); }
+  .scard-add-text span { font-size: 13px; color: var(--muted); }
+  .cat-none { margin-top: 16px; padding: 28px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); text-align: center; }
+  .cat-none[hidden] { display: none; }
+  .cat-none strong { display: block; color: var(--white); }
+  .cat-none button { margin-top: 12px; height: 44px; padding: 0 18px; border: 1px solid var(--line2); border-radius: 10px; background: none; color: var(--white); font: 600 1rem var(--font); cursor: pointer; }
+
+  .forming { margin-top: 72px; padding: 32px; background: #0f1613; border: 1px solid #1b3d2c; border-radius: 20px; scroll-margin-top: 90px; }
+  .forming-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 32px; }
+  .forming-head > div { flex: 1 1 480px; min-width: 0; }
+  .forming .cat-kicker { color: #6fe3a8; }
+  .forming h2 { margin-top: 8px; }
+  .forming-lead { margin: 6px 0 0; font-size: 14px; color: #a9c2b5; }
+  .forming-add { min-height: 48px; background: #22c57a; color: #07130d; }
+  .forming-add:hover { background: #3bd98f; }
+  .role-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+  .role-chips button { height: 40px; padding: 0 16px; background: var(--panel); border: 1px solid #2c303a; border-radius: 999px; color: var(--text); font: 600 14px var(--font); cursor: pointer; white-space: nowrap; }
+  .role-chips button[aria-pressed='true'] { background: #22c57a; border-color: #22c57a; color: #07130d; }
+  .fgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(400px, 100%), 1fr)); gap: 16px; margin-top: 20px; }
+  .fpost { display: flex; flex-direction: column; gap: 14px; padding: 20px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; min-width: 0; --main: #e5202e; --ink: #ff8a90; --tint: #2a1316; --edge: #4a1c21; }
+  .fpost.team { --main: #22c57a; --ink: #6fe3a8; --tint: #10271c; --edge: #1f4a34; }
+  .fpost[hidden] { display: none; }
+  .fpost-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .fpost-top time { font: 500 12px var(--mono); color: var(--muted); }
+  .fpill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--tint); color: var(--ink); font-size: 12px; font-weight: 700; }
+  .fpill::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--main); }
+  .fpost h3 { margin: 0; font: 700 19px/1.25 var(--display); color: var(--white); overflow-wrap: anywhere; }
+  .fpost h3 a { color: inherit; }
+  .fmeta { margin-top: 4px; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+  .fpitch { margin: 0; font-size: 14px; color: var(--soft); overflow-wrap: anywhere; }
+  .froles { display: flex; flex-direction: column; gap: 8px; }
+  .froles > div { display: flex; flex-wrap: wrap; gap: 6px; }
+  .flead { font-size: 12px; font-weight: 600; letter-spacing: .5px; color: var(--muted); }
+  .frole { padding: 5px 12px; border: 1px solid var(--edge); border-radius: 8px; background: var(--head); color: var(--white); font-size: 13px; font-weight: 600; }
+  .ffoot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: auto; padding-top: 14px; border-top: 1px solid #22252e; font-size: 13px; color: var(--muted); }
+  .fgo { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border: 1px solid var(--line2); border-radius: 8px; color: var(--white); font-size: 14px; font-weight: 600; white-space: nowrap; }
+  .fgo:hover { text-decoration: none; background: var(--panel2); }
+  .forming-none { margin: 16px 0 0; padding: 24px; border: 1px dashed #1b3d2c; border-radius: 16px; text-align: center; color: #a9c2b5; }
+  .forming-none[hidden] { display: none; }
+  .forming-more { display: flex; flex-wrap: wrap; gap: 6px 24px; margin: 18px 0 0; font-size: 14px; font-weight: 600; }
+  .forming-more a { color: #6fe3a8; }
+  @media (prefers-reduced-motion: reduce) { .tile, .scard, .scard-add { transition: none; } .tile:hover, .scard:hover, .scard-add:hover { transform: none; } }
+
+  @media (max-width: 720px) {
+    .cat-hero { position: relative; padding: 24px 0 20px; }
+    .cat-kicker { font-size: 11px; }
+    .cat-hero h1 { margin-top: 6px; letter-spacing: -.5px; padding-right: 56px; }
+    .cat-lead { margin-top: 8px; font-size: 14px; }
+    .cat-add { position: absolute; right: 0; top: 16px; width: 44px; min-height: 44px; padding: 0; }
+    .cat-add span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .tile { gap: 6px; padding: 14px; border-radius: 14px; }
+    .tile-name { justify-content: flex-start; font-size: 13px; }
+    .tile-name i { order: -1; width: 8px; height: 8px; border-radius: 2px; }
+    .tile-name svg, .tile-long { display: none; }
+    .tile b { font-size: 36px; letter-spacing: -1px; }
+    .tile-sub { display: none; }
+    .catalog { margin-top: 40px; }
+    .cat-head h2, .forming h2 { font-size: 20px; line-height: 1.25; }
+    .cat-shown { font-size: 13px; }
+    .cat-bar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: 'seg seg' 'q q' 'more sort' 'filters filters' 'focus clear'; margin-top: 12px; }
+    .seg { grid-area: seg; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .seg button { gap: 6px; padding: 0 8px; font-size: 13px; }
+    .seg button span { font-size: 11px; }
+    .cat-q { grid-area: q; }
+    .cat-q svg { top: 13px; }
+    .cat-q input { height: 44px; border-radius: 10px; }
+    .cat-more { grid-area: more; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; color: var(--white); font: 600 14px var(--font); cursor: pointer; }
+    .sel.sort { grid-area: sort; }
+    .sel select { height: 44px; border-radius: 10px; }
+    .sel::after { top: 17px; }
+    .sel select { padding: 0 30px 0 12px; font-size: 13px; }
+    .cat-filters { grid-area: filters; display: none; flex-direction: column; gap: 8px; padding: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+    .cat-filters.open { display: flex; }
+    .cat-filters .sel { flex: none; }
+    .cat-filters select { background: var(--bg); border-color: #2c303a; border-radius: 8px; }
+    .cat-focus { grid-area: focus; justify-self: start; }
+    .cat-clear { grid-area: clear; justify-self: end; height: 44px; }
+    .cat-grid { grid-template-columns: 1fr; gap: 12px; margin-top: 14px; }
+    .scard { border-radius: 14px; }
+    .scard-strip { height: 3px; }
+    .scard-body { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px 12px; padding: 14px 14px 12px; }
+    .scard-top { display: contents; }
+    .scard-logo { width: 44px; height: 44px; border-radius: 10px; font-size: 14px; grid-row: 1; grid-column: 1; }
+    .scard-text { grid-row: 1; grid-column: 2; gap: 2px; padding-right: 64px; }
+    .scard-type { position: absolute; right: 14px; top: 26px; padding: 3px 9px; font-size: 11px; }
+    .scard { position: relative; }
+    .scard-name { font-size: 16px; line-height: 1.3; }
+    .scard-sub { font-size: 12px; }
+    .scard-plats { grid-column: 1 / -1; margin-top: 0; }
+    .scard-plats span { padding: 1px 6px; border-radius: 5px; font-size: 11px; }
+    .scard-foot { padding: 10px 14px; font-size: 12px; }
+    .scard-foot b { font-size: 14px; }
+    .scard:hover, .scard-add:hover { transform: none; }
+    .scard-add { flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; min-height: 0; padding: 14px; border-radius: 14px; }
+    .scard-plus { flex: none; width: 40px; height: 40px; border-radius: 10px; }
+    .scard-add-text { gap: 2px; }
+    .cat-none { padding: 22px 16px; border-radius: 14px; }
+    .forming { margin: 48px -24px 0; padding: 28px 24px; border-left: 0; border-right: 0; border-radius: 0; }
+    .forming h2 { margin-top: 6px; }
+    .forming-add { flex: 1 1 100%; }
+    .role-chips { flex-wrap: nowrap; overflow-x: auto; margin: 16px -24px 0; padding: 0 24px; scrollbar-width: none; }
+    .role-chips::-webkit-scrollbar { display: none; }
+    .role-chips button { flex: none; padding: 0 14px; font-size: 13px; }
+    .fgrid { grid-template-columns: 1fr; gap: 12px; margin-top: 16px; }
+    .fpost { gap: 12px; padding: 16px; border-radius: 14px; }
+    .fpost h3 { font-size: 17px; }
+  }
 </style>

@@ -1,6 +1,6 @@
 // აქტივობის ქულები და „მაქვს ეს თამაში“: რა იგზავნება ბაზაში, როდის, და რას ხედავს მომხმარებელი.
 import { test, expect } from '@playwright/test';
-import { mockSupabase, USER, OTHER } from './mock.js';
+import { mockSupabase, USER, OTHER, openMenu } from './mock.js';
 
 const acts = (calls, kind) => calls.filter((c) => c.table === 'rpc/log_activity' && (!kind || c.body?.k === kind)).map((c) => c.body);
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
@@ -74,6 +74,7 @@ test.describe('ვიდეოები', () => {
     await mockSupabase(page);
     const hits = await mockYouTube(page);
     await page.goto('/');
+    await openMenu(page);
     await page.getByRole('navigation', { name: 'მთავარი მენიუ' }).getByRole('link', { name: 'ვიდეოები' }).click();
     await expect(page).toHaveURL(/\/videos\/$/);
     await expect(page.locator('[data-video]')).toHaveCount(2);

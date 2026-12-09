@@ -93,7 +93,7 @@ const goal = activeGoals[0];
 
 <!-- ბანერის სტილი გლობალურია (ყველა წესი .hero-ს ქვეშაა): დამატებით სლაიდებს სკრიპტი აწყობს (src/lib/slider.js). -->
 <style is:global>
-  .hero { position: relative; margin-inline: calc(50% - 50vw); margin-bottom: 28px; overflow: hidden; border-bottom: 1px solid var(--line); background: radial-gradient(120% 140% at 85% 0%, #2a0b0f 0%, var(--black) 55%); }
+  .hero { position: relative; margin-inline: calc(50% - 50vw + var(--sbw, 0px) / 2); margin-bottom: 28px; overflow: hidden; border-bottom: 1px solid var(--line); background: radial-gradient(120% 140% at 85% 0%, #2a0b0f 0%, var(--black) 55%); }
   /* სლაიდები ერთმანეთზე დევს ერთ უჯრაში: ბანერის სიმაღლე ყველაზე მაღალი სლაიდისაა და გადართვისას გვერდი არ ხტება. */
   .hero .slides { display: grid; grid-template-columns: minmax(0, 1fr); }
   .hero .slide { grid-area: 1 / 1; position: relative; min-width: 0; opacity: 0; visibility: hidden; transition: opacity .45s ease, visibility 0s linear .45s; }

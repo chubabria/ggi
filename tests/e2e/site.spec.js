@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { mockSupabase } from './mock.js';
+import { mockSupabase, openMenu } from './mock.js';
 
 const PAGES = ['/', '/news/', '/games/', '/games/hellven/', '/studios/', '/studios/anti-gaming-studio/', '/jobs/', '/finances/', '/support/', '/how-we-work/', '/privacy/', '/login/', '/leaderboard/', '/rewards/', '/playtests/', '/posts/', '/posts/new/', '/events/', '/events/new/', '/events/manage/'];
 const menu = (page) => page.getByRole('navigation', { name: 'მთავარი მენიუ' });
@@ -24,8 +24,10 @@ for (const path of PAGES) {
 test('მენიუ ყველა მთავარ გვერდზე გადადის', async ({ page }) => {
   await page.goto('/');
   for (const [label, path] of [['სიახლეები', '/news/'], ['თამაშები', '/games/'], ['სტუდიები', '/studios/'], ['ვაკანსიები', '/jobs/'], ['ფინანსები', '/finances/'], ['მხარდაჭერა', '/support/']]) {
+    await openMenu(page);
     await menu(page).getByRole('link', { name: label, exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`${path}$`));
+    await openMenu(page);
     await expect(menu(page).getByRole('link', { name: label, exact: true })).toHaveAttribute('aria-current', 'page');
   }
 });

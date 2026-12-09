@@ -51,7 +51,7 @@ const info = [
   ['კატალოგში დაემატა', fmtDate(g.added)],
 ].filter(([, v]) => v);
 ---
-<Base title={g.name} description={`${g.name} (${g.developer}). ${g.summary}`} path={`/games/${game.id}/`}>
+<Base title={g.name} description={`${g.name} (${g.developer}). ${g.summary}`} path={`/games/${game.id}/`} image={g.image}>
   <nav class="crumbs" aria-label="ნავიგაციის ბილიკი">
     <a href={url('/games/')}>თამაშები</a><span aria-hidden="true">/</span>
     <a href={`${url('/games/')}?genre=${encodeURIComponent(g.genre)}`}>{g.genre}</a><span aria-hidden="true">/</span>

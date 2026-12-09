@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { matches, parseState, toSearch, toggle, activeCount, optionsFrom } from '../../src/lib/filter.js';
-import { gameFacets, studioFacets, jobFacets, initials } from '../../src/lib/facets.js';
+import { gameFacets, jobFacets, initials } from '../../src/lib/facets.js';
 
 const groups = [
   { key: 'price', options: [{ value: 'free' }, { value: 'paid' }] },
@@ -64,11 +64,6 @@ describe('თვისებები', () => {
     const f = gameFacets({ free: false, platforms: ['Windows'], status: 'released', genre: 'Horror', developer: 'X', ai: 'used' });
     expect(f).toEqual({ price: ['paid'], platform: ['Windows'], try: [], ai: ['used'], status: ['released'], genre: ['Horror'], developer: ['X'] });
     expect(gameFacets({ free: true, status: 'prototype' })).toMatchObject({ price: ['free'], platform: [], ai: [] });
-  });
-  it('სტუდია: ტიპი, თემები, ვაკანსია', () => {
-    expect(studioFacets({ origin: 'foreign', kind: 'company', focus: ['აუთსორსი'], city: 'თბილისი', size: '51-200', platforms: [] }, 3))
-      .toEqual({ origin: ['foreign'], kind: ['company'], focus: ['აუთსორსი'], hiring: ['yes'], city: ['თბილისი'], size: ['51-200'], platform: [] });
-    expect(studioFacets({ origin: 'georgian' }, 0)).toMatchObject({ hiring: [], focus: [], city: [], kind: [] });
   });
   it('ვაკანსია', () => {
     expect(jobFacets({ studio: 'a', location: 'Tbilisi' }, { origin: 'foreign' })).toEqual({ studio: ['a'], origin: ['foreign'], location: ['Tbilisi'] });

@@ -5,6 +5,8 @@ export const site = {
   name: 'GGI',
   full: 'Georgian Game Industry',
   origin: 'https://ggi.ge',
+  // სად დევს საიტი სინამდვილეში (გაზიარების ბმულებისთვის). გამოქვეყნებისას GitHub Pages ავსებს; დომენის მიბმის შემდეგ origin-ს ემთხვევა.
+  deployOrigin: env.PUBLIC_DEPLOY_ORIGIN || 'https://ggi.ge',
   tagline: 'ქართული გეიმინგის სახლი',
   description:
     'GGI — ღია პლატფორმა ქართველი გეიმერებისა და გეიმდეველოპერებისთვის: სიახლეები ქართულად, ქართული თამაშები, რევიუები და საჯარო ფინანსები.',
@@ -13,14 +15,15 @@ export const site = {
   fbGroupUrl: env.PUBLIC_FB_GROUP_URL || '',
 };
 
+// icon: ზედა მენიუს ხატულა (src/layouts/Base.astro-ს ICONS).
 export const nav = [
-  { href: '/news/', label: 'სიახლეები' },
-  { href: '/games/', label: 'თამაშები' },
-  { href: '/posts/', label: 'პოსტები' },
-  { href: '/studios/', label: 'სტუდიები' },
-  { href: '/jobs/', label: 'ვაკანსიები' },
-  { href: '/finances/', label: 'ფინანსები' },
-  { href: '/support/', label: 'მხარდაჭერა' },
+  { href: '/news/', label: 'სიახლეები', icon: 'news' },
+  { href: '/games/', label: 'თამაშები', icon: 'games' },
+  { href: '/posts/', label: 'პოსტები', icon: 'posts' },
+  { href: '/studios/', label: 'სტუდიები', icon: 'studios' },
+  { href: '/jobs/', label: 'ვაკანსიები', icon: 'jobs' },
+  { href: '/finances/', label: 'ფინანსები', icon: 'finances' },
+  { href: '/support/', label: 'მხარდაჭერა', icon: 'support' },
 ];
 
 export const statusLabels = {

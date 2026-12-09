@@ -1,7 +1,7 @@
 // პოსტები: ლენტა, პოსტის გვერდი (კომენტარი, მოწონება, შეტყობინება, დამალვა), დაწერის ფორმა,
 // ბლოკები პროფილზე და თამაშის გვერდზე, რიგი გუნდის გვერდზე.
 import { test, expect } from '@playwright/test';
-import { mockSupabase, profile, XSS } from './mock.js';
+import { mockSupabase, profile, XSS, openMenu as openMainMenu } from './mock.js';
 
 const P1 = 'aaaaaaaa-0000-4000-8000-0000000000a1';
 const P2 = 'bbbbbbbb-0000-4000-8000-0000000000b2';
@@ -135,6 +135,7 @@ test.describe('ლენტა', () => {
   test('მთავარ მენიუში არის „პოსტები“', async ({ page }) => {
     await mockSupabase(page, { db: { 'rpc/post_feed': [] } });
     await page.goto('/posts/');
+    await openMainMenu(page);
     const link = page.getByRole('navigation', { name: 'მთავარი მენიუ' }).getByRole('link', { name: 'პოსტები' });
     await expect(link).toHaveAttribute('href', /\/posts\/$/);
     await expect(link).toHaveAttribute('aria-current', 'page');

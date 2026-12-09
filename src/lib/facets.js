@@ -29,18 +29,6 @@ export function gameFacets(g, stats = null) {
   };
 }
 
-export function studioFacets(s, jobCount = 0) {
-  return {
-    origin: [s.origin],
-    kind: s.kind ? [s.kind] : [],
-    focus: s.focus || [],
-    hiring: jobCount > 0 ? ['yes'] : [],
-    city: s.city ? [s.city] : [],
-    size: s.size ? [s.size] : [],
-    platform: s.platforms || [],
-  };
-}
-
 export function jobFacets(job, studio) {
   return {
     studio: [job.studio],
