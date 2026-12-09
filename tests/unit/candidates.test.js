@@ -192,3 +192,17 @@ describe('website სტუდიის საკუთარი საიტი
     expect(checkShape('kolkhi-games', c).join()).toMatch(/საკუთარი საიტი არ არის/);
   });
 });
+
+describe('სტუდია კატალოგში რაღაცით უნდა ჩანდეს', () => {
+  it('საიტის და მაღაზიის გვერდის გარეშე კანდიდატი არ გადის', async () => {
+    const { hasShowcase } = await import('../../scripts/lib/candidates.mjs');
+    expect(hasShowcase({ website: 'https://fndr.ge/' })).toBe(true);
+    expect(hasShowcase({ links: { Steam: 'https://store.steampowered.com/app/2412280/' } })).toBe(true);
+    expect(hasShowcase({ links: { 'itch.io': 'https://nebitula.itch.io/' } })).toBe(true);
+    expect(hasShowcase({ links: { Facebook: 'https://www.facebook.com/x', LinkedIn: 'https://www.linkedin.com/company/x' } })).toBe(false);
+    expect(hasShowcase({ website: 'https://linktr.ee/x' })).toBe(false);
+    const c = good(); delete c.fields.website; c.fields.links = { Facebook: 'https://www.facebook.com/kolkhigames' };
+    expect(checkShape('kolkhi-games', c).join()).toMatch(/ცარიელი ბარათი/);
+    expect(checkShape('kolkhi-games', good()).join()).not.toMatch(/ცარიელი ბარათი/);
+  });
+});

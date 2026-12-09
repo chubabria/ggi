@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { searchAppIds, steamGame, sharesDeveloper, ownDeveloperNames, steamNews, checkText, gameFile, gameSlug, setStatus, newsDraft } from '../../scripts/lib/watch.mjs';
+import { searchAppIds, steamGame, sharesDeveloper, ownDeveloperNames, steamNews, checkText, gameFile, gameSlug, setStatus, newsDraft, studioSteamApps } from '../../scripts/lib/watch.mjs';
 
 const details = (o = {}) => ({ 10: { success: true, data: { type: 'game', name: 'Kolkhi Quest', header_image: 'https://cdn.example/h.jpg', developers: ['Kolkhi'], genres: [{ description: 'Adventure' }], platforms: { windows: true, linux: true }, release_date: { coming_soon: false, date: 'Dec 1, 2026' }, short_description: 'Explore <b>3</b> islands.', is_free: false, price_overview: { final_formatted: '$9.99' }, ...o } } });
 
@@ -79,5 +79,13 @@ describe('ქართული ტექსტის შემოწმებ�
   it('სახელი არ მეორდება; სტატუსი იცვლება მხოლოდ თავის ხაზზე', () => {
     expect(gameSlug('Kolkhi Quest', new Set(['kolkhi-quest']))).toBe('kolkhi-quest-2');
     expect(setStatus('---\nname: "X"\nstatus: "in-development"\nfree: false\n---\n', 'released')).toBe('---\nname: "X"\nstatus: "released"\nfree: false\n---\n');
+  });
+});
+
+describe('სტუდიის ფაილში ჩაწერილი თამაში', () => {
+  it('Steam-ის ნომრები მხოლოდ ფაილის თავიდან, გამეორების გარეშე', () => {
+    const md = '---\nname: "X"\nlinks:\n  "Steam": "https://store.steampowered.com/app/2412280/"\n  "Demo": "https://store.steampowered.com/app/2412280/Valiant"\n  "YouTube": "https://www.youtube.com/@x"\n---\nტექსტი https://store.steampowered.com/app/999/\n';
+    expect(studioSteamApps(md)).toEqual(['2412280']);
+    expect(studioSteamApps('---\nname: "Y"\n---\n')).toEqual([]);
   });
 });
