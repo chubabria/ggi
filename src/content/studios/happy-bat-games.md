@@ -11,6 +11,7 @@ links:
   "LinkedIn": "https://www.linkedin.com/company/happy-bat"
   "Google Play": "https://play.google.com/store/apps/developer?id=Happy+Bat"
   "Steam": "https://store.steampowered.com/curator/33026336"
+logo: "/img/studios/happy-bat-games.webp"
 summary: "თბილისური სტუდია, დაარსებული 2017 წელს. ქმნის ჰიბრიდულ და ჰიპერ-კაჟუალ მობილურ თამაშებს; ადრე VR თამაშებიც (VR Table Sports, Mad Farm)."
 source: "GGC-ის საჯარო ბაზა (myggc.ge)"
 added: 2026-12-08

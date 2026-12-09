@@ -8,6 +8,7 @@ platforms: ["Windows"]
 links:
   "Steam": "https://store.steampowered.com/app/2412280/"
   "YouTube": "https://www.youtube.com/@felidentertainment"
+logo: "/img/studios/felid-entertainment.webp"
 summary: "ქართული ინდი სტუდია თბილისიდან, რომელმაც Steam-ზე გამოუშვა სვლებზე დაფუძნებული ტაქტიკური როგლაიტი Valiant Tactics."
 source: "ავტომატური ძიება, შემოწმებული წყაროები: indie.io, turnbasedlovers.com, steampowered.com"
 added: 2026-12-09

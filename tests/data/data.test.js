@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import YAML from 'yaml';
 import { validateLedger, validateGoals, validateAds } from '../../src/lib/validate.js';
 import { validateStats } from '../../scripts/lib/stats.mjs';
+import { sniffImage, imageSize } from '../../src/lib/cards.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const json = (p) => JSON.parse(fs.readFileSync(path.join(root, p), 'utf8'));
@@ -91,8 +92,25 @@ describe('სტუდიები და ვაკანსიები', () =>
     for (const k of ['name', 'summary', 'source']) expect(s.data[k], k).toBeTruthy();
     expect(['georgian', 'foreign']).toContain(s.data.origin);
     for (const k of ['website', 'careersUrl']) if (s.data[k]) expect(isUrl(s.data[k]), k).toBe(true);
-    if (s.data.logo) expect(inPublic(s.data.logo), `ლოგო ვერ მოიძებნა: ${s.data.logo}`).toBe(true);
+    if (s.data.logo) {
+      // ლოგო ჩვენთან ინახება (სხვის სერვერზე არ მივუთითებთ), კვადრატულია და პატარა: ბარათზე 48, სტუდიის გვერდზე 120 პიქსელია.
+      expect(s.data.logo).toBe(`/img/studios/${s.slug}.webp`);
+      expect(inPublic(s.data.logo), `ლოგო ვერ მოიძებნა: ${s.data.logo}`).toBe(true);
+      const bytes = fs.readFileSync(path.join(root, 'public', s.data.logo));
+      expect(sniffImage(bytes)).toBe('webp');
+      const size = imageSize(bytes);
+      expect(size.width).toBe(size.height);
+      expect(size.width).toBeGreaterThanOrEqual(120);
+      expect(size.width).toBeLessThanOrEqual(256);
+      expect(bytes.length).toBeLessThan(40000);
+    }
     if (s.data.size) expect(['1-5', '6-20', '21-50', '51-200', '200+']).toContain(s.data.size);
+  });
+
+  it('ლოგოების საქაღალდეში ზედმეტი ფაილი არ დევს', () => {
+    const files = fs.readdirSync(path.join(root, 'public/img/studios')).sort();
+    expect(files).toEqual(studios.filter((s) => s.data.logo).map((s) => `${s.slug}.webp`).sort());
+    expect(files.length).toBeGreaterThanOrEqual(28);
   });
 
   it('თამაშის studio ველი არსებულ სტუდიაზე მიუთითებს', () => {

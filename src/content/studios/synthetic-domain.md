@@ -17,6 +17,7 @@ links:
   "TikTok": "https://www.tiktok.com/@syntheticdomain"
   "Steam": "https://store.steampowered.com/curator/39808920-Synthetic-Domain/"
   "itch.io": "https://syntheticdomain.itch.io/"
+logo: "/img/studios/synthetic-domain.webp"
 summary: "Synthetic Domain არის სრულად დისტანციური შემოქმედებითი სტუდია, რომელსაც უყვარს PC-ებისა და კონსოლებისთვის ინდი თამაშების შექმნა. ჩვენ 2017 წელს დავიწყეთ, როგორც მცირე გუნდმა, რომელიც პირად პროექტზე მუშაობდა, მაგრამ დროთა განმავლობაში ვიქეცით სტუდიად, რომელმაც რამდენიმე თამაში და პროგრამული პროექტი გამოუშვა."
 source: "GGC-ის საჯარო ბაზა (myggc.ge)"
 added: 2026-12-08

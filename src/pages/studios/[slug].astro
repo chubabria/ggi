@@ -6,7 +6,7 @@ import JobRow from '../../components/JobRow.astro';
 import Subscribe from '../../components/Subscribe.astro';
 import { allStudios, allGames } from '../../lib/content.js';
 import { jobsOf } from '../../lib/jobs.js';
-import { originLabels, sizeLabels, kindLabels } from '../../lib/facets.js';
+import { originLabels, sizeLabels, kindLabels, initials } from '../../lib/facets.js';
 import { fmtDate } from '../../config.js';
 import { url } from '../../lib/url.js';
 import { youtubeId } from '../../lib/video.js';
@@ -46,7 +46,7 @@ const tiles = [
   <section class="hero">
     {s.logo
       ? <img class="logo-box" src={url(s.logo)} alt="" width="120" height="120" />
-      : <div class="logo-box display" aria-hidden="true">{s.name.replace(/[^\p{L}\p{N}]/gu, '').slice(0, 2).toUpperCase()}</div>}
+      : <div class="logo-box display" aria-hidden="true">{initials(s.name)}</div>}
     <div class="hero-text">
       <div class="small muted">{kicker.join(' · ')}</div>
       <h1>{s.name}</h1>

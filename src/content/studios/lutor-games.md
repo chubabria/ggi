@@ -18,6 +18,7 @@ links:
   "Steam": "https://store.steampowered.com/curator/46289656"
   "App Store": "https://apps.apple.com/kz/developer/tornike-khvedelidze/id1807950973"
   "Google Play": "https://play.google.com/store/apps/dev?id=7804188497148664673"
+logo: "/img/studios/lutor-games.webp"
 summary: "ქართული ინდი სტუდია"
 source: "GGC-ის საჯარო ბაზა (myggc.ge)"
 added: 2026-12-08

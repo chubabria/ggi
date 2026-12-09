@@ -8,6 +8,10 @@ export const aiLabels = { none: 'AI-ის გარეშე', used: 'AI გა
 export const originLabels = { georgian: 'ქართული', foreign: 'უცხოური, საქართველოში' };
 export const kindLabels = { company: 'კომპანია', team: 'გუნდი', solo: 'სოლო დეველოპერი' };
 export const hiringLabels = { yes: 'აქვს ვაკანსია' };
+// ლოგოს ნაცვლად, როცა სტუდიას ლოგო არ აქვს: სახელის პირველი ორი ასო ან ციფრი („(OGD) one guy“ → „OG“).
+// ქართულ ასოებს არ ვადიდებთ: toUpperCase მათ მთავრულად აქცევს, რომელიც ბევრ შრიფტში არ არის.
+export const initials = (name) => [...String(name ?? '').replace(/[^\p{L}\p{N}]/gu, '')].slice(0, 2)
+  .map((c) => (/[ა-ჿ]/.test(c) ? c : c.toUpperCase())).join('');
 export const sizeLabels = { '1-5': '1–5 ადამიანი', '6-20': '6–20', '21-50': '21–50', '51-200': '51–200', '200+': '200+' };
 
 // stats: მაღაზიის მონაცემი (src/lib/stats.js). თუ არის, ფასსა და პლატფორმაზე ის უფრო ზუსტია, ვიდრე ხელით ჩაწერილი.

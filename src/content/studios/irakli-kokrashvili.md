@@ -10,6 +10,7 @@ website: "https://www.vrkemono.com/"
 links:
   "Facebook": "https://www.facebook.com/gaming/VRKemono"
   "YouTube": "https://www.youtube.com/@VRKemono"
+logo: "/img/studios/irakli-kokrashvili.webp"
 summary: "VRKemono, MB"
 source: "GGC-ის საჯარო ბაზა (myggc.ge)"
 added: 2026-12-08

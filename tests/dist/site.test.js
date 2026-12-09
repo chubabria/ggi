@@ -131,6 +131,27 @@ describe('შიგთავსი', () => {
     }
   });
 
+  it('სტუდიის ლოგო ჩანს სიაში და სტუდიის გვერდზე; ულოგოს სახელის ასოები აქვს', () => {
+    const list = pages.find((p) => p.rel === 'studios/index.html').html;
+    const withLogo = studios.filter((s) => s.data.logo);
+    expect(withLogo.length).toBeGreaterThanOrEqual(28);
+    for (const s of studios) {
+      const own = pages.find((p) => p.rel === `studios/${s.slug}/index.html`).html;
+      const src = `src="${BASE}img/studios/${s.slug}.webp"`;
+      if (s.data.logo) {
+        expect(list, s.slug).toContain(`<img ${src} alt="" width="48" height="48" loading="lazy"`);
+        expect(own, s.slug).toMatch(new RegExp(`<img[^>]*class="logo-box"[^>]*${src}|<img[^>]*${src}[^>]*class="logo-box"`));
+        expect(fs.existsSync(path.join(dist, 'img/studios', `${s.slug}.webp`)), s.slug).toBe(true);
+      } else {
+        expect(list, s.slug).not.toContain(src);
+        expect(own, s.slug).toMatch(/<div[^>]*class="logo-box display"[^>]*>[\p{L}\p{N}]{1,2}<\/div>/u);
+      }
+    }
+    expect(list.match(/<span[^>]*class="mono"[^>]*>/g) || []).toHaveLength(studios.length - withLogo.length);
+    // სახელის სიმბოლოები („(OGD) one guy development“) ასოებად არ ითვლება.
+    expect(list).toMatch(/<span[^>]*class="mono"[^>]*>OG<\/span>/);
+  });
+
   it('ყველა გამოქვეყნებულ სიახლეს, თამაშს და სტუდიას თავისი გვერდი აქვს', () => {
     for (const n of news.filter((x) => !x.data.draft)) expect(has(`news/${n.slug}/index.html`), n.slug).toBe(true);
     for (const g of games) expect(has(`games/${g.slug}/index.html`), g.slug).toBe(true);
