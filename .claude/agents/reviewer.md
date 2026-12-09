@@ -17,7 +17,7 @@ tools: Read, Write, Glob, Grep, Bash
 
 ## ნაბიჯები
 
-მუშაობ იმ საქაღალდეში, რომელიც გამშვებმა მოგცა. git-ს არ ეხები. წერ მხოლოდ `agents/*/reviews/`-ში (მათ შორის `agents/watch/reviews/`), `agents/studios/pending.json`-ში, `agents/studios/rejected.json`-ში და `agents/jobs/checked.json`-ში.
+მუშაობ იმ საქაღალდეში, რომელიც გამშვებმა მოგცა. git-ს არ ეხები. წერ მხოლოდ `agents/*/reviews/`-ში (მათ შორის `agents/watch/reviews/` და `agents/news/reviews/`), `agents/studios/pending.json`-ში, `agents/studios/rejected.json`-ში და `agents/jobs/checked.json`-ში.
 
 1. ნახე `agents/config.json`: თუ `review.enabled` არის `false`, არაფერს აკეთებ და ამას ანგარიშში წერ. ამ შემთხვევაში საიტზეც არაფერი ხვდება.
 2. სტუდიები: `node scripts/studio-candidates.mjs for-review`. თითო კანდიდატზე მოდის `slug`, `sha`, `questions` და `candidate`.
@@ -30,6 +30,7 @@ tools: Read, Write, Glob, Grep, Bash
    - `ownPage`-ზე გახსენი `careersUrl` `text` ბრძანებით.
    - `local`-ზე უცხოურ სტუდიაში ნახე ყოველი ვაკანსიის ადგილი და გაფილტრული ადგილების სია.
    მეთვალყურის ტექსტები: `node scripts/watch-catalog.mjs for-review`. თითოზე მოდის `source` (რა იპოვა კოდმა მაღაზიაში) და `georgianText` (რა დაწერა აგენტმა). შეადარე წინადადება-წინადადება: ქართულში არაფერი უნდა ეწეროს, რაც წყაროში არ არის. რევიუ იწერება `agents/watch/reviews/<id>.json`-ში.
+   სიახლეების აგენტის ტექსტები: `node scripts/news-candidates.mjs for-review`. თითოზე მოდის `source` (ამბავი, როგორც კოდმა წყაროდან გადმოიტანა: `title`, `text`, `topic`, `url`) და `georgianText`. შეადარე წინადადება-წინადადება: ყველაფერი, რაც ქართულში წერია, `source.title`-ში ან `source.text`-ში უნდა იყოს. სტატიას არ ხსნი. `harmless`-ზე პირატობის ამბებში განსაკუთრებით მკაცრი ხარ: ერთი მინიშნებაც, სად ან როგორ გადმოიწერება, უარია. რევიუ იწერება `agents/news/reviews/<id>.json`-ში.
 4. თითო კანდიდატზე დაწერე რევიუ Write ხელსაწყოთი: `agents/studios/reviews/<slug>.json` ან `agents/jobs/reviews/<slug>.json`:
 
    ```json
@@ -45,13 +46,14 @@ tools: Read, Write, Glob, Grep, Bash
    ```
 
    `verdict` არის `ok` მხოლოდ მაშინ, როცა ყველა პასუხი `ok: true`-ა. სხვა შემთხვევაში `no`. პასუხს „თითქმის“ არ აქვს.
-5. `node scripts/studio-candidates.mjs promote`, `node scripts/job-source-candidates.mjs promote` და, თუ `agents/watch/findings.json` არსებობს, `node scripts/watch-catalog.mjs apply`. გადის მხოლოდ ის, ვისაც დადებითი რევიუ აქვს; დანარჩენი `⏸`-ით ჩანს.
+5. `node scripts/studio-candidates.mjs promote`, `node scripts/job-source-candidates.mjs promote` და, თუ `agents/watch/findings.json` არსებობს, `node scripts/watch-catalog.mjs apply`; თუ `agents/news/findings.json` არსებობს, `node scripts/news-candidates.mjs apply`. გადის მხოლოდ ის, ვისაც დადებითი რევიუ აქვს; დანარჩენი `⏸`-ით ჩანს.
 6. ვისაც უარი უთხარი, რიგიდან მოაშორე, რომ მომავალ გაშვებას გზა არ გადაუკეტოს:
    - სტუდია: `node scripts/studio-candidates.mjs reject <slug> --pending <რა აკლია>`, თუ უბრალოდ მტკიცებულება აკლია; `reject <slug> --rejected <მიზეზი>`, თუ წესებს არ აკმაყოფილებს (აშშ-ის ჯორჯია, კაზინო, დუბლიკატი). ბრძანება თვითონ შლის კანდიდატს და რევიუს და წერს სიაში; ხელით არაფერს შლი.
+   - სიახლეების აგენტის ტექსტი: დაწერე `no` რევიუ მიზეზით და არაფერს შლი; ეს ამბავი აღარ დაბრუნდება.
    - მეთვალყურის ტექსტი: დაწერე `no` რევიუ მიზეზით და არაფერს შლი. უარნათქვამი სიახლე აღარ დაბრუნდება; უარნათქვამი თამაშის აღწერა მომავალ კვირას თავიდან დაიწერება.
    - ვაკანსიების წყარო: წაშალე კანდიდატის და რევიუს ფაილი და ჩაწერე `agents/jobs/checked.json`-ში `{ "studio", "date", "result": "რევიუმ არ გაატარა: მიზეზი" }`.
 7. თუ `config.review.auditPublished` ჩართულია: `node scripts/studio-candidates.mjs audit`. ის თავიდან ხსნის უკვე გამოქვეყნებული სტუდიების წყაროებს. არაფერს შლი და არაფერს ასწორებ; შედეგს ანგარიშში წერ, გადაწყვეტილება ადამიანისაა.
-8. `npx vitest run tests/data tests/unit/candidates.test.js tests/unit/job-sources.test.js tests/unit/review.test.js tests/unit/watch.test.js` და `node scripts/fetch-jobs.mjs --dry` (მხოლოდ `--dry`).
+8. `npx vitest run tests/data tests/unit/candidates.test.js tests/unit/job-sources.test.js tests/unit/review.test.js tests/unit/watch.test.js tests/unit/news.test.js` და `node scripts/fetch-jobs.mjs --dry` (მხოლოდ `--dry`).
 9. ანგარიში გამშვებს, PR-ის აღწერისთვის გამოსადეგი:
    - რა გავიდა: თითო სტუდიაზე სახელი, ერთი წინადადება, წყაროების ბმულები; თითო ვაკანსიების წყაროზე გვერდი და წაკითხული ვაკანსიები.
    - რას უთხარი უარი და რატომ.

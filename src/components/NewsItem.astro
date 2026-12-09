@@ -3,11 +3,13 @@ import { url } from '../lib/url.js';
 import { fmtDate } from '../config.js';
 const { post } = Astro.props;
 const d = post.data;
+const TOPIC = { world: 'მსოფლიო', release: 'გამოსვლა', piracy: 'პირატობა' };
 ---
-<article class="news">
+<article class="news" data-topic={d.topic}>
   <div class="news-meta small muted">
     <time datetime={d.date.toISOString()}>{fmtDate(d.date)}</time>
     {d.ai && d.sourceName && <span>· წყარო: {d.sourceName}</span>}
+    {TOPIC[d.topic] && <span class="tag">{TOPIC[d.topic]}</span>}
     {d.ai && <span class="tag">AI გადმოცემა</span>}
   </div>
   <h3><a href={url(`/news/${post.id}/`)}>{d.title}</a></h3>

@@ -1,0 +1,156 @@
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import { topicOf, sameStory, rank, pick, newsId, entities, releaseAppIds, releaseFinding, checkNewsText, newsFileName, newsMarkdown, TOPICS } from '../../scripts/lib/news.mjs';
+import { QUESTIONS } from '../../scripts/lib/review.mjs';
+
+const world = { name: 'Eurogamer', topic: 'world' };
+const tf = { name: 'TorrentFreak', topic: 'piracy' };
+const item = (title, over = {}) => ({ source: 'Eurogamer', url: `https://example.com/${encodeURIComponent(title)}`, title, description: '', date: new Date('2026-12-08T10:00:00Z'), ...over });
+
+describe('თემა', () => {
+  it('ჩვეულებრივი ამბავი მსოფლიოა', () => expect(topicOf(item('Valve announces a new Steam Deck'), world)).toBe('world'));
+  it('დაცვა, პირატობა, ემულაცია პირატობის თემაა', () => {
+    expect(topicOf(item('EA Has Removed Denuvo From Star Wars: Battlefront'), world)).toBe('piracy');
+    expect(topicOf(item('Nintendo sues Switch emulator developers'), world)).toBe('piracy');
+    expect(topicOf(item('New game cracked within hours of launch'), world)).toBe('piracy');
+    expect(topicOf(item('Studio news', { description: 'The publisher blamed piracy for weak sales.' }), world)).toBe('piracy');
+  });
+  it('„crack“ სხვა მნიშვნელობით პირატობა არ არის', () => {
+    expect(topicOf(item('Xbox cracks down on Achievement stacking'), world)).toBe('world');
+    expect(topicOf(item('83% of new Steam games failed to crack 10 concurrent players'), world)).toBe('world');
+  });
+  it('პირატობის საიტიდან მხოლოდ თამაშების ამბავი', () => {
+    expect(topicOf(item('Nintendo wins lawsuit against ROM site'), tf)).toBe('piracy');
+    expect(topicOf(item('Movie studios target IPTV providers'), tf)).toBe(null);
+  });
+  it('ფასდაკლება, გზამკვლევი და რევიუ ამბავი არ არის', () => {
+    for (const t of ['Best Black Friday gaming deals', 'Wordle hints for today', 'Elden Ring boss guide', 'Hades 2 review', 'How to unlock the secret ending']) expect(topicOf(item(t), world), t).toBe(null);
+  });
+});
+
+describe('პოპულარობა და არჩევა', () => {
+  const items = [
+    item('Small studio ships a patch', { date: new Date('2026-12-08T12:00:00Z'), topic: 'world' }),
+    item('Leaked Star Wars KOTOR remake screenshots appear', { topic: 'world' }),
+    item('Star Wars KOTOR remake screenshots leak online', { source: 'PC Gamer', topic: 'world' }),
+    item('KOTOR remake: leaked screenshots of Star Wars RPG', { source: 'VGC', topic: 'world' }),
+    item('EA removes Denuvo from Battlefront', { source: 'DSOGaming', topic: 'piracy' }),
+    item('Deals of the week', { topic: null }),
+  ];
+  it('იგივე ამბავი სხვა გამოცემიდან ამოიცნობა', () => {
+    expect(sameStory(items[1].title, items[2].title)).toBe(true);
+    expect(sameStory(items[0].title, items[1].title)).toBe(false);
+  });
+  it('ჯერ ის, რაზეც მეტი გამოცემა წერს', () => {
+    const r = rank(items.filter((i) => i.topic));
+    expect(r[0].title).toMatch(/KOTOR/);
+    expect(r[0].coverage).toBe(2);
+  });
+  it('ერთი ამბავი ერთხელ შედის; ლიმიტი თემაზეა; უთემო არ შედის', () => {
+    const out = pick(items, { limits: { world: 5, piracy: 5 } });
+    expect(out.filter((o) => /KOTOR/.test(o.title))).toHaveLength(1);
+    expect(out.map((o) => o.topic).sort()).toEqual(['piracy', 'world', 'world']);
+    expect(pick(items, { limits: { world: 1, piracy: 0 } })).toHaveLength(1);
+  });
+  it('ნანახი და ძველი ამბავი არ ბრუნდება', () => {
+    expect(pick(items, { seen: [newsId(items[4].url)], limits: { piracy: 5 } })).toEqual([]);
+    expect(pick(items, { cutoff: new Date('2026-12-09').getTime(), limits: { world: 5, piracy: 5 } })).toEqual([]);
+  });
+  it('ამბავს აქვს ყველაფერი, რაც შემოწმებას და ფაილს სჭირდება', () => {
+    const [f] = pick([item('EA Has Removed Denuvo From Battlefront 1 &#038; 2', { source: 'DSOGaming', topic: 'piracy', description: 'It&#8217;s gone.' })], { limits: { piracy: 1 } });
+    expect(f).toMatchObject({ kind: 'news', topic: 'piracy', source: 'DSOGaming', title: 'EA Has Removed Denuvo From Battlefront 1 & 2', text: 'It’s gone.', date: '2026-12-08T10:00:00.000Z' });
+    expect(f.id).toMatch(/^n-[0-9a-f]{12}$/);
+    expect(entities('A &amp; B &#x26; C')).toBe('A & B & C');
+  });
+});
+
+describe('გამოსვლები Steam-იდან', () => {
+  const app = (over = {}) => ({ 10: { success: true, data: { type: 'game', name: 'Deeper Still', release_date: { coming_soon: false, date: 'Dec 5, 2026' }, developers: ['Dev Co'], publishers: ['Pub Co'], genres: [{ description: 'Action' }, { description: 'Indie' }], platforms: { windows: true, linux: true }, price_overview: { final_formatted: '$19.99' }, short_description: 'Dig <b>down</b>.', recommendations: { total: 420 }, ...over } } });
+  it('სიიდან მხოლოდ თამაშები, გამეორების გარეშე', () => {
+    expect(releaseAppIds({ new_releases: { items: [{ id: 1, type: 0 }, { id: 1, type: 0 }, { id: 2, type: 2 }, { id: 3, type: 0 }] } })).toEqual(['1', '3']);
+    expect(releaseAppIds({})).toEqual([]);
+  });
+  it('ფაქტები მაღაზიიდან გადმოდის ტექსტად', () => {
+    const f = releaseFinding(app(), '10', new Date('2026-12-09T08:00:00Z'));
+    expect(f).toMatchObject({ id: 'n-rel-10', kind: 'news', topic: 'release', source: 'Steam', game: 'Deeper Still', url: 'https://store.steampowered.com/app/10/', popularity: 420, date: '2026-12-09T08:00:00.000Z' });
+    expect(f.text).toBe('Released: Dec 5, 2026. Developer: Dev Co. Publisher: Pub Co. Genres: Action, Indie. Platforms: Windows, Linux. Price: $19.99. About: Dig down .');
+  });
+  it('გამოუსვლელი, დემო, DLC და მხოლოდ ზრდასრულთათვის არ გადის', () => {
+    expect(releaseFinding(app({ release_date: { coming_soon: true, date: 'Q1 2027' } }), '10')).toBe(null);
+    expect(releaseFinding(app({ name: 'Deeper Still Demo' }), '10')).toBe(null);
+    expect(releaseFinding(app({ type: 'dlc' }), '10')).toBe(null);
+    expect(releaseFinding(app({ content_descriptors: { ids: [1, 3] } }), '10')).toBe(null);
+    expect(releaseFinding({ 10: { success: false } }, '10')).toBe(null);
+  });
+  it('უფასო თამაში', () => expect(releaseFinding(app({ is_free: true, price_overview: undefined }), '10').text).toMatch(/Price: free to play\./));
+});
+
+describe('ქართული ტექსტის შემოწმება', () => {
+  const f = { id: 'n-1', kind: 'news', topic: 'piracy', source: 'DSOGaming', game: 'DSOGaming', title: 'EA Has Removed Denuvo From Star Wars: Battlefront 1 & 2', text: 'EA removed the anti-tamper tech from both games on December 8.', url: 'https://www.dsogaming.com/x', date: '2026-12-08T10:00:00.000Z' };
+  const good = () => ({ title: 'EA-მ Star Wars: Battlefront-ის ორ თამაშს Denuvo მოხსნა', summary: 'დაცვა ორივე თამაშიდან 8 დეკემბერს მოიხსნა.', body: 'EA-მ Star Wars: Battlefront 1 და 2-დან Denuvo-ს დაცვა მოხსნა. ცვლილება 8 დეკემბერს შევიდა.', tags: ['Denuvo', 'EA'] });
+  it('სწორი ტექსტი გადის; გამოტოვებას მიზეზი სჭირდება', () => {
+    expect(checkNewsText(f, good())).toEqual([]);
+    expect(checkNewsText(f, { skip: true, reason: 'თამაშების ამბავი არ არის' })).toEqual([]);
+    expect(checkNewsText(f, { skip: true }).join()).toMatch(/reason/);
+    expect(checkNewsText(f, null).join()).toMatch(/ტექსტი ჯერ არ არის/);
+  });
+  it('რიცხვი, რომელიც წყაროში არ წერია, ვარდება', () => {
+    const t = good(); t.body += ' გაყიდვები 40 პროცენტით გაიზარდა.';
+    expect(checkNewsText(f, t).join()).toMatch(/რიცხვი წყაროში არ წერია: 40/);
+  });
+  it('ბმული ან საიტის მისამართი ტექსტში არ გადის', () => {
+    for (const bad of ['გადმოწერა: https://example.com/crack', 'იხილე www.example.net', 'გატეხილი ვერსია დევს cs.rin.ru-ზე']) {
+      const t = good(); t.body = `EA-მ დაცვა მოხსნა. ${bad}`;
+      expect(checkNewsText(f, t).join(), bad).toMatch(/ბმული ან საიტის მისამართი/);
+    }
+  });
+  it('შეფასება და ძახილი ვარდება', () => {
+    const t = good(); t.title = 'საუკეთესო ამბავი: Denuvo მოიხსნა!';
+    expect(checkNewsText(f, t).join()).toMatch(/შეფასება ან ძახილის ნიშანი/);
+  });
+});
+
+describe('საიტის ფაილი', () => {
+  const f = { id: 'n-1', kind: 'news', topic: 'piracy', source: 'DSOGaming', game: 'DSOGaming', title: 'EA Has Removed Denuvo', text: '', url: 'https://www.dsogaming.com/x', date: '2026-12-08T10:00:00.000Z' };
+  const t = { title: 'EA-მ Denuvo მოხსნა', summary: 'დაცვა მოიხსნა.', body: 'EA-მ დაცვა მოხსნა.\n', tags: ['Denuvo', 'EA', 'DRM', 'ზედმეტი'] };
+  it('თემა, წყარო და AI ნიშანი ყოველთვის წერია; დრაფტი არ არის', () => {
+    const md = newsMarkdown(f, t);
+    expect(md).toContain('topic: "piracy"');
+    expect(md).toContain('ai: true');
+    expect(md).toContain('sourceName: "DSOGaming"');
+    expect(md).toContain('sourceUrl: "https://www.dsogaming.com/x"');
+    expect(md).toContain('draft: false');
+    expect(md).toContain('tags: ["Denuvo","EA","DRM"]');
+    expect(md.endsWith('EA-მ დაცვა მოხსნა.\n')).toBe(true);
+  });
+  it('ფაილის სახელი: თარიღი და სათაური; გამოსვლაზე თამაშის სახელი; დაკავებულს რიცხვი ემატება', () => {
+    expect(newsFileName(f)).toBe('2026-12-08-ea-has-removed-denuvo.md');
+    expect(newsFileName(f, new Set(['2026-12-08-ea-has-removed-denuvo.md']))).toBe('2026-12-08-ea-has-removed-denuvo-2.md');
+    expect(newsFileName({ ...f, topic: 'release', game: 'Deeper Still', title: 'Deeper Still released on Steam' })).toBe('2026-12-08-deeper-still.md');
+  });
+});
+
+describe('წყაროები, პარამეტრები და რევიუ', () => {
+  const sources = JSON.parse(fs.readFileSync(new URL('../../scripts/news-agent-sources.json', import.meta.url), 'utf8'));
+  const config = JSON.parse(fs.readFileSync(new URL('../../agents/config.json', import.meta.url), 'utf8')).news;
+  it('ყოველ წყაროს აქვს სახელი, https მისამართი და თემა', () => {
+    expect(sources.length).toBeGreaterThan(3);
+    for (const s of sources) { expect(s.name).toBeTruthy(); expect(s.url).toMatch(/^https:\/\//); expect(['world', 'piracy']).toContain(s.topic); }
+    expect(new Set(sources.map((s) => s.url)).size).toBe(sources.length);
+  });
+  it('პარამეტრებში ყველა თემა ირთვება და ითიშება', () => {
+    for (const k of ['enabled', 'world', 'releases', 'piracy']) expect(typeof config[k], k).toBe('boolean');
+    for (const k of ['days', 'maxWorld', 'maxReleases', 'maxPiracy']) expect(Number.isInteger(config[k]), k).toBe(true);
+    expect(TOPICS).toEqual(['world', 'release', 'piracy']);
+  });
+  it('გადამმოწმებელს ეკითხება სიზუსტეს და იმას, რომ ტექსტი პირატობას არ ასწავლის', () => {
+    expect(Object.keys(QUESTIONS.news)).toEqual(['faithful', 'neutral', 'relevant', 'harmless']);
+  });
+});
+
+describe('პლატფორმის სახელი ბმული არ არის', () => {
+  it('itch.io-ს ხსენება გადის', () => {
+    const f = { id: 'n-2', kind: 'news', topic: 'world', source: 'PC Gamer', game: 'PC Gamer', title: 'itch.io changes its payout rules', text: 'The store itch.io updated payouts.', url: 'https://example.com/a', date: '2026-12-08T10:00:00.000Z' };
+    expect(checkNewsText(f, { title: 'itch.io-მ გადახდის წესები შეცვალა', summary: 'მაღაზიამ გადახდის წესები განაახლა.', body: 'itch.io-მ დეველოპერებისთვის გადახდის წესები განაახლა.', tags: ['itch.io'] })).toEqual([]);
+  });
+});
