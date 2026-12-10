@@ -21,7 +21,7 @@ const news = defineCollection({
     // თამაში, რომელზეც ამბავია, და მისი გვერდი Steam-ზე (კოდი ამატებს ზუსტი დამთხვევით).
     gameName: z.string().max(120).optional(),
     gameUrl: z.string().url().startsWith('https://store.steampowered.com/app/').optional(),
-    // draft: true ნიშნავს, რომ ადამიანს ჯერ არ დაუმტკიცებია. საიტზე არ ჩანს.
+    // draft: true საიტზე არ ჩანს (ჯერ არ არის გამოსაქვეყნებლად მზად).
     draft: z.boolean().default(false),
   }),
 });

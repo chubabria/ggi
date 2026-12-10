@@ -1109,6 +1109,16 @@ describe('სიახლეები: თარიღი საქართვ�
     expect(late).toBeGreaterThan(0);
   });
 
+  // QA 6.3: ტექსტებს ადამიანი ყოველდღე არ კითხულობს, ამიტომ საიტი ამას არ ამტკიცებს.
+  it('არსად წერია, რომ AI ამბავი ადამიანმა შეამოწმა', () => {
+    for (const p of pages) expect(p.html, p.rel).not.toMatch(/ადამიანმა შეამოწმა|ადამიანი ამოწმებს/);
+    const ai = pages.filter((p) => /^news\/.+\/index\.html$/.test(p.rel) && p.html.includes('AI-ით მომზადებული'));
+    expect(ai.length).toBeGreaterThan(0);
+    for (const p of ai) expect(p.html, p.rel).toContain('კოდმა და ცალკე AI გადამმოწმებელმა შეამოწმა; ადამიანი ყველა ტექსტს არ კითხულობს.');
+    expect(pages.find((p) => p.rel === 'news/index.html').html).toContain('ადამიანი ყველას არ კითხულობს.');
+    expect(pages.find((p) => p.rel === 'how-we-work/index.html').html).toMatch(/data-news-check[^>]*>ადამიანი ყველა ტექსტს გამოქვეყნებამდე არ კითხულობს/);
+  });
+
   it('თამაშის სახელში HTML-ის კოდი არ ჩანს', () => {
     for (const p of pages.filter((x) => /^games\//.test(x.rel))) expect(p.html, p.rel).not.toMatch(/&amp;#\d+;/);
   });
