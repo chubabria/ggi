@@ -38,7 +38,7 @@
   "news": {
     "enabled": true,
     "world": true,
-    "releases": true,
+    "releases": false,
     "piracy": true,
     "days": 7,
     "maxWorld": 8,

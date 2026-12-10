@@ -7,5 +7,17 @@
   { "name": "Gematsu", "url": "https://www.gematsu.com/feed", "topic": "world" },
   { "name": "Insider Gaming", "url": "https://insider-gaming.com/feed/", "topic": "world" },
   { "name": "DSOGaming", "url": "https://www.dsogaming.com/feed/", "topic": "world" },
-  { "name": "TorrentFreak", "url": "https://torrentfreak.com/feed/", "topic": "piracy" }
+  { "name": "Ars Technica", "url": "https://arstechnica.com/gaming/feed/", "topic": "world" },
+  { "name": "Kotaku", "url": "https://kotaku.com/rss", "topic": "world" },
+  { "name": "GameSpot", "url": "https://www.gamespot.com/feeds/news/", "topic": "world" },
+  { "name": "PCGamesN", "url": "https://www.pcgamesn.com/mainrss.xml", "topic": "world" },
+  { "name": "Time Extension", "url": "https://www.timeextension.com/feeds/latest", "topic": "world" },
+  { "name": "GamingOnLinux", "url": "https://www.gamingonlinux.com/article_rss.php", "topic": "world" },
+  { "name": "Automaton", "url": "https://automaton-media.com/en/feed/", "topic": "world" },
+  { "name": "TorrentFreak", "url": "https://torrentfreak.com/feed/", "topic": "piracy" },
+  { "name": "Tom's Hardware", "url": "https://www.tomshardware.com/feeds/all", "topic": "tech" },
+  { "name": "Notebookcheck", "url": "https://www.notebookcheck.net/News.152.100.html", "topic": "tech" },
+  { "name": "Windows Central", "url": "https://www.windowscentral.com/feeds/all", "topic": "tech" },
+  { "name": "Dexerto", "url": "https://www.dexerto.com/feed/", "topic": "tech" },
+  { "name": "TechSpot", "url": "https://www.techspot.com/backend.xml", "topic": "tech" }
 ]

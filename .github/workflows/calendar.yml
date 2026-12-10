@@ -1,0 +1,44 @@
+name: Release calendar
+
+# კვირაში ერთხელ კითხულობს Steam-იდან ყველაზე მოლოდინიან და ახლახან გამოსულ თამაშებს (scripts/fetch-releases.mjs)
+# და ანახლებს src/data/releases.json-ს (გვერდი /calendar/). AI აქ არ მონაწილეობს.
+on:
+  schedule:
+    - cron: "15 5 * * 1,4"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: calendar
+  cancel-in-progress: false
+
+jobs:
+  calendar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node scripts/fetch-releases.mjs
+      - name: შემოწმება ჩაწერამდე (არასწორი მონაცემი რეპოში არ ხვდება)
+        run: npx vitest run tests/data && npm run build && npm run test:dist
+      - name: Commit
+        run: |
+          git config user.name "ggi-calendar"
+          git config user.email "ggi-calendar@users.noreply.github.com"
+          git add src/data/releases.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Update release calendar"
+          git pull --rebase --autostash
+          git push
+          # ამ ჩანაწერს GitHub გამოქვეყნებას თვითონ არ მიაბამს: გამოქვეყნებას აქედან ვრთავთ.
+          gh workflow run deploy.yml --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}

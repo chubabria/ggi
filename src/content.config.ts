@@ -18,6 +18,9 @@ const news = defineCollection({
     sourceUrl: z.string().url().optional(),
     // სურათი ბარათისთვის: სტატიის გასაზიარებელი სურათი ან Steam-ის ყდა, წყაროს სერვერიდან (მხოლოდ https).
     image: z.string().url().startsWith('https://').optional(),
+    // თამაში, რომელზეც ამბავია, და მისი გვერდი Steam-ზე (კოდი ამატებს ზუსტი დამთხვევით).
+    gameName: z.string().max(120).optional(),
+    gameUrl: z.string().url().startsWith('https://store.steampowered.com/app/').optional(),
     // draft: true საიტზე არ ჩანს (ჯერ არ არის გამოსაქვეყნებლად მზად).
     draft: z.boolean().default(false),
   }),

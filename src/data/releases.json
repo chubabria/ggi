@@ -1,0 +1,804 @@
+[
+ {
+  "id": "5279840",
+  "name": "SCRAPSCRAP",
+  "date": "2026-12-01",
+  "precision": "day",
+  "released": true,
+  "genres": [
+   "Simulation"
+  ],
+  "platforms": [
+   "Windows",
+   "macOS",
+   "Linux"
+  ],
+  "developer": "Maison Bap",
+  "price": "$6.39",
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5279840/7886a33cfc29a2bddedd92c45a8057affe54044e/header.jpg?t=1796824070",
+  "url": "https://store.steampowered.com/app/5279840/"
+ },
+ {
+  "id": "2870790",
+  "name": "Dumpster Gang",
+  "date": "2026-12-03",
+  "precision": "day",
+  "released": true,
+  "genres": [
+   "Action",
+   "Casual",
+   "Indie"
+  ],
+  "platforms": [
+   "Windows"
+  ],
+  "developer": "Coyote House Games",
+  "price": "$8.49",
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2870790/1e0fea89a4a95421f61a597e3ca46ab7708ec3bf/header.jpg?t=1796397053",
+  "url": "https://store.steampowered.com/app/2870790/"
+ },
+ {
+  "id": "1752080",
+  "name": "HUNGER",
+  "date": "2026-12-03",
+  "precision": "day",
+  "released": true,
+  "genres": [
+   "Action",
+   "RPG",
+   "Early Access"
+  ],
+  "platforms": [
+   "Windows"
+  ],
+  "developer": "GOOD FUN CORP",
+  "price": "$35.95",
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1752080/header.jpg?t=1796336786",
+  "url": "https://store.steampowered.com/app/1752080/"
+ },
+ {
+  "id": "2272360",
+  "name": "Warhammer 40,000: Dawn of War IV",
+  "date": "2026-12-03",
+  "precision": "day",
+  "released": true,
+  "genres": [
+   "Action",
+   "Strategy"
+  ],
+  "platforms": [
+   "Windows"
+  ],
+  "developer": "KING Art",
+  "price": "$59.99",
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2272360/f50a309da98ef75cbdae400a7d492e36314ce415/header.jpg?t=1796889810",
+  "url": "https://store.steampowered.com/app/2272360/"
+ },
+ {
+  "id": "5275590",
+  "name": "Dirt Town",
+  "date": "2026-12-04",
+  "precision": "day",
+  "released": true,
+  "genres": [
+   "Indie",
+   "Simulation",
+   "Early Access"
+  ],
+  "platforms": [
+   "Windows",
+   "macOS"
+  ],
+  "developer": "Skyturns",
+  "price": "$19.99",
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5275590/d94a07a1f6798bd0dfda188926617b9156889f25/header.jpg?t=1796392453",
+  "url": "https://store.steampowered.com/app/5275590/"
+ },
+ {
+  "id": "3734220",
+  "name": "Guns of Eschaton",
+  "date": "2026-12-07",
+  "precision": "day",
+  "released": true,
+  "genres": [
+   "Action",
+   "RPG"
+  ],
+  "platforms": [
+   "Windows"
+  ],
+  "developer": "Eschatology Entertainment",
+  "price": "$44.99",
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3734220/d1506ed1c83ae8b6df13c5ea86f68f6a5ec04b2f/header.jpg?t=1796852535",
+  "url": "https://store.steampowered.com/app/3734220/"
+ },
+ {
+  "id": "4139890",
+  "name": "TROLLHEIM: GNOMES",
+  "date": "2026-12-07",
+  "precision": "day",
+  "released": true,
+  "genres": [
+   "Action",
+   "Adventure",
+   "Indie"
+  ],
+  "platforms": [
+   "Windows"
+  ],
+  "developer": "Trollheim",
+  "price": "$19.99",
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4139890/b80fdc41bbafc01d03602f612dcbcde71f56525b/header_alt_assets_2.jpg?t=1796685418",
+  "url": "https://store.steampowered.com/app/4139890/"
+ },
+ {
+  "id": "4150720",
+  "name": "Drunken Goddess Reflux",
+  "date": "2026-12-08",
+  "precision": "day",
+  "released": true,
+  "genres": [
+   "Adventure",
+   "Casual",
+   "Indie"
+  ],
+  "platforms": [
+   "Windows"
+  ],
+  "developer": "Alliance Arts",
+  "price": "$4.99",
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4150720/7d4ab50bd6073a912094cb2b17d0617415e002d3/header.jpg?t=1796777147",
+  "url": "https://store.steampowered.com/app/4150720/"
+ },
+ {
+  "id": "3797790",
+  "name": "Abyssal Lapidary",
+  "date": "2026-12-09",
+  "precision": "day",
+  "released": true,
+  "genres": [
+   "Indie",
+   "RPG",
+   "Simulation"
+  ],
+  "platforms": [
+   "Windows"
+  ],
+  "developer": "Light Worm",
+  "price": "$15.83",
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3797790/0317f192a4788b0e304605f2c5eae13b04deb011/header.jpg?t=1796899207",
+  "url": "https://store.steampowered.com/app/3797790/"
+ },
+ {
+  "id": "2916700",
+  "name": "Attack on Titan 3 / A.O.T. 3",
+  "date": "2026-12-09",
+  "precision": "day",
+  "released": true,
+  "genres": [
+   "Action"
+  ],
+  "platforms": [
+   "Windows"
+  ],
+  "developer": "KOEI TECMO GAMES CO., LTD.",
+  "price": "$69.99",
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2916700/4f8050e28af7bfa290b187dda2ecf776db7b6c85/header.jpg?t=1796867515",
+  "url": "https://store.steampowered.com/app/2916700/"
+ },
+ {
+  "id": "3384600",
+  "name": "Professor Layton and the New World of Steam",
+  "date": "2026-12-09",
+  "precision": "day",
+  "released": true,
+  "genres": [
+   "Adventure"
+  ],
+  "platforms": [
+   "Windows"
+  ],
+  "developer": "LEVEL5 Inc.",
+  "price": "$64.99",
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3384600/7ca8815e48a947c0b2890a56fb115f03d1cf02c9/header.jpg?t=1796829310",
+  "url": "https://store.steampowered.com/app/3384600/"
+ },
+ {
+  "id": "4452700",
+  "name": "STAGE TOUR",
+  "date": "2026-12-09",
+  "precision": "day",
+  "released": true,
+  "genres": [
+   "Action"
+  ],
+  "platforms": [
+   "Windows",
+   "Linux"
+  ],
+  "developer": "RedOctane Games",
+  "price": "$35.99",
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4452700/7074777401ca32c928e7702567ee08c282ff7393/header.jpg?t=1796885758",
+  "url": "https://store.steampowered.com/app/4452700/"
+ },
+ {
+  "id": "2262630",
+  "name": "Wish Upon A Llama",
+  "date": "2026-12-09",
+  "precision": "day",
+  "released": true,
+  "genres": [
+   "Casual",
+   "Indie",
+   "RPG"
+  ],
+  "platforms": [
+   "Windows",
+   "macOS"
+  ],
+  "developer": "Millionhare Studios",
+  "price": "$17.99",
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2262630/b5c24badf75380c16ae29ff8e5181dfcf256f6b4/header.jpg?t=1796863277",
+  "url": "https://store.steampowered.com/app/2262630/"
+ },
+ {
+  "id": "2828020",
+  "name": "Citystate Metropolis",
+  "date": "2026-12-10",
+  "precision": "day",
+  "released": true,
+  "genres": [
+   "Casual",
+   "Indie",
+   "Simulation"
+  ],
+  "platforms": [
+   "Windows"
+  ],
+  "developer": "Andy Sztark",
+  "price": "$24.99",
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2828020/202d4765edcc3372f2a406cee58d38cc63139d5a/header.jpg?t=1796920160",
+  "url": "https://store.steampowered.com/app/2828020/"
+ },
+ {
+  "id": "5246700",
+  "name": "Defilade",
+  "date": "2026-12-15",
+  "precision": "day",
+  "released": false,
+  "genres": [
+   "Strategy",
+   "Early Access"
+  ],
+  "platforms": [
+   "Windows",
+   "macOS"
+  ],
+  "developer": "RBGames",
+  "price": null,
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5246700/318c61bb0156ded3e25429d95f92d09a50b56f8c/header.jpg?t=1795706388",
+  "url": "https://store.steampowered.com/app/5246700/"
+ },
+ {
+  "id": "2295170",
+  "name": "Emberville",
+  "date": "2027-01-07",
+  "precision": "day",
+  "released": false,
+  "genres": [
+   "Action",
+   "Adventure",
+   "Indie"
+  ],
+  "platforms": [
+   "Windows"
+  ],
+  "developer": "Cygnus Cross",
+  "price": null,
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2295170/99852482000e8eb5b7b75c52bf5f70406c6f6e5f/header.jpg?t=1795649607",
+  "url": "https://store.steampowered.com/app/2295170/"
+ },
+ {
+  "id": "3751230",
+  "name": "Danganronpa 2x2",
+  "date": "2027-01-13",
+  "precision": "day",
+  "released": false,
+  "genres": [
+   "Adventure"
+  ],
+  "platforms": [
+   "Windows"
+  ],
+  "developer": "Gemdrops, Inc.",
+  "price": "$59.99",
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3751230/fc422cd5527bbb4a9386edabd75f5280593c164c/header.jpg?t=1796885260",
+  "url": "https://store.steampowered.com/app/3751230/"
+ },
+ {
+  "id": "4814120",
+  "name": "ANANTA",
+  "date": "2027-01-14",
+  "precision": "day",
+  "released": false,
+  "genres": [
+   "Action",
+   "Adventure",
+   "RPG"
+  ],
+  "platforms": [
+   "Windows"
+  ],
+  "developer": "Naked Rain Studio",
+  "price": "უფასო",
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4814120/72a93e44443ca5a6178cad227d4889de6d84c160/header.jpg?t=1796826326",
+  "url": "https://store.steampowered.com/app/4814120/"
+ },
+ {
+  "id": "4260840",
+  "name": "STRANGER THAN HEAVEN",
+  "date": "2027-01-14",
+  "precision": "day",
+  "released": false,
+  "genres": [
+   "Action",
+   "Adventure",
+   "RPG"
+  ],
+  "platforms": [
+   "Windows"
+  ],
+  "developer": "RGG Studio",
+  "price": "$69.99",
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4260840/3e40b76faf9a3eafb4397dd51308eb2e48ac3660/header.jpg?t=1796916967",
+  "url": "https://store.steampowered.com/app/4260840/"
+ },
+ {
+  "id": "1637460",
+  "name": "TankRat",
+  "date": "2027-01-15",
+  "precision": "day",
+  "released": false,
+  "genres": [
+   "Action",
+   "Adventure"
+  ],
+  "platforms": [
+   "Windows"
+  ],
+  "developer": "Alpha Channel Inc.",
+  "price": null,
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1637460/2c6d522ef6026113b561b60000c813d7e2df6a93/header.jpg?t=1795510599",
+  "url": "https://store.steampowered.com/app/1637460/"
+ },
+ {
+  "id": "3517740",
+  "name": "Frostrail",
+  "date": "2027-01-21",
+  "precision": "day",
+  "released": false,
+  "genres": [
+   "Action",
+   "Adventure",
+   "Indie"
+  ],
+  "platforms": [
+   "Windows"
+  ],
+  "developer": "FakeFish",
+  "price": null,
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3517740/28d1bf5419f7e715d062529dcac89b5bece219dd/header.jpg?t=1796633152",
+  "url": "https://store.steampowered.com/app/3517740/"
+ },
+ {
+  "id": "3078150",
+  "name": "Hawthorn",
+  "date": "2027-01-21",
+  "precision": "day",
+  "released": false,
+  "genres": [
+   "Action",
+   "Adventure",
+   "Indie"
+  ],
+  "platforms": [
+   "Windows"
+  ],
+  "developer": "NEARstudios",
+  "price": null,
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3078150/cd84f5c1706e73bdd1bcb0a77f43dfdf18434b0a/header.jpg?t=1796744942",
+  "url": "https://store.steampowered.com/app/3078150/"
+ },
+ {
+  "id": "3710600",
+  "name": "Warhammer 40,000: Dark Heresy",
+  "date": "2027-01-28",
+  "precision": "day",
+  "released": false,
+  "genres": [
+   "Adventure",
+   "Indie",
+   "RPG"
+  ],
+  "platforms": [
+   "Windows",
+   "macOS"
+  ],
+  "developer": "Owlcat Games",
+  "price": null,
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3710600/c9cff4a2e091c0590909762a6d4296eeee5859a1/header.jpg?t=1796815223",
+  "url": "https://store.steampowered.com/app/3710600/"
+ },
+ {
+  "id": "1846700",
+  "name": "Witchbrook",
+  "date": "2027-01-28",
+  "precision": "day",
+  "released": false,
+  "genres": [
+   "Indie",
+   "RPG",
+   "Simulation"
+  ],
+  "platforms": [
+   "Windows"
+  ],
+  "developer": "Chucklefish",
+  "price": null,
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1846700/957b7e61bf8cb5e91f5dce21403a4288d78fb7b7/header.jpg?t=1795105957",
+  "url": "https://store.steampowered.com/app/1846700/"
+ },
+ {
+  "id": "2590240",
+  "name": "METRO 2039",
+  "date": "2027-02-04",
+  "precision": "day",
+  "released": false,
+  "genres": [
+   "Action",
+   "Adventure"
+  ],
+  "platforms": [
+   "Windows"
+  ],
+  "developer": "4A Games",
+  "price": "$69.99",
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2590240/6998fb70f896b0f155061de0b472a8262bd06ef9/header.jpg?t=1792741532",
+  "url": "https://store.steampowered.com/app/2590240/"
+ },
+ {
+  "id": "2849490",
+  "name": "Outward 2",
+  "date": "2027-02-07",
+  "precision": "day",
+  "released": false,
+  "genres": [
+   "Action",
+   "Adventure",
+   "RPG"
+  ],
+  "platforms": [
+   "Windows"
+  ],
+  "developer": "Nine Dots Studio",
+  "price": null,
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2849490/8c4c2ce64e17967617a5a155920561d54b5fe351/header.jpg?t=1796916024",
+  "url": "https://store.steampowered.com/app/2849490/"
+ },
+ {
+  "id": "3558670",
+  "name": "Tomb Raider: Legacy of Atlantis",
+  "date": "2027-02-12",
+  "precision": "day",
+  "released": false,
+  "genres": [
+   "Action",
+   "Adventure"
+  ],
+  "platforms": [
+   "Windows"
+  ],
+  "developer": "Crystal Dynamics",
+  "price": "$59.99",
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3558670/d0d4229807e9bd939c2374cb94a1264aa1386398/header.jpg?t=1793725823",
+  "url": "https://store.steampowered.com/app/3558670/"
+ },
+ {
+  "id": "2963950",
+  "name": "Persona 4 Revival",
+  "date": "2027-02-17",
+  "precision": "day",
+  "released": false,
+  "genres": [
+   "Adventure",
+   "RPG"
+  ],
+  "platforms": [
+   "Windows"
+  ],
+  "developer": "ATLUS",
+  "price": "$69.99",
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2963950/d14b324cb0a9c42fde6f63f5c954fc501cff6fb1/header.jpg?t=1796774856",
+  "url": "https://store.steampowered.com/app/2963950/"
+ },
+ {
+  "id": "2769570",
+  "name": "Fable",
+  "date": "2027-02-23",
+  "precision": "day",
+  "released": false,
+  "genres": [
+   "Action",
+   "Adventure",
+   "RPG"
+  ],
+  "platforms": [
+   "Windows"
+  ],
+  "developer": "Playground Games",
+  "price": "$69.99",
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2769570/d2ffd7e15a91f3e5485601d3d876988ba3a859d7/header.jpg?t=1796847027",
+  "url": "https://store.steampowered.com/app/2769570/"
+ },
+ {
+  "id": "3073940",
+  "name": "God Save Birmingham",
+  "date": "2027-03-01",
+  "precision": "month",
+  "released": false,
+  "genres": [
+   "Action",
+   "Indie",
+   "Simulation"
+  ],
+  "platforms": [
+   "Windows"
+  ],
+  "developer": "Ocean Drive Studio, Inc.",
+  "price": null,
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3073940/6eb9797b4340483464a0442c711bbd2269fe1125/header.jpg?t=1796429064",
+  "url": "https://store.steampowered.com/app/3073940/"
+ },
+ {
+  "id": "3401960",
+  "name": "JOIN US",
+  "date": "2027-03-01",
+  "precision": "month",
+  "released": false,
+  "genres": [
+   "Action",
+   "Adventure",
+   "Simulation"
+  ],
+  "platforms": [
+   "Windows"
+  ],
+  "developer": "Wolf Haus Games",
+  "price": null,
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3401960/8d6f3ab1edcf0145fce796c7e329f86edb4730af/header.jpg?t=1794590505",
+  "url": "https://store.steampowered.com/app/3401960/"
+ },
+ {
+  "id": "1340720",
+  "name": "State of Decay 3",
+  "date": "2027-03-02",
+  "precision": "day",
+  "released": false,
+  "genres": [
+   "Action",
+   "Adventure"
+  ],
+  "platforms": [
+   "Windows"
+  ],
+  "developer": "Undead Labs",
+  "price": null,
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1340720/45dc128cbf1d0498c8ca15663d60aafbf33690e6/header.jpg?t=1796230949",
+  "url": "https://store.steampowered.com/app/1340720/"
+ },
+ {
+  "id": "1963680",
+  "name": "GUNDAM ROGUE ORBIT",
+  "date": "2027-03-04",
+  "precision": "day",
+  "released": false,
+  "genres": [
+   "Action",
+   "Adventure"
+  ],
+  "platforms": [
+   "Windows"
+  ],
+  "developer": "Bandai Namco Studios Inc.",
+  "price": "$59.99",
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1963680/401a6de47a6fd341b81450034dc3b5d86e657ee3/header.jpg?t=1792422532",
+  "url": "https://store.steampowered.com/app/1963680/"
+ },
+ {
+  "id": "3255110",
+  "name": "Grave Seasons",
+  "date": "2027-03-09",
+  "precision": "day",
+  "released": false,
+  "genres": [
+   "Indie",
+   "RPG",
+   "Simulation"
+  ],
+  "platforms": [
+   "Windows"
+  ],
+  "developer": "Perfect Garbage",
+  "price": null,
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3255110/4147ac320e25fa3728e80dc0a14608d28a93d49a/header.jpg?t=1796824507",
+  "url": "https://store.steampowered.com/app/3255110/"
+ },
+ {
+  "id": "1173980",
+  "name": "Shadow of the Road",
+  "date": "2027-03-10",
+  "precision": "day",
+  "released": false,
+  "genres": [
+   "Indie",
+   "RPG"
+  ],
+  "platforms": [
+   "Windows"
+  ],
+  "developer": "Another Angle Games",
+  "price": null,
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1173980/6c1ef91b03a8585504ec3606088adccc6514d4d7/header.jpg?t=1791558499",
+  "url": "https://store.steampowered.com/app/1173980/"
+ },
+ {
+  "id": "2141130",
+  "name": "Road Kings",
+  "date": "2027-03-11",
+  "precision": "day",
+  "released": false,
+  "genres": [
+   "Adventure",
+   "Simulation"
+  ],
+  "platforms": [
+   "Windows"
+  ],
+  "developer": "Saber Interactive",
+  "price": null,
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2141130/595b8c0564da20f99b548fe8088652db08ffb1a4/header.jpg?t=1791476972",
+  "url": "https://store.steampowered.com/app/2141130/"
+ },
+ {
+  "id": "2454980",
+  "name": "Drakantos",
+  "date": "2027-04-01",
+  "precision": "month",
+  "released": false,
+  "genres": [
+   "Action",
+   "Adventure",
+   "Indie"
+  ],
+  "platforms": [
+   "Windows",
+   "Linux"
+  ],
+  "developer": "Wingeon Game Studios LLC",
+  "price": "უფასო",
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2454980/header.jpg?t=1796670857",
+  "url": "https://store.steampowered.com/app/2454980/"
+ },
+ {
+  "id": "3230960",
+  "name": "EXODUS",
+  "date": "2027-04-07",
+  "precision": "day",
+  "released": false,
+  "genres": [
+   "Action",
+   "Adventure",
+   "RPG"
+  ],
+  "platforms": [
+   "Windows"
+  ],
+  "developer": "Archetype Entertainment",
+  "price": null,
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3230960/c7daff445142b7d24677b2e962bd84314da0b813/header.jpg?t=1795712583",
+  "url": "https://store.steampowered.com/app/3230960/"
+ },
+ {
+  "id": "4354570",
+  "name": "FINAL FANTASY VII REVELATION",
+  "date": "2027-04-08",
+  "precision": "day",
+  "released": false,
+  "genres": [
+   "Action",
+   "Adventure",
+   "RPG"
+  ],
+  "platforms": [
+   "Windows"
+  ],
+  "developer": "Square Enix",
+  "price": "$69.99",
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4354570/e1750093047ef96e99879977810c9b4c774bab68/header.jpg?t=1796385643",
+  "url": "https://store.steampowered.com/app/4354570/"
+ },
+ {
+  "id": "2153760",
+  "name": "Stronghold 4",
+  "date": "2027-04-20",
+  "precision": "day",
+  "released": false,
+  "genres": [
+   "Simulation",
+   "Strategy",
+   "Early Access"
+  ],
+  "platforms": [
+   "Windows"
+  ],
+  "developer": "Firefly Studios",
+  "price": null,
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2153760/c10b801e40c8e04cd8a46f363639837b4921eeb2/header.jpg?t=1795688756",
+  "url": "https://store.steampowered.com/app/2153760/"
+ },
+ {
+  "id": "2376260",
+  "name": "Mariachi Legends",
+  "date": "2027-04-27",
+  "precision": "day",
+  "released": false,
+  "genres": [
+   "Action",
+   "Adventure",
+   "Indie"
+  ],
+  "platforms": [
+   "Windows"
+  ],
+  "developer": "Halberd Studios",
+  "price": null,
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2376260/07112e2fd4a5272bb6baa895ca302b1bd1caf387/header.jpg?t=1793897666",
+  "url": "https://store.steampowered.com/app/2376260/"
+ },
+ {
+  "id": "2017940",
+  "name": "Pony Island 2: Panda Circus",
+  "date": "2027-04-27",
+  "precision": "day",
+  "released": false,
+  "genres": [
+   "Adventure",
+   "Indie"
+  ],
+  "platforms": [
+   "Windows"
+  ],
+  "developer": "Daniel Mullins Games",
+  "price": null,
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2017940/header.jpg?t=1792018624",
+  "url": "https://store.steampowered.com/app/2017940/"
+ },
+ {
+  "id": "2861080",
+  "name": "Haunted Paws",
+  "date": "2027-05-01",
+  "precision": "month",
+  "released": false,
+  "genres": [
+   "Adventure",
+   "Indie"
+  ],
+  "platforms": [
+   "Windows"
+  ],
+  "developer": "LazyFlock",
+  "price": null,
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2861080/5663ddbf2c3536ce85bdde73c9b6eb7381f0896d/header.jpg?t=1793198245",
+  "url": "https://store.steampowered.com/app/2861080/"
+ }
+]
