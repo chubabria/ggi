@@ -92,13 +92,23 @@
   },
   {
     "name": "Papacubec Games",
-    "missing": "ნებისმიერი წყარო, რომელსაც სკრიპტი ხსნის: ძებნის შედეგებით სტუდია თბილისშია, მაგრამ thegdwc.com სკრიპტს ENOTFOUND-ს უბრუნებს, designrush და clutch კი HTTP 403-ს. საკუთარი საიტი ვერ ვიპოვე.",
+    "missing": "მეორე დამოუკიდებელი წყარო საქართველოსთან კავშირზე, რომელსაც სკრიპტი ხსნის. ახლა ნაპოვნია საკუთარი საიტი: papacubec.com/contacts-ზე წერია „Address Georgia, Tbilisi, 0100“ და „© 2025 PapaCubec Art“; Steam-ზე დეველოპერის გვერდია „PapaCubec Games“ (Ghost Shadow, RushOut, Fun2Box, გამოსვლის თარიღის გარეშე), მაგრამ Steam, itch.io და wnhub ადგილს არ ახსენებენ. thegdwc.com სკრიპტს ENOTFOUND-ს უბრუნებს, designrush, clutch და fiverr HTTP 403-ს, A MAZE-ის გვერდი TLS შეცდომას. სახელი საიტზე „PapaCubec“ წერია, Steam-ზე „PapaCubec Games“.",
     "tried": [
       "https://thegdwc.com/teams/papacubec",
       "https://www.designrush.com/agency/profile/papacubec-games",
-      "https://clutch.co/profile/papacubec"
+      "https://clutch.co/profile/papacubec",
+      "https://www.papacubec.com/contacts",
+      "https://papacubec.com/",
+      "https://store.steampowered.com/developer/Papacubec",
+      "https://store.steampowered.com/app/2108520/Ghost_Shadow/",
+      "https://papacubec.itch.io/",
+      "https://wnhub.io/zh/marketplace/products/15",
+      "https://2023.award.amaze-berlin.de/node/7298",
+      "https://www.designrush.com/agency/profile/papacubec",
+      "https://pro.fiverr.com/freelancers/papacubec",
+      "https://thegdwc.com/games/rushout"
     ],
-    "date": "2026-12-09"
+    "date": "2026-12-10"
   },
   {
     "name": "Sambrela",
@@ -140,5 +150,70 @@
       "https://apps.apple.com/us/app/id1611003698"
     ],
     "date": "2026-12-09"
+  },
+  {
+    "name": "OkoruDev",
+    "missing": "მეორე დამოუკიდებელი წყარო საქართველოსთან კავშირზე: gamespress-ის 2026 წლის 22 სექტემბრის პრესრელიზი იწყება „Tbilisi, Georgia“ და წერს „Solo developer OkoruDev“, Steam-ზე თამაში Max Bid (Coming soon) დეველოპერად OkoruDev-ს ასახელებს, მაგრამ ადგილს არ წერს; cogconnected იმავე პრესრელიზს გადმოსცემს და საქართველოს არ ახსენებს. საკუთარი საიტი ვერ ვიპოვე, Steam-ის გვერდზე მხოლოდ X-ის ბმულია.",
+    "tried": [
+      "https://www.gamespress.com/Solo-Developer-Announces-Max-Bid-an-Incremental-Game-About-Bidding-on-",
+      "https://store.steampowered.com/app/5266460/Max_Bid/",
+      "https://cogconnected.com/?p=393604",
+      "https://okorudev.itch.io/"
+    ],
+    "date": "2026-12-10"
+  },
+  {
+    "name": "Rat Race",
+    "missing": "მეორე დამოუკიდებელი წყარო საქართველოსთან კავშირზე: gamespress-ის 2026 წლის 4 დეკემბრის პრესრელიზი წერს „Rat Race is an indie game studio based in Tbilisi, Georgia“, Steam-ზე Corporeal: Fulfilment-ის დეველოპერია Rat Race (გამომცემელი Mythwright), მაგრამ Steam და mythwright.com ადგილს არ ახსენებენ. საკუთარი საიტი ვერ ვიპოვე. სახელი ზოგადი ფრაზაა, ძებნა ძნელია.",
+    "tried": [
+      "https://www.gamespress.com/Have-a-Stellar-Day-with-CORPOREAL-FULFILMENT-A-Story-Driven-Job-Sim-Wh",
+      "https://store.steampowered.com/app/5247450/Corporeal_Fulfilment/",
+      "https://mythwright.com/games/corporeal-fulfilment",
+      "https://mythwright.com/"
+    ],
+    "date": "2026-12-10"
+  },
+  {
+    "name": "Ripple Games",
+    "missing": "მეორე დამოუკიდებელი წყარო საქართველოსთან კავშირზე და თამაშის გვერდი: Georgia Today (2025 წლის 1 ნოემბერი) წერს „created by the Georgian startup Ripple Games“ (თამაში Chompocalypse), საკუთარ საიტზე (ripplegames.org) წერია, რომ თამაშებს აკეთებს, მაგრამ საქართველო არ ჩანს; სტატიაში მოცემული თამაშის ბმული HTTP 404-ს აბრუნებს. UNDP-ის გვერდი ვერ ვიპოვე.",
+    "tried": [
+      "https://georgiatoday.ge/chompocalypse-georgian-game-turns-waste-management-into-a-battle-against-monsters/",
+      "https://ripplegames.org/",
+      "https://ripplegames.org/game-chompocalypse",
+      "https://ripplegames.org/games",
+      "https://ripplegames.org/news",
+      "https://ripplegames.org/what-we-do"
+    ],
+    "date": "2026-12-10"
+  },
+  {
+    "name": "K.O.Jimas",
+    "missing": "მეორე დამოუკიდებელი წყარო საქართველოსთან კავშირზე და დათარიღებული მტკიცებულება ბოლო წლებიდან: ნაპოვნია მხოლოდ საკუთარი itch.io გვერდი („Indie game developers from Georgia, Tbilisi“, რამდენიმე ჯემის თამაში); ძებნა სხვას არაფერს აბრუნებს.",
+    "tried": [
+      "https://the-red-ghost-studio.itch.io/"
+    ],
+    "date": "2026-12-10"
+  },
+  {
+    "name": "Storm Bringer Studios",
+    "missing": "გასარკვევია ორი რამ. (1) ახლანდელი კავშირი საქართველოსთან: gamedeveloper.com (2013) წერს „first Georgian game company“, 80.lv (2015) „From Tbilisi to San-Francisco“, მაგრამ საკუთარ საიტზე მისამართი ტალინია („StormBringer Studios OÜ“). (2) დუბლიკატი ხომ არ არის: დამფუძნებელი კატალოგში უკვე არის ცალკე ჩანაწერად (Irakli Kokrashvili, VRKemono, ქალაქი „საზღვარგარეთ“). ბოლო წლების კვალი არის: App Store-ზე თამაში Tsikara (დეველოპერი StormBringer Studios, მიმოხილვა 2025 წლიდან), fab.com-ზე „Joined Sep 17, 2024“. moddb და indiedb სკრიპტს HTTP 403-ს უბრუნებენ.",
+    "tried": [
+      "https://www.gamedeveloper.com/audio/storm-bringer-studios-storm-is-rising-this-time-from-georgia-",
+      "https://80.lv/articles/storm-bringer-studios",
+      "https://www.stormbringerstudios.com/",
+      "https://apps.apple.com/us/app/-/id6739938729",
+      "https://www.fab.com/sellers/StormBringer/about",
+      "https://www.moddb.com/members/abnormalia",
+      "https://www.gamefounders.com/?p=14747"
+    ],
+    "date": "2026-12-10"
+  },
+  {
+    "name": "DevLoneGames",
+    "missing": "ნებისმიერი მტკიცებულება, რომ დეველოპერი საქართველოდანაა: Steam-ზე თამაში Covid-26 (გამოსვლა 2026 წლის 21 აგვისტო) თბილისში ხდება და ქართული ენა აქვს, მაგრამ ეს სტუდიის ადგილს არ ადასტურებს. ძებნა სხვას არაფერს აბრუნებს.",
+    "tried": [
+      "https://store.steampowered.com/app/4825430/"
+    ],
+    "date": "2026-12-10"
   }
 ]
