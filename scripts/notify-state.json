@@ -75,6 +75,7 @@
    "game:wild-west-adventure"
   ],
   "f1zzi": [],
+  "felid-entertainment": [],
   "founder": [
    "game:abc-games-phonics-tracing",
    "game:baby-games-for-1-3-year-olds",
@@ -90,14 +91,23 @@
    "game:kids-cooking-games-for-2-5",
    "game:pet-games-for-kids",
    "game:toddler-space-learning-games",
-   "game:toy-phone-baby-learning-games"
+   "game:toy-phone-baby-learning-games",
+   "job:95af481df837",
+   "job:fc4754f9b3a5"
+  ],
+  "g5-entertainment": [
+   "job:4defac1cc844",
+   "job:7cb1a0fb05c2",
+   "job:a76a747e4882"
   ],
   "guram-beritashvili": [],
   "happy-bat-games": [
    "game:draft",
+   "game:eggcellent-vr",
    "game:mad-farm-vr",
    "game:snakes-vs-bricks"
   ],
+  "human-qube": [],
   "irakli-kokrashvili": [
    "game:ab-aeterno",
    "game:realms-of-eternity",
@@ -110,7 +120,8 @@
    "game:queue-queen"
   ],
   "lutor-games": [
-   "game:mountain-rescue-caucasus"
+   "game:mountain-rescue-caucasus",
+   "job:f0827bebe89b"
   ],
   "madmoa": [
    "game:dumbriel-magnificent-adventure-in-hell"
@@ -122,7 +133,8 @@
    "game:where-embers-stay"
   ],
   "mtatsminda-studio": [
-   "game:besos-shawarma"
+   "game:besos-shawarma",
+   "game:one-more-bite"
   ],
   "nebitula-games": [
    "game:blotosis",
@@ -131,13 +143,16 @@
   ],
   "nodari-kobakhidze": [],
   "ogd-one-guy-development": [],
+  "onyx-wings-studio": [],
   "prilansera": [],
   "revolt-entertainment": [
    "game:gatekeeper-simulator-inner-circle",
-   "game:the-seven-enchantments"
+   "game:the-seven-enchantments",
+   "game:unobserved"
   ],
   "rodi": [],
   "santawar-studio": [],
+  "shotx": [],
   "soapy": [],
   "softcurse-systems": [
    "game:fakechecker"
@@ -156,6 +171,13 @@
   ],
   "tiga": [
    "game:my-time-my-rules"
+  ],
+  "tripledot-studios": [
+   "job:acc8a402a071",
+   "job:b0e7682a65b4",
+   "job:c63ccb27496c",
+   "job:cae3f4bfe91c",
+   "job:f0158c52a12c"
   ],
   "wise-bu": [
    "game:fearless-crew"
