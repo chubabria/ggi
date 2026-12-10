@@ -35,7 +35,7 @@ test.describe('თამაშების ფილტრები', () => {
     await expect(chip(page, 'price', 'free')).toHaveAttribute('aria-pressed', 'true');
     await expect(page).toHaveURL(/\?price=free$/);
     await expect(page.getByText(`ნაჩვენებია ${free} / ${all.length} თამაში`)).toBeVisible();
-    await expect(visible(page).first().locator('.tag', { hasText: 'უფასო' })).toBeVisible();
+    await expect(visible(page).first().locator('.price.free')).toHaveText('უფასო');
 
     await chip(page, 'price', 'paid').click(); // ერთ ჯგუფში ორი არჩევანი = ან
     await expect(visible(page)).toHaveCount(free + paid);

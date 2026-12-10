@@ -1,7 +1,7 @@
 // მხარდაჭერის ზოლის ლოგიკა: ფერის ზონა, თანხის მოკლე ჩანაწერი, ვადა და ზოლის მთლიანი შიგთავსი.
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
-import { ZONE_MARKS, zone, shortMoney, tbilisiDay, monthEnd, daysBetween, untilLabel, leftLabel, deadlineOf, donationView, ariaOf } from '../../src/lib/donation.js';
+import { ZONE_MARKS, zone, shortMoney, tbilisiDay, monthEnd, daysBetween, untilLabel, leftLabel, deadlineOf, donationView, ariaOf, goalWhen } from '../../src/lib/donation.js';
 import { activeGoals, goalProgress } from '../../src/lib/finance.js';
 
 const monthly = { id: 'site-upkeep', type: 'recurring', title: 'საიტის შენახვა', target: 20, currency: 'USD' };
@@ -72,6 +72,22 @@ describe('თარიღები', () => {
     expect(deadlineOf({ ...once, deadline: 'მალე' }, '2026-12-09')).toBeNull();
     expect(deadlineOf(null, '2026-12-09')).toBeNull();
     expect(deadlineOf(monthly, 'x')).toBeNull();
+  });
+});
+
+describe('მიზნის ბარათის ვადა', () => {
+  it('ვადა და დარჩენილი დღეები', () => {
+    expect(goalWhen(deadlineOf({ type: 'recurring' }, '2026-12-10'))).toBe('31 დეკემბრამდე · დარჩა 21 დღე');
+    expect(goalWhen(deadlineOf({ deadline: '2026-12-10' }, '2026-12-10'))).toBe('10 დეკემბრამდე · ბოლო დღეა');
+  });
+  it('ვადის გარეშე ან გასული ვადით', () => {
+    expect(goalWhen(null)).toBe('ვადა ჯერ არ არის დანიშნული');
+    expect(goalWhen(deadlineOf({ type: 'one-time' }, '2026-12-10'))).toBe('ვადა ჯერ არ არის დანიშნული');
+    expect(goalWhen(deadlineOf({ deadline: '2026-12-01' }, '2026-12-10'))).toBe('ვადა ჯერ არ არის დანიშნული');
+    expect(goalWhen({})).toBe('ვადა ჯერ არ არის დანიშნული');
+  });
+  it('შესრულებულ მიზანზე ვადა აღარ ჩანს', () => {
+    expect(goalWhen(deadlineOf({ type: 'recurring' }, '2026-12-10'), true)).toBe('მიზანი შესრულდა');
   });
 });
 

@@ -57,14 +57,14 @@ test.describe('მთავარი გვერდის სლაიდერ
     await expect(nav(page)).toBeVisible();
     await pause(page);
     await expect(hero(page).locator('.slide')).toHaveCount(5);
-    await expect(count(page)).toHaveText('01 / 05');
+    await expect(count(page)).toHaveText('1 / 5');
     await expect(on(page)).toHaveAttribute('data-slide', 'home');
     await expect(on(page).locator('h1')).toBeVisible();
     await expect(nav(page).locator('[data-slider-bar]')).toHaveCount(5);
 
     // 2: თამაში კატალოგიდან
     await nav(page).locator('[data-slider-next]').click();
-    await expect(count(page)).toHaveText('02 / 05');
+    await expect(count(page)).toHaveText('2 / 5');
     await expect(on(page)).toHaveAttribute('data-slide', 'game');
     await expect(on(page).locator('.hero-kicker b')).toHaveText('თამაში');
     await expect(on(page).locator('.slide-title')).toHaveText('Hellven');
@@ -97,16 +97,16 @@ test.describe('მთავარი გვერდის სლაიდერ
 
     // 5: პოსტი
     await nav(page).locator('[data-slider-next]').click();
-    await expect(count(page)).toHaveText('05 / 05');
+    await expect(count(page)).toHaveText('5 / 5');
     await expect(on(page).locator('.hero-kicker')).toHaveText('პოსტი · დევლოგი · გეიმერი');
     await expect(on(page).locator('.slide-title')).toHaveText('პირველი თამაშის გაკვეთილები');
     await expect(on(page).locator('[data-slide-link]')).toHaveAttribute('href', new RegExp(`/posts/view/\\?id=${P1}$`));
 
     // ბოლოდან პირველზე და უკან
     await nav(page).locator('[data-slider-next]').click();
-    await expect(count(page)).toHaveText('01 / 05');
+    await expect(count(page)).toHaveText('1 / 5');
     await nav(page).locator('[data-slider-prev]').click();
-    await expect(count(page)).toHaveText('05 / 05');
+    await expect(count(page)).toHaveText('5 / 5');
     await noXss(page);
     await noOverflow(page);
   });
@@ -117,7 +117,7 @@ test.describe('მთავარი გვერდის სლაიდერ
     await pause(page);
     const bars = nav(page).locator('[data-slider-bar]');
     await bars.nth(2).click();
-    await expect(count(page)).toHaveText('03 / 05');
+    await expect(count(page)).toHaveText('3 / 5');
     await expect(bars.nth(2)).toHaveAttribute('aria-current', 'true');
     await expect(bars.nth(0)).not.toHaveAttribute('aria-current', 'true');
     await expect(hero(page).locator('.slide.is-on')).toHaveCount(1);
@@ -126,10 +126,10 @@ test.describe('მთავარი გვერდის სლაიდერ
     // კლავიატურით
     await bars.nth(2).focus();
     await page.keyboard.press('ArrowRight');
-    await expect(count(page)).toHaveText('04 / 05');
+    await expect(count(page)).toHaveText('4 / 5');
     await page.keyboard.press('ArrowLeft');
     await page.keyboard.press('ArrowLeft');
-    await expect(count(page)).toHaveText('02 / 05');
+    await expect(count(page)).toHaveText('2 / 5');
     await expect(hero(page)).toHaveAttribute('aria-roledescription', 'კარუსელი');
   });
 
@@ -138,23 +138,23 @@ test.describe('მთავარი გვერდის სლაიდერ
     await mockSupabase(page, { db: { 'rpc/home_slide_list': [game, post] } });
     await page.goto('/');
     await expect(nav(page)).toBeVisible();
-    await expect(count(page)).toHaveText('01 / 03');
+    await expect(count(page)).toHaveText('1 / 3');
     await page.clock.runFor(7200);
-    await expect(count(page)).toHaveText('02 / 03');
+    await expect(count(page)).toHaveText('2 / 3');
     const toggle = nav(page).locator('[data-slider-pause]');
     await expect(toggle).toHaveAttribute('aria-label', 'სლაიდების გაჩერება');
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-label', 'სლაიდების გაშვება');
     await page.clock.runFor(22000);
-    await expect(count(page)).toHaveText('02 / 03');
+    await expect(count(page)).toHaveText('2 / 3');
     await toggle.click();
     // ღილაკზე ფოკუსი რჩება, ამიტომ სლაიდი ჯერ არ იცვლება; ფოკუსის მოხსნის შემდეგ ისევ მიდის
     await page.clock.runFor(8000);
-    await expect(count(page)).toHaveText('02 / 03');
+    await expect(count(page)).toHaveText('2 / 3');
     await page.evaluate(() => document.activeElement.blur());
     await page.mouse.move(0, 0);
     await page.clock.runFor(7200);
-    await expect(count(page)).toHaveText('03 / 03');
+    await expect(count(page)).toHaveText('3 / 3');
   });
 
   test('ვისაც მოძრაობის შემცირება აქვს ჩართული, მასთან სლაიდი თავისით არ იცვლება', async ({ page }) => {
@@ -165,9 +165,9 @@ test.describe('მთავარი გვერდის სლაიდერ
     await expect(nav(page)).toBeVisible();
     await expect(nav(page).locator('[data-slider-pause]')).toHaveCount(0);
     await page.clock.runFor(30000);
-    await expect(count(page)).toHaveText('01 / 03');
+    await expect(count(page)).toHaveText('1 / 3');
     await nav(page).locator('[data-slider-next]').click();
-    await expect(count(page)).toHaveText('02 / 03');
+    await expect(count(page)).toHaveText('2 / 3');
   });
 
   test('რაც ვერ იხსნება, გამოტოვებულია; საეჭვო მისამართი ბმულად არ იქცევა', async ({ page }) => {

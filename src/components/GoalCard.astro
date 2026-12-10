@@ -1,52 +1,91 @@
 ---
-import { money, fmtDate, site } from '../config.js';
+// მიზნის ბარათი: რამდენია შეგროვებული, ფერი პროცენტს მიჰყვება (იგივე წესი, რაც მხარდაჭერის ზოლზე).
+// full: მხარდაჭერის გვერდის ვრცელი ვარიანტი აღწერით და ხარჯების ჩამონათვალით.
+import { site } from '../config.js';
 import { goalProgress } from '../lib/finance.js';
+import { donationView, goalWhen, ZONE_MARKS } from '../lib/donation.js';
 import { url } from '../lib/url.js';
 
 const { goal, full = false } = Astro.props;
-const { raised, pct } = goalProgress(goal);
+const v = donationView(goal, goalProgress(goal));
+const arrow = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>';
 ---
-<section class="goal panel">
-  <div class="goal-head">
-    <h3>{goal.title}</h3>
-    <span class="tags">
-      <span class="tag">{goal.type === 'recurring' ? `ყოველთვიური` : 'ერთჯერადი'}</span>
-      {goal.sample && <span class="tag accent">ნიმუში</span>}
-    </span>
-  </div>
-  <p class="muted small">{goal.description}</p>
-  <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={pct} aria-label={`${goal.title}: შევსებულია ${pct}%`}>
-    <span style={`width:${pct}%`}></span>
-  </div>
-  <p class="goal-nums">
-    <strong>{money(raised, goal.currency)}</strong>
-    <span class="muted"> / {money(goal.target, goal.currency)}{goal.period ? ` ${goal.period}` : ''} · {pct}%</span>
-  </p>
-  {goal.deadline && <p class="muted small">ვადა: {fmtDate(goal.deadline)}</p>}
-  {full && (
-    <dl class="small">
-      <dt>რაზე იხარჯება</dt>
-      <dd>{goal.breakdown.join(' · ')}</dd>
-      <dt>თუ მიზანი ვერ შეივსო</dt>
-      <dd>{goal.ifUnmet}</dd>
-      <dt>ზედმეტი თანხა</dt>
-      <dd>{goal.surplus}</dd>
-    </dl>
-  )}
-  {full
-    ? site.donateUrl
-      ? <a class="btn" href={site.donateUrl} target="_blank" rel="noopener">მხარი დაუჭირე</a>
-      : <p class="muted small">ონლაინ გადახდა მალე ჩაირთვება.</p>
-    : <a class="small" href={url('/support/')}>მხარი დაუჭირე →</a>}
-</section>
+{v && (
+  <section class:list={['goal', v.zone]} data-goal data-recurring={v.recurring ? '' : undefined} data-deadline={v.deadline || undefined} data-done={v.done ? '' : undefined}>
+    <div class="goal-head">
+      <h3>{goal.title}</h3>
+      <span class="pills">
+        <span class="pill">{goal.type === 'recurring' ? 'ყოველთვიური' : 'ერთჯერადი'}</span>
+        {goal.sample && <span class="pill sample">ნიმუში</span>}
+      </span>
+    </div>
+    {full && goal.description && <p class="goal-desc">{goal.description}</p>}
+    <div class="goal-nums">
+      <span><b>{v.raised}</b><span class="target"> / {v.target}{goal.period ? ` ${goal.period}` : ''}</span></span>
+      <span class="pct">{v.pct}%</span>
+    </div>
+    <div class="track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={v.pct} aria-label={`${goal.title}: შევსებულია ${v.pct}%`}>
+      <span class="fill" style={`width:${v.pct}%`}></span>
+      {ZONE_MARKS.map((m) => <i style={`left:${m}%`}></i>)}
+    </div>
+    <div class="goal-status">
+      <span class="dot" aria-hidden="true"></span>
+      <b>{v.status}</b>
+      <span data-goal-when>· {goalWhen(v.deadline ? { until: v.until, left: v.left } : null, v.done)}</span>
+    </div>
+    {full && (
+      <dl>
+        <dt>რაზე იხარჯება</dt>
+        <dd>{goal.breakdown.join(' · ')}</dd>
+        <dt>თუ მიზანი ვერ შეივსო</dt>
+        <dd>{goal.ifUnmet}</dd>
+        <dt>ზედმეტი თანხა</dt>
+        <dd>{goal.surplus}</dd>
+      </dl>
+    )}
+    {full
+      ? site.donateUrl
+        ? <a class="btn" href={site.donateUrl} target="_blank" rel="noopener">მხარი დაუჭირე</a>
+        : <p class="soon">ონლაინ გადახდა მალე ჩაირთვება.</p>
+      : <a class="go" href={url('/support/')}>მხარი დაუჭირე<Fragment set:html={arrow} /></a>}
+  </section>
+)}
+
+<script>
+  // „დარჩა N დღე“ ბრაუზერში თავიდან ითვლება: გვერდი შეიძლება რამდენიმე დღის წინ იყოს აწყობილი.
+  import { deadlineOf, tbilisiDay, goalWhen } from '../lib/donation.js';
+  for (const card of document.querySelectorAll('[data-goal]')) {
+    const done = card.hasAttribute('data-done');
+    const when = done ? null : deadlineOf(card.hasAttribute('data-recurring') ? { type: 'recurring' } : { deadline: card.dataset.deadline }, tbilisiDay());
+    card.querySelector('[data-goal-when]').textContent = `· ${goalWhen(when, done)}`;
+  }
+</script>
 
 <style>
-  .goal h3 { margin: 0; }
-  .goal-head { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; flex-wrap: wrap; margin-bottom: 8px; }
-  .bar { height: 12px; background: var(--bg); border: 1px solid var(--line); overflow: hidden; margin: 12px 0 8px; transform: skewX(-20deg); }
-  .bar span { display: block; height: 100%; background: repeating-linear-gradient(90deg, var(--red) 0 10px, transparent 10px 13px); }
-  .goal-nums { margin: 0 0 10px; }
-  dl { margin: 0 0 14px; }
-  dt { color: var(--muted); margin-top: 8px; }
-  dd { margin: 0; }
+  .goal { --c: #e5202e; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; padding: 20px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; }
+  .goal.mid { --c: #f5c542; }
+  .goal.high { --c: #22c57a; }
+  .goal-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+  h3 { margin: 0; font-size: 17px; font-weight: 700; line-height: 1.3; color: var(--white); }
+  .pills { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+  .pill { padding: 2px 9px; border: 1px solid #2c303a; border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--soft); white-space: nowrap; }
+  .pill.sample { border-color: #4a3f1c; background: #2a2410; color: var(--warn); }
+  .goal-desc { margin: 0; font-size: 14px; line-height: 1.55; color: var(--soft); }
+  .goal-nums { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .goal-nums b { font: 700 28px/1 var(--mono); letter-spacing: -1px; color: var(--white); }
+  .target { font-size: 14px; color: var(--muted); }
+  .pct { font: 700 18px var(--mono); color: var(--white); }
+  .track { position: relative; height: 10px; border-radius: 5px; background: #22252e; overflow: hidden; }
+  .fill { position: absolute; inset: 0 auto 0 0; border-radius: 5px; background: var(--c); }
+  .track i { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--panel); }
+  .goal-status { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 13px; color: var(--muted); }
+  .goal-status b { font-weight: 600; color: var(--text); }
+  .dot { flex: none; width: 8px; height: 8px; border-radius: 2px; background: var(--c); }
+  dl { margin: 0; font-size: 14px; line-height: 1.55; }
+  dt { margin-top: 8px; color: var(--muted); }
+  dt:first-child { margin-top: 0; }
+  dd { margin: 0; color: var(--text); }
+  .go { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-top: auto; font-size: 14px; font-weight: 700; color: var(--hot); }
+  .btn { align-self: flex-start; }
+  .soon { margin: 0; font-size: 13px; color: var(--muted); }
 </style>

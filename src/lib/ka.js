@@ -28,6 +28,20 @@ export function kaDay(d) {
   return date ? kaDate(new Date(date.getTime() + 4 * 3600e3), { utc: true }) : '';
 }
 
+// იგივე საქართველოს დროით, ნაწილებად: key „2026-12-10“ (დღეებად დასაჯგუფებლად), day „10 დეკემბერი“ (წლის გარეშე),
+// time „00:40“. მხოლოდ დღეს („2026-12-09“) საათი არ აქვს: time ცარიელია.
+export function kaParts(d) {
+  const date = valid(d);
+  if (!date) return { key: '', day: '', time: '' };
+  const t = new Date(date.getTime() + 4 * 3600e3);
+  const dateOnly = typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d.trim());
+  return {
+    key: t.toISOString().slice(0, 10),
+    day: `${t.getUTCDate()} ${MONTHS[t.getUTCMonth()]}`,
+    time: dateOnly ? '' : `${two(t.getUTCHours())}:${two(t.getUTCMinutes())}`,
+  };
+}
+
 // „9 დეკ. 2026, 15:04“, მნახველის ადგილობრივი დროით.
 export function kaDateTime(d) {
   const date = valid(d);

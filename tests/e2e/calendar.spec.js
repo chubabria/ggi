@@ -23,13 +23,13 @@ test('სიახლეებიდან და მთავარი გვ�
   await page.locator('[data-calendar-link]').click();
   await expect(page).toHaveURL(/\/calendar\/$/);
   await page.goto('/');
-  await expect(page.locator('[data-home-news] .ncard').first()).toBeVisible();
+  await expect(page.locator('[data-home-news] a.hrow').first()).toBeVisible();
   await expect(page.locator('a[href$="/calendar/"]').first()).toBeVisible();
 });
 
 test('ვრცელი ამბავი: თამაშის ბმული და წყაროს ღილაკი ტექსტის ბოლოს', async ({ page }) => {
   await page.goto('/news/');
-  await page.locator('[data-news-list] .ncard').first().click();
+  await page.locator('[data-news-list] [data-row]:visible').first().click();
   const links = page.locator('[data-news-links] a');
   expect(await links.count()).toBeGreaterThan(0);
   expect(await links.evaluateAll((els) => els.every((e) => e.target === '_blank' && e.rel.includes('noopener') && e.href.startsWith('https://')))).toBe(true);

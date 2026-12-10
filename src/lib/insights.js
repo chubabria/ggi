@@ -25,6 +25,7 @@ export const EVENTS = {
   demo_click: 'დემოზე გადასვლა (თამაშის ან ტესტირების გვერდიდან)',
   steam_playtest_click: 'Steam Playtest-ზე გადასვლა (თამაშის ან ტესტირების გვერდიდან)',
   news_read: 'სიახლის ბოლომდე წაკითხვა',
+  share: 'ბმულის გაზიარება (კოპირება ან Facebook)',
   video_play: 'ვიდეოს ჩართვა',
   video_watched: 'ვიდეოს ყურება',
   playtest_build: 'სატესტო ვერსიის გახსნა',

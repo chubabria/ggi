@@ -15,3 +15,19 @@ export function h(tag, props = {}, ...children) {
   return el;
 }
 export const fmtDate = (d) => kaDate(d);
+
+// ტექსტის კოპირება. ბრაუზერის ახალი გზა ზოგან არ მუშაობს (ფოკუსის გარეშე ჩანართი, აპში ჩაშენებული ბრაუზერი):
+// მაშინ ძველი გზით ვცდით. აბრუნებს true-ს მხოლოდ მაშინ, როცა ნამდვილად დაკოპირდა.
+export async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch { /* ქვემოთ ძველი გზა */ }
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.setAttribute('readonly', '');
+  ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+  document.body.append(ta);
+  ta.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch { ok = false; }
+  ta.remove();
+  return ok;
+}

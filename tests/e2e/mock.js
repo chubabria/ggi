@@ -49,6 +49,11 @@ export async function openMenu(page) {
 
 export async function mockSupabase(page, { signedIn = false, db = {}, fail = {}, captcha = 'ok' } = {}) {
   const calls = [];
+  // გარე სურათები (თამაშების ყდები, სიახლეების ფოტოები) ტესტში ქსელიდან არ იტვირთება: გვერდის ჩატვირთვა სხვის
+  // სერვერის სისწრაფეზე არ უნდა იყოს დამოკიდებული. ყველა ერთ პატარა სურათს იღებს; ტესტი, რომელსაც კონკრეტული
+  // მისამართი სჭირდება, თავის წესს ამის შემდეგ ამატებს და ის იმარჯვებს.
+  await page.route((u) => u.hostname !== 'localhost' && u.hostname !== '127.0.0.1', (route) =>
+    (route.request().resourceType() === 'image' ? route.fulfill({ status: 200, contentType: 'image/png', body: PNG }) : route.fallback()));
   await page.route('https://challenges.cloudflare.com/**', (route) =>
     captcha === 'blocked' ? route.abort() : route.fulfill({ status: 200, contentType: 'text/javascript', body: TURNSTILE(captcha) }));
   if (signedIn) {

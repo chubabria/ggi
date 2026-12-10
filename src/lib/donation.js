@@ -54,6 +54,13 @@ export function deadlineOf(goal, today) {
   return days == null || days < 0 ? null : { day, until: untilLabel(day), left: leftLabel(days) };
 }
 
+// მიზნის ბარათის ხაზი სტატუსის გვერდით: „31 დეკემბრამდე · დარჩა 21 დღე“. when = deadlineOf-ის შედეგი.
+export function goalWhen(when, done = false) {
+  if (done) return 'მიზანი შესრულდა';
+  if (!when || !when.until) return 'ვადა ჯერ არ არის დანიშნული';
+  return [when.until, when.left].filter(Boolean).join(' · ');
+}
+
 // ზოლის სახელი ეკრანის წამკითხველისთვის: ვადა ბრაუზერში ახლდება, ამიტომ ცალკე ემატება.
 export const ariaOf = (base, when) => `${base}${when ? `, ვადა ${when.until}, ${when.left}` : ''}. შემოწირე`;
 

@@ -53,8 +53,8 @@ test('არარსებული გვერდი 404-ს აჩვენ�
 
 test('სიახლის გვერდი იხსნება სიიდან', async ({ page }) => {
   await page.goto('/news/');
-  const first = page.locator('[data-news-list] .ncard').first();
-  const title = (await first.locator('strong').textContent()).trim();
+  const first = page.locator('[data-news-list] [data-row]:visible').first();
+  const title = (await first.locator('.ttl').textContent()).trim();
   await first.click();
   await expect(page.locator('h1')).toHaveText(title);
 });

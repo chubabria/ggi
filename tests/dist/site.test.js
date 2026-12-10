@@ -839,6 +839,45 @@ describe('ივენთის გვერდი და მთავარი 
     expect(home.match(/<h1[\s>]/g)).toHaveLength(1);
   });
 
+  it('მთავარი გვერდი: ციფრები აწყობილ გვერდებს ემთხვევა, ამბები ყველაზე ახალია, თამაშები Steam-რევიუებით დალაგებული', () => {
+    const home = html('index.html');
+    const stat = Object.fromEntries([...home.matchAll(/<a class="stat"[^>]*href="([^"]+)"[^>]*><b[^>]*>(\d+)<\/b>/g)].map((m) => [m[1], Number(m[2])]));
+    const built = (dir) => pages.filter((p) => new RegExp(`^${dir}/[^/]+/index\.html$`).test(p.rel)).length;
+    expect(stat[`${BASE}games/`]).toBe(built('games'));
+    expect(stat[`${BASE}studios/`]).toBe(built('studios'));
+    expect(stat[`${BASE}news/`]).toBe(built('news'));
+    expect(stat[`${BASE}jobs/`]).toBe((html('jobs/index.html').match(/<article class="job"/g) || []).length);
+
+    const rows = [...home.matchAll(/<a class="hrow"[^>]*href="([^"]+)"[\s\S]*?<\/a>/g)];
+    expect(rows).toHaveLength(5);
+    const lead = html('news/index.html').match(/<a class="nlead"[^>]*href="([^"]+)"/)[1];
+    expect(rows[0][1]).toBe(lead);
+    for (const r of rows) {
+      // დრო HTML-ში სრული თარიღითაა ან საათით; ბრაუზერი მას დღევანდელ დღეს არგებს.
+      expect(r[0]).toMatch(/<time datetime="[^"]+"[^>]*data-key="\d{4}-\d{2}-\d{2}"[^>]*data-day="[^"]+"[^>]*data-time="\d{2}:\d{2}"/);
+    }
+
+    const totals = [...home.matchAll(/data-store-rating[^>]*>(?:<i[^>]*><\/i>)?Steam: \d+% დადებითი · ([\d ]+) რევიუ/g)].map((m) => Number(m[1].replace(/ /g, '')));
+    expect(totals).toHaveLength(4);
+    expect(totals).toEqual([...totals].sort((a, b) => b - a));
+    expect(home).toMatch(/<section class="join"[^>]*data-home-join/);
+    expect(home).not.toContain('class="news-meta');
+  });
+
+  it('თამაშის ბარათი: სტატუსი, ფასი და პლატფორმები ბარათზეა', () => {
+    const catalog = html('games/index.html');
+    const cards = [...catalog.matchAll(/<a class="game"[\s\S]*?<\/a>/g)].map((m) => m[0]);
+    expect(cards.length).toBe(pages.filter((p) => /^games\/[^/]+\/index\.html$/.test(p.rel)).length);
+    for (const c of cards) {
+      expect(c).toMatch(/<span class="pill status (released|in-development|prototype)"/);
+      expect(c).toMatch(/<strong class="ttl"[^>]*>[^<]+<\/strong>/);
+      expect(c).toMatch(/data-store-rating|შეფასება ჯერ არ არის/);
+      expect((c.match(/<span class="chip"[^>]*>[^<]+<\/span>/g) || []).length).toBeLessThanOrEqual(5);
+    }
+    expect(cards.some((c) => /class="pill price free"[^>]*>უფასო</.test(c))).toBe(true);
+    expect(cards.some((c) => /class="pill price"[^>]*>\$\d/.test(c))).toBe(true);
+  });
+
   it('სლაიდების მასალა: ყველა გამოქვეყნებული სიახლე და ყველა თამაში, იმავე ტექსტით, რაც ფაილშია', () => {
     const data = JSON.parse(fs.readFileSync(path.join(dist, 'news', 'slides.json'), 'utf8'));
     const news = frontmatter('news').filter((n) => !n.data.draft);
@@ -1097,9 +1136,9 @@ describe('სიახლეები: თარიღი საქართვ�
     const news = pages.filter((p) => /^news\/.+\/index\.html$/.test(p.rel));
     expect(news.length).toBeGreaterThan(0);
     let late = 0;
-    for (const p of [...news, pages.find((x) => x.rel === 'news/index.html')]) {
+    for (const p of news) {
       const found = times(p.html);
-      expect(found.length, p.rel).toBeGreaterThan(0);
+      expect(found.length, p.rel).toBe(1);
       for (const t of found) {
         expect(t.text, `${p.rel} ${t.iso}`).toBe(day(t.iso));
         if (new Date(t.iso).getUTCHours() >= 20) late++;
@@ -1107,6 +1146,51 @@ describe('სიახლეები: თარიღი საქართვ�
     }
     // ერთი მაინც უნდა იყოს ისეთი, სადაც UTC-ის დღე და საქართველოს დღე განსხვავდება, თორემ ტესტი არაფერს ამოწმებს.
     expect(late).toBeGreaterThan(0);
+  });
+
+  it('სიაში ამბავი საქართველოს დღის ქვეშ დგას და საათიც საქართველოსია', () => {
+    const html = pages.find((x) => x.rel === 'news/index.html').html;
+    const sections = html.split(/<section class="nday"/).slice(1);
+    expect(sections.length).toBeGreaterThan(0);
+    let rows = 0;
+    for (const sec of sections) {
+      const key = sec.match(/data-day="(\d{4}-\d{2}-\d{2})"/)[1];
+      for (const t of times(sec)) {
+        const local = new Date(new Date(t.iso).getTime() + 4 * 3600e3);
+        expect(local.toISOString().slice(0, 10), t.iso).toBe(key);
+        expect(t.text, t.iso).toBe(local.toISOString().slice(11, 16));
+        rows++;
+      }
+      expect(sec, key).toContain(`${Number(key.slice(8))} ${['იანვარი', 'თებერვალი', 'მარტი', 'აპრილი', 'მაისი', 'ივნისი', 'ივლისი', 'აგვისტო', 'სექტემბერი', 'ოქტომბერი', 'ნოემბერი', 'დეკემბერი'][Number(key.slice(5, 7)) - 1]}</h2>`);
+    }
+    expect(rows).toBeGreaterThan(0);
+    // დღეები ახლიდან ძველისკენ, გამეორების გარეშე.
+    const keys = sections.map((s) => s.match(/data-day="([^"]+)"/)[1]);
+    expect(keys).toEqual([...new Set(keys)].sort().reverse());
+  });
+
+  it('სიახლეების გვერდი: ყველა ამბავი HTML-შია, დიდი ბარათი ყველაზე ახალია, გამოსვლები კალენდრიდანაა', () => {
+    const html = pages.find((x) => x.rel === 'news/index.html').html;
+    const total = pages.filter((p) => /^news\/.+\/index\.html$/.test(p.rel)).length;
+    const topics = [...html.matchAll(/<a class="nrow"[^>]*data-topic="([a-z]+)"/g)].map((m) => m[1]);
+    expect(topics).toHaveLength(total);
+    // დიდი ბარათი სიის პირველი ამბავია.
+    const firstRow = html.match(/<a class="nrow"[^>]*>/)[0];
+    expect(firstRow).toContain('data-lead-row');
+    expect(html.match(/data-lead-row/g)).toHaveLength(1);
+    expect(html).toMatch(/<a class="nlead"[^>]*data-lead="[^"]+"/);
+    // გამოსვლების ჩანართი აღარ არის; გვერდითი ბლოკი Steam-ის გვერდებზე მიდის და კალენდარზე ბმული აქვს.
+    expect(html).not.toContain('data-tab="release"');
+    const rel = [...html.matchAll(/<a class="nrel-item"[^>]*>/g)].map((m) => m[0]);
+    expect(rel.length).toBeGreaterThan(0);
+    expect(rel.length).toBeLessThanOrEqual(6);
+    for (const a of rel) {
+      expect(a).toMatch(/href="https:\/\/store\.steampowered\.com\/app\/\d+\/"/);
+      expect(a).toMatch(/target="_blank"/);
+      expect(a).toMatch(/rel="noopener"/);
+    }
+    expect(html).toMatch(new RegExp(`<a[^>]*href="${BASE}calendar/"[^>]*data-calendar-link`));
+    expect(html).toContain('ადამიანი ყველას არ კითხულობს.');
   });
 
   // QA 6.3: ტექსტებს ადამიანი ყოველდღე არ კითხულობს, ამიტომ საიტი ამას არ ამტკიცებს.

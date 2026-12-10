@@ -3,7 +3,6 @@
 import { h } from './dom.js';
 
 export const SLIDE_MS = 7000;
-const pad = (n) => String(n).padStart(2, '0');
 
 // views = slideView-ის შედეგები (src/lib/slides.js). root = <section data-slider>, რომელშიც არის [data-slides] და [data-slider-nav].
 // აბრუნებს { go, next, prev, stop } ან null, თუ დასამატებელი არაფერია.
@@ -13,18 +12,18 @@ export function mountSlider(root, views, { interval = SLIDE_MS } = {}) {
   if (!track || !nav || !Array.isArray(views) || !views.length) return null;
 
   for (const v of views) {
+    // ტექსტი მარცხნივ, სურათი (თუ არის) მარჯვნივ; ვიწრო ეკრანზე სურათი ტექსტის ქვემოთ ჩამოდის.
     track.append(h('div', { class: `slide${v.image ? ' has-shot' : ''}`, 'data-slide': v.kind, 'data-ref': v.ref },
-      h('div', { class: 'hero-art', 'aria-hidden': 'true' },
-        v.image ? h('div', { class: 'shot' }, h('img', { src: v.image, alt: '', decoding: 'async' })) : [h('span', { class: 'stripe s1' }), h('span', { class: 'dots' })],
-        h('span', { class: 'stripe s2' }), h('span', { class: 'stripe s3' })),
       h('div', { class: 'wrap hero-in' },
-        h('p', { class: 'label slashes hero-kicker' }, h('b', {}, v.name), v.meta ? ` · ${v.meta}` : ''),
-        h('h2', { class: 'slide-title' }, v.title),
-        v.text && h('p', { class: 'lead' }, v.text),
-        h('div', { class: 'hero-cta' }, ...v.buttons.map((b, i) => h('a', {
-          class: i ? 'btn ghost' : 'btn', href: b.href, 'data-slide-link': '',
-          ...(b.out ? { target: '_blank', rel: 'nofollow ugc noopener noreferrer' } : {}),
-        }, b.label))))));
+        h('div', { class: 'hero-text' },
+          h('p', { class: 'hero-kicker' }, h('b', {}, v.name), v.meta ? ` · ${v.meta}` : ''),
+          h('h2', { class: 'slide-title' }, v.title),
+          v.text && h('p', { class: 'lead' }, v.text),
+          h('div', { class: 'hero-cta' }, ...v.buttons.map((b, i) => h('a', {
+            class: i ? 'btn ghost' : 'btn', href: b.href, 'data-slide-link': '',
+            ...(b.out ? { target: '_blank', rel: 'nofollow ugc noopener noreferrer' } : {}),
+          }, b.label)))),
+        v.image && h('div', { class: 'shot' }, h('img', { src: v.image, alt: '', decoding: 'async' })))));
   }
 
   const slides = [...track.children];
@@ -40,9 +39,9 @@ export function mountSlider(root, views, { interval = SLIDE_MS } = {}) {
   const toggle = h('button', { class: 'arrow pause', type: 'button', 'data-slider-pause': '', onclick: () => { paused = !paused; sync(); restart(); } });
   nav.replaceChildren(
     h('button', { class: 'arrow', type: 'button', 'aria-label': 'წინა სლაიდი', 'data-slider-prev': '', onclick: () => { go(at - 1); restart(); } }, '←'),
-    count,
-    h('span', { class: 'bars' }, ...bars),
     h('button', { class: 'arrow', type: 'button', 'aria-label': 'შემდეგი სლაიდი', 'data-slider-next': '', onclick: () => { go(at + 1); restart(); } }, '→'),
+    h('span', { class: 'bars' }, ...bars),
+    count,
     calm ? null : toggle);
 
   function sync() {
@@ -61,7 +60,7 @@ export function mountSlider(root, views, { interval = SLIDE_MS } = {}) {
       if (i === at) b.setAttribute('aria-current', 'true');
       else b.removeAttribute('aria-current');
     });
-    count.replaceChildren(h('b', {}, pad(at + 1)), ` / ${pad(total)}`);
+    count.textContent = `${at + 1} / ${total}`;
     toggle.textContent = paused ? '▶' : '❚❚';
     toggle.setAttribute('aria-label', paused ? 'სლაიდების გაშვება' : 'სლაიდების გაჩერება');
     root.dataset.sliderAt = String(at);
