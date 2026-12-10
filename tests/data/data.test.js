@@ -187,3 +187,10 @@ describe('გამომწერების შეტყობინებე
     }
   });
 });
+
+describe('გამოსვლების კალენდარი (src/data/releases.json)', () => {
+  it('ფაილი სწორია: უნიკალური თამაშები, თარიღი, https სურათი, Steam-ის ბმული', async () => {
+    const { validateReleases } = await import('../../scripts/lib/releases.mjs');
+    expect(validateReleases(json('src/data/releases.json'))).toEqual([]);
+  });
+});

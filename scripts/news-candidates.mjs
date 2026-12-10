@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseFeed, feedImages } from './lib/feed.mjs';
-import { topicOf, pick, RELEASES_URL, releaseAppIds, releaseFinding, checkNewsText, newsFileName, newsMarkdown, ogImage, safeImage, withImage, withoutImage } from './lib/news.mjs';
+import { topicOf, pick, RELEASES_URL, releaseAppIds, releaseFinding, checkNewsText, newsFileName, newsMarkdown, ogImage, safeImage, withImage, withoutImage, articleText, STORE_SEARCH, storeMatch, newsId } from './lib/news.mjs';
 import { QUESTIONS, fingerprint, reviewProblems } from './lib/review.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -33,6 +33,17 @@ async function get(url, accept) {
   return res.text();
 }
 
+async function articlePage(url) {
+  try {
+    const res = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0 (compatible; ggi-news-reader)', accept: 'text/html' }, signal: AbortSignal.timeout(15000) });
+    return res.ok ? await res.text() : '';
+  } catch { return ''; }
+}
+// თამაშის ბმული: აგენტი მხოლოდ სახელს ასახელებს (წყაროდან), ბმულს კოდი პოულობს Steam-ზე ზუსტი დამთხვევით.
+async function gameLink(name) {
+  if (!name) return null;
+  try { return storeMatch(JSON.parse(await get(STORE_SEARCH(name), 'application/json')), name); } catch { return null; }
+}
 // სურათი არასავალდებულოა: თუ გვერდი არ იხსნება ან სურათი არ აქვს, ამბავი უსურათოდ გამოდის.
 async function articleImage(url) {
   try {
@@ -88,6 +99,26 @@ if (cmd === 'images') {
     await sleep(300);
   }
   console.log(`\nსურათი დაემატა ${added} ამბავს, მოიხსნა ${removed}.`);
+} else if (cmd === 'refresh') {
+  // გამოქვეყნებული AI ამბები, რომელთა ტექსტი მოკლეა: სტატია თავიდან იკითხება და ამბავი რიგში ბრუნდება, რომ აგენტმა ვრცლად დაწეროს.
+  if (readJson(FINDINGS, null)) { console.log('findings.json უკვე არსებობს: ჯერ ის დაასრულე (check, რევიუ, apply).'); process.exit(1); }
+  const findings = [];
+  for (const file of fs.readdirSync(NEWS).filter((x) => x.endsWith('.md'))) {
+    const md = fs.readFileSync(path.join(NEWS, file), 'utf8').split(String.fromCharCode(13)).join('');
+    const head = md.split('---')[1] ?? ''; const body = md.split('---').slice(2).join('---').trim();
+    const val = (k) => { const m = new RegExp('^' + k + ': (.*)$', 'm').exec(head)?.[1]; if (!m) return undefined; try { return JSON.parse(m); } catch { return m; } };
+    if (val('ai') !== true || !val('sourceUrl') || val('topic') === 'release' || body.length >= 600) continue;
+    const page = await articlePage(val('sourceUrl'));
+    const text = articleText(page);
+    if (text.length < 1500) { console.log(`– ${file}: სტატია ვერ წაიკითხა ან მოკლეა, რჩება როგორც არის`); continue; }
+    const title = /<title[^>]*>([^<]*)<\/title>/i.exec(page)?.[1]?.replace(/\s+/g, ' ').trim() || val('title');
+    findings.push({ id: newsId(val('sourceUrl')), kind: 'news', topic: val('topic'), source: val('sourceName'), game: '', title, text, url: val('sourceUrl'), date: new Date(val('date')).toISOString(), image: val('image'), replaces: file });
+    console.log(`↻ ${file}`);
+    await sleep(400);
+  }
+  if (!findings.length) { console.log('გასაახლებელი ამბავი არ არის.'); process.exit(0); }
+  fs.writeFileSync(FINDINGS, JSON.stringify({ date: new Date().toISOString().slice(0, 10), findings, unreadable: [] }, null, 2) + String.fromCharCode(10));
+  console.log(`\nთავიდან დასაწერია ${findings.length} ამბავი: news-scout (scan-ის გარეშე, პირდაპირ findings.json-დან) და reviewer.`);
 } else if (cmd === 'scan') {
   if (!config?.enabled) { console.log('სიახლეების აგენტი პარამეტრებში გამორთულია (news.enabled).'); process.exit(0); }
   // მეორე ცდის ამბები ელოდება: წყაროებს თავიდან არ ვკითხულობთ, რომ ისინი არ დაიკარგოს.
@@ -114,9 +145,12 @@ if (cmd === 'images') {
   const limits = { world: config.world ? config.maxWorld : 0, piracy: config.piracy ? config.maxPiracy : 0 };
   const published = readJson(TITLES, []);
   const findings = pick(items, { seen, cutoff: Date.now() - config.days * 864e5, limits, published });
-  // სურათი: სტატიის საკუთარი გასაზიარებელი სურათი. გვერდიდან მხოლოდ ეს მისამართი გადმოდის; ტექსტს აგენტი ვერ ხედავს.
+  // სტატიის გვერდი ერთხელ იხსნება: იქიდან მოდის სურათი და ამბის ტექსტი (RSS-ის ამონარიდი შინაარსიანი ამბისთვის მწირია).
   for (const f of findings) {
-    f.image = await firstLoading([await articleImage(f.url), safeImage(feedImage.get(f.url))]);
+    const page = await articlePage(f.url);
+    f.image = await firstLoading([ogImage(page), safeImage(feedImage.get(f.url))]);
+    const body = articleText(page);
+    if (body.length > String(f.text ?? '').length) f.text = body;
     await sleep(300);
   }
 
@@ -172,10 +206,11 @@ if (cmd === 'images') {
     }
     const rp = reviewProblems('news', bundle, review);
     if (rp.length) { waiting++; console.log(`⏸ ${it.id}\n${list(rp)}`); continue; }
-    const file = newsFileName(it, taken); taken.add(file);
-    fs.writeFileSync(path.join(NEWS, file), newsMarkdown(it, text));
+    // replaces: უკვე გამოქვეყნებული მოკლე ამბავი, რომელიც თავიდან იწერება (refresh): ფაილი იგივე რჩება.
+    const file = it.replaces ?? newsFileName(it, taken); taken.add(file);
+    fs.writeFileSync(path.join(NEWS, file), newsMarkdown({ ...it, gameLink: await gameLink(text.game) }, text));
     console.log(`✓ ${it.id} → src/content/news/${file} [${it.topic}]`);
-    if (it.topic !== 'release') titles.push(it.title);
+    if (it.topic !== 'release' && !it.replaces) titles.push(it.title);
     mark(); done++;
   }
   if (cmd === 'apply') {
@@ -187,6 +222,6 @@ if (cmd === 'images') {
     if (retry.length) console.log(`მეორე ცდა სჭირდება ${retry.length} ამბავს: კიდევ ერთხელ news-scout (ის მათ თავიდან დაწერს) და reviewer.`);
   } else if (cmd === 'check') process.exitCode = bad ? 1 : 0;
 } else {
-  console.log('გამოყენება: node scripts/news-candidates.mjs scan | check | for-review | apply | images');
+  console.log('გამოყენება: node scripts/news-candidates.mjs scan | check | for-review | apply | images | refresh');
   process.exitCode = 1;
 }

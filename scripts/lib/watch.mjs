@@ -63,7 +63,7 @@ const strayNumbers = (ka, source) => {
 const hype = /!|საუკეთესო|უნიკალურ|გასაოცარ|არნახულ|შეუდარებელ/;
 
 // AI-ის დაწერილი ქართული ტექსტის შემოწმება. finding: { kind: 'game' | 'news', ... }; text: { summary } | { title, summary, body, tags } | { skip, reason }.
-export function checkText(finding, text) {
+export function checkText(finding, text, { bodyMax = 700 } = {}) {
   if (!text || typeof text !== 'object') return ['ტექსტი ჯერ არ არის'];
   if (text.skip === true && finding.kind === 'game') return ['თამაშს ვერ გამოტოვებ: skip მხოლოდ სიახლეზეა'];
   if (text.skip === true) return typeof text.reason === 'string' && text.reason.trim() ? [] : ['skip-ს მიზეზი (reason) სჭირდება'];
@@ -81,7 +81,7 @@ export function checkText(finding, text) {
     ka('summary', 260);
     for (const k of Object.keys(text)) if (k !== 'summary') p.push(`${k}: თამაშზე მხოლოდ summary იწერება, დანარჩენი მაღაზიიდან მოდის`);
   } else {
-    ka('title', 90); ka('summary', 200); ka('body', 700);
+    ka('title', 90); ka('summary', 200); ka('body', bodyMax);
     if (!Array.isArray(text.tags) || text.tags.length < 1 || text.tags.length > 3 || !text.tags.every((t) => typeof t === 'string' && t.trim())) p.push('tags: 1-3 თეგი');
   }
   const stray = strayNumbers([text.title, text.summary, text.body].filter(Boolean).join(' '), source);

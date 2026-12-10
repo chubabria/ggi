@@ -1,0 +1,106 @@
+---
+// თამაშების გამოსვლის კალენდარი. მონაცემი: src/data/releases.json (scripts/fetch-releases.mjs, კვირაში ერთხელ).
+// AI აქ არ არის: სახელი, თარიღი, ჟანრი, ფასი და სურათი პირდაპირ Steam-იდანაა.
+import Base from '../../layouts/Base.astro';
+import releases from '../../data/releases.json';
+import { MONTHS, MONTHS_SHORT } from '../../lib/ka.js';
+import { url } from '../../lib/url.js';
+
+const dayLabel = (e) => (e.precision === 'month' ? MONTHS[Number(e.date.slice(5, 7)) - 1] : `${Number(e.date.slice(8, 10))} ${MONTHS_SHORT[Number(e.date.slice(5, 7)) - 1]}`);
+const recent = releases.filter((e) => e.released).sort((a, b) => b.date.localeCompare(a.date));
+const upcoming = releases.filter((e) => !e.released);
+// თვეების მიხედვით; თვის შიგნით ჯერ ზუსტი თარიღები, ბოლოს „თვეში, დღე უცნობია“.
+const months = [];
+for (const e of upcoming) {
+  const key = e.date.slice(0, 7);
+  let m = months.find((x) => x.key === key);
+  if (!m) months.push(m = { key, title: `${MONTHS[Number(key.slice(5)) - 1]} ${key.slice(0, 4)}`, items: [] });
+  m.items.push(e);
+}
+for (const m of months) m.items.sort((a, b) => (a.precision === b.precision ? a.date.localeCompare(b.date) || a.name.localeCompare(b.name) : a.precision === 'day' ? -1 : 1));
+months.sort((a, b) => a.key.localeCompare(b.key));
+---
+<Base title="გამოსვლების კალენდარი" path="/calendar/" description="რა თამაშები გამოდის მალე და რა გამოვიდა ახლახან: ყველაზე მოლოდინიანი თამაშების კალენდარი Steam-ის მონაცემებით.">
+  <p class="cal-kicker">/// კალენდარი</p>
+  <h1>თამაშების გამოსვლები</h1>
+  <p class="muted cal-lead">
+    ყველაზე მოლოდინიანი და ახლახან გამოსული თამაშები Steam-ზე. თარიღი, ფასი და სურათი პირდაპირ Steam-იდანაა და კვირაში ერთხელ ახლდება; გამომცემელმა თარიღი შეიძლება გადაწიოს.{' '}
+    <a href={url('/news/')}>სიახლეები →</a>
+  </p>
+
+  {months.length > 0 && (
+    <nav class="cal-jump" aria-label="თვეები">
+      {recent.length > 0 && <a class="chip" href="#recent">ახლახან გამოვიდა <span>{recent.length}</span></a>}
+      {months.map((m) => <a class="chip" href={`#m-${m.key}`}>{m.title} <span>{m.items.length}</span></a>)}
+    </nav>
+  )}
+
+  {months.map((m) => (
+    <section class="cal-month" id={`m-${m.key}`} data-month={m.key}>
+      <h2>{m.title}</h2>
+      <div class="cal-grid">
+        {m.items.map((e) => (
+          <a class="rcard" href={e.url} target="_blank" rel="noopener" data-release={e.id}>
+            <span class="rshot">
+              <img src={e.image} alt="" loading="lazy" width="460" height="215" referrerpolicy="no-referrer" onerror="this.remove()" />
+              <span class:list={['rdate', { soft: e.precision === 'month' }]}>{dayLabel(e)}</span>
+            </span>
+            <span class="rbody">
+              <strong>{e.name}</strong>
+              <span class="rmeta small muted">{[e.genres.slice(0, 2).join(', '), e.developer].filter(Boolean).join(' · ')}</span>
+              <span class="rfoot small"><span class="muted">{e.platforms.join(' · ')}</span>{e.price && <b>{e.price}</b>}</span>
+            </span>
+          </a>
+        ))}
+      </div>
+    </section>
+  ))}
+
+  {recent.length > 0 && (
+    <section class="cal-month" id="recent" data-month="recent">
+      <h2>ახლახან გამოვიდა</h2>
+      <div class="cal-grid">
+        {recent.map((e) => (
+          <a class="rcard out" href={e.url} target="_blank" rel="noopener" data-release={e.id}>
+            <span class="rshot">
+              <img src={e.image} alt="" loading="lazy" width="460" height="215" referrerpolicy="no-referrer" onerror="this.remove()" />
+              <span class="rdate">{dayLabel(e)}</span>
+            </span>
+            <span class="rbody">
+              <strong>{e.name}</strong>
+              <span class="rmeta small muted">{[e.genres.slice(0, 2).join(', '), e.developer].filter(Boolean).join(' · ')}</span>
+              <span class="rfoot small"><span class="muted">{e.platforms.join(' · ')}</span>{e.price && <b>{e.price}</b>}</span>
+            </span>
+          </a>
+        ))}
+      </div>
+    </section>
+  )}
+
+  {!releases.length && <p class="muted">კალენდარი მალე შეივსება.</p>}
+</Base>
+
+<style>
+  .cal-kicker { margin: 0 0 4px; color: var(--hot); font: 700 .8rem var(--font); letter-spacing: .08em; }
+  .cal-lead { max-width: 760px; }
+  .cal-jump { display: flex; flex-wrap: wrap; gap: 6px; margin: 16px 0 6px; }
+  .chip { font: 600 .9rem var(--font); color: var(--text); background: var(--panel2); border: 1px solid transparent; border-radius: 999px; padding: 6px 14px; }
+  .chip:hover { border-color: var(--line2); text-decoration: none; }
+  .chip span { font-size: .75rem; opacity: .6; }
+  .cal-month { margin-top: 28px; scroll-margin-top: 90px; }
+  .cal-month h2 { margin: 0 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+  .cal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
+  .rcard { display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; color: var(--text); transition: border-color .15s, transform .15s; }
+  .rcard:hover { border-color: var(--line2); text-decoration: none; transform: translateY(-2px); }
+  .rcard:hover strong { color: var(--hot); }
+  .rshot { position: relative; display: block; aspect-ratio: 460 / 215; background: linear-gradient(135deg, #1b1f2e, #10131c); }
+  .rshot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .rdate { position: absolute; left: 10px; top: 10px; background: var(--red); color: var(--white); font: 700 .82rem var(--font); padding: 4px 10px; border-radius: 999px; }
+  .rdate.soft { background: #2a2f42; color: #c9cfe6; }
+  .rcard.out .rdate { background: #14301f; color: #7fe3a6; }
+  .rbody { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px 14px; flex: 1; }
+  .rbody strong { font-size: 1rem; line-height: 1.3; }
+  .rfoot { display: flex; justify-content: space-between; gap: 10px; margin-top: auto; padding-top: 4px; }
+  .rfoot b { color: var(--text); white-space: nowrap; }
+  @media (prefers-reduced-motion: reduce) { .rcard { transition: none; } .rcard:hover { transform: none; } }
+</style>

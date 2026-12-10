@@ -7,19 +7,20 @@ import { url } from '../../lib/url.js';
 
 const news = await publishedNews();
 // ჩანართები: თემა → სახელი. მისამართში ინახება (#piracy), რომ ჩანართზე ბმულის გაზიარება შეიძლებოდეს.
-const TABS = [['all', 'ყველა'], ['georgia', 'ქართული'], ['world', 'მსოფლიო'], ['release', 'გამოსვლები'], ['piracy', 'პირატობა']];
+const TABS = [['all', 'ყველა'], ['georgia', 'ქართული'], ['world', 'მსოფლიო'], ['piracy', 'პირატობა']];
 const count = (t) => (t === 'all' ? news.length : news.filter((p) => p.data.topic === t).length);
 ---
 <Base title="სიახლეები" path="/news/" description="გეიმინგის სიახლეები ქართულად: მსოფლიო ამბები, თამაშების გამოსვლები და პირატობის ამბები წყაროს ბმულით, და ქართული თამაშების სიახლეები.">
   <h1>სიახლეები</h1>
   <p class="muted">
-    მსოფლიო ამბებს AI გადმოსცემს მოკლედ, წყაროს ბმულით, და გამოქვეყნებამდე ადამიანი ამოწმებს.{' '}
+    მსოფლიო ამბებს AI გადმოსცემს მოკლედ, წყაროს ბმულით. გამოქვეყნებამდე ტექსტს კოდი და ცალკე AI გადამმოწმებელი ამოწმებს; ადამიანი ყველა ამბავს წინასწარ არ კითხულობს.
     <a href={url('/how-we-work/#news')}>როგორ მუშაობს</a>
   </p>
   <div class="tabs" data-news-tabs role="group" aria-label="თემა">
     {TABS.map(([key, label]) => (
       <button type="button" class="chip" aria-pressed={String(key === 'all')} data-tab={key}>{label} <span class="chip-n">{count(key)}</span></button>
     ))}
+    <a class="chip link" href={url('/calendar/')} data-calendar-link>გამოსვლების კალენდარი →</a>
   </div>
   <p class="small muted" data-tab-note="piracy" hidden>
     აქ მხოლოდ ამბებია: რა გატყდა, საიდან მოიხსნა დაცვა, რა დავებია. ჩამოსატვირთ ბმულებს და ინსტრუქციებს არ ვაქვეყნებთ.
@@ -46,6 +47,8 @@ const count = (t) => (t === 'all' ? news.length : news.filter((p) => p.data.topi
   .chip[aria-pressed='true'] { background: var(--red); border-color: var(--red); color: var(--white); }
   .chip:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
   .chip-n { font-size: .75rem; opacity: .6; }
+  .chip.link { background: transparent; border-color: var(--line2); margin-left: auto; }
+  .chip.link:hover { text-decoration: none; border-color: var(--hot); color: var(--hot); }
 </style>
 
 <script>

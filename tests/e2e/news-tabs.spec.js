@@ -14,7 +14,7 @@ test.describe('სიახლეების ჩანართები', () =
     const all = await topics(page);
     await expect(visible(page)).toHaveCount(all.length);
     await expect(tab(page, 'all')).toHaveAttribute('aria-pressed', 'true');
-    for (const key of ['georgia', 'world', 'release', 'piracy']) {
+    for (const key of ['georgia', 'world', 'piracy']) {
       await expect(tab(page, key).locator('.chip-n')).toHaveText(String(all.filter((t) => t === key).length));
     }
   });
@@ -22,7 +22,7 @@ test.describe('სიახლეების ჩანართები', () =
   test('ჩანართი მხოლოდ თავის თემას აჩვენებს და მისამართში იწერება', async ({ page }) => {
     await page.goto('/news/');
     const all = await topics(page);
-    for (const key of ['georgia', 'world', 'release', 'piracy']) {
+    for (const key of ['georgia', 'world', 'piracy']) {
       await tab(page, key).click();
       const n = all.filter((t) => t === key).length;
       await expect(visible(page)).toHaveCount(n);

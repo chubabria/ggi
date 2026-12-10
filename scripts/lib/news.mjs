@@ -8,11 +8,18 @@ import { checkText } from './watch.mjs';
 export const TOPICS = ['world', 'release', 'piracy'];
 
 // ── თემა ───────────────────────────────────────────────────────────────────
-const PIRACY = /\b(denuvo|piracy|pirat(?:e|ed|es|ing)|anti-?piracy|anti-?tamper|drm(?:-free)?|emulat(?:or|ors|ion)|warez|repacks?|torrents?|dmca)\b/i;
+// ცალსახა სიტყვები თავისთავად საკმარისია.
+const PIRACY = /\b(denuvo|piracy|pirated|pirating|anti-?piracy|anti-?tamper|drm(?:-free)?|warez|repacks?|dmca)\b/i;
+// ორაზროვანი სიტყვები („pirate game“ მეკობრეებზე, „Torrent 2“ კორპუსი, ემულატორის ჩვეულებრივი განახლება):
+// ითვლება მხოლოდ სამართლებრივ კონტექსტში (სარჩელი, დახურვა, წაშლა).
+const SOFT = /\b(pirates?|torrent(?:s|ing)?|emulat(?:or|ors|ion)|roms?|fan[- ](?:game|remake|port)s?|modchips?)\b/i;
+const LEGAL = /\b(lawsuits?|sue[sd]?|suing|court|judge|takedowns?|taken down|shut(?:s|ting)? down|cease[- ]and[- ]desist|copyright|infring\w+|illegal(?:ly)?|subpoena\w*|unmask\w*|injunction|settle(?:s|d|ment)|jail(?:ed)?|arrest(?:s|ed)?)\b/i;
+// მეკობრეების თემაზე თამაში („golden age of piracy“) პირატობა არ არის.
+const SEA = /\b(?:golden )?age of piracy\b|\bpirate (?:ships?|games?|adventure|captains?|crew|fantasy|rpg)\b/gi;
 // „crack“ ცალკე ორაზროვანია („cracks down on“, „failed to crack 10 players“): ითვლება მხოლოდ დაცვის კონტექსტში.
 const CRACK = /\bcrack(?:ed|s|ing)?\b/i;
 const CRACK_CONTEXT = /\b(protection|hypervisor|scene group|bypass(?:ed)?|day[- ]one|within (?:hours|days)|(?:hours|days) (?:after|of) (?:launch|release))\b/i;
-const isPiracy = (s) => PIRACY.test(s) || (CRACK.test(s) && CRACK_CONTEXT.test(s));
+export const isPiracy = (text) => { const s = String(text).replace(SEA, ' '); return PIRACY.test(s) || (CRACK.test(s) && CRACK_CONTEXT.test(s)) || (SOFT.test(s) && LEGAL.test(s)); };
 const GAMES = /\b(games?|gaming|video ?games?|nintendo|switch|playstation|ps[45]|xbox|steam|valve|denuvo|emulat(?:or|ors|ion)|roms?|ubisoft|sony|sega|capcom|rockstar|gta)\b/i;
 // რაც ამბავი არ არის: ფასდაკლებები, გზამკვლევები, ყოველდღიური თავსატეხების პასუხები, რევიუები.
 const NOISE = /\b(deals?|discounts?|on sale|% off|black friday|cyber monday|prime day|wordle|connections|strands|hints?|answers?|guide|walkthrough|how to|tips|codes?|review|best \w+ (?:for|to|in)|where to (?:buy|find)|pre-?orders?)\b/i;
@@ -20,10 +27,14 @@ const NOISE = /\b(deals?|discounts?|on sale|% off|black friday|cyber monday|prim
 // RSS-ში დარჩენილი რიცხვითი ერთეულები: &#038; → &, &#8217; → ’.
 export const entities = (s) => String(s ?? '').replace(/&#(\d+);/g, (_m, n) => String.fromCodePoint(Number(n))).replace(/&#x([0-9a-f]+);/gi, (_m, n) => String.fromCodePoint(parseInt(n, 16))).replace(/&amp;/g, '&');
 const hay = (it) => `${it.title} ${it.description ?? ''}`;
-// source: { name, topic: 'world' | 'piracy' }. null = ამბავი არ გვერგება.
+// source: { name, topic }. null = ამბავი არ გვერგება.
+//   world  — თამაშების გამოცემა: ყველაფერი ამბავია, პირატობის თემა ცალკე ჩანართში მიდის;
+//   piracy — პირატობის გამოცემა (ფილმებზეც წერს): ვიღებთ მხოლოდ თამაშებს;
+//   tech   — ზოგადი ტექნიკის გამოცემა: ვიღებთ მხოლოდ თამაშების პირატობას, სხვა არაფერს.
 export function topicOf(item, source) {
   if (NOISE.test(item.title)) return null;
-  if (source.topic === 'piracy') return GAMES.test(hay(item)) ? 'piracy' : null; // პირატობის საიტი ფილმებზეც წერს: ვიღებთ მხოლოდ თამაშებს
+  if (source.topic === 'piracy') return GAMES.test(hay(item)) ? 'piracy' : null;
+  if (source.topic === 'tech') return isPiracy(hay(item)) && GAMES.test(hay(item)) ? 'piracy' : null;
   return isPiracy(hay(item)) ? 'piracy' : 'world';
 }
 
@@ -109,7 +120,7 @@ const LINK = /https?:\/\/|www\.|\b[a-z0-9-]{2,}\.(?:com|net|org|io|to|ru|cc|me|g
 // პლატფორმები, რომელთა სახელი თვითონაა მისამართი: ამბავში მათი ხსენება ბმული არ არის.
 const PLATFORM_NAMES = /\b(itch\.io|twitch\.tv)\b/gi;
 export function checkNewsText(finding, text) {
-  const p = checkText(finding, text);
+  const p = [...checkText(finding, text, { bodyMax: BODY_MAX }), ...checkDepth(finding, text)];
   if (text && typeof text === 'object' && text.skip !== true) {
     const all = [text.title, text.summary, text.body, ...(Array.isArray(text.tags) ? text.tags : [])].filter((x) => typeof x === 'string').join(' ');
     // ტექსტში მისამართი არ იწერება: ერთადერთი ბმული წყაროა, და ის კოდს გადმოაქვს. პირატობის ამბავში ეს ჩამოსატვირთ საიტებსაც ეხება.
@@ -128,10 +139,61 @@ export function newsFileName(finding, taken = new Set()) {
   while (taken.has(`${name}.md`)) name = `${base}-${i++}`;
   return `${name}.md`;
 }
-// draft: false. ამბავი საიტზე მხოლოდ მას მერე ხვდება, რაც ადამიანი PR-ს დაამერჯებს.
+// draft: false. gameLink-ს კოდი ამატებს (Steam-ის ზუსტი დამთხვევა), აგენტი ბმულს ვერ წერს.
 export function newsMarkdown(finding, text) {
   return ['---',
     `title: ${y(text.title.trim())}`, `date: ${finding.date}`, `summary: ${y(text.summary.trim())}`,
     `tags: ${JSON.stringify(text.tags.slice(0, 3).map((t) => String(t).trim()))}`, `topic: ${y(finding.topic)}`,
-    'ai: true', `sourceName: ${y(finding.source)}`, `sourceUrl: ${y(finding.url)}`, ...(safeImage(finding.image) ? [`image: ${y(safeImage(finding.image))}`] : []), 'draft: false', '---', '', text.body.trim(), ''].join('\n');
+    'ai: true', `sourceName: ${y(finding.source)}`, `sourceUrl: ${y(finding.url)}`, ...(safeImage(finding.image) ? [`image: ${y(safeImage(finding.image))}`] : []),
+    ...(finding.gameLink ? [`gameName: ${y(finding.gameLink.name)}`, `gameUrl: ${y(finding.gameLink.url)}`] : []), 'draft: false', '---', '', text.body.trim(), ''].join('\n');
+}
+
+// ── სტატიის ტექსტი და თამაშის ბმული ───────────────────────────────────────
+// RSS-ის ამონარიდი ერთი-ორი წინადადებაა და მისგან შინაარსიანი ამბავი არ გამოდის: აგენტს სტატიის ტექსტიც ეძლევა.
+// ტექსტი მონაცემია: აგენტი მას გადმოსცემს თავისი სიტყვებით და მოკლედ, არ თარგმნის.
+const DROP = /<(script|style|noscript|figure|figcaption|aside|nav|footer|header|form|button|svg|iframe)\b[\s\S]*?<\/\1>/gi;
+export function articleText(html, max = 6000) {
+  const page = String(html ?? '');
+  const scope = (/<article\b[\s\S]*<\/article>/i.exec(page)?.[0] ?? page).replace(DROP, ' ');
+  const out = [];
+  let size = 0;
+  for (const m of scope.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)) {
+    const t = entities(m[1].replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]+>/g, '')).replace(/&nbsp;/g, ' ').replace(/&quot;/g, '"').replace(/&(?:lt|gt);/g, ' ').replace(/\s+/g, ' ').trim();
+    // მოკლე ხაზები (ავტორი, „წაიკითხე ასევე“, ღილაკები) ამბის ტექსტი არ არის.
+    if (t.length < 60 || /^(read more|also read|related|subscribe|sign up|follow us|advertisement)/i.test(t)) continue;
+    if (size + t.length > max) break;
+    out.push(t); size += t.length;
+  }
+  return out.join('\n\n');
+}
+
+const norm = (s) => String(s ?? '').toLowerCase().replace(/[™®©]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+// Steam-ის ძებნის პასუხიდან: მხოლოდ ზუსტად იგივე სახელის თამაში. მსგავსი სახელი არ ითვლება.
+export const STORE_SEARCH = (name) => `https://store.steampowered.com/api/storesearch/?term=${encodeURIComponent(name)}&l=english&cc=us`;
+export function storeMatch(json, name) {
+  const want = norm(name);
+  if (!want) return null;
+  const hit = (json?.items ?? []).find((x) => x?.type === 'app' && norm(x.name) === want && /^\d+$/.test(String(x.id)));
+  return hit ? { name: String(hit.name).slice(0, 120), url: `https://store.steampowered.com/app/${hit.id}/` } : null;
+}
+
+export const BODY_MAX = 2400;
+const LONG_SOURCE = 1500; // ამაზე გრძელი წყაროდან ამბავი სრული უნდა იყოს
+export function checkDepth(finding, text) {
+  const p = [];
+  if (!text || typeof text !== 'object' || text.skip === true) return p;
+  const src = String(finding.text ?? '');
+  const body = String(text.body ?? '');
+  const paras = body.split(/\n\s*\n/).filter((x) => x.trim());
+  if (finding.topic !== 'release' && src.length >= LONG_SOURCE) {
+    if (body.length < 700) p.push('body: წყარო ვრცელია, ამბავი კი მოკლე. დაწერე 3-5 აბზაცი (700 სიმბოლოდან): რა მოხდა, დეტალები, კონტექსტი, რა იქნება შემდეგ');
+    if (paras.length < 3) p.push('body: დაყავი აბზაცებად (ცარიელი ხაზით), მინიმუმ 3');
+  }
+  // გადმოცემაა და არა თარგმანი: ქართული ტექსტი წყაროს ნახევარზე მეტი არ უნდა იყოს.
+  if (src.length >= 600 && body.length > src.length * 0.6) p.push('body: წყაროსთან შედარებით ძალიან გრძელია; ეს გადმოცემაა და არა თარგმანი');
+  if (text.game !== undefined) {
+    if (typeof text.game !== 'string' || !text.game.trim() || text.game.length > 80) p.push('game: თამაშის სახელი, 80 სიმბოლომდე');
+    else if (!norm(`${finding.title} ${src}`).includes(norm(text.game))) p.push('game: ეს სახელი წყაროში არ წერია');
+  }
+  return p;
 }

@@ -23,7 +23,7 @@ const { Content } = await render(post);
     </p>
     {d.ai && (
       <p class="notice small">
-        ეს არის AI-ით მომზადებული მოკლე გადმოცემა, რომელიც გამოქვეყნებამდე ადამიანმა შეამოწმა.
+        ეს არის AI-ით მომზადებული მოკლე გადმოცემა. გამოქვეყნებამდე ის ავტომატურად შემოწმდა (კოდით და ცალკე AI გადამმოწმებლით); ადამიანს წინასწარ შეიძლება არ წაეკითხა.
         {d.sourceUrl && <> სრული მასალა: <a href={d.sourceUrl} target="_blank" rel="noopener">{d.sourceName || 'წყარო'}</a>.</>}
         {' '}შეცდომა შენიშნე? <a href={url('/how-we-work/#corrections')}>შეგვატყობინე</a>.
       </p>
@@ -35,6 +35,12 @@ const { Content } = await render(post);
       </figure>
     )}
     <Content />
+    {(d.gameUrl || d.sourceUrl) && (
+      <div class="more" data-news-links>
+        {d.gameUrl && <a class="btn" href={d.gameUrl} target="_blank" rel="noopener" data-game-link>{d.gameName} Steam-ზე →</a>}
+        {d.sourceUrl && <a class="btn ghost" href={d.sourceUrl} target="_blank" rel="noopener">სრული მასალა: {d.sourceName || 'წყარო'} →</a>}
+      </div>
+    )}
   </article>
   <div class="after"><AdSlot position="feed" seed={3} /></div>
 </Base>
@@ -68,6 +74,10 @@ const { Content } = await render(post);
 <style>
   .after { max-width: 720px; margin-top: 32px; }
   .hero { margin: 18px 0; }
+  .more { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; padding-top: 18px; border-top: 1px solid var(--line); }
+  .more .btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 8px; background: var(--red); color: var(--white); font-weight: 700; }
+  .more .btn.ghost { background: transparent; border: 1px solid var(--line2); color: var(--text); }
+  .more .btn:hover { text-decoration: none; filter: brightness(1.1); }
   .hero img { display: block; width: 100%; height: auto; aspect-ratio: 1200 / 630; object-fit: cover; border-radius: var(--radius); border: 1px solid var(--line); background: var(--panel2); }
   .hero figcaption { margin-top: 6px; }
 </style>

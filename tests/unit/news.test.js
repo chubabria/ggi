@@ -141,7 +141,7 @@ describe('წყაროები, პარამეტრები და რ
   const config = JSON.parse(fs.readFileSync(new URL('../../agents/config.json', import.meta.url), 'utf8')).news;
   it('ყოველ წყაროს აქვს სახელი, https მისამართი და თემა', () => {
     expect(sources.length).toBeGreaterThan(3);
-    for (const s of sources) { expect(s.name).toBeTruthy(); expect(s.url).toMatch(/^https:\/\//); expect(['world', 'piracy']).toContain(s.topic); }
+    for (const s of sources) { expect(s.name).toBeTruthy(); expect(s.url).toMatch(/^https:\/\//); expect(['world', 'piracy', 'tech']).toContain(s.topic); }
     expect(new Set(sources.map((s) => s.url)).size).toBe(sources.length);
   });
   it('პარამეტრებში ყველა თემა ირთვება და ითიშება', () => {
@@ -201,5 +201,64 @@ describe('სურათის მოხსნა', () => {
     const md = '---\ntitle: "x"\nsourceUrl: "https://e.com/a"\ndraft: false\n---\n\nტექსტი\n';
     expect(withoutImage(withImage(md, 'https://cdn.example.com/a.jpg'))).toBe(md);
     expect(withoutImage(md)).toBe(md);
+  });
+});
+
+describe('პირატობის ამოცნობა: ორაზროვანი სიტყვები', () => {
+  const world = { name: 'GameSpot', topic: 'world' }; const tech = { name: "Tom's Hardware", topic: 'tech' };
+  const it2 = (title, description = '') => ({ title, description });
+  it('მეკობრეების თამაში, კორპუსის სახელი და ემულატორის განახლება პირატობა არ არის', async () => {
+    const { topicOf } = await import('../../scripts/lib/news.mjs');
+    expect(topicOf(it2('Skull and Bones is free this week', 'Set in the golden age of piracy, wage naval war.'), world)).toBe('world');
+    expect(topicOf(it2('Fractal Design unveils Torrent 2 with two massive 200 mm fans'), world)).toBe('world');
+    expect(topicOf(it2('PS2 emulation comes to Apple TV 4K'), world)).toBe('world');
+    expect(topicOf(it2('Injustice 3 may have leaked early'), world)).toBe('world');
+  });
+  it('სამართლებრივ კონტექსტში იგივე სიტყვები პირატობაა', async () => {
+    const { topicOf } = await import('../../scripts/lib/news.mjs');
+    expect(topicOf(it2('Nintendo files lawsuit against Switch emulator developers'), world)).toBe('piracy');
+    expect(topicOf(it2('Fan remake taken down after copyright claim'), world)).toBe('piracy');
+    expect(topicOf(it2('Denuvo removed from another game'), world)).toBe('piracy');
+  });
+  it('ზოგადი ტექნიკის გამოცემიდან მხოლოდ თამაშების პირატობა მოდის', async () => {
+    const { topicOf } = await import('../../scripts/lib/news.mjs');
+    expect(topicOf(it2('New GPU breaks benchmark records'), tech)).toBe(null);
+    expect(topicOf(it2('CEO admitted authorizing torrenting of books, lawsuit claims'), tech)).toBe(null);
+    expect(topicOf(it2('Indie dev fights piracy by making pirated copies of the game brutally difficult'), tech)).toBe('piracy');
+  });
+});
+
+describe('სტატიის ტექსტი, სიღრმე და თამაშის ბმული', () => {
+  it('სტატიიდან მხოლოდ აბზაცები; მენიუ, სკრიპტი და მოკლე ხაზები არა', async () => {
+    const { articleText } = await import('../../scripts/lib/news.mjs');
+    const long = 'Rockstar confirmed that the online mode will arrive later than the single player campaign, according to the report.';
+    const html = `<nav><p>${long} NAV</p></nav><article><p>By Someone</p><p>${long}</p><script>var p = "<p>${long} SCRIPT</p>"</script><figure><figcaption><p>${long} CAPTION</p></figcaption></figure><p>Second <b>paragraph</b> &amp; more details about the release window and the platforms it targets.</p></article><p>${long} OUTSIDE</p>`;
+    const t = articleText(html);
+    expect(t.split('\n\n')).toHaveLength(2);
+    expect(t).toContain('Second paragraph & more details');
+    for (const bad of ['NAV', 'SCRIPT', 'CAPTION', 'OUTSIDE', 'By Someone', '<']) expect(t).not.toContain(bad);
+    expect(articleText('')).toBe('');
+    expect(articleText(`<p>${'x'.repeat(100)}</p><p>${'y'.repeat(100)}</p>`, 150).length).toBe(100);
+  });
+  it('Steam-ზე მხოლოდ ზუსტი სახელი ითვლება', async () => {
+    const { storeMatch } = await import('../../scripts/lib/news.mjs');
+    const json = { items: [{ type: 'app', id: 11, name: 'Hades II Soundtrack' }, { type: 'app', id: 12, name: 'Hades II' }, { type: 'bundle', id: 13, name: 'Hades II' }] };
+    expect(storeMatch(json, 'hades ii')).toEqual({ name: 'Hades II', url: 'https://store.steampowered.com/app/12/' });
+    expect(storeMatch(json, 'Hades')).toBe(null);
+    expect(storeMatch({}, 'Hades II')).toBe(null);
+    expect(storeMatch(json, '')).toBe(null);
+  });
+  it('ვრცელი წყაროდან მოკლე ამბავი არ გადის; თარგმანის სიგრძეც არა; game წყაროში უნდა ეწეროს', async () => {
+    const { checkDepth, newsMarkdown } = await import('../../scripts/lib/news.mjs');
+    const f = { topic: 'world', title: 'Hades II sells 5 million', text: 'Supergiant said Hades II sold well. '.repeat(60) };
+    expect(checkDepth(f, { body: 'მოკლე ტექსტი.' }).join()).toMatch(/3-5 აბზაცი/);
+    const body = ['პირველი აბზაცი. '.repeat(18), 'მეორე აბზაცი. '.repeat(18), 'მესამე აბზაცი. '.repeat(18)].join('\n\n');
+    expect(checkDepth(f, { body, game: 'Hades II' })).toEqual([]);
+    expect(checkDepth(f, { body, game: 'Elden Ring' }).join()).toMatch(/წყაროში არ წერია/);
+    expect(checkDepth(f, { body: 'გ'.repeat(1400) + '\n\nა\n\nბ' }).join()).toMatch(/თარგმანი/);
+    expect(checkDepth({ ...f, text: 'Short excerpt.' }, { body: 'ორი წინადადება. მეტი არ წერია.' })).toEqual([]);
+    expect(checkDepth(f, { skip: true, reason: 'x' })).toEqual([]);
+    const md = newsMarkdown({ ...f, date: '2026-12-08T10:00:00.000Z', source: 'Eurogamer', url: 'https://e.com/a', gameLink: { name: 'Hades II', url: 'https://store.steampowered.com/app/12/' } }, { title: 'სათაური', summary: 'მოკლედ', body, tags: ['Hades II'] });
+    expect(md).toContain('gameName: "Hades II"'); expect(md).toContain('gameUrl: "https://store.steampowered.com/app/12/"');
   });
 });
