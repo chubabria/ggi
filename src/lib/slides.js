@@ -2,6 +2,7 @@
 // წესებს ბაზა წყვეტს (supabase/migrations/017_home_slides.sql); აქ არის, როგორ იქცევა ბაზის სტრიქონი
 // სლაიდად (სათაური, ტექსტი, სურათი, ღილაკები) და ადმინის ფორმის შემოწმება გაგზავნამდე.
 import { KINDS as POST_KINDS, isPostId } from './posts.js';
+import { genreLabel } from './genres.js';
 import { dateRange, mediaUrl, ticketOf, isOver, todayTbilisi, fmtDay } from './events.js';
 
 // გასაღებები იგივეა, რაც ბაზაში.
@@ -48,7 +49,7 @@ export function slideView(row, { catalog = null, urls, supabaseUrl = '', today =
     if (!g || !str(g.name)) return null;
     const store = HTTPS.test(str(g.storeUrl)) ? { label: `${str(g.storeName) || 'მაღაზია'} ↗`, href: str(g.storeUrl), out: true } : null;
     return {
-      ...base, meta: [str(g.genre), str(g.developer)].filter(Boolean).join(' · '), title: str(g.name), text: clip(g.summary),
+      ...base, meta: [genreLabel(str(g.genre)), str(g.developer)].filter(Boolean).join(' · '), title: str(g.name), text: clip(g.summary),
       image: str(g.image) || null, buttons: [{ label: 'თამაშის გვერდი', href: `${urls.games}${ref}/` }, store].filter(Boolean),
     };
   }

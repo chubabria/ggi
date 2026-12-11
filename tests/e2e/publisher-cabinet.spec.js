@@ -222,7 +222,7 @@ test.describe('კაბინეტი: პარამეტრები', () 
     await expect(page.getByLabel('ქვეყანა', { exact: true })).toBeDisabled();
     await expect(page.getByLabel('ქვეყანა', { exact: true })).toHaveValue('პოლონეთი');
     const genres = page.getByRole('group', { name: 'ჟანრები' });
-    await genres.getByLabel('Puzzle', { exact: true }).check();
+    await genres.getByLabel('თავსატეხი', { exact: true }).check();
     await genres.getByLabel('Action', { exact: true }).uncheck();
     await page.getByRole('group', { name: 'პლატფორმები' }).getByLabel('Mobile').check();
     await page.getByLabel('ბიუჯეტი').fill('$50k-მდე');
@@ -240,7 +240,7 @@ test.describe('კაბინეტი: პარამეტრები', () 
     expect(sent.p).not.toHaveProperty('contact_email');
     expect(sent.p).not.toHaveProperty('name');
     expect(sent.p).not.toHaveProperty('country');
-    await expect(page.locator('[data-criteria] li')).toContainText(['Puzzle', 'Mobile', 'თითქმის მზა', '$50k-მდე']);
+    await expect(page.locator('[data-criteria] li')).toContainText(['თავსატეხი', 'Mobile', 'თითქმის მზა', '$50k-მდე']);
     await expect(page.locator('#pc-edit')).toHaveCount(0);
   });
 

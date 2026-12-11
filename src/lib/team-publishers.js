@@ -3,6 +3,7 @@
 // ბაზის ფუნქციები: src/lib/publishers.js (staff_publishers, decide_publisher, staff_pitches, decide_pitch).
 import { PLATFORMS, STAGES, OFFERS, LIMITS, PUBLISHER_STATUS, labels, stageLabel, placeText, numsText, initials, isAccepting, statusText } from './publishers.js';
 import { canDecideOwn, SELF_OK } from './roles.js';
+import { genreLabels } from './genres.js';
 
 const len = (s) => [...s].length;
 const text = (v) => String(v ?? '').trim();
@@ -25,7 +26,7 @@ export function deliveryText(p) {
 // კრიტერიუმების ჩიპები ერთ რიგად: ჟანრები, პლატფორმები, სტადიები, შეთავაზება.
 export function criteria(p) {
   const arr = (v) => (Array.isArray(v) ? v : []);
-  return [...arr(p?.genres).map(String), ...labels(p?.platforms, PLATFORMS), ...labels(p?.stages, STAGES), ...labels(p?.offers, OFFERS)];
+  return [...genreLabels(arr(p?.genres).map(String)), ...labels(p?.platforms, PLATFORMS), ...labels(p?.stages, STAGES), ...labels(p?.offers, OFFERS)];
 }
 
 export const PUB_CHECK = 'საიტი ცოცხალია, გამოცემული თამაშები ჩანს, მეილი კორპორატიულია.';
@@ -95,7 +96,7 @@ export function excludeArg(x, excluded) {
 // pitch → ბარათის ხედი. o: { gameName, studioName, gamesUrl, profileUrl, me, rank }.
 export function pitchView(x, o = {}) {
   const game = (o.gameName || String)(x?.game_slug ?? '');
-  const genres = (Array.isArray(x?.genres) ? x.genres : []).join(', ');
+  const genres = genreLabels(x?.genres).join(', ');
   const platforms = labels(x?.platforms, PLATFORMS).join(', ');
   const author = text(x?.display_name) || text(x?.username) || 'წევრი';
   const trailer = safeUrl(x?.trailer_url);

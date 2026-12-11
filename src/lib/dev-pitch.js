@@ -2,6 +2,7 @@
 // აქ მხოლოდ სუფთა ლოგიკაა (ტექსტები, დალაგება, სტატუსები); ბაზის გამოძახებები და სიტყვები src/lib/publishers.js-შია.
 // DOM-ს არ ეხება და ბაზის ტექსტს HTML-ად არ აქცევს: გვერდი ყველაფერს textContent-ით წერს.
 import { LIMITS, OFFERS, PLATFORMS, STAGES, DECLINE_REASONS, REPLY_STATUS, PITCH_STATUS, initials, labels, stageLabel, replyStatus } from './publishers.js';
+import { genreLabels } from './genres.js';
 
 const list = (v) => (Array.isArray(v) ? v : []);
 const str = (v) => String(v ?? '');
@@ -55,7 +56,7 @@ export function errorField(message) {
 export function matchRow(m, stage) {
   return {
     id: str(m?.publisher_id || m?.slug), name: str(m?.name), initials: initials(m?.name),
-    why: [list(m?.genre_hits).join(', '), labels(m?.platform_hits, PLATFORMS).join(', '), stage ? stageLabel(stage) : ''].filter(Boolean).join(' · '),
+    why: [genreLabels(list(m?.genre_hits)).join(', '), labels(m?.platform_hits, PLATFORMS).join(', '), stage ? stageLabel(stage) : ''].filter(Boolean).join(' · '),
     offers: list(m?.offer_hits).length ? `გთავაზობს: ${labels(m.offer_hits, OFFERS).join(', ')}` : '',
     demo: m?.is_demo === true, sent: m?.already_sent === true, willReceive: m?.will_receive === true,
   };

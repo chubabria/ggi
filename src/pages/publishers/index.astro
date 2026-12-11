@@ -5,6 +5,7 @@
 import Base from '../../layouts/Base.astro';
 import { allGames } from '../../lib/content.js';
 import { GENRE_CODES, PLATFORMS, STAGES, OFFERS, TABS, TEXTS, RULES } from '../../lib/publishers.js';
+import { genreLabel, sortGenres } from '../../lib/genres.js';
 import { url } from '../../lib/url.js';
 import '../../styles/publishers-public.css';
 
@@ -63,7 +64,7 @@ const RULE_LINES = [
         <legend class="sr-only">ფილტრები</legend>
         <span class="pub-sel">
           <label class="sr-only" for="f-genre">ჟანრი</label>
-          <select id="f-genre" data-f="genre"><option value="">ყველა ჟანრი</option>{GENRE_CODES.map((g) => <option value={g}>{g}</option>)}</select>
+          <select id="f-genre" data-f="genre"><option value="">ყველა ჟანრი</option>{sortGenres(GENRE_CODES).map((g) => <option value={g}>{genreLabel(g)}</option>)}</select>
         </span>
         <span class="pub-sel">
           <label class="sr-only" for="f-platform">პლატფორმა</label>

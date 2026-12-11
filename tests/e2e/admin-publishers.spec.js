@@ -144,7 +144,7 @@ test.describe('გუნდის გვერდი: გამომცემ�
     const card = item(page, `pitches:${X1}`);
     await expect(card.locator('.q-kind')).toHaveText('pitch გამომცემლებთან');
     await expect(card.locator('[data-q-who]')).toHaveAttribute('href', /\/games\/hellven\/$/);
-    await expect(card.locator('[data-q-facts] > *')).toHaveText(['Puzzle, Simulation · PC, Mobile · დემო', /^სტუდია: /, 'ავტორი: გეიმერი']);
+    await expect(card.locator('[data-q-facts] > *')).toHaveText(['თავსატეხი, სიმულაცია · PC, Mobile · დემო', /^სტუდია: /, 'ავტორი: გეიმერი']);
     await expect(card.locator('[data-q-facts] a')).toHaveAttribute('href', /\/profile\/\?u=gamer_one$/);
     await expect(card.locator('[data-q-chips] li')).toHaveText(['დაფინანსება', 'მარკეტინგი']);
     await expect(card.locator('[data-q-file]')).toHaveText(['▤deck', '▶ტრეილერი', '⛓ბილდი']);

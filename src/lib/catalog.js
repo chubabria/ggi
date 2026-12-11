@@ -2,6 +2,7 @@
 // row:   { name, developer, status, free, try, platforms: [], genre, reviews }
 // state: { status: 'all' | 'released' | 'upcoming', free, try, q, platform, genre, developer, sort }
 import { kaCompare } from './ka.js';
+import { genreLabel } from './genres.js';
 
 // რამდენი ბარათი ჩანს, სანამ „მეტის ჩვენებას“ დააჭერენ, და რამდენი ემატება ყოველ დაჭერაზე.
 export const PAGE = 12;
@@ -91,7 +92,7 @@ export function chipsOf(state) {
   if (state.status !== 'all') chips.push({ key: 'status', label: STATUS_TILES[state.status] });
   if (state.free) chips.push({ key: 'free', label: 'უფასო' });
   if (state.try) chips.push({ key: 'try', label: 'სცადე უფასოდ' });
-  for (const key of ['platform', 'genre', 'developer']) if (state[key]) chips.push({ key, label: state[key] });
+  for (const key of ['platform', 'genre', 'developer']) if (state[key]) chips.push({ key, label: key === 'genre' ? genreLabel(state[key]) : state[key] });
   if (state.q.trim()) chips.push({ key: 'q', label: `„${state.q.trim()}“` });
   return chips;
 }
