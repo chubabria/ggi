@@ -34,7 +34,7 @@ test.describe('კაბინეტი: წვდომა', () => {
     await page.goto('/dev/');
     await expect(page.getByRole('heading', { name: 'დეველოპერის კაბინეტი', level: 1 })).toBeVisible();
     await expect(page.locator('[data-dev] [data-state]')).toHaveText('კაბინეტი ანგარიშით მუშაობს.');
-    await expect(page.locator('[data-guest] a')).toHaveAttribute('href', /\/login\/$/);
+    await expect(page.locator('[data-guest] a')).toHaveAttribute('href', '/login/?next=%2Fdev%2F');
     await expect(page.locator('[data-view]')).toBeHidden();
     expect(rpc(calls, 'my_studios')).toEqual([]);
     await noOverflow(page);
@@ -297,6 +297,16 @@ test.describe('გუნდის გვერდი: დეველოპე�
     await expect(page.locator('[data-developers-admin]')).toBeHidden();
     expect(rpc(calls, 'sync_catalog')).toEqual([]);
     expect(rpc(calls, 'staff_studio_claims')).toEqual([]);
+  });
+
+  test('სუპერ ადმინი საკუთარ მოთხოვნას თვითონ წყვეტს: ღილაკები ჩანს, გვერდით შენიშვნა', async ({ page }) => {
+    const calls = await mockSupabase(page, { signedIn: true, db: adminDb(3) });
+    await page.goto('/admin/#developers');
+    const own = card(page, 1);
+    await expect(own.locator('[data-self-ok]')).toHaveText('საკუთარი განაცხადია. სუპერ ადმინი თვითონ წყვეტს; ჟურნალში ცალკე აღინიშნება.');
+    await expect(own).not.toContainText('სხვა ადმინი');
+    await own.locator('[data-approve]').click();
+    await expect.poll(() => rpc(calls, 'decide_studio_claim').filter((b) => b?.cid)).toEqual([{ cid: C2, verdict: 'approved', p_reason: '' }]);
   });
 
   test('ადმინის გვერდი გახსნისას ბაზას მთელ კატალოგს უგზავნის და მოთხოვნებს აჩვენებს', async ({ page }) => {

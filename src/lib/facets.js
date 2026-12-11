@@ -2,6 +2,14 @@ import { demoUrl, steamPlaytest } from './stats.js';
 
 // რა თვისებებით იფილტრება თითოეული ჩანაწერი. ერთ ადგილას, რომ გვერდი და ტესტი ერთსა და იმავეს იყენებდეს.
 export const priceLabels = { free: 'უფასო', paid: 'ფასიანი' };
+// თამაშის გვერდის „ფასი“: უფასო, მაღაზიის ფასი, ან — როცა ფასი არ ვიცით — გამოშვებულზე „ფასიანი“,
+// გამოუსვლელზე „ფასი ჯერ არ არის“ (გაყიდვა ჯერ არ დაწყებულა).
+export function priceText({ free, price, released }) {
+  if (free === true) return 'უფასო';
+  const p = String(price ?? '').trim();
+  if (p) return p;
+  return released ? 'ფასიანი' : 'ფასი ჯერ არ არის';
+}
 // „სცადე უფასოდ“: რას გაძლევს Steam ახლავე, თამაშის ყიდვის გარეშე.
 export const tryLabels = { demo: 'დემო', playtest: 'Steam Playtest' };
 export const aiLabels = { none: 'AI-ის გარეშე', used: 'AI გამოყენებულია' };

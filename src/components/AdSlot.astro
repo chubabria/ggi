@@ -6,6 +6,7 @@ import ads from '../data/ads.json';
 import { url, asset } from '../lib/url.js';
 import { pickAd } from '../lib/ads.js';
 import { statsOf, ratingLabel } from '../lib/stats.js';
+import { genreLabel } from '../lib/genres.js';
 
 // shape: 'box' = გვერდითი ჩარჩო წყვეტილი ხაზით (სიახლეები), 'card' = იგივე მთლიანი ბარათით (მთავარი),
 // 'row' = განიერი ზოლი სურათით მარცხნივ (მთავარი); მის გარეშე ძველი ზოლია. box ძველი სახელია shape="box"-ისთვის.
@@ -28,7 +29,7 @@ const rating = game ? (ratingLabel(statsOf(game.id)) || '').split(' · ')[0] : '
       <span class="adrow-text">
         <span class="adbox-label">{ad ? `რეკლამა · ${ad.sponsor}` : 'ქართული თამაში'}</span>
         <strong>{ad ? ad.title : game.data.name}</strong>
-        {!ad && <span class="adbox-sub">{[game.data.developer, game.data.genre, rating].filter(Boolean).join(' · ')}</span>}
+        {!ad && <span class="adbox-sub">{[game.data.developer, genreLabel(game.data.genre), rating].filter(Boolean).join(' · ')}</span>}
       </span>
       <span class="adrow-go">{ad ? 'გაიგე მეტი' : 'ნახე თამაში'}<Fragment set:html={arrow} /></span>
     </a>
@@ -46,7 +47,7 @@ const rating = game ? (ratingLabel(statsOf(game.id)) || '').split(' · ')[0] : '
         <a class="adbox-link" href={url(`/games/${game.id}/`)}>
           <img src={asset(game.data.image)} referrerpolicy="no-referrer" alt="" loading="lazy" width="640" height="360" onerror="this.remove()" />
           <strong>{game.data.name}</strong>
-          <span class="adbox-sub">{shape === 'card' ? `${game.data.developer} · ${game.data.genre}` : game.data.developer}</span>
+          <span class="adbox-sub">{shape === 'card' ? `${game.data.developer} · ${genreLabel(game.data.genre)}` : game.data.developer}</span>
         </a>
       )}
     </div>

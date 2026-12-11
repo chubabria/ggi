@@ -27,6 +27,16 @@ describe('noticeView', () => {
     const b = noticeView({ id: 2, kind: 'pitch_approved', data: { game: 'other', count: 3 }, created_at: '2026-12-11T07:40:00Z', read_at: '2026-12-11T08:00:00Z' }, opts);
     expect(b).toMatchObject({ title: '„other“: pitch დამტკიცდა', href: '/dev/', unread: false, tone: 'read' });
   });
+  it('რევიუ დაიმალა / ისევ ჩანს: თამაშის გვერდზე მიდის, მიზეზით', () => {
+    const hid = noticeView({ id: 5, kind: 'review_hidden', data: { review: 'r1', game: 'demo-game', reason: 'სპამი' }, created_at: '2026-12-11T07:40:00Z', read_at: null }, { ...opts, gamesUrl: '/ggi/games/' });
+    expect(hid).toEqual({ id: 5, title: '„Demo Game 1“: შენი რევიუ გუნდმა დამალა', text: 'მიზეზი: სპამი', href: '/ggi/games/demo-game/#reviews', when: 'დღეს, 11:40', unread: true, tone: 'warn' });
+    expect(noticeView({ id: 6, kind: 'review_hidden', data: { game: 'other' } }, opts)).toMatchObject({ text: 'რევიუ სხვებს აღარ უჩანს.', href: '/games/other/#reviews' });
+    const back = noticeView({ id: 7, kind: 'review_restored', data: { game: 'demo-game' }, created_at: '2026-12-11T07:40:00Z', read_at: null }, opts);
+    expect(back).toMatchObject({ title: '„Demo Game 1“: შენი რევიუ ისევ ჩანს', text: 'გუნდმა დამალვა მოხსნა.', href: '/games/demo-game/#reviews', tone: 'good' });
+    // უცნაური მისამართი ბმულში არ ჩადის
+    expect(noticeView({ id: 8, kind: 'review_hidden', data: { game: 'javascript:alert(1)' } }, opts).href).toBe('/games/');
+    expect(noticeView({ id: 9, kind: 'review_restored', data: {} }, opts)).toMatchObject({ title: '„თამაში“: შენი რევიუ ისევ ჩანს', href: '/games/' });
+  });
   it('ფერი სახეობით', () => {
     expect(noticeTone({ kind: 'pitch_answer', data: { answer: 'more_info' } })).toBe('info');
     expect(noticeTone({ kind: 'pitch_answer', data: { answer: 'declined' } })).toBe('bad');

@@ -1,6 +1,6 @@
 // როლების წესები საიტის მხარეს: რომელი ღილაკი ვის უჩანს და როგორ იკითხება ჟურნალი.
 import { describe, it, expect } from 'vitest';
-import { ROLE_RANK, ROLE_NAMES, assignableRoles, ACTION_NAMES, describeLog } from '../../src/lib/roles.js';
+import { ROLE_RANK, ROLE_NAMES, assignableRoles, ACTION_NAMES, describeLog, canDecideOwn, SELF_NOTE } from '../../src/lib/roles.js';
 
 describe('assignableRoles', () => {
   it('მოდერატორი და წევრი როლებს ვერ ცვლის', () => {
@@ -38,6 +38,17 @@ describe('describeLog', () => {
     expect(describeLog({ action: 'claim_approve', detail: { game: 'hellven' } })).toBe(' — hellven');
     expect(describeLog({ action: 'claim_reject', detail: {} })).toBe('');
     for (const a of ['review_hide', 'review_restore', 'points', 'badge_give', 'badge_take', 'role', 'claim_approve', 'claim_reject']) expect(ACTION_NAMES[a]).toBeTruthy();
+  });
+  it('სუპერ ადმინის საკუთარი გადაწყვეტილება ჟურნალში ცალკე ჩანს (detail.self)', () => {
+    expect(describeLog({ action: 'card_approve', detail: { game: 'hellven', name: 'Hellven', kind: 'edit', self: true } })).toBe(` — Hellven (შესწორება)${SELF_NOTE}`);
+    expect(describeLog({ action: 'studio_approve', detail: { studio: 'anti-gaming', self: true } })).toBe(` — anti-gaming${SELF_NOTE}`);
+    expect(describeLog({ action: 'pitch_return', detail: { game: 'hellven', reason: 'ტრეილერი', self: true } })).toBe(` — hellven — მიზეზი: ტრეილერი${SELF_NOTE}`);
+    expect(describeLog({ action: 'studio_approve', detail: { studio: 'anti-gaming', self: 'yes' } })).toBe(' — anti-gaming');
+    expect(SELF_NOTE).toBe(' — საკუთარი განაცხადი');
+  });
+  it('საკუთარ განაცხადს წყვეტს მხოლოდ სუპერ ადმინი', () => {
+    expect([0, 1, 2, 3].map(canDecideOwn)).toEqual([false, false, false, true]);
+    expect(canDecideOwn(undefined)).toBe(false);
   });
   it('უცნობი ან გაფუჭებული ჩანაწერი არ ტეხს', () => {
     for (const bad of [null, undefined, {}, { action: 'future_thing' }, { action: 'role' }]) expect(typeof describeLog(bad)).toBe('string');

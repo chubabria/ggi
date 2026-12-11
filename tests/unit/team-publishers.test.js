@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { siteLabel, deliveryText, criteria, publisherView, matchRows, matchLead, startExcluded, excludeArg, pitchView, noteArg, pitchDone, manageAction, manageRows, manageCounts, PUB_CHECK } from '../../src/lib/team-publishers.js';
 import { QUEUE_KINDS } from '../../src/lib/publishers.js';
+import { SELF_OK } from '../../src/lib/roles.js';
 import { WAITING, NAV, VIEWS, queueKind, queueHash } from '../../src/lib/team.js';
 
 const pub = (over = {}) => ({
@@ -57,6 +58,10 @@ describe('გამომცემლის განაცხადი', () => 
     expect(PUB_CHECK).toBe('საიტი ცოცხალია, გამოცემული თამაშები ჩანს, მეილი კორპორატიულია.');
     expect(v.self).toBe('');
     expect(publisherView(pub({ owner_id: 'me' }), { me: 'me' }).self).toMatch(/სხვა ადმინი/);
+    expect(publisherView(pub({ owner_id: 'me' }), { me: 'me', rank: 2 })).toMatchObject({ self: expect.stringMatching(/სხვა ადმინი/), selfOk: '' });
+    // სუპერ ადმინი საკუთარსაც წყვეტს: ღილაკები ჩანს, გვერდით შენიშვნა.
+    expect(publisherView(pub({ owner_id: 'me' }), { me: 'me', rank: 3 })).toMatchObject({ self: '', selfOk: SELF_OK });
+    expect(publisherView(pub(), { me: 'me', rank: 3 }).selfOk).toBe('');
     expect(publisherView(pub({ site: '', is_demo: false })).facts.some((f) => f.href)).toBe(false);
   });
 });
@@ -83,7 +88,7 @@ describe('pitch', () => {
     const v = pitchView(pitch({ build_url: 'https://itch.io/b', note: 'გთხოვთ' }), { gameName: () => 'Hellven', studioName: () => 'Anti', gamesUrl: '/games/', profileUrl: '/profile/', me: 'u2' });
     expect(v.label).toBe('pitch გამომცემლებთან');
     expect(v.who).toEqual({ text: 'Hellven', href: '/games/hellven/' });
-    expect(v.facts.map((f) => f.text)).toEqual(['Puzzle, Simulation · PC, Mobile · დემო', 'სტუდია: Anti', 'ავტორი: გეიმერი']);
+    expect(v.facts.map((f) => f.text)).toEqual(['თავსატეხი, სიმულაცია · PC, Mobile · დემო', 'სტუდია: Anti', 'ავტორი: გეიმერი']);
     expect(v.facts[2].href).toBe('/profile/?u=gamer_one');
     expect(v.files).toEqual([{ kind: 'deck', text: 'deck', deck: 'a/b.pdf' }, { kind: 'trailer', text: 'ტრეილერი', href: 'https://youtu.be/x' }, { kind: 'build', text: 'ბილდი', href: 'https://itch.io/b' }]);
     expect(v.chips.items).toEqual(['დაფინანსება']);
@@ -91,6 +96,8 @@ describe('pitch', () => {
     expect(v.matchLead).toBe('ემთხვევა 3 გამომცემელს; ზედმეტის მოხსნა შეგიძლია:');
     expect(v.self).toBe('');
     expect(pitchView(pitch(), { me: 'u1' }).self).toMatch(/სხვა ადმინი/);
+    expect(pitchView(pitch(), { me: 'u1', rank: 2 }).selfOk).toBe('');
+    expect(pitchView(pitch(), { me: 'u1', rank: 3 })).toMatchObject({ self: '', selfOk: SELF_OK });
     expect(pitchView(pitch({ deck_path: null, trailer_url: 'javascript:x' })).files).toEqual([]);
   });
   it('შენიშვნა 3–600 სიმბოლო; შედეგის წარწერა', () => {

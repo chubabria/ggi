@@ -21,6 +21,17 @@ test.describe('გამოწერა: სტუმარი', () => {
     await expect(box(page).locator('[data-member]')).toBeHidden();
   });
 
+  test('ფორმის ქვეშ წერია, რომ გამოწერა GGI-ის ანგარიშს ქმნის, ბმულით კონფიდენციალურობაზე', async ({ page }) => {
+    await mockSupabase(page);
+    await page.goto(PAGE);
+    const note = box(page).locator('[data-account-note]');
+    await expect(note).toBeVisible();
+    await expect(note).toContainText('GGI-ზე ანგარიშიც შეიქმნება');
+    await expect(note.getByRole('link', { name: 'რას ვინახავთ' })).toHaveAttribute('href', /\/privacy\/#subscriptions$/);
+    await note.getByRole('link').click();
+    await expect(page.locator('#subscriptions')).toBeVisible();
+  });
+
   test('მისამართის ჩაწერაზე იგზავნება დასადასტურებელი ბმული, რომელიც ამავე სტუდიაზე ბრუნდება', async ({ page }) => {
     const calls = await mockSupabase(page);
     await page.goto(PAGE);
@@ -78,9 +89,11 @@ test.describe('გამოწერა: სტუმარი', () => {
 test.describe('გამოწერა: შესული წევრი', () => {
   test('ერთი დაჭერით იწერს: იგზავნება მხოლოდ სტუდიის სლაგი', async ({ page }) => {
     const calls = await mockSupabase(page, { signedIn: true });
+    // შესულს ანგარიში უკვე აქვს: შენიშვნა ანგარიშის შექმნაზე სტუმრის ფორმაშია და მას არ უჩანს.
     await page.goto(PAGE);
     await expect(box(page).getByText(`მეილი მოვა მისამართზე ${USER.email}.`)).toBeVisible();
     await expect(page.locator('#sub-email')).toBeHidden();
+    await expect(box(page).locator('[data-account-note]')).toBeHidden();
     const btn = box(page).locator('[data-toggle]');
     await expect(btn).toHaveText('გამოწერა');
     await expect(btn).toHaveAttribute('aria-pressed', 'false');

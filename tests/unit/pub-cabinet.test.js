@@ -100,7 +100,7 @@ describe('ბარათი', () => {
   });
   it('მეტა: სტუდია, ჟანრები, პლატფორმები, სტადია; საჭიროებები ორ ენაზე', () => {
     const del = { genres: ['Puzzle', 'Simulation'], platforms: ['pc', 'mobile'], stage: 'demo', needs: ['funding', 'qa'] };
-    expect(deliveryMeta(del, { studio: 'Studio X' })).toBe('Studio X · Puzzle, Simulation · PC, Mobile · დემო');
+    expect(deliveryMeta(del, { studio: 'Studio X' })).toBe('Studio X · თავსატეხი, სიმულაცია · PC, Mobile · დემო');
     expect(deliveryMeta(del, { lang: 'en' })).toBe('Puzzle, Simulation · PC, Mobile · Demo');
     expect(deliveryMeta({})).toBe('');
     expect(needLabels(del)).toEqual(['დაფინანსება', 'QA']);
@@ -123,7 +123,7 @@ describe('ბარათი', () => {
 
 describe('კრიტერიუმები', () => {
   it('შეჯამება: კოდები წარწერებად, ცარიელი ბიუჯეტი არ ჩანს', () => {
-    expect(criteriaChips(pub())).toEqual(['Strategy', 'Simulation', 'PC', 'Console', 'Vertical slice', 'დემო', 'დაფინანსება', 'მარკეტინგი', '$20k–$150k']);
+    expect(criteriaChips(pub())).toEqual(['Strategy', 'სიმულაცია', 'PC', 'Console', 'Vertical slice', 'დემო', 'დაფინანსება', 'მარკეტინგი', '$20k–$150k']);
     expect(criteriaChips(pub({ budget: '' }), 'en')).toContain('Funding');
     expect(criteriaChips(pub({ budget: '  ' }))).not.toContain('');
     expect(criteriaChips(null)).toEqual([]);
@@ -150,7 +150,14 @@ describe('კრიტერიუმები', () => {
     expect(criteriaArgs({ ...f, responseDays: '99' }, pub()).error).toBeTruthy();
   });
   it('არჩევანი და მეილის სიხშირე', () => {
-    expect(choices().genres.map((g) => g.value)).toEqual(GENRE_CODES);
+    // იგივე კოდები, ეკრანზე ნაჩვენები სახელით დალაგებული: ქართულზე ჯერ ქართული სახელები, ინგლისურზე ანბანით.
+    const ka = choices().genres;
+    expect([...ka.map((g) => g.value)].sort()).toEqual([...GENRE_CODES].sort());
+    expect(ka.slice(0, 3)).toEqual([{ value: 'Survival', label: 'გადარჩენა' }, { value: 'Puzzle', label: 'თავსატეხი' }, { value: 'Racing', label: 'რბოლა' }]);
+    expect(ka.find((g) => g.value === 'Action').label).toBe('Action');
+    const en = choices('en').genres;
+    expect(en.map((g) => g.label)).toEqual(en.map((g) => g.value));
+    expect(en.find((g) => g.value === 'Puzzle').label).toBe('Puzzle');
     expect(choices('en').stages.find((s) => s.value === 'nearly_done').label).toBe('Nearly done');
     expect(freqOptions().map((o) => o.value)).toEqual(Object.keys(EMAIL_FREQ));
     expect(freqOf(pub({ email_freq: 'never' }))).toBe('never');

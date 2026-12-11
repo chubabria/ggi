@@ -11,6 +11,7 @@ import { gameFacets } from '../../lib/facets.js';
 import { optionsFrom } from '../../lib/filter.js';
 import { PAGE, SORTS, sortGames, tileCounts } from '../../lib/catalog.js';
 import { kaCompare } from '../../lib/ka.js';
+import { genreLabel, sortGenres } from '../../lib/genres.js';
 import { url } from '../../lib/url.js';
 
 // row: ის, რასაც ფილტრი და დალაგება კითხულობს; ბრაუზერში იგივე data-facets-იდან აიწყობა.
@@ -34,7 +35,7 @@ const tiles = [
 const values = (key) => optionsFrom(games, key).map((o) => o.value);
 const lists = [
   { key: 'platform', label: 'პლატფორმა', all: 'ყველა პლატფორმა', options: values('platform') },
-  { key: 'genre', label: 'ჟანრი', all: 'ყველა ჟანრი', options: values('genre') },
+  { key: 'genre', label: 'ჟანრი', all: 'ყველა ჟანრი', options: sortGenres(values('genre')) },
   { key: 'developer', label: 'დეველოპერი', all: 'ყველა დეველოპერი', options: values('developer').sort(kaCompare) },
 ];
 const chevron = '<svg class="gchev" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
@@ -79,7 +80,7 @@ const chevron = '<svg class="gchev" aria-hidden="true" width="14" height="14" vi
           <span class={`gfield g-${l.key}`}>
             <select data-select={l.key} aria-label={l.label}>
               <option value="">{l.all}</option>
-              {l.options.map((o) => <option value={o}>{o}</option>)}
+              {l.options.map((o) => <option value={o}>{l.key === 'genre' ? genreLabel(o) : o}</option>)}
             </select>
             <Fragment set:html={chevron} />
           </span>

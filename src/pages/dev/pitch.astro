@@ -215,6 +215,7 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, { name: g.
 <script>
   import { supabase, currentUser } from '../../lib/supabase.js';
   import { h } from '../../lib/dom.js';
+  import { genreLabel } from '../../lib/genres.js';
   import { debounce } from '../../lib/post-side.js';
   import { publishersApi, pitchArgs, deckCheck, deckPath, explain, DECK_BUCKET } from '../../lib/publishers.js';
   import { fileSize, noteCount, gameGate, editablePitch, prefill, errorField, matchRow, matchSummary, pitchStatusText } from '../../lib/dev-pitch.js';
@@ -373,7 +374,7 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, { name: g.
       if (g.error || !Array.isArray(g.data) || p.error || !Array.isArray(p.data)) { say('გვერდი ვერ ჩაიტვირთა. სცადე გვერდის განახლება.', true); return false; }
       games = g.data; pitches = p.data;
       if (!games.length) { say(''); $('[data-no-games]').hidden = false; form.hidden = true; $('[data-aside]').hidden = true; return true; }
-      const label = (x) => [gameName(x.game_slug), x.genres?.[0] || catalog[x.game_slug]?.genre].filter(Boolean).join(' · ');
+      const label = (x) => [gameName(x.game_slug), genreLabel(x.genres?.[0] || catalog[x.game_slug]?.genre || '')].filter(Boolean).join(' · ');
       el.game.replaceChildren(...games.map((x) => h('option', { value: x.game_slug }, label(x))));
       const wanted = keep || new URLSearchParams(location.search).get('game') || '';
       const open = games.find((x) => gameGate(x) === 'new' || gameGate(x) === 'edit');

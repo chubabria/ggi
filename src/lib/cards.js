@@ -1,6 +1,7 @@
 // თამაშის ბარათი, რომელსაც დეველოპერი თვითონ ამატებს ან ასწორებს. აქ არის ბარათის ველები და ზღვრები (იგივე, რაც
 // ბაზაში: supabase/migrations/015_game_cards.sql), ფორმის შემოწმება, ყდის სურათის წესები და შედარება არსებულთან.
-// ეს ფაილი არაფერს იმპორტავს: მას იყენებს საიტიც და რეპოში გადამტანი სკრიპტიც (scripts/import-cards.mjs).
+// მას იყენებს საიტიც და რეპოში გადამტანი სკრიპტიც (scripts/import-cards.mjs), ამიტომ იმპორტავს მხოლოდ სუფთა ფაილს (genres.js).
+import { genreLabel } from './genres.js';
 
 export const GENRES = ['Action', 'Adventure', 'Arcade', 'Card', 'Casual', 'Educational', 'Fighting', 'Hack and Slash', 'Horror', 'Indie',
   'Platformer', 'Puzzle', 'Racing', 'Rhythm', 'Roguelike', 'RPG', 'Sandbox', 'Shooter', 'Simulation', 'Sports',
@@ -103,6 +104,7 @@ export function show(card, key) {
     return [...PLATFORMS.filter((x) => list.includes(x)), ...list.filter((x) => !PLATFORMS.includes(x))].join(', ');
   }
   if (key === 'status') return STATUS[c.status] ?? c.status ?? '';
+  if (key === 'genre') return genreLabel(c.genre ?? '');
   if (key === 'price') return PRICE[priceOf(c)];
   if (key === 'ai') return AI[c.ai ?? ''] ?? '';
   if (key === 'hideRevenue') return c.hideRevenue ? 'არ ჩანს (დეველოპერის თხოვნით)' : 'ჩანს';
@@ -294,6 +296,18 @@ export const PHASE_TEXT = {
   failed: 'დამტკიცებულია, მაგრამ საიტზე ვერ გადავიდა',
   live: 'საიტზეა',
 };
+
+// გუნდის გვერდის ხაზი: ბაზა დამტკიცებისთანავე უშვებს გადატანას თუ არა (transfer_status, მიგრაცია 021).
+// st = { enabled, last_dispatch_at, code } ან null (ფუნქცია ჯერ არ არის / ვერ წაიკითხა: ხაზი არ ჩანს).
+// when = ბოლო გაშვების დრო უკვე ტექსტად (გვერდი აწყობს, ეს ფაილი არაფერს იმპორტავს). code = GitHub-ის პასუხი (204 = მიიღო).
+export function transferLine(st, when = '') {
+  if (!st || typeof st !== 'object') return '';
+  if (!st.enabled) return 'დამტკიცებისთანავე გაშვება გამორთულია (ბაზაში GitHub-ის გასაღები არ არის): გადატანა მხოლოდ განრიგით ეშვება.';
+  if (!st.last_dispatch_at) return 'დამტკიცებისთანავე გაშვება ჩართულია; ჯერ არ გაშვებულა.';
+  const code = Number(st.code);
+  const res = !st.code ? '' : code >= 200 && code < 300 ? ' (GitHub-მა მიიღო)' : ` (GitHub-მა არ მიიღო, კოდი ${code}: შეამოწმე გასაღები)`;
+  return `დამტკიცებისთანავე გაშვება ჩართულია. ბოლო ავტომატური გაშვება: ${when || '—'}${res}.`;
+}
 
 // scripts/cards-imported.json-ის შიგთავსი უსაფრთხო ფორმით: { done: [id…], skipped: { id: მიზეზი } }.
 export function importState(raw) {

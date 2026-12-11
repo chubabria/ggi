@@ -24,6 +24,9 @@ export const profile = (over = {}) => ({
   reviews: 3, helpful: 5, points: 30, ...over,
 });
 
+// roll_name-ის ნაგულისხმევი პასუხები რიგით (პროფილის 🎲 ღილაკი).
+export const ROLLED = ['მამაცი მოთამაშე', 'ჭკვიანი გეიმერი', 'მხიარული რაინდი'];
+
 // db: { review_feed: [...], profile_stats: [...], review_votes: [...], user_badges: [...] }
 // აბრუნებს `calls` მასივს: ყველა ჩაწერის მოთხოვნა (POST/PATCH/DELETE), რომ ტესტმა შეამოწმოს, რა გაიგზავნა.
 // captcha: 'ok' (ყალბი Turnstile მაშინვე ამოწმებს), 'stuck' (არასდროს ამთავრებს), 'blocked' (კოდი ვერ იტვირთება).
@@ -122,6 +125,8 @@ export async function mockSupabase(page, { signedIn = false, db = {}, fail = {},
     if (method !== 'GET') {
       calls.push({ method, table, query: Object.fromEntries(url.searchParams), body });
       if (fail[table]) return json(fail[table].status || 400, fail[table]);
+      // 🎲 (019): თუ ტესტმა თავისი პასუხი არ მისცა, ყოველ დაჭერაზე შემდეგი სახელი ROLLED სიიდან.
+      if (table === 'rpc/roll_name' && !(table in db)) return json(200, ROLLED[calls.filter((c) => c.table === table).length - 1] ?? ROLLED[0]);
       // db['rpc/<name>'] = ფუნქციის პასუხი, ან ფუნქცია (body) => პასუხი, როცა პასუხი არგუმენტებზეა დამოკიდებული
       if (table.startsWith('rpc/')) return json(200, (typeof db[table] === 'function' ? db[table](body) : db[table]) ?? null);
       return json(method === 'POST' ? 201 : 200, []);

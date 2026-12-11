@@ -54,7 +54,7 @@ test.describe('თამაშის გვერდი: სტუმარი',
     await expect(b.locator('[data-pt-facts]')).toContainText('2031');
     await expect(b.locator('[data-pt-facts] dd').last()).toHaveText('4');
     await expect(b.locator('[data-pt-guest]')).toContainText('+15 ქულა');
-    await expect(b.getByRole('link', { name: 'შედი ანგარიშში' })).toHaveAttribute('href', /\/login\/$/);
+    await expect(b.getByRole('link', { name: 'შედი ანგარიშში' })).toHaveAttribute('href', '/login/?next=%2Fgames%2Fhellven%2F');
     await expect(b.locator('[data-pt-member]')).toBeHidden();
     await expect(b.locator('[data-pt-form]')).toBeHidden();
     await expect(b.locator('[data-pt-mine]')).toBeHidden();
