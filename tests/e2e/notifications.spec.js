@@ -13,7 +13,7 @@ test('სტუმარი: შესვლის ბმული, ბაზა
   await page.goto('/notifications/');
   await expect(page.getByRole('heading', { level: 1, name: 'შეტყობინებები' })).toBeVisible();
   await expect(page.locator('[data-state]')).toHaveText('შეტყობინებების სანახავად შედი ანგარიშში.');
-  await expect(page.locator('[data-guest] a')).toHaveAttribute('href', /\/login\/$/);
+  await expect(page.locator('[data-guest] a')).toHaveAttribute('href', '/login/?next=%2Fnotifications%2F');
   await expect(page.locator('[data-list]')).toBeHidden();
   expect(rpc(calls, 'my_notifications')).toEqual([]);
 });

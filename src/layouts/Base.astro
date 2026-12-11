@@ -206,6 +206,22 @@ const analyticsOn = Boolean(import.meta.env.PUBLIC_POSTHOG_KEY);
     </script>
 
     <script>
+      // „შესვლა“ ბმულები (ზედა ზოლი, „დაწერე რევიუ“, კაბინეტი…) მიმდინარე გვერდს ატარებს: /login/?next=<გვერდი>, რომ შესვლის
+      // შემდეგ ადამიანი იქვე დაბრუნდეს (src/lib/return-to.js). გვერდზე არსებულ ბმულებს ჩატვირთვისას ვასწორებთ, მოგვიანებით
+      // დახატულებს (რევიუები, ჯილდოები…) კი შეხებისას: მისამართი ფილტრებით იცვლება, ამიტომ ყოველ ჯერზე თავიდან ვითვლით.
+      import { base } from '../lib/url.js';
+      import { loginHref } from '../lib/return-to.js';
+      const login = `${base}/login/`;
+      const fix = (a) => {
+        if (a instanceof HTMLAnchorElement && a.origin === location.origin && a.pathname === login) a.href = loginHref(login, location, base);
+      };
+      for (const a of document.querySelectorAll('a[href]')) fix(a);
+      for (const type of ['pointerdown', 'focusin', 'click']) {
+        document.addEventListener(type, (e) => fix(e.target instanceof Element ? e.target.closest('a[href]') : null), true);
+      }
+    </script>
+
+    <script>
       import { supabase } from '../lib/supabase.js';
       import { url } from '../lib/url.js';
       import { state as consentState, start, accept, decline, setMember } from '../lib/analytics.js';

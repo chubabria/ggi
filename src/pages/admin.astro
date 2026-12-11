@@ -568,6 +568,8 @@ const contentTiles = [
 
 <script>
   import { supabase, supabaseUrl, currentUser } from '../lib/supabase.js';
+  import { loginHref } from '../lib/return-to.js';
+  import { base as siteBase } from '../lib/url.js';
   import { h, fmtDate } from '../lib/dom.js';
   import { BADGES, POINTS } from '../lib/levels.js';
   import { ROLE_NAMES, ROLE_RANK, assignableRoles, ACTION_NAMES, describeLog, logSubject, canDecideOwn, SELF_OK } from '../lib/roles.js';
@@ -609,7 +611,7 @@ const contentTiles = [
   }
 
   if (!supabase) state.textContent = 'ანგარიშები ჯერ ჩართული არ არის.';
-  else if (!user) location.replace(root.dataset.loginUrl);
+  else if (!user) location.replace(loginHref(root.dataset.loginUrl, location, siteBase)); // შესვლის შემდეგ აქვე ბრუნდება
   else if (rank < 1) state.textContent = 'ეს გვერდი მხოლოდ GGI-ის გუნდისთვისაა.';
   else {
     state.hidden = true;
