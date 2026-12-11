@@ -202,7 +202,24 @@ describe('შიგთავსი', () => {
   it('თამაშების გვერდზე ყველა თამაში ჩანს და ყველას აქვს ფილტრის მონაცემები', () => {
     const html = pages.find((p) => p.rel === 'games/index.html').html;
     expect([...html.matchAll(/data-facets=/g)]).toHaveLength(games.length);
-    for (const key of ['price', 'platform']) expect(html).toContain(`data-key="${key}"`);
+    // ფილები: ყველა, სტატუსი ×2, უფასო, სცადე; სიები: პლატფორმა, ჟანრი, დეველოპერი; დალაგება.
+    expect([...html.matchAll(/<button type="button" class="tile [a-z]+"[^>]*data-key="([a-z]+)"/g)].map((m) => m[1])).toEqual(['all', 'status', 'status', 'price', 'try']);
+    for (const key of ['platform', 'genre', 'developer']) expect(html).toContain(`data-select="${key}"`);
+    expect(html).toMatch(/<select[^>]*data-sort[^>]*>(<option value="(def|pop|az)"[^>]*>[^<]+<\/option>){3}<\/select>/);
+    // ფილის რიცხვი = კატალოგის ფაილები.
+    const tile = (cls) => Number(html.match(new RegExp(`class="tile ${cls}"[\\s\\S]*?<span class="tile-n"[^>]*>(\\d+)<`))[1]);
+    expect(tile('all')).toBe(games.length);
+    expect(tile('rel')).toBe(games.filter((g) => g.data.status === 'released').length);
+    expect(tile('dev')).toBe(games.filter((g) => g.data.status !== 'released').length);
+    expect(tile('rel') + tile('dev')).toBe(tile('all'));
+    // სკრიპტამდე პირველი 12 ბარათი ჩანს, დანარჩენი hidden-ია; სკრიპტის გარეშე ყველა ჩანს.
+    const cells = [...html.matchAll(/<div class="cell"[^>]*>/g)].map((m) => m[0]);
+    expect(cells.filter((c) => !/\shidden/.test(c))).toHaveLength(Math.min(12, games.length));
+    expect(html).toContain('<noscript><style>#games .cell[hidden] { display: grid !important; }');
+    expect(html).toMatch(new RegExp(`data-more[^>]*>მეტის ჩვენება \\(<span[^>]*data-more-n[^>]*>${games.length - 12}</span>\\)`));
+    // ნაგულისხმევი რიგი: ჯერ გამოშვებული.
+    const status = [...html.matchAll(/<span class="pill status ([a-z-]+)"/g)].map((m) => m[1]);
+    expect(status.lastIndexOf('released')).toBeLessThan(status.findIndex((x) => x !== 'released') === -1 ? status.length : status.findIndex((x) => x !== 'released'));
   });
 
   it('ფინანსების გვერდზე ჟურნალის ყველა ჩანაწერი ჩანს', () => {
@@ -332,7 +349,10 @@ describe('გატესტე თამაში', () => {
       if (f.try.includes('demo')) tagged++;
     }
     expect(tagged).toBe(withDemo.length);
-    expect(/data-key="try"[^>]*data-value="demo"|data-value="demo"[^>]*data-key="try"/.test(catalog)).toBe(withDemo.length > 0);
+    // „სცადე უფასოდ“ ფილა ორივეს ითვლის: დემო ან Steam Playtest.
+    const tryTile = Number(catalog.match(/class="tile try"[\s\S]*?<span class="tile-n"[^>]*>(\d+)</)[1]);
+    expect(tryTile).toBe(cells.filter(([, facets]) => JSON.parse(unescape(facets)).try.length > 0).length);
+    expect(tryTile).toBeGreaterThanOrEqual(withDemo.length);
   });
 
   it('Steam Playtest: ტესტირების გვერდზე, თამაშის გვერდზე, ბარათზე და ფილტრში ზუსტად ის თამაშებია, რომლებზეც Steam-ზე ტესტი ღიაა', () => {
@@ -379,7 +399,10 @@ describe('გატესტე თამაში', () => {
       if (f.try.includes('playtest')) tagged++;
     }
     expect(tagged).toBe(withTest.length);
-    expect(/data-key="try"[^>]*data-value="playtest"|data-value="playtest"[^>]*data-key="try"/.test(catalog)).toBe(withTest.length > 0);
+    // „სცადე უფასოდ“ ფილა ორივეს ითვლის: დემო ან Steam Playtest.
+    const tryTile = Number(catalog.match(/class="tile try"[\s\S]*?<span class="tile-n"[^>]*>(\d+)</)[1]);
+    expect(tryTile).toBe(cells.filter(([, facets]) => JSON.parse(unescape(facets)).try.length > 0).length);
+    expect(tryTile).toBeGreaterThanOrEqual(withTest.length);
     expect(catalog).not.toContain('data-key="playtest"'); // ბაზის (GGI) ტესტები ფილტრში არ არის: ისინი ცალკე გვერდზეა
   });
 

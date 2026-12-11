@@ -82,7 +82,7 @@ test.describe('ბანერი: ახალი ვიზიტორი', ()
     await expect(box.getByRole('button', { name: 'თანახმა ვარ' })).toBeVisible();
     await expect(box.getByRole('button', { name: 'არა', exact: true })).toBeVisible();
     await expect(box.getByRole('link', { name: 'დაწვრილებით' })).toHaveAttribute('href', '/privacy/#analytics');
-    await page.locator('button.chip').first().click(); // საიტი ბანერის პასუხის გარეშეც მუშაობს
+    await page.locator('button.tile[data-key="price"]').click(); // საიტი ბანერის პასუხის გარეშეც მუშაობს
     await page.goto('/news/');
     await expect(banner(page)).toBeVisible(); // სანამ არ უპასუხებს, ყველა გვერდზე ჩანს
     await page.waitForTimeout(1200);
@@ -131,9 +131,9 @@ test.describe('უარი', () => {
     await page.goto('/games/');
     await banner(page).getByRole('button', { name: 'არა', exact: true }).click();
     await expect(banner(page)).toBeHidden();
-    await page.locator('button.chip').first().click();
+    await page.locator('button.tile[data-key="price"]').click();
     await page.reload();
-    await expect(page.locator('button.chip').first()).toBeVisible();
+    await expect(page.locator('button.tile[data-key="price"]')).toBeVisible();
     await expect(banner(page)).toBeHidden();
     await page.goto('/news/');
     await expect(banner(page)).toBeHidden();
@@ -152,7 +152,7 @@ test.describe('უარი', () => {
     await expect(banner(page)).toBeHidden();
     await expect(page.locator('[data-analytics-status]')).toHaveText('ანალიტიკა გამორთულია: შენი ბრაუზერი ითხოვს, არ გითვალთვალონ.');
     await page.goto('/games/');
-    await page.locator('button.chip').first().click();
+    await page.locator('button.tile[data-key="price"]').click();
     await page.waitForTimeout(1200);
     expect(ph.hits).toEqual([]);
     expect(await loadedChunks(page)).toEqual([]);
@@ -269,7 +269,7 @@ test.describe('თანხმობა', () => {
     await page.goto('/games/');
     await banner(page).getByRole('button', { name: 'თანახმა ვარ' }).click();
     await expect(banner(page)).toBeHidden();
-    const chip = page.locator('button.chip').first();
+    const chip = page.locator('button.tile[data-key="price"]');
     await chip.click();
     await expect(chip).toHaveAttribute('aria-pressed', 'true');
     await expect.poll(() => ph.hits.length, T).toBeGreaterThan(0);
@@ -284,7 +284,7 @@ test.describe('რას ვხედავთ: მოვლენები', ()
     await answered(page, 'yes');
     await page.goto('/games/');
     await expect.poll(() => names(ph), T).toContain('$pageview'); // დაჭერებს PostHog ჩატვირთვის შემდეგ იწერს
-    const chip = page.locator('button.chip[data-key="price"][data-value="free"]');
+    const chip = page.locator('button.tile[data-key="price"][data-value="free"]');
     await chip.click();
     await chip.click();
     const filters = () => ph.events.filter((e) => e.event === 'filter').map((e) => ({ key: e.properties.key, value: e.properties.value, on: e.properties.on }));
@@ -294,7 +294,7 @@ test.describe('რას ვხედავთ: მოვლენები', ()
     const attrs = new Set((click.properties.$elements || []).flatMap((el) => Object.keys(el).filter((k) => k.startsWith('attr__'))));
     expect([...attrs].sort()).toEqual(expect.arrayContaining(['attr__class', 'attr__data-key', 'attr__data-value']));
     for (const a of attrs) expect(['attr__class', 'attr__id', 'attr__href', 'attr__type', 'attr__name', 'attr__role', 'attr__aria-label', 'attr__aria-pressed', 'attr__aria-current', 'attr__data-key', 'attr__data-value', 'attr__data-store-link']).toContain(a);
-    expect(JSON.stringify(click)).not.toMatch(/data-groups|data-noun|data-astro|data-target/);
+    expect(JSON.stringify(click)).not.toMatch(/data-options|data-facets|data-name|data-astro|data-target/);
   });
 
   test('მაღაზიაზე გადასვლა: თამაში და მაღაზია', async ({ page, context }) => {
@@ -546,7 +546,7 @@ test.describe('რას ვხედავთ: მოვლენები', ()
     await answered(page, 'no');
     await context.route(/itch\.io/, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<p>store</p>' }));
     await page.goto('/games/');
-    await page.locator('button.chip').first().click();
+    await page.locator('button.tile[data-key="price"]').click();
     await page.goto('/games/hellven/');
     await page.locator('[data-store-link]').click();
     await page.waitForTimeout(1200);
@@ -565,7 +565,7 @@ test.describe('შესული წევრი', () => {
     await page.goto('/games/');
     await expect(page.locator('[data-auth] .me-name')).toHaveText('ტესტერი');
     await expect.poll(() => names(ph), T).toContain('$pageview');
-    await page.locator('button.chip').first().click();
+    await page.locator('button.tile[data-key="price"]').click();
     await expect.poll(() => names(ph), T).toContain('filter');
     for (const e of ph.events) {
       expect(e.properties.member, e.event).toBe(true);
@@ -652,7 +652,7 @@ test.describe('პასუხის შეცვლა კონფიდენ
     expect(await storage(page)).toEqual({ choice: 'no', posthog: [] }); // PostHog-მა თავიდან არაფერი ჩაწერა
 
     await page.goto('/games/');
-    await page.locator('button.chip').first().click();
+    await page.locator('button.tile[data-key="price"]').click();
     await page.waitForTimeout(1200);
     expect(ph.events.slice(before).map((e) => e.event)).toEqual([]);
     expect(await loadedChunks(page)).toEqual([]);

@@ -1,40 +1,329 @@
 ---
+// თამაშების კატალოგი: ფილები (სწრაფი ფილტრი), ძებნა, სიები, დალაგება, „მეტის ჩვენება“.
+// ლოგიკა: src/lib/catalog.js. სკრიპტის გარეშე ყველა ბარათი ჩანს ნაგულისხმევი რიგით.
 import Base from '../../layouts/Base.astro';
 import GameCard from '../../components/GameCard.astro';
-import FilterBar from '../../components/FilterBar.astro';
 import { allGames } from '../../lib/content.js';
 import { statsOf } from '../../lib/stats.js';
-import { gameFacets, priceLabels, aiLabels, tryLabels } from '../../lib/facets.js';
+import { gameFacets } from '../../lib/facets.js';
 import { optionsFrom } from '../../lib/filter.js';
-import { statusLabels } from '../../config.js';
+import { PAGE, SORTS, sortGames, tileCounts } from '../../lib/catalog.js';
+import { kaCompare } from '../../lib/ka.js';
 import { url } from '../../lib/url.js';
 
-const games = (await allGames()).map((game) => ({ game, facets: gameFacets(game.data, statsOf(game.id)) }));
-const groups = [
-  { key: 'price', label: 'ფასი', options: optionsFrom(games, 'price', priceLabels) },
-  { key: 'try', label: 'სცადე უფასოდ', options: optionsFrom(games, 'try', tryLabels), keepSingle: true },
-  { key: 'platform', label: 'პლატფორმა', options: optionsFrom(games, 'platform'), keepSingle: true },
-  { key: 'ai', label: 'AI-ის ნიშანი', options: optionsFrom(games, 'ai', aiLabels), keepSingle: true },
-  { key: 'status', label: 'სტატუსი', options: optionsFrom(games, 'status', statusLabels), more: true },
-  { key: 'genre', label: 'ჟანრი', options: optionsFrom(games, 'genre'), more: true },
-  { key: 'developer', label: 'დეველოპერი', options: optionsFrom(games, 'developer'), more: true },
+// row: ის, რასაც ფილტრი და დალაგება კითხულობს; ბრაუზერში იგივე data-facets-იდან აიწყობა.
+const games = sortGames((await allGames()).map((game) => {
+  const st = statsOf(game.id);
+  const facets = gameFacets(game.data, st);
+  return {
+    game, facets, reviews: st?.total || 0,
+    name: game.data.name, developer: game.data.developer, status: game.data.status,
+    free: facets.price.includes('free'), try: facets.try.length > 0,
+  };
+}));
+const n = tileCounts(games);
+const tiles = [
+  { tone: 'all', key: 'all', value: '', label: 'ყველა თამაში', n: n.all, sub: `${n.developers} დეველოპერისგან` },
+  { tone: 'rel', key: 'status', value: 'released', label: 'გამოშვებულია', n: n.released, sub: 'შეგიძლია ახლავე ითამაშო' },
+  { tone: 'dev', key: 'status', value: 'upcoming', label: 'მზადდება', n: n.upcoming, sub: `${n.dev} მზადდება · ${n.proto} პროტოტიპი` },
+  { tone: 'free', key: 'price', value: 'free', label: 'უფასო', n: n.free, sub: 'ფასის გარეშე' },
+  { tone: 'try', key: 'try', value: '1', label: 'სცადე უფასოდ', n: n.try, sub: 'დემო ან Steam Playtest' },
 ];
+const values = (key) => optionsFrom(games, key).map((o) => o.value);
+const lists = [
+  { key: 'platform', label: 'პლატფორმა', all: 'ყველა პლატფორმა', options: values('platform') },
+  { key: 'genre', label: 'ჟანრი', all: 'ყველა ჟანრი', options: values('genre') },
+  { key: 'developer', label: 'დეველოპერი', all: 'ყველა დეველოპერი', options: values('developer').sort(kaCompare) },
+];
+const chevron = '<svg class="gchev" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
 ---
-<Base title="ქართული თამაშები" path="/games/" description="ქართველი დეველოპერების თამაშების კატალოგი: რევიუები, სტატუსი და მაღაზიის ბმულები.">
-  <h1>ქართული თამაშები</h1>
-  <p class="muted">
-    კატალოგში მოხვედრა უფასოა და არ იყიდება. თამაში აკლია ან ინფორმაცია მოძველდა?
-    <a href={url('/how-we-work/#catalog')}>როგორ დავამატო</a>
-    {' · '}<a href={url('/playtests/')}>გატესტე თამაში →</a>
-  </p>
-  <FilterBar groups={groups} target="#games" noun="თამაში" />
-  <div class="grid cards" id="games">
-    {games.map(({ game, facets }) => (
-      <div class="cell" data-facets={JSON.stringify(facets)}><GameCard game={game} /></div>
-    ))}
+<Base title="ქართული თამაშები" path="/games/" description="ქართველი დეველოპერების თამაშების კატალოგი: რევიუები, სტატუსი, პლატფორმები.">
+  <section class="ghead">
+    <div class="ghead-text">
+      <p class="gkicker">/// კატალოგი</p>
+      <h1>ქართული თამაშები</h1>
+      <p class="gintro">
+        კატალოგში მოხვედრა უფასოა და არ იყიდება. თამაში აკლია ან ინფორმაცია მოძველდა?{' '}
+        <a href={url('/how-we-work/#catalog')}>როგორ დავამატო</a>
+        {' · '}<a class="nowrap" href={url('/playtests/')}>გატესტე თამაში →</a>
+      </p>
+    </div>
+    <a class="gadd" href={url('/how-we-work/#catalog')} data-add-game>
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>დაამატე თამაში
+    </a>
+  </section>
+
+  <div data-catalog data-options={JSON.stringify(Object.fromEntries(lists.map((l) => [l.key, l.options])))}>
+    <div class="gtiles" role="group" aria-label="სწრაფი ფილტრი" data-tiles>
+      {tiles.map((t) => (
+        <button type="button" class={`tile ${t.tone}`} aria-pressed={t.key === 'all' ? 'true' : 'false'} data-key={t.key} data-value={t.value}>
+          <span class="tile-top">{t.label}<i aria-hidden="true"></i></span>
+          <span class="tile-n">{t.n}</span>
+          <span class="tile-sub">{t.sub}</span>
+        </button>
+      ))}
+    </div>
+
+    <div class="gsearch" role="search">
+      <span class="gfield gq">
+        <svg class="gglass" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="search" data-q maxlength="60" autocomplete="off" spellcheck="false" aria-label="მოძებნე თამაში ან დეველოპერი" placeholder="მოძებნე თამაში ან დეველოპერი…" />
+      </span>
+      <button type="button" class="gtoggle" data-filters-toggle aria-expanded="false" aria-controls="gfilters">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>ფილტრები<span class="gbadge" data-filters-n hidden></span>
+      </button>
+      <div class="gfilters" id="gfilters" data-filters>
+        {lists.map((l) => (
+          <span class={`gfield g-${l.key}`}>
+            <select data-select={l.key} aria-label={l.label}>
+              <option value="">{l.all}</option>
+              {l.options.map((o) => <option value={o}>{o}</option>)}
+            </select>
+            <Fragment set:html={chevron} />
+          </span>
+        ))}
+      </div>
+      <span class="gfield gsort">
+        <select data-sort aria-label="დალაგება">
+          {Object.entries(SORTS).map(([value, label]) => <option value={value}>{label}</option>)}
+        </select>
+        <Fragment set:html={chevron} />
+      </span>
+    </div>
+
+    <div class="gstatus">
+      <span class="gcount" role="status" aria-live="polite"><b data-count>{games.length}</b> თამაში</span>
+      <span class="gchips" data-chips></span>
+      <button type="button" class="gclear" data-clear hidden>გასუფთავება</button>
+    </div>
+
+    <div class="ggrid" id="games" data-grid>
+      {games.map(({ game, facets, reviews }, i) => (
+        <div class="cell" data-facets={JSON.stringify(facets)} data-name={game.data.name} data-reviews={reviews} hidden={i >= PAGE}><GameCard game={game} /></div>
+      ))}
+    </div>
+
+    <div class="gempty" data-empty hidden>
+      <strong>ამ ფილტრებით ვერაფერი მოიძებნა</strong>
+      <button type="button" data-clear>ფილტრების მოხსნა</button>
+    </div>
+    <button type="button" class="gmore" data-more hidden={games.length <= PAGE}>მეტის ჩვენება (<span data-more-n>{Math.max(0, games.length - PAGE)}</span>)</button>
   </div>
+  {/* სკრიპტის გარეშე ფილტრი არ მუშაობს, ამიტომ ყველა ბარათი ჩანს და მართვის ნაწილი იმალება. */}
+  <noscript><style is:inline>#games .cell[hidden] { display: grid !important; } [data-more], .gsearch, .gtiles { display: none !important; }</style></noscript>
 </Base>
 
 <style>
-  .cell { display: grid; }
+  .ghead { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 32px; padding: 44px 0 24px; }
+  .ghead-text { flex: 1 1 520px; min-width: 0; }
+  .gkicker { margin: 0; font: 700 12px var(--mono); letter-spacing: 2px; color: var(--hot); }
+  .ghead h1 { margin: 8px 0 0; font-size: 48px; line-height: 1.08; letter-spacing: -1px; }
+  .gintro { margin: 12px 0 0; max-width: 660px; font-size: 16px; color: var(--soft); }
+  .gintro a { color: var(--hot); font-weight: 600; }
+  .nowrap { white-space: nowrap; }
+  .gadd { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 22px; border-radius: 10px; background: var(--red); color: var(--white); font-weight: 700; }
+  .gadd:hover { text-decoration: none; filter: brightness(1.08); }
+
+  /* ფილები: bg, კონტური, სახელის ფერი, ქვეწარწერის ფერი, აქცენტი (წერტილი და ჩართული კონტური). */
+  .gtiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+  .tile { --bg: #16181e; --ln: #2c303a; --fg: #f3f1ec; --sub: #a9afba; --ac: #ecedf0;
+    box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 18px 20px; background: var(--bg); border: 1px solid var(--ln); border-radius: 16px; color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: transform .15s; }
+  .tile.rel { --bg: #0e1c16; --ln: #1b3d2c; --fg: #6fe3a8; --sub: #9cc4b0; --ac: #22c57a; }
+  .tile.dev { --bg: #211c0c; --ln: #4a3f1c; --fg: #e3b866; --sub: #c9bb93; --ac: #e3b866; }
+  .tile.free { --bg: #0f1828; --ln: #1e3357; --fg: #8ab8ff; --sub: #9fb2d0; --ac: #3b82f6; }
+  .tile.try { --bg: #1e1013; --ln: #43191f; --fg: #ff8a90; --sub: #c9a3a6; --ac: #e5202e; }
+  .tile:hover { transform: translateY(-2px); }
+  .tile[aria-pressed='true'] { border-color: var(--ac); box-shadow: inset 0 0 0 1px var(--ac); }
+  .tile:focus-visible, .gtoggle:focus-visible, .gchips button:focus-visible, .gclear:focus-visible, .gmore:focus-visible, .gempty button:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
+  .tile-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; font-weight: 700; color: var(--fg); white-space: nowrap; }
+  .tile-top i { flex: none; width: 12px; height: 12px; border-radius: 3px; background: var(--ac); }
+  .tile-n { font: 700 48px/1 var(--mono); letter-spacing: -2px; color: var(--white); }
+  .tile-sub { font-size: 13px; color: var(--sub); }
+
+  .gsearch { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; }
+  .gfield { position: relative; display: block; min-width: 0; }
+  .gq { flex: 1 1 240px; }
+  .gfilters { display: contents; }
+  .g-platform { flex: 0 1 196px; } .g-genre { flex: 0 1 158px; } .g-developer { flex: 0 1 212px; } .gsort { flex: 0 1 204px; }
+  .gfield input, .gfield select { width: 100%; height: 48px; box-sizing: border-box; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; font: inherit; font-size: 14px; }
+  .gfield input { padding: 0 14px 0 40px; color: var(--white); }
+  .gfield input::placeholder { color: #8a909c; }
+  .gfield select { padding: 0 34px 0 14px; appearance: none; -webkit-appearance: none; color: var(--text); cursor: pointer; text-overflow: ellipsis; }
+  .gfield select option { background: var(--panel); color: var(--text); }
+  .gfield input:focus-visible, .gfield select:focus-visible { outline: 2px solid var(--hot); outline-offset: 1px; }
+  .gglass { position: absolute; left: 13px; top: 15px; color: var(--muted); pointer-events: none; }
+  .gfield :global(.gchev) { position: absolute; right: 13px; top: 17px; color: var(--muted); pointer-events: none; }
+  .gtoggle { display: none; }
+  .gbadge { min-width: 20px; height: 20px; box-sizing: border-box; padding: 0 6px; border-radius: 999px; background: var(--red); color: var(--white); font: 12px/20px var(--mono); text-align: center; }
+  .gbadge[hidden] { display: none; }
+
+  .gstatus { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; min-height: 32px; }
+  .gcount { margin-right: 4px; font-size: 14px; color: var(--muted); }
+  .gcount b { font: 700 14px var(--mono); color: var(--white); }
+  .gchips { display: contents; }
+  .gchips :global(button) { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; height: 32px; padding: 0 8px 0 12px; background: #1a1c23; border: 1px solid #2c303a; border-radius: 999px; color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
+  .gchips :global(button span) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .gchips :global(button svg) { flex: none; color: var(--muted); }
+  .gchips :global(button:hover) { border-color: var(--line2); }
+  .gclear { height: 32px; padding: 0 8px; background: none; border: 0; color: var(--hot); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .gclear:hover { color: var(--white); }
+
+  .ggrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); gap: 16px; margin-top: 16px; }
+  .cell { display: grid; min-width: 0; }
+  .cell[hidden] { display: none; }
+  .gempty { margin-top: 16px; padding: 32px 20px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); text-align: center; }
+  .gempty[hidden] { display: none; }
+  .gempty strong { display: block; color: var(--white); }
+  .gempty button { margin-top: 12px; height: 44px; padding: 0 18px; border: 1px solid var(--line2); border-radius: 10px; background: none; color: var(--white); font: inherit; font-weight: 600; cursor: pointer; }
+  .gempty button:hover { background: var(--panel2); }
+  .gmore { width: 100%; min-height: 52px; margin-top: 20px; background: var(--panel); border: 1px solid var(--line2); border-radius: 12px; color: var(--white); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+  .gmore:hover { background: var(--panel2); }
+  .gmore[hidden] { display: none; }
+
+  @media (max-width: 640px) {
+    .ghead { padding: 24px 0 18px; }
+    .ghead h1 { font-size: 32px; }
+    .gintro { font-size: 14px; }
+    /* ფილები ერთ რიგად, გვერდზე ცურდება; ქვეწარწერა აქ არ ეტევა. */
+    .gtiles { display: flex; gap: 8px; overflow-x: auto; margin: 0 -24px; padding: 2px 24px; scrollbar-width: none; }
+    .gtiles::-webkit-scrollbar { display: none; }
+    .tile { flex: none; width: 150px; gap: 4px; padding: 12px 14px; border-radius: 12px; }
+    .tile:hover { transform: none; }
+    .tile-top { font-size: 12px; }
+    .tile-top i { width: 8px; height: 8px; border-radius: 2px; }
+    .tile-n { font-size: 30px; }
+    .tile-sub { display: none; }
+    /* ძებნა; „ფილტრები“ ღილაკი და დალაგება გვერდიგვერდ; სიები ღილაკით იხსნება. */
+    .gsearch { display: grid; grid-template-columns: 1fr 1fr; grid-template-areas: 'q q' 'toggle sort' 'lists lists'; }
+    .gq { grid-area: q; }
+    .gsort { grid-area: sort; }
+    .gtoggle { grid-area: toggle; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; height: 48px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; color: var(--white); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+    .gfilters { grid-area: lists; display: none; flex-direction: column; gap: 8px; padding: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+    .gfilters.open { display: flex; }
+    .gfilters .gfield { flex: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { .tile { transition: none; } .tile:hover { transform: none; } }
 </style>
+
+<script>
+  import { PAGE, parseCatalog, catalogSearch, matchGame, sortGames, chipsOf, clearKey, clearAll, listFilters, allTileOn } from '../../lib/catalog.js';
+  import { capture } from '../../lib/analytics.js';
+
+  const root = document.querySelector('[data-catalog]');
+  if (root) {
+    const grid = root.querySelector('[data-grid]');
+    const rows = [...grid.querySelectorAll('[data-facets]')].map((el) => {
+      const f = JSON.parse(el.dataset.facets);
+      return {
+        el, name: el.dataset.name, reviews: Number(el.dataset.reviews) || 0,
+        developer: f.developer[0] || '', status: f.status[0], genre: f.genre[0] || '', platforms: f.platform,
+        free: f.price.includes('free'), try: f.try.length > 0,
+      };
+    });
+    const input = root.querySelector('[data-q]');
+    const selects = [...root.querySelectorAll('[data-select]')];
+    const sortSel = root.querySelector('[data-sort]');
+    const tiles = [...root.querySelectorAll('.tile')];
+    const chipsBox = root.querySelector('[data-chips]');
+    const toggle = root.querySelector('[data-filters-toggle]');
+    const panel = root.querySelector('[data-filters]');
+    const badge = root.querySelector('[data-filters-n]');
+    const moreBtn = root.querySelector('[data-more]');
+    const CROSS = '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+
+    let state = parseCatalog(location.search, JSON.parse(root.dataset.options));
+    let limit = PAGE;
+
+    const tileOn = (t) => {
+      if (t.dataset.key === 'all') return allTileOn(state);
+      if (t.dataset.key === 'status') return state.status === t.dataset.value;
+      return t.dataset.key === 'price' ? state.free : state.try;
+    };
+
+    function render() {
+      const list = sortGames(rows.filter((r) => matchGame(r, state)), state.sort);
+      const shown = new Set(list.slice(0, limit));
+      for (const r of rows) r.el.hidden = !shown.has(r);
+      // ბარათების რიგი დალაგებას მიჰყვება; თუ უკვე სწორია, DOM-ს არ ვეხებით.
+      const want = [...list, ...rows.filter((r) => !list.includes(r))].map((r) => r.el);
+      if (want.some((el, i) => grid.children[i] !== el)) grid.append(...want);
+
+      for (const t of tiles) t.setAttribute('aria-pressed', String(tileOn(t)));
+      if (input.value.trim() !== state.q) input.value = state.q;
+      for (const s of selects) s.value = state[s.dataset.select];
+      sortSel.value = state.sort;
+
+      // ჩიპის ტექსტი მომხმარებლის ნაწერიც შეიძლება იყოს (ძებნა), ამიტომ textContent.
+      const chips = chipsOf(state);
+      chipsBox.replaceChildren(...chips.map((c) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.dataset.chip = c.key;
+        b.setAttribute('aria-label', `მოხსენი ფილტრი: ${c.label}`);
+        const text = document.createElement('span');
+        text.textContent = c.label;
+        b.append(text);
+        b.insertAdjacentHTML('beforeend', CROSS);
+        return b;
+      }));
+      root.querySelector('.gclear').hidden = !chips.length;
+      root.querySelector('[data-count]').textContent = String(list.length);
+      root.querySelector('[data-empty]').hidden = list.length > 0 || !rows.length;
+      moreBtn.hidden = list.length <= limit;
+      root.querySelector('[data-more-n]').textContent = String(Math.max(0, list.length - limit));
+      const n = listFilters(state);
+      badge.hidden = !n;
+      badge.textContent = String(n);
+      history.replaceState(null, '', `${location.pathname}${catalogSearch(state)}${location.hash}`);
+    }
+    // ფილტრის ყოველი ცვლილება სიას თავიდან იწყებს (პირველი 12).
+    const set = (patch) => { state = { ...state, ...patch }; limit = PAGE; render(); };
+
+    root.querySelector('[data-tiles]').addEventListener('click', (e) => {
+      const t = e.target.closest('.tile');
+      if (!t) return;
+      const { key, value } = t.dataset;
+      if (key === 'all') set({ status: 'all', free: false, try: false });
+      else if (key === 'status') set({ status: state.status === value ? 'all' : value });
+      else if (key === 'price') set({ free: !state.free });
+      else set({ try: !state.try });
+      capture('filter', { key, value, on: tileOn(t) });
+    });
+    input.addEventListener('input', () => set({ q: input.value.trim().slice(0, 60) }));
+    // რა მოძებნეს, არ ვინახავთ: მხოლოდ ის, რომ ძებნა გამოიყენეს.
+    input.addEventListener('change', () => { if (state.q) capture('filter', { key: 'search', value: '', on: true }); });
+    for (const s of selects) {
+      s.addEventListener('change', () => {
+        const key = s.dataset.select;
+        const was = state[key];
+        set({ [key]: s.value });
+        capture('filter', { key, value: s.value || was, on: Boolean(s.value) });
+      });
+    }
+    sortSel.addEventListener('change', () => { set({ sort: sortSel.value }); capture('filter', { key: 'sort', value: state.sort, on: true }); });
+    chipsBox.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-chip]');
+      if (!b) return;
+      state = clearKey(state, b.dataset.chip);
+      limit = PAGE;
+      render();
+      (chipsBox.querySelector('button') || input).focus(); // მოხსნილი ჩიპი ქრება; ფოკუსი არ იკარგება
+    });
+    root.addEventListener('click', (e) => {
+      if (!e.target.closest('[data-clear]')) return;
+      state = clearAll(state);
+      limit = PAGE;
+      render();
+      input.focus();
+    });
+    moreBtn.addEventListener('click', () => { limit += PAGE; render(); });
+    toggle.addEventListener('click', () => {
+      const open = toggle.getAttribute('aria-expanded') !== 'true';
+      toggle.setAttribute('aria-expanded', String(open));
+      panel.classList.toggle('open', open);
+    });
+
+    render();
+    root.dataset.ready = '';
+  }
+</script>

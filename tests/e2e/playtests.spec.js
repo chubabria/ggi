@@ -355,16 +355,21 @@ test.describe('ტესტების გვერდი', () => {
     expect(n).toBeGreaterThan(0);
     await free.click();
     await expect(page).toHaveURL(/\/games\/\?price=free$/);
-    await expect(page.locator('#games [data-facets]:visible')).toHaveCount(n);
+    await expect(page.locator('[data-count]')).toHaveText(String(n));
+    await expect(page.locator('.tile[data-key="price"]')).toHaveAttribute('aria-pressed', 'true');
 
+    // „სცადე უფასოდ“ ფილა: დემო ან Steam Playtest. დემოს ნიშანი მხოლოდ დემოიან ბარათზეა.
     await page.goto('/games/');
-    const chip = page.locator('.chip[data-key="try"][data-value="demo"]');
-    await expect(chip).toContainText('დემო');
-    await chip.click();
-    await expect(page).toHaveURL(/\?try=demo$/);
-    const shown = page.locator('#games [data-facets]:visible');
-    await expect(shown).toHaveCount(DEMOS.length);
-    await expect(shown.locator('[data-demo-tag]')).toHaveCount(DEMOS.length);
+    const tile = page.locator('.tile[data-key="try"]');
+    await expect(tile).toContainText('სცადე უფასოდ');
+    await expect(tile).toContainText('დემო ან Steam Playtest');
+    await tile.click();
+    await expect(page).toHaveURL(/\?try=1$/);
+    const tryIt = new Set([...DEMOS, ...STEAM_TESTS].map((g) => g.slug)).size;
+    await expect(page.locator('[data-count]')).toHaveText(String(tryIt));
+    await expect(tile.locator('.tile-n')).toHaveText(String(tryIt));
+    await expect(page.locator('#games [data-facets]:visible')).toHaveCount(Math.min(12, tryIt));
+    await expect(page.locator('#games [data-facets]:visible').filter({ has: page.locator('[data-demo-tag], [data-steam-playtest-tag]') })).toHaveCount(Math.min(12, tryIt));
     await expect(page.locator('#games [data-demo-tag]')).toHaveCount(DEMOS.length); // დანარჩენ ბარათებზე ნიშანი არ არის
   });
 
@@ -436,12 +441,12 @@ test.describe('ტესტების გვერდი', () => {
     await expect(page.locator('.steam-test')).toHaveCount(0);
     await expect(page.locator('[data-steam-playtest-tag]')).toHaveCount(0);
 
-    await page.goto('/games/');
-    const chip = page.locator('.chip[data-key="try"][data-value="playtest"]');
-    await expect(chip).toContainText('Steam Playtest');
-    await chip.click();
-    await expect(page).toHaveURL(/\?try=playtest$/);
-    await expect(page.locator('#games [data-facets]:visible')).toHaveCount(STEAM_TESTS.length);
+    // ძველი ბმული (?try=playtest) „სცადე უფასოდ“ ფილას რთავს; Steam Playtest-ის ნიშანი მხოლოდ ასეთ ბარათზეა.
+    await page.goto('/games/?try=playtest');
+    await expect(page.locator('.tile[data-key="try"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page).toHaveURL(/\?try=1$/);
+    await expect(page.locator('[data-count]')).toHaveText(String(new Set([...DEMOS, ...STEAM_TESTS].map((g) => g.slug)).size));
+    await expect(page.locator('#games [data-steam-playtest-tag]')).toHaveCount(STEAM_TESTS.length);
     await expect(page.locator('#games [data-facets]:visible [data-steam-playtest-tag]')).toHaveCount(STEAM_TESTS.length);
   });
 
@@ -478,7 +483,9 @@ test.describe('ბარათის ნიშანი „ტესტირე
 
   test('ჩანს მხოლოდ იმ თამაშზე, რომელზეც ღია ტესტია, და ბაზას ყოველ გვერდზე არ ეკითხება', async ({ page }) => {
     const calls = await mockSupabase(page, { db: { 'rpc/playtest_list': [item(), closed({ game_slug: 'sunrise' })] } });
-    await page.goto('/games/');
+    // კატალოგი პირველ 12 ბარათს აჩვენებს, ამიტომ ამ სტუდიის თამაშებს ვეძებთ.
+    await page.goto('/games/?developer=Anti-Gaming+Studio');
+    await expect(page.locator('#games [data-facets]:visible')).not.toHaveCount(0);
     await expect(tag(page, 'hellven')).toBeVisible();
     await expect(tag(page, 'hellven')).toHaveText('ტესტირება ღიაა');
     await expect(tag(page, 'sunrise')).toBeHidden();
