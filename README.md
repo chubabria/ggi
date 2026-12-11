@@ -241,6 +241,12 @@ Steam-ის ფასიანი თამაშის გვერდზე �
 
 ბაზის ყველა ფუნქცია, არგუმენტი და პასუხი ჩამოწერილია `src/lib/publishers.js`-ის თავში; იქვეა სიტყვები (კოდი → ქართული/ინგლისური), წესების ტექსტები, დამთხვევის სარკე ბრაუზერისთვის (`matchPublishers`) და გუნდის რიგის ორი ახალი ტიპი (`QUEUE_KINDS`).
 
+## სახელები, Discord და ბარათების მყისიერი გადატანა
+
+- **მიგრაციები 019–022** Supabase-ის SQL Editor-ში რიგით: 019 (შემთხვევითი სახელები, `roll_name`), 020 (მთავარ ადმინს საკუთარი განაცხადის დამტკიცება შეუძლია), 021 (ბარათის დამტკიცებისას `cards.yml` თავისით ეშვება), 022 (რევიუს დამალვის შეტყობინება).
+- **Discord-ით შესვლა:** discord.com/developers/applications → New Application → OAuth2 → Redirects: `https://jqaqyqbsteggvbyxwzsz.supabase.co/auth/v1/callback`. Client ID და Client Secret ჩასვი Supabase-ში: Authentication → Sign In / Providers → Discord. Redirect URLs-ში უნდა იყოს `https://ggi.ge/**`. ბოლოს რეპოს ცვლადი `PUBLIC_AUTH_PROVIDERS` = `google,discord` და deploy.
+- **მყისიერი გადატანა:** GitHub → Settings → Developer settings → Fine-grained tokens: მხოლოდ `chubabria/ggi`, Actions: Read and write. გასაღები Supabase Vault-ში სახელით `github_dispatch_token` (`select vault.create_secret('<გასაღები>', 'github_dispatch_token');`). შემოწმება: `select public.request_transfer(true);` → `sent`, მერე `net._http_response`-ში კოდი 204. გასაღების გარეშე ბარათები ძველებურად, განრიგით გადადის. Database → Extensions-ში pg_net უნდა იყოს ჩართული.
+
 ## მონაცემების აგენტები
 
 ხუთი აგენტი ეშვება კომპიუტერზე Claude Code-ით (`/ggi-agents`, წესები: `.claude/skills/ggi-agents/SKILL.md` და `.claude/agents/`) და ნაპოვნს PR-ად ხსნის: სტუდიების მძებნელი, ვაკანსიების აგენტი, კვირეული მეთვალყურე, სიახლეების აგენტი და გადამმოწმებელი. სიახლეების აგენტი (`scripts/news-candidates.mjs`, წყაროები: `scripts/news-agent-sources.json`) სამ თემაზე მუშაობს: მსოფლიო ამბები, გამოსვლები Steam-ზე და პირატობა; ამბავს კოდი არჩევს, აგენტი მხოლოდ ქართულ გადმოცემას წერს, და პირატობის თემაზე ჩამოსატვირთი ბმულები და ინსტრუქციები არ იწერება. აგენტი საიტის ფაილებს არ წერს: ტოვებს კანდიდატს წყაროთი და ციტატით, კოდი (`scripts/studio-candidates.mjs`, `job-source-candidates.mjs`, `watch-catalog.mjs`) თავიდან ხსნის გვერდს და ამოწმებს ციტატას, გადამმოწმებელი ცალკე ამოწმებს აზრს, და საიტზე მხოლოდ ადამიანის დამერჯებული PR ხვდება.
