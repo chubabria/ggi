@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
-import { topicOf, sameStory, rank, pick, newsId, entities, releaseAppIds, releaseFinding, checkNewsText, newsFileName, newsMarkdown, TOPICS } from '../../scripts/lib/news.mjs';
+import { topicOf, sameStory, rank, pick, newsId, entities, releaseAppIds, releaseFinding, checkNewsText, newsFileName, pickReadable, MIN_SOURCE, newsMarkdown, TOPICS } from '../../scripts/lib/news.mjs';
 import { QUESTIONS } from '../../scripts/lib/review.mjs';
 
 const world = { name: 'Eurogamer', topic: 'world' };
@@ -271,5 +271,31 @@ describe('სტატიის ტექსტი, სიღრმე და �
     expect(checkDepth(f, { skip: true, reason: 'x' })).toEqual([]);
     const md = newsMarkdown({ ...f, date: '2026-12-08T10:00:00.000Z', source: 'Eurogamer', url: 'https://e.com/a', gameLink: { name: 'Hades II', url: 'https://store.steampowered.com/app/12/' } }, { title: 'სათაური', summary: 'მოკლედ', body, tags: ['Hades II'] });
     expect(md).toContain('gameName: "Hades II"'); expect(md).toContain('gameUrl: "https://store.steampowered.com/app/12/"');
+  });
+});
+
+describe('მხოლოდ წაკითხვადი სტატია', () => {
+  const long = 'x'.repeat(MIN_SOURCE);
+  it('რაც არ იკითხება, გამოტოვებულია და ლიმიტი შემდეგი ამბით ივსება', async () => {
+    const items = [
+      item('FromSoftware reveals Armored Core sequel tonight', { source: 'VGC', topic: 'world' }),
+      item('Armored Core sequel revealed by FromSoftware studio', { source: 'PC Gamer', topic: 'world', date: new Date('2026-12-09T09:00:00Z') }),
+      item('Capcom confirms Resident Evil Veronica remake date', { source: 'Gematsu', topic: 'world', date: new Date('2026-12-09T08:00:00Z') }),
+    ];
+    let blocked = null;
+    const { findings, thin } = await pickReadable(items, { limits: { world: 2 } }, async (f) => {
+      if (/Armored/.test(f.title) && (blocked === null || blocked === f.source)) { blocked = f.source; return ''; }
+      return long;
+    });
+    expect(thin.map((f) => f.source)).toEqual([blocked]);
+    // იგივე ამბავი სხვა გამოცემიდან, რომელიც იკითხება, ადგილს იკავებს.
+    expect(findings.map((f) => f.source).sort()).toEqual(['Gematsu', blocked === 'VGC' ? 'PC Gamer' : 'VGC'].sort());
+    expect(findings.every((f) => f.text.length >= MIN_SOURCE)).toBe(true);
+  });
+  it('თუ არაფერი იკითხება, ცარიელია და არ ტრიალებს უსასრულოდ', async () => {
+    const items = Array.from({ length: 12 }, (_x, i) => item(`Unique headline number ${i} about studio alpha${i} beta${i} gamma${i}`, { topic: 'world' }));
+    const { findings, thin } = await pickReadable(items, { limits: { world: 2 } }, async () => '');
+    expect(findings).toEqual([]);
+    expect(thin.length).toBeLessThanOrEqual(8);
   });
 });
