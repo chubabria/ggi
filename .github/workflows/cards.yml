@@ -3,10 +3,18 @@ name: Game cards
 # საათში ერთხელ გადააქვს კატალოგში ბარათები, რომლებიც დეველოპერმა კაბინეტიდან (/dev/) გაგზავნა და ადმინმა დაამტკიცა
 # (scripts/import-cards.mjs). თუ გადასატანი არაფერია, აქვე მთავრდება: არც აწყობა ეშვება, არც არაფერი იწერება.
 # ჩაწერამდე მოწმდება მონაცემები და აწყობილი საიტი; მერე ეშვება გამოქვეყნება (deploy.yml), რომ ბარათი მაშინვე გამოჩნდეს.
+# ბარათის დამტკიცებისთანავე ამ workflow-ს ბაზაც უშვებს (supabase/migrations/021_instant_transfer.sql), 2 წუთში მაქსიმუმ ერთხელ.
+# ამ 2 წუთში დამტკიცებული ბარათი რომ საათობრივ განრიგს არ დაელოდოს, ბოლოს კიდევ ერთხელ ვამოწმებთ და, თუ რამე დარჩა,
+# workflow თავის თავს ერთხელ უშვებს (followup: ასეთი გაშვება თავიდან აღარ უშვებს, რომ წრე არ გაჩნდეს).
 on:
   schedule:
     - cron: "17 * * * *"
   workflow_dispatch:
+    inputs:
+      followup:
+        description: "ხელახლა შემოწმების გაშვება (თავისით ეშვება; ხელით მონიშვნა არ გჭირდება)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -24,6 +32,9 @@ jobs:
       SUPABASE_URL: ${{ vars.PUBLIC_SUPABASE_URL }}
       SUPABASE_ANON_KEY: ${{ vars.PUBLIC_SUPABASE_ANON_KEY }}
     steps:
+      - name: დაწყების დრო
+        id: start
+        run: echo "at=$(date +%s)" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
@@ -58,3 +69,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run deploy.yml --ref main
+      # ბაზა 2 წუთში ერთხელ გვიძახებს: ამ დროში დამტკიცებულს ვიჭერთ ბოლო შემოწმებით (გაშვების დაწყებიდან 150 წამის შემდეგ).
+      - name: ხელახლა შემოწმება (გაშვების დროს დამტკიცებული ბარათები)
+        id: recheck
+        if: github.event_name == 'workflow_dispatch' && !inputs.followup
+        run: |
+          left=$(( ${{ steps.start.outputs.at }} + 150 - $(date +%s) ))
+          if [ "$left" -gt 0 ]; then sleep "$left"; fi
+          node scripts/import-cards.mjs --check
+      - name: კიდევ ერთი გადატანა
+        if: steps.recheck.outputs.pending != '' && steps.recheck.outputs.pending != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run cards.yml --ref main -f followup=true

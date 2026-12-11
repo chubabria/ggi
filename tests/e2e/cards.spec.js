@@ -448,6 +448,24 @@ test.describe('გუნდის გვერდი: თამაშის ბ�
     await expect(page.locator('[data-my-role]')).toHaveText('მოდერატორი');
     await expect(page.locator('[data-cards-admin]')).toBeHidden();
     expect(rpc(calls, 'staff_cards')).toEqual([]);
+    expect(rpc(calls, 'transfer_status')).toEqual([]);
+  });
+
+  // QA 4.1: ბაზა დამტკიცებისთანავე უშვებს გადატანას; ხაზი აჩვენებს, ჩართულია თუ არა და როდის გაეშვა ბოლოს. ხელით გაშვების ბმული რჩება.
+  test('დამტკიცებისთანავე გადატანის ხაზი: ჩართული, გამორთული, ფუნქცია ჯერ არ არის', async ({ page }) => {
+    const db = adminDb(2, { 'rpc/staff_cards': [], 'rpc/transfer_status': [{ enabled: true, last_dispatch_at: new Date(Date.now() - 5 * 60000).toISOString(), code: 204 }] });
+    await mockSupabase(page, { signedIn: true, db });
+    await page.goto('/admin/#cards');
+    const line = page.locator('[data-transfer-status]');
+    await expect(line).toHaveText('დამტკიცებისთანავე გაშვება ჩართულია. ბოლო ავტომატური გაშვება: 5 წუთის წინ (GitHub-მა მიიღო).');
+    await expect(page.locator('[data-run-import]')).toHaveAttribute('href', /\/actions\/workflows\/cards\.yml$/);
+    db['rpc/transfer_status'] = [{ enabled: false, last_dispatch_at: null, code: null }];
+    await page.reload();
+    await expect(line).toContainText('გამორთულია');
+    delete db['rpc/transfer_status'];
+    await page.reload();
+    await expect(page.locator('[data-card-queue]')).toHaveText('განაცხადი ჯერ არ არის.');
+    await expect(line).toBeHidden();
   });
 
   test('ადმინი ხედავს რიგს: ახალზე ყველა ველი და ყდა, შესწორებაზე მხოლოდ ცვლილება; საკუთარს ვერ წყვეტს', async ({ page }) => {

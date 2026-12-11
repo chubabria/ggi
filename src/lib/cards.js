@@ -295,6 +295,18 @@ export const PHASE_TEXT = {
   live: 'საიტზეა',
 };
 
+// გუნდის გვერდის ხაზი: ბაზა დამტკიცებისთანავე უშვებს გადატანას თუ არა (transfer_status, მიგრაცია 021).
+// st = { enabled, last_dispatch_at, code } ან null (ფუნქცია ჯერ არ არის / ვერ წაიკითხა: ხაზი არ ჩანს).
+// when = ბოლო გაშვების დრო უკვე ტექსტად (გვერდი აწყობს, ეს ფაილი არაფერს იმპორტავს). code = GitHub-ის პასუხი (204 = მიიღო).
+export function transferLine(st, when = '') {
+  if (!st || typeof st !== 'object') return '';
+  if (!st.enabled) return 'დამტკიცებისთანავე გაშვება გამორთულია (ბაზაში GitHub-ის გასაღები არ არის): გადატანა მხოლოდ განრიგით ეშვება.';
+  if (!st.last_dispatch_at) return 'დამტკიცებისთანავე გაშვება ჩართულია; ჯერ არ გაშვებულა.';
+  const code = Number(st.code);
+  const res = !st.code ? '' : code >= 200 && code < 300 ? ' (GitHub-მა მიიღო)' : ` (GitHub-მა არ მიიღო, კოდი ${code}: შეამოწმე გასაღები)`;
+  return `დამტკიცებისთანავე გაშვება ჩართულია. ბოლო ავტომატური გაშვება: ${when || '—'}${res}.`;
+}
+
 // scripts/cards-imported.json-ის შიგთავსი უსაფრთხო ფორმით: { done: [id…], skipped: { id: მიზეზი } }.
 export function importState(raw) {
   const s = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};

@@ -254,4 +254,20 @@ describe('საათობრივი workflow (.github/workflows/cards.yml)'
     expect(yml).toContain('cancel-in-progress: false');
     expect(deploy).toContain('workflow_dispatch');
   });
+
+  // QA 4.1: ბაზა დამტკიცებისას 2 წუთში ერთხელ უშვებს; ამ დროში დამტკიცებული ბოლო შემოწმებით გადადის, ერთი დამატებითი გაშვებით.
+  it('ბაზის გაშვებისას ბოლოს ხელახლა ამოწმებს და თავის თავს მაქსიმუმ ერთხელ უშვებს', () => {
+    expect(yml).toMatch(/workflow_dispatch:\n {4}inputs:\n {6}followup:\n(.*\n)* {8}type: boolean\n {8}default: false\n/);
+    const start = yml.indexOf('id: start');
+    expect(start).toBeGreaterThan(0);
+    // ყოველი ნაწილი წინას შემდეგ: დაწყების დრო → ჩვეულებრივი გადატანა და გამოქვეყნება → ლოდინი → შემოწმება → კიდევ ერთი გაშვება.
+    let at = start;
+    for (const part of ['date +%s', 'actions/checkout', 'gh workflow run deploy.yml', 'id: recheck', '+ 150 -', 'sleep', 'node scripts/import-cards.mjs --check', 'gh workflow run cards.yml --ref main -f followup=true']) {
+      at = yml.indexOf(part, at);
+      expect(at, part).toBeGreaterThan(0);
+    }
+    expect(yml).toContain("if: github.event_name == 'workflow_dispatch' && !inputs.followup");
+    expect(yml).toContain("if: steps.recheck.outputs.pending != '' && steps.recheck.outputs.pending != '0'");
+    expect(yml.match(/gh workflow run cards\.yml/g)).toHaveLength(1);
+  });
 });

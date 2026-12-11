@@ -6,7 +6,7 @@ import YAML from 'yaml';
 import {
   GENRES, PLATFORMS, STATUS, AI, PRICE, CARD_STATUS, KIND, LIMITS, FIELDS, COVER_BUCKET, COVER_TYPES, COVER_LIMITS, FAIL, PHASE_TEXT,
   isSlug, slugify, storeName, cleanCard, cardFromForm, priceOf, cardOf, show, fieldLabel, cardDiff, reviewRows, cardGroups, isCardUrl,
-  isCoverPath, coverPath, coverUrl, coverCheck, coverSize, sniffImage, submitArgs, explain, explainCoverUpload, cardPhase, gameCards,
+  isCoverPath, coverPath, coverUrl, coverCheck, coverSize, sniffImage, submitArgs, explain, explainCoverUpload, cardPhase, gameCards, transferLine,
 } from '../../src/lib/cards.js';
 import { feedRequest, coverRequest, readState, pendingOf, gameFile, applyCard, checkCover, coverFile } from '../../scripts/lib/cards.mjs';
 import { ACTION_NAMES, describeLog } from '../../src/lib/roles.js';
@@ -473,5 +473,22 @@ describe('ეტაპი გადატანის ჩანაწერი�
 
   it('ეტაპის წარწერები ფორმაში იგივეა, რაც კატალოგში', () => {
     expect(STATUS).toEqual(statusLabels);
+  });
+});
+
+// QA 4.1: გუნდის გვერდის ხაზი, ბაზა დამტკიცებისთანავე უშვებს თუ არა გადატანას (transfer_status).
+describe('transferLine', () => {
+  it('ფუნქცია არ არის ან ვერ წაიკითხა: ხაზი არ ჩანს', () => {
+    for (const st of [null, undefined, 'x', 3]) expect(transferLine(st)).toBe('');
+  });
+  it('გასაღების გარეშე ამბობს, რომ გამორთულია და განრიგით ეშვება', () => {
+    expect(transferLine({ enabled: false, last_dispatch_at: '2026-12-12T10:00:00Z', code: 204 })).toMatch(/გამორთულია.*განრიგით/);
+  });
+  it('ჩართულია: ბოლო გაშვების დრო და GitHub-ის პასუხი', () => {
+    expect(transferLine({ enabled: true, last_dispatch_at: null, code: null })).toMatch(/ჩართულია; ჯერ არ გაშვებულა/);
+    expect(transferLine({ enabled: true, last_dispatch_at: '2026-12-12T10:00:00Z', code: null }, '5 წუთის წინ')).toBe('დამტკიცებისთანავე გაშვება ჩართულია. ბოლო ავტომატური გაშვება: 5 წუთის წინ.');
+    expect(transferLine({ enabled: true, last_dispatch_at: '2026-12-12T10:00:00Z', code: 204 }, 'ახლახან')).toMatch(/ახლახან \(GitHub-მა მიიღო\)\.$/);
+    expect(transferLine({ enabled: true, last_dispatch_at: '2026-12-12T10:00:00Z', code: 401 }, 'ახლახან')).toMatch(/კოდი 401: შეამოწმე გასაღები/);
+    expect(transferLine({ enabled: true, last_dispatch_at: '2026-12-12T10:00:00Z' })).toMatch(/გაშვება: —\.$/);
   });
 });

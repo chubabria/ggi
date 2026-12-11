@@ -39,6 +39,19 @@ const SUPABASE_STUB = `
   alter table storage.objects enable row level security;
   grant usage on schema storage to anon, authenticated, service_role;
   grant all on storage.objects, storage.buckets to anon, authenticated, service_role;
+  -- Supabase Vault (საიდუმლოებები): ნამდვილზე დაშიფრულია, ტესტში ჩვეულებრივი ცხრილია. სტუმარს და წევრს წვდომა არ აქვთ.
+  create schema vault;
+  create table vault.secrets (id uuid primary key default gen_random_uuid(), name text unique, secret text, description text not null default '');
+  create view vault.decrypted_secrets as select id, name, description, secret, secret as decrypted_secret from vault.secrets;
+  -- pg_net: ნამდვილი გაფართოება HTTP მოთხოვნას რიგში წერს და ტრანზაქციის შემდეგ გზავნის. ტესტში მხოლოდ ვიწერთ,
+  -- რა გაიგზავნებოდა (net.sent), და პასუხს თვითონ ვდებთ net._http_response-ში.
+  create schema net;
+  create table net.sent (id bigserial primary key, url text, body jsonb, headers jsonb, timeout_milliseconds int);
+  create table net._http_response (id bigint, status_code integer, content text, created timestamptz default now());
+  create function net.http_post(url text, body jsonb default '{}', params jsonb default '{}',
+                                headers jsonb default '{"Content-Type": "application/json"}', timeout_milliseconds integer default 5000)
+    returns bigint language sql as
+    $$ insert into net.sent (url, body, headers, timeout_milliseconds) values (url, body, headers, timeout_milliseconds) returning id $$;
 `;
 
 // as(SERVICE, …) = სერვერის გასაღებით (service_role), როგორც მეილის სკრიპტი.
