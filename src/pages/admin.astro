@@ -269,6 +269,7 @@ const contentTiles = [
           თუ მალე გინდა, <a href={`${site.repoUrl}/actions/workflows/cards.yml`} target="_blank" rel="noopener noreferrer" data-run-import>გაუშვი ხელით</a> (ღილაკი „Run workflow“).
           დამტკიცებამდე გახსენი ბმული და შეამოწმე:
           თამაში ნამდვილად ამ სტუდიისაა, აღწერა სიმართლეს შეესაბამება და რეკლამა არ არის, ყდა ამ თამაშის სურათია.</p>
+        <p class="small muted" data-transfer-status role="status" hidden></p>
         <div class="list" data-card-queue></div>
       </section>
 
@@ -573,9 +574,9 @@ const contentTiles = [
   import { KIND_NAMES, KIND_HELP, LEVEL_OPTIONS, rewardArgs, parseCodes, codesError } from '../lib/rewards.js';
   import { REPORT_STATUS, isBuildUrl, minutesText, dayOf, openArgs, editArgs, digest } from '../lib/playtests.js';
   import { CLAIM_STATUS, claimGroups, reasonArg } from '../lib/dev.js';
-  import { KIND as CARD_KIND, CARD_STATUS, PHASE_TEXT, reviewRows, cardGroups, coverUrl, isCardUrl, storeName, cardPhase, importState, failReason } from '../lib/cards.js';
+  import { KIND as CARD_KIND, CARD_STATUS, PHASE_TEXT, reviewRows, cardGroups, coverUrl, isCardUrl, storeName, cardPhase, importState, failReason, transferLine } from '../lib/cards.js';
   import { forgetOpenTests } from '../lib/playtest-tags.js';
-  import { isPostId, queueParts, reasonText } from '../lib/posts.js';
+  import { isPostId, queueParts, reasonText, ago } from '../lib/posts.js';
   import { SPEC, clean, fromForm, aliasesText, changes } from '../lib/agent-settings.js';
   import { kindName as eventKind, queueParts as eventParts, dateRange } from '../lib/events.js';
   import { SLIDE_KINDS, slideArgs, explain as explainSlide } from '../lib/slides.js';
@@ -1442,12 +1443,22 @@ const contentTiles = [
     const cardBox = $('[data-cards-admin]');
     let cardCatalog = null; // კატალოგის ახლანდელი ბარათები: შესწორებას ამას ვადარებთ
     let cardImports = null; // რა გადაიტანა და რა გამოტოვა გადამტანმა სკრიპტმა
+    // დამტკიცებისთანავე გადატანა (მიგრაცია 021): ჩართულია თუ არა და როდის გაეშვა ბოლოს. შეცდომაზე ხაზი უბრალოდ არ ჩანს.
+    async function loadTransfer() {
+      const line = $('[data-transfer-status]');
+      const { data, error } = await supabase.rpc('transfer_status');
+      const st = !error && Array.isArray(data) ? data[0] : null;
+      const at = st?.last_dispatch_at;
+      line.textContent = transferLine(st, at ? ago(at) || fmtDate(at) : '');
+      line.hidden = !line.textContent;
+    }
     async function loadCards() {
       const box = $('[data-card-queue]');
       if (!cardCatalog) {
         try { const res = await fetch(cardBox.dataset.cardsUrl); if (res.ok) cardCatalog = await res.json(); } catch { /* შედარების გარეშე: ყველა ველი ჩანს */ }
         try { const res = await fetch(cardBox.dataset.importedUrl); if (res.ok) cardImports = importState(await res.json()); } catch { /* ეტაპი შედარებით დადგინდება */ }
       }
+      loadTransfer().catch(() => {});
       const { data, error } = await supabase.rpc('staff_cards');
       if (error || !Array.isArray(data)) { setQueue('cards', null); return box.replaceChildren(h('p', { class: 'msg err' }, FAIL)); }
       const again = () => Promise.all([loadCards(), loadLog()]);
