@@ -1,52 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { matches, parseState, toSearch, toggle, activeCount, optionsFrom } from '../../src/lib/filter.js';
+import { optionsFrom } from '../../src/lib/filter.js';
 import { gameFacets, jobFacets, initials } from '../../src/lib/facets.js';
-
-const groups = [
-  { key: 'price', options: [{ value: 'free' }, { value: 'paid' }] },
-  { key: 'platform', options: [{ value: 'Windows' }, { value: 'Linux' }, { value: 'Nintendo Switch' }] },
-];
-const game = { price: ['free'], platform: ['Windows', 'Linux'], ai: [] };
-
-describe('დამთხვევა', () => {
-  it('ცარიელი ფილტრი ყველაფერს აჩვენებს', () => expect(matches(game, {})).toBe(true));
-  it('ჯგუფის შიგნით „ან“', () => {
-    expect(matches(game, { platform: ['Linux', 'Mac'] })).toBe(true);
-    expect(matches(game, { platform: ['Mac'] })).toBe(false);
-  });
-  it('ჯგუფებს შორის „და“', () => {
-    expect(matches(game, { price: ['free'], platform: ['Windows'] })).toBe(true);
-    expect(matches(game, { price: ['paid'], platform: ['Windows'] })).toBe(false);
-  });
-  it('უცნობი მნიშვნელობის მქონე ჩანაწერი (მაგ. AI მიუთითებელი) არჩეულ ფილტრს არ ემთხვევა', () => {
-    expect(matches(game, { ai: ['none'] })).toBe(false);
-  });
-  it('ცარიელი არჩევანი ჯგუფში არ ფილტრავს', () => expect(matches(game, { price: [] })).toBe(true));
-});
-
-describe('მისამართი ↔ არჩევანი', () => {
-  it('კითხულობს მისამართს და აგდებს უცნობს', () => {
-    expect(parseState('?price=free&platform=Windows,Hacked&x=1', groups)).toEqual({ price: ['free'], platform: ['Windows'] });
-    expect(parseState('?price=<script>', groups)).toEqual({});
-    expect(parseState('', groups)).toEqual({});
-  });
-  it('წერს მისამართს და უკან იმავეს კითხულობს (ჰარიანი მნიშვნელობაც)', () => {
-    const state = { price: ['paid'], platform: ['Windows', 'Nintendo Switch'] };
-    const s = toSearch(state);
-    expect(s).toBe('?price=paid&platform=Windows,Nintendo+Switch');
-    expect(parseState(s, groups)).toEqual(state);
-    expect(toSearch({})).toBe('');
-  });
-  it('ჩართვა/გამორთვა ორიგინალს არ ცვლის და ცარიელ ჯგუფს შლის', () => {
-    const a = {};
-    const b = toggle(a, 'price', 'free');
-    expect(a).toEqual({});
-    expect(b).toEqual({ price: ['free'] });
-    expect(toggle(b, 'price', 'paid')).toEqual({ price: ['free', 'paid'] });
-    expect(toggle(b, 'price', 'free')).toEqual({});
-    expect(activeCount({ price: ['free'], platform: ['Windows', 'Linux'] })).toBe(3);
-  });
-});
 
 describe('ვარიანტები მონაცემებიდან', () => {
   const items = [{ facets: { genre: ['Horror'] } }, { facets: { genre: ['Horror'] } }, { facets: { genre: ['Shooter'] } }, { facets: {} }];

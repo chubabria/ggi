@@ -1,36 +1,274 @@
 ---
+// ვაკანსიები: ფილები (ყველა, ქართული, უცხოური), ძებნა პოზიციით, სტუდიის სია; ვაკანსიები სტუდიებად არის დაჯგუფებული.
+// ლოგიკა: src/lib/job-board.js. სკრიპტის გარეშე ყველა ვაკანსია ჩანს.
+import '../../styles/catalog.css';
 import Base from '../../layouts/Base.astro';
-import JobRow from '../../components/JobRow.astro';
-import FilterBar from '../../components/FilterBar.astro';
 import { allStudios } from '../../lib/content.js';
 import { allJobs } from '../../lib/jobs.js';
-import { jobFacets, originLabels } from '../../lib/facets.js';
-import { optionsFrom } from '../../lib/filter.js';
+import { jobFacets, originLabels, initials } from '../../lib/facets.js';
+import { jobTiles, groupJobs } from '../../lib/job-board.js';
+import { kaCompare } from '../../lib/ka.js';
+import { fmtDate } from '../../config.js';
 import { url } from '../../lib/url.js';
 
 const studios = Object.fromEntries((await allStudios()).map((s) => [s.id, s]));
-const jobs = allJobs.filter((j) => studios[j.studio]).map((job) => ({ job, studio: studios[job.studio], facets: jobFacets(job, studios[job.studio].data) }));
-const studioNames = Object.fromEntries(Object.values(studios).map((s) => [s.id, s.data.name]));
-const groups = [
-  { key: 'origin', label: 'სტუდია', options: optionsFrom(jobs, 'origin', originLabels) },
-  { key: 'studio', label: 'კომპანია', options: optionsFrom(jobs, 'studio', studioNames) },
-  { key: 'location', label: 'ადგილი', options: optionsFrom(jobs, 'location'), more: true },
-];
+const rows = allJobs.filter((j) => studios[j.studio]).map((job) => {
+  const s = studios[job.studio].data;
+  return { job, title: job.title, studio: job.studio, origin: s.origin, facets: jobFacets(job, s) };
+});
+const tiles = jobTiles(rows);
+const TONE = { all: 'all', georgian: 'geo', foreign: 'foreign' };
+const groups = groupJobs(rows).map((g) => {
+  const s = studios[g.studio].data;
+  return { ...g, name: s.name, logo: s.logo, origin: s.origin, place: [s.city, s.origin === 'foreign' && s.hqCountry && `სათავო ოფისი: ${s.hqCountry}`].filter(Boolean).join(' · ') };
+});
+const names = Object.fromEntries(groups.map((g) => [g.studio, g.name]));
+const options = [...groups].sort((a, b) => kaCompare(a.name, b.name));
+const check = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17.5 19 7"/></svg>';
+const out = '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg>';
 ---
 <Base title="ვაკანსიები" path="/jobs/" description="გეიმდევ ვაკანსიები საქართველოში: ქართული სტუდიები და უცხოური სტუდიების ადგილობრივი გუნდები.">
-  <h1>ვაკანსიები</h1>
-  <p class="muted prose">
-    ვაკანსიები ავტომატურად გროვდება სტუდიების საკუთარი საიტებიდან დღეში ერთხელ. აქ ჩანს მხოლოდ სათაური და ადგილი;
-    სრული ტექსტი და განაცხადი სტუდიის საიტზეა. ვაკანსიის განთავსება უფასოა.
-    <a href={url('/how-we-work/#studios')}>როგორ მუშაობს</a>
-  </p>
-  {jobs.length > 0 && <FilterBar groups={groups} target="#jobs" noun="ვაკანსია" />}
-  <div class="panel" id="jobs">
-    {jobs.map(({ job, studio, facets }) => <JobRow job={job} studio={studio} facets={facets} />)}
-    {!jobs.length && <p class="muted empty">ჯერ ვაკანსია არ არის. როგორც კი სტუდიების კარიერის გვერდებს დავამატებთ, აქ გამოჩნდება.</p>}
+  <section class="ghead">
+    <div class="ghead-text">
+      <p class="gkicker">/// გეიმდევი</p>
+      <h1>ვაკანსიები</h1>
+      <p class="gintro">გეიმდევ ვაკანსიები საქართველოში: ქართული სტუდიები და უცხოური სტუდიების ადგილობრივი გუნდები. სრული ტექსტი და განაცხადი სტუდიის საიტზეა.</p>
+    </div>
+  </section>
+
+  <div data-jobs data-names={JSON.stringify(names)}>
+    {rows.length > 0 && (<>
+      <div class="gtiles jtiles" role="group" aria-label="სწრაფი ფილტრი" data-tiles>
+        {tiles.map((t) => (
+          <button type="button" class={`tile ${TONE[t.key]}`} aria-pressed={t.key === 'all' ? 'true' : 'false'} data-key="origin" data-value={t.key}>
+            <span class="tile-top">{t.label}<i aria-hidden="true"></i></span>
+            <span class="tile-n">{t.n}</span>
+            <span class="tile-sub">{t.studios} სტუდიაში</span>
+          </button>
+        ))}
+      </div>
+      <div class="gsearch jsearch" role="search">
+        <span class="gfield gq">
+          <svg class="gglass" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input type="search" data-q maxlength="60" autocomplete="off" spellcheck="false" aria-label="მოძებნე პოზიცია" placeholder="მოძებნე პოზიცია…" />
+        </span>
+        <span class="gfield jstudio">
+          <select data-studio aria-label="სტუდია">
+            <option value="">ყველა სტუდია</option>
+            {options.map((g) => <option value={g.studio}>{g.name}</option>)}
+          </select>
+          <svg class="gchev" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </span>
+      </div>
+      <div class="gstatus">
+        <span class="gcount" role="status" aria-live="polite"><b data-count>{rows.length}</b> ვაკანსია</span>
+        <span class="gchips" data-chips></span>
+        <button type="button" class="gclear" data-clear hidden>გასუფთავება</button>
+      </div>
+    </>)}
+
+    <div class="jlayout">
+      <div class="jmain" id="jobs" data-groups>
+        {groups.map((g) => (
+          <section class="jgroup" data-group={g.studio} aria-labelledby={`jg-${g.studio}`}>
+            <div class="jgroup-head">
+              {g.logo
+                ? <img class="jlogo" src={url(g.logo)} alt="" width="48" height="48" loading="lazy" />
+                : <span class="jlogo" aria-hidden="true">{initials(g.name)}</span>}
+              <div class="jgroup-name">
+                <h2 id={`jg-${g.studio}`}><a href={url(`/studios/${g.studio}/`)}>{g.name}</a></h2>
+                <p>{g.place && `${g.place} · `}<span data-group-n>{g.rows.length}</span> ვაკანსია</p>
+              </div>
+              <span class={`jorigin ${g.origin}`}>{originLabels[g.origin]}</span>
+            </div>
+            {g.rows.map(({ job, facets }) => (
+              <a class="jrow" href={job.url} target="_blank" rel="noopener" data-facets={JSON.stringify(facets)} data-title={job.title}>
+                <span class="jrow-text">
+                  <span class="ttl">{job.title}</span>
+                  <span class="jrow-meta">{job.location && `${job.location} · `}ნანახია: <time datetime={job.firstSeen}>{fmtDate(job.firstSeen)}</time></span>
+                </span>
+                <span class="jgo"><span>სტუდიის საიტზე</span><Fragment set:html={out} /></span>
+              </a>
+            ))}
+          </section>
+        ))}
+        {!rows.length && <p class="gempty jnone">ჯერ ვაკანსია არ არის. როგორც კი სტუდიების კარიერის გვერდებს დავამატებთ, აქ გამოჩნდება.</p>}
+        <div class="gempty" data-empty hidden>
+          <strong>ამ ფილტრებით ვერაფერი მოიძებნა</strong>
+          <button type="button" data-clear>ფილტრების მოხსნა</button>
+        </div>
+      </div>
+
+      <aside class="jside">
+        <section class="jbox" aria-labelledby="jhow">
+          <h2 id="jhow">როგორ გროვდება</h2>
+          <ul>
+            <li><Fragment set:html={check} /><span>ავტომატურად, სტუდიების საკუთარი საიტებიდან, დღეში ერთხელ.</span></li>
+            <li><Fragment set:html={check} /><span>აქ ჩანს მხოლოდ სათაური და ადგილი.</span></li>
+            <li><Fragment set:html={check} /><span>განაცხადს სტუდიის საიტზე ავსებ.</span></li>
+          </ul>
+          <a class="jlink" href={url('/how-we-work/#studios')}>როგორ მუშაობს →</a>
+        </section>
+        <section class="jbox dashed" aria-labelledby="jadd">
+          <h2 id="jadd">შენს სტუდიას ვაკანსია აქვს?</h2>
+          <p>ვაკანსიის განთავსება უფასოა. მოგვაწოდე სტუდიის კარიერის გვერდი და ვაკანსიები აქ თავისით გამოჩნდება.</p>
+          <a class="gadd" href={url('/how-we-work/#studios')} data-add-studio>
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>დაამატე სტუდია
+          </a>
+        </section>
+      </aside>
+    </div>
   </div>
+  <noscript><style is:inline>.jtiles, .jsearch { display: none !important; }</style></noscript>
 </Base>
 
 <style>
-  .empty { margin: 0; }
+  .jtiles { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+  .jstudio { flex: 0 1 240px; }
+  .jsearch .gq { flex: 1 1 280px; }
+  .jlayout { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px 32px; margin-top: 12px; }
+  .jmain { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+  .jgroup { box-sizing: border-box; padding: 20px 20px 6px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; }
+  .jgroup[hidden] { display: none; }
+  .jgroup-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding-bottom: 14px; }
+  .jlogo { flex: none; width: 48px; height: 48px; box-sizing: border-box; border: 1px solid #2c303a; border-radius: 12px; display: grid; place-items: center; background: var(--panel2); font: 700 15px var(--mono); color: var(--soft); }
+  img.jlogo { object-fit: contain; background: var(--bg); }
+  .jgroup-name { flex: 1 1 200px; min-width: 0; }
+  .jgroup-name h2 { margin: 0; font: 700 18px/1.3 var(--display); }
+  .jgroup-name h2 a { color: var(--white); }
+  .jgroup-name h2 a:hover { color: var(--hot); text-decoration: none; }
+  .jgroup-name p { margin: 0; font-size: 13px; color: var(--muted); }
+  .jorigin { padding: 3px 10px; border: 1px solid #4a1c21; border-radius: 999px; background: #2a1316; color: #ff8a90; font-size: 12px; font-weight: 700; white-space: nowrap; }
+  .jorigin.foreign { border-color: #24406b; background: #122036; color: #8ab8ff; }
+  .jrow { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 0; border-top: 1px solid #22252e; color: var(--text); }
+  .jrow[hidden] { display: none; }
+  .jrow:hover { text-decoration: none; }
+  .jrow-text { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .jrow .ttl { font-size: 17px; font-weight: 700; line-height: 1.35; color: var(--white); overflow-wrap: anywhere; transition: color .15s; }
+  .jrow:hover .ttl { color: var(--hot); }
+  .jrow-meta { font-size: 13px; color: var(--muted); }
+  .jgo { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; box-sizing: border-box; padding: 0 16px; border: 1px solid var(--line2); border-radius: 10px; color: var(--white); font-size: 14px; font-weight: 600; white-space: nowrap; }
+  .jrow:hover .jgo { background: var(--panel2); }
+  .jrow:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; border-radius: 6px; }
+  .jnone { margin: 0; color: var(--muted); }
+
+  .jside { flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+  .jbox { box-sizing: border-box; padding: 18px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; }
+  .jbox.dashed { background: none; border: 1px dashed var(--line2); }
+  .jbox h2 { margin: 0; font: 700 15px var(--font); color: var(--white); }
+  .jbox ul { margin: 12px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; font-size: 14px; color: var(--soft); }
+  .jbox li { display: flex; gap: 10px; }
+  .jbox li :global(svg) { flex: none; margin-top: 3px; color: var(--good); }
+  .jbox p { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
+  .jlink { display: inline-flex; align-items: center; min-height: 44px; margin-top: 6px; font-size: 14px; font-weight: 600; color: var(--hot); }
+  .jbox .gadd { margin-top: 14px; padding: 0 18px; }
+
+  @media (max-width: 640px) {
+    .jlayout { margin-top: 10px; }
+    .jsearch { display: flex; flex-direction: column; align-items: stretch; }
+    .jsearch .gfield { flex: none; }
+    .jgroup { padding: 16px 16px 4px; }
+    .jrow .ttl { font-size: 15px; }
+    /* ტელეფონზე ღილაკიდან მხოლოდ ისარი რჩება; ბმულის სახელი მაინც სათაურია. */
+    .jgo { width: 44px; height: 44px; padding: 0; }
+    .jgo span { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { .jrow .ttl { transition: none; } }
 </style>
+
+<script>
+  import { parseJobs, jobsSearch, matchJob, jobChips, clearKey, EMPTY } from '../../lib/job-board.js';
+  import { capture } from '../../lib/analytics.js';
+
+  const root = document.querySelector('[data-jobs]');
+  const input = root?.querySelector('[data-q]');
+  if (root && input) {
+    const names = JSON.parse(root.dataset.names);
+    const box = root.querySelector('[data-groups]');
+    const groups = [...box.querySelectorAll('[data-group]')].map((el, order) => ({
+      el, order, studio: el.dataset.group, count: el.querySelector('[data-group-n]'),
+      rows: [...el.querySelectorAll('[data-facets]')].map((row) => {
+        const f = JSON.parse(row.dataset.facets);
+        return { el: row, title: row.dataset.title, studio: f.studio[0], origin: f.origin[0] };
+      }),
+    }));
+    const total = groups.reduce((n, g) => n + g.rows.length, 0);
+    const select = root.querySelector('[data-studio]');
+    const tiles = [...root.querySelectorAll('.tile')];
+    const chipsBox = root.querySelector('[data-chips]');
+    const empty = root.querySelector('[data-empty]');
+    const CROSS = '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+
+    let state = parseJobs(location.search, Object.keys(names));
+
+    function render() {
+      let shown = 0;
+      for (const g of groups) {
+        g.n = 0;
+        for (const r of g.rows) {
+          const ok = matchJob(r, state);
+          r.el.hidden = !ok;
+          if (ok) g.n += 1;
+        }
+        g.el.hidden = !g.n;
+        g.count.textContent = String(g.n);
+        shown += g.n;
+      }
+      // მეტი ვაკანსია ზემოთ; ტოლზე საწყისი რიგი. ცარიელი შეტყობინება ბოლოში რჩება.
+      const want = [...groups].sort((a, b) => b.n - a.n || a.order - b.order).map((g) => g.el);
+      if (want.some((el, i) => box.children[i] !== el)) box.prepend(...want);
+
+      for (const t of tiles) t.setAttribute('aria-pressed', String(t.dataset.value === state.origin));
+      if (input.value.trim() !== state.q) input.value = state.q;
+      select.value = state.studio;
+      const chips = jobChips(state, names);
+      chipsBox.replaceChildren(...chips.map((c) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.dataset.chip = c.key;
+        b.setAttribute('aria-label', `მოხსენი ფილტრი: ${c.label}`);
+        const text = document.createElement('span');
+        text.textContent = c.label; // ძებნის ტექსტი მომხმარებლის ნაწერია
+        b.append(text);
+        b.insertAdjacentHTML('beforeend', CROSS);
+        return b;
+      }));
+      root.querySelector('.gclear').hidden = !chips.length;
+      root.querySelector('[data-count]').textContent = String(shown);
+      empty.hidden = shown > 0 || !total;
+      history.replaceState(null, '', `${location.pathname}${jobsSearch(state)}${location.hash}`);
+    }
+    const set = (patch) => { state = { ...state, ...patch }; render(); };
+
+    root.querySelector('[data-tiles]').addEventListener('click', (e) => {
+      const t = e.target.closest('.tile');
+      if (!t) return;
+      set({ origin: t.dataset.value });
+      capture('filter', { key: 'origin', value: t.dataset.value, on: true });
+    });
+    input.addEventListener('input', () => set({ q: input.value.trim().slice(0, 60) }));
+    // რა მოძებნეს, არ ვინახავთ: მხოლოდ ის, რომ ძებნა გამოიყენეს.
+    input.addEventListener('change', () => { if (state.q) capture('filter', { key: 'search', value: '', on: true }); });
+    select.addEventListener('change', () => {
+      const was = state.studio;
+      set({ studio: select.value });
+      capture('filter', { key: 'studio', value: select.value || was, on: Boolean(select.value) });
+    });
+    chipsBox.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-chip]');
+      if (!b) return;
+      state = clearKey(state, b.dataset.chip);
+      render();
+      (chipsBox.querySelector('button') || input).focus(); // მოხსნილი ჩიპი ქრება; ფოკუსი არ იკარგება
+    });
+    root.addEventListener('click', (e) => {
+      if (!e.target.closest('[data-clear]')) return;
+      state = { ...EMPTY };
+      render();
+      input.focus();
+    });
+
+    render();
+    root.dataset.ready = '';
+  }
+</script>

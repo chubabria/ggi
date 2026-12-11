@@ -869,7 +869,7 @@ describe('ივენთის გვერდი და მთავარი 
     expect(stat[`${BASE}games/`]).toBe(built('games'));
     expect(stat[`${BASE}studios/`]).toBe(built('studios'));
     expect(stat[`${BASE}news/`]).toBe(built('news'));
-    expect(stat[`${BASE}jobs/`]).toBe((html('jobs/index.html').match(/<article class="job"/g) || []).length);
+    expect(stat[`${BASE}jobs/`]).toBe((html('jobs/index.html').match(/<a class="jrow"/g) || []).length);
 
     const rows = [...home.matchAll(/<a class="hrow"[^>]*href="([^"]+)"[\s\S]*?<\/a>/g)];
     expect(rows).toHaveLength(5);
@@ -1005,6 +1005,39 @@ describe('ახალი ჩარჩო და სტუდიების კ
     const strip = html('support/index.html').match(/<nav class="navstrip"[\s\S]*?<\/nav>/)[0];
     expect(strip.match(/aria-current="page"/g)).toHaveLength(1);
     expect(strip).toMatch(new RegExp(`<a href="${BASE}support/" aria-current="page">`));
+  });
+
+  it('ვაკანსიების გვერდი: ყველა ვაკანსია სტუდიის ჯგუფშია, ფილების რიცხვები ემთხვევა', () => {
+    const jobs = JSON.parse(fs.readFileSync(path.join(root, 'src/data/jobs.json'), 'utf8'));
+    const page = html('jobs/index.html');
+    const groups = [...page.matchAll(/<section class="jgroup"[^>]*data-group="([^"]+)"[^>]*>([\s\S]*?)<\/section>/g)].map((m) => ({ studio: m[1], body: m[2] }));
+    const rows = groups.flatMap((g) => [...g.body.matchAll(/<a class="jrow"[^>]*>/g)].map((m) => ({ studio: g.studio, tag: m[0] })));
+    // სტუდიის გარეშე დარჩენილი ვაკანსია არ ჩანს; დანარჩენი ყველა ჩანს, თავის სტუდიაში.
+    const known = jobs.filter((j) => pages.some((p) => p.rel === `studios/${j.studio}/index.html`));
+    expect(rows).toHaveLength(known.length);
+    for (const j of known) expect(rows.some((r) => r.studio === j.studio && r.tag.includes(`href="${j.url.replace(/&/g, '&amp;')}"`)), j.title).toBe(true);
+    for (const r of rows) {
+      expect(r.tag).toMatch(/target="_blank"/);
+      expect(r.tag).toMatch(/rel="noopener"/);
+      expect(r.tag).toMatch(/data-facets="[^"]+"/);
+    }
+    // ჯგუფები: მეტი ვაკანსია ზემოთ; სათაურის რიცხვი = რიგების რაოდენობა; სახელი სტუდიის გვერდზე მიდის.
+    const sizes = groups.map((g) => (g.body.match(/<a class="jrow"/g) || []).length);
+    expect(sizes).toEqual([...sizes].sort((a, b) => b - a));
+    groups.forEach((g, i) => {
+      expect(Number(g.body.match(/data-group-n[^>]*>(\d+)</)[1]), g.studio).toBe(sizes[i]);
+      expect(g.body, g.studio).toContain(`href="${BASE}studios/${g.studio}/"`);
+      expect(g.body, g.studio).toMatch(/<span class="jorigin (georgian|foreign)"[^>]*>(ქართული|უცხოური, საქართველოში)</);
+    });
+    if (!known.length) return;
+    const tile = (cls) => Number(page.match(new RegExp(`class="tile ${cls}"[\\s\\S]*?<span class="tile-n"[^>]*>(\\d+)<`))[1]);
+    expect(tile('all')).toBe(known.length);
+    expect(tile('geo') + tile('foreign')).toBe(known.length);
+    expect(tile('geo')).toBe(groups.filter((g) => /class="jorigin georgian"/.test(g.body)).reduce((n, g) => n + (g.body.match(/<a class="jrow"/g) || []).length, 0));
+    // სტუდიის სიაში მხოლოდ ის სტუდიებია, რომლებსაც ვაკანსია აქვს.
+    const options = [...page.match(/<select[^>]*data-studio[^>]*>([\s\S]*?)<\/select>/)[1].matchAll(/<option value="([^"]*)"/g)].map((m) => m[1]);
+    expect(options[0]).toBe('');
+    expect(options.slice(1).sort()).toEqual(groups.map((g) => g.studio).sort());
   });
 
   it('შესვლის ღილაკს ხატულა აქვს', () => {
