@@ -34,6 +34,7 @@ async function get(url, accept) {
 }
 
 async function articlePage(url) {
+  if (!safeImage(url)) return '';
   try {
     const res = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0 (compatible; ggi-news-reader)', accept: 'text/html' }, signal: AbortSignal.timeout(15000) });
     return res.ok ? await res.text() : '';

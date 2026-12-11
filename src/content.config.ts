@@ -15,7 +15,7 @@ const news = defineCollection({
     // AI-ით გადმოცემული მასალა: წყარო სავალდებულოა და გვერდზე ჩანს.
     ai: z.boolean().default(false),
     sourceName: z.string().optional(),
-    sourceUrl: z.string().url().optional(),
+    sourceUrl: z.string().url().startsWith('https://').optional(),
     // სურათი ბარათისთვის: სტატიის გასაზიარებელი სურათი ან Steam-ის ყდა, წყაროს სერვერიდან (მხოლოდ https).
     image: z.string().url().startsWith('https://').optional(),
     // თამაში, რომელზეც ამბავია, და მისი გვერდი Steam-ზე (კოდი ამატებს ზუსტი დამთხვევით).
@@ -36,7 +36,7 @@ const games = defineCollection({
     platforms: z.array(z.string()).default([]),
     status: z.enum(['released', 'in-development', 'prototype']),
     storeName: z.string(),
-    storeUrl: z.string().url(),
+    storeUrl: z.string().url().regex(/^https?:\/\//),
     image: z.string(),
     summary: z.string(),
     summaryEn: z.string().optional(),
@@ -71,7 +71,7 @@ const studios = defineCollection({
     // თემები / მიმართულებები: რას აკეთებს სტუდია (მაგ. "PC თამაშები", "მობილური", "აუთსორსი", "არტი").
     focus: z.array(z.string()).default([]),
     platforms: z.array(z.string()).default([]),
-    website: z.string().url().optional(),
+    website: z.string().url().regex(/^https?:\/\//).optional(),
     careersUrl: z.string().url().optional(),
     // სხვა ბმულები: სახელი → მისამართი (Steam, itch.io, Instagram…).
     links: z.record(z.string(), z.string().url()).optional(),

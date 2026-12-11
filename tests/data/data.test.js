@@ -74,6 +74,9 @@ describe('სიახლეები', () => {
     if (n.data.ai) {
       expect(n.data.sourceName, 'AI მასალას წყაროს სახელი აკლია').toBeTruthy();
       expect(isUrl(n.data.sourceUrl), 'AI მასალას წყაროს ბმული აკლია').toBe(true);
+      // AI ამბავს ადამიანი არ კითხულობს: ტექსტში HTML ან Markdown-ის ბმული არ უნდა იყოს (გვერდზე ის შესრულდებოდა).
+      expect(n.body, 'AI ამბის ტექსტში HTML ან ბმულია').not.toMatch(/[<>`]|\]\(|!\[/);
+      expect(n.data.sourceUrl).toMatch(/^https:\/\//);
     }
   });
 });

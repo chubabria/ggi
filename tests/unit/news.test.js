@@ -94,6 +94,17 @@ describe('გამოსვლები Steam-იდან', () => {
 describe('ქართული ტექსტის შემოწმება', () => {
   const f = { id: 'n-1', kind: 'news', topic: 'piracy', source: 'DSOGaming', game: 'DSOGaming', title: 'EA Has Removed Denuvo From Star Wars: Battlefront 1 & 2', text: 'EA removed the anti-tamper tech from both games on December 8.', url: 'https://www.dsogaming.com/x', date: '2026-12-08T10:00:00.000Z' };
   const good = () => ({ title: 'EA-მ Star Wars: Battlefront-ის ორ თამაშს Denuvo მოხსნა', summary: 'დაცვა ორივე თამაშიდან 8 დეკემბერს მოიხსნა.', body: 'EA-მ Star Wars: Battlefront 1 და 2-დან Denuvo-ს დაცვა მოხსნა. ცვლილება 8 დეკემბერს შევიდა.', tags: ['Denuvo', 'EA'] });
+  it('HTML, Markdown-ის ბმული და კოდის ნიშნები ტექსტში არ გადის (ამბავს ადამიანი არ კითხულობს)', () => {
+    for (const bad of ['<img src=x onerror=run()>', '<script>run()</script>', '[დააჭირე](javascript:run())', '![ა](x)', '[ა]: javascript:run()', '`run()`']) {
+      expect(checkNewsText(f, { ...good(), body: good().body + ' ' + bad }).join(), bad).toMatch(/HTML/);
+    }
+    expect(checkNewsText(f, { ...good(), title: 'EA-მ <b>Denuvo</b> მოხსნა' }).join()).toMatch(/HTML/);
+    expect(checkNewsText(f, { ...good(), game: '<svg onload=run()>' }).join()).toMatch(/HTML/);
+  });
+  it('წყაროს ბმული მხოლოდ https: სხვა სქემით ამბავი არც აირჩევა და არც ჩაიწერება', () => {
+    expect(() => newsMarkdown({ ...f, url: 'javascript:run()' }, good())).toThrow(/https/);
+    expect(pick([item('Studio ships a big patch today', { url: 'javascript:run()', topic: 'world' })])).toEqual([]);
+  });
   it('სწორი ტექსტი გადის; გამოტოვებას მიზეზი სჭირდება', () => {
     expect(checkNewsText(f, good())).toEqual([]);
     expect(checkNewsText(f, { skip: true, reason: 'თამაშების ამბავი არ არის' })).toEqual([]);
