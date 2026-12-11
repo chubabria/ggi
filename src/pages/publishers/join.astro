@@ -8,6 +8,7 @@ import Base from '../../layouts/Base.astro';
 import { GENRE_CODES, GENRES_COMMON, PLATFORMS, STAGES, OFFERS, LIMITS, countryName } from '../../lib/publishers.js';
 import { COUNTRY_CODES } from '../../lib/publisher-view.js';
 import { kaCompare } from '../../lib/ka.js';
+import { genreLabel } from '../../lib/genres.js';
 import { url } from '../../lib/url.js';
 import '../../styles/publishers-public.css';
 
@@ -48,10 +49,10 @@ const check = '<path d="M5 12.5l4.5 4.5L19 7.5"/>';
 
           <fieldset class="pub-group" data-group="genres">
             <legend data-t="genres">ჟანრები, რომლებსაც ეძებ</legend>
-            <div class="pub-picks">{GENRES_COMMON.map((g) => <label class="pub-pick"><input type="checkbox" name="genres" value={g} /><span>{g}</span></label>)}</div>
+            <div class="pub-picks">{GENRES_COMMON.map((g) => <label class="pub-pick"><input type="checkbox" name="genres" value={g} /><span data-t={`genre.${g}`}>{genreLabel(g)}</span></label>)}</div>
             <details class="pub-more-genres">
               <summary data-t="moreGenres">სხვა ჟანრები</summary>
-              <div class="pub-picks">{otherGenres.map((g) => <label class="pub-pick"><input type="checkbox" name="genres" value={g} /><span>{g}</span></label>)}</div>
+              <div class="pub-picks">{otherGenres.map((g) => <label class="pub-pick"><input type="checkbox" name="genres" value={g} /><span data-t={`genre.${g}`}>{genreLabel(g)}</span></label>)}</div>
             </details>
           </fieldset>
           <div class="pub-fields">
@@ -125,10 +126,11 @@ const check = '<path d="M5 12.5l4.5 4.5L19 7.5"/>';
 
 <script>
   import { supabase, currentUser } from '../../lib/supabase.js';
-  import { publishersApi, applyArgs, explain, countryName, STAGES, OFFERS } from '../../lib/publishers.js';
+  import { publishersApi, applyArgs, explain, countryName, GENRE_CODES, STAGES, OFFERS } from '../../lib/publishers.js';
   import { errorField, pickLang } from '../../lib/publisher-view.js';
   import { translate, bindLangSwitch, storedLang } from '../../lib/publisher-dom.js';
   import { h } from '../../lib/dom.js';
+  import { genreLabel } from '../../lib/genres.js';
 
   const T = {
     back: ['გამომცემლები', 'Publishers'],
@@ -160,6 +162,7 @@ const check = '<path d="M5 12.5l4.5 4.5L19 7.5"/>';
     get1: ['მხოლოდ შენს კრიტერიუმებზე მორგებული, GGI-ის გუნდის გადამოწმებული თამაშები. სპამი არ იქნება.', 'Only games that match your criteria, checked by the GGI team. No spam.'],
     get2: ['მეილი კვირაში ერთხელ, ერთ წერილად; გაუქმება ერთი ღილაკია.', 'One email a week; unsubscribe in one click.'],
     get3: ['უფასოა: GGI დაკავშირებაში ფულს არ იღებს.', 'Free: GGI takes no fee.'],
+    ...Object.fromEntries(GENRE_CODES.map((g) => [`genre.${g}`, [genreLabel(g), g]])),
     ...Object.fromEntries(Object.entries(STAGES).map(([k, v]) => [`stage.${k}`, [v.ka, v.en]])),
     ...Object.fromEntries(Object.entries(OFFERS).map(([k, v]) => [`offer.${k}`, [v.ka, v.en]])),
   };

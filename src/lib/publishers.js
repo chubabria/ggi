@@ -50,7 +50,7 @@
 //   deck upload: client.storage.from(DECK_BUCKET).upload(deckPath(user.id, crypto.randomUUID()), file,
 //                { contentType: 'application/pdf' }) — ჯერ deckCheck(file).
 // შეტყობინებები (ნებისმიერი შესული წევრი):
-//   my_notifications(p_limit)           → [{ id, kind, data, created_at, read_at }] (noticeText-ით წარწერა)
+//   my_notifications(p_limit)           → [{ id, kind, data, created_at, read_at }] (noticeText-ით წარწერა; review_hidden/restored: 022)
 //   unread_notifications()              → integer
 //   mark_notifications_read(p_ids)      → integer (p_ids = null: ყველა)
 // გუნდი (ადმინი, my_rank() >= 2):
@@ -65,9 +65,10 @@
 // რიგის ტიპები (team.js → WAITING-ში დასამატებლად): QUEUE_KINDS.
 
 import { GENRES as CARD_GENRES } from './cards.js';
+import { genreLabel } from './genres.js';
 
 // ── სიტყვები ────────────────────────────────────────────────────────────────
-// ჟანრები ინგლისურად რჩება (კოდი = სახელი): თამაშის ბარათის სია + ორი, რასაც გამომცემლები ეძებენ.
+// ჟანრის კოდი ინგლისურია (ეკრანზე წარწერა genres.js-დანაა: genreLabel): თამაშის ბარათის სია + ორი, რასაც გამომცემლები ეძებენ.
 export const GENRE_CODES = [...CARD_GENRES, 'Narrative', 'Hyper-casual'];
 // ჟანრები, რომლებიც განაცხადის ფორმაში პირველ რიგში ჩანს (PubJoin).
 export const GENRES_COMMON = ['Puzzle', 'Casual', 'Action', 'Strategy', 'Simulation', 'Roguelike', 'RPG', 'Horror', 'Platformer', 'Hyper-casual'];
@@ -234,7 +235,7 @@ export function filterPublishers(list, f = {}, today = todayTbilisi()) {
   const q = String(f.q ?? '').trim().toLowerCase();
   const tab = Object.hasOwn(TABS, f.tab) ? f.tab : 'all';
   return sortPublishers(list, today).filter((p) => inTab(p, tab, today)
-    && (!q || `${p.name} ${p.city} ${(p.genres || []).join(' ')}`.toLowerCase().includes(q))
+    && (!q || `${p.name} ${p.city} ${(p.genres || []).map((g) => `${g} ${genreLabel(g)}`).join(' ')}`.toLowerCase().includes(q))
     && (!f.genre || (p.genres || []).includes(f.genre)) && (!f.platform || (p.platforms || []).includes(f.platform))
     && (!f.stage || (p.stages || []).includes(f.stage)) && (!f.offer || (p.offers || []).includes(f.offer)));
 }
@@ -308,10 +309,14 @@ export function deliveryTab(d) {
 }
 
 // შეტყობინება (my_notifications) → { title, text, href }. games: { slug: name } თამაშის სახელისთვის.
-export function noticeText(n, { games = {}, devUrl = '/dev/' } = {}) {
+export function noticeText(n, { games = {}, devUrl = '/dev/', gamesUrl = '/games/' } = {}) {
   const d = n?.data || {};
   const game = (d.game && Object.hasOwn(games, d.game) && games[d.game]) || d.game || 'თამაში';
+  // რევიუს ამბები თამაშის გვერდზე მიდის (#reviews); უცნობი ან უცნაური მისამართის ნაცვლად კატალოგზე.
+  const gameHref = typeof d.game === 'string' && /^[a-z0-9-]{1,80}$/.test(d.game) ? `${gamesUrl}${d.game}/#reviews` : gamesUrl;
   switch (n?.kind) {
+    case 'review_hidden': return { title: `„${game}“: შენი რევიუ გუნდმა დამალა`, text: d.reason ? `მიზეზი: ${d.reason}` : 'რევიუ სხვებს აღარ უჩანს.', href: gameHref };
+    case 'review_restored': return { title: `„${game}“: შენი რევიუ ისევ ჩანს`, text: 'გუნდმა დამალვა მოხსნა.', href: gameHref };
     case 'pitch_approved': return { title: `„${game}“: pitch დამტკიცდა`, text: d.count ? `გაეგზავნა ${d.count} გამომცემელს.` : 'ჯერ არავის კრიტერიუმებს არ ემთხვევა: პირველივე დამთხვევაზე გაიგზავნება.', href: devUrl };
     case 'pitch_sent': return { title: `„${game}“ გაეგზავნა ახალ გამომცემელს`, text: `ახალი მიმღები: ${d.count || 1}.`, href: devUrl };
     case 'pitch_returned': return { title: `„${game}“: pitch დაბრუნდა`, text: d.note ? `გუნდის შენიშვნა: ${d.note}` : 'გუნდმა შენიშვნით დააბრუნა.', href: devUrl };

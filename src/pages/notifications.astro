@@ -1,5 +1,6 @@
 ---
-// შეტყობინებები: რა მოხდა წევრის pitch-ებთან (დამტკიცდა, დაბრუნდა, გაიგზავნა, გამომცემელმა უპასუხა). დაფა: NotifyMobile.
+// შეტყობინებები: რა მოხდა წევრის pitch-ებთან (დამტკიცდა, დაბრუნდა, გაიგზავნა, გამომცემელმა უპასუხა) და რევიუებთან
+// (გუნდმა დამალა ან დააბრუნა, 022_review_hidden_notice.sql). დაფა: NotifyMobile.
 // სია მოდის my_notifications-იდან (supabase/migrations/018_publishers.sql), ტექსტს noticeText წერს; ნახვისას ინიშნება წაკითხულად.
 import Base from '../layouts/Base.astro';
 import { allGames } from '../lib/content.js';
@@ -8,7 +9,7 @@ import { url } from '../lib/url.js';
 const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.name]));
 ---
 <Base title="შეტყობინებები" path="/notifications/" noCapture description="შენი შეტყობინებები GGI-ზე: როდის დამტკიცდა ან დაბრუნდა შენი pitch, ვის გაეგზავნა და რა უპასუხეს გამომცემლებმა.">
-  <div class="nt" data-notify data-games={JSON.stringify(games)} data-dev-url={url('/dev/')} data-replies-url={url('/dev/replies/')}>
+  <div class="nt" data-notify data-games={JSON.stringify(games)} data-dev-url={url('/dev/')} data-replies-url={url('/dev/replies/')} data-games-url={url('/games/')}>
     <h1>შეტყობინებები</h1>
     <p class="muted" data-state role="status">იტვირთება…</p>
     <p data-guest hidden><a class="btn gb gbp" href={url('/login/')}>შედი ანგარიშში</a></p>
@@ -20,12 +21,12 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
 
     <div class="nt-empty" data-empty hidden>
       <p class="nt-empty-t">შეტყობინება ჯერ არ არის</p>
-      <p class="muted">როცა შენს pitch-ს GGI-ის გუნდი განიხილავს ან გამომცემელი უპასუხებს, აქ გამოჩნდება.</p>
+      <p class="muted">როცა GGI-ის გუნდი შენს pitch-ს ან რევიუს განიხილავს, ან გამომცემელი უპასუხებს, აქ გამოჩნდება.</p>
     </div>
 
     <div data-after hidden>
       <p data-cta-slot></p>
-      <p class="small muted nt-note">იგივე ამბავი მეილითაც მოდის. გამომცემლის საკონტაქტო მხოლოდ შენ გიჩანს.</p>
+      <p class="small muted nt-note">pitch-ის ამბები მეილითაც მოდის. გამომცემლის საკონტაქტო მხოლოდ შენ გიჩანს.</p>
     </div>
   </div>
 </Base>
@@ -101,7 +102,7 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
       if (error || !Array.isArray(data)) say('შეტყობინებები ვერ ჩაიტვირთა. სცადე გვერდის განახლება.', true);
       else {
         const now = Date.now();
-        const opts = { games, devUrl: root.dataset.devUrl, repliesUrl: root.dataset.repliesUrl, now };
+        const opts = { games, devUrl: root.dataset.devUrl, repliesUrl: root.dataset.repliesUrl, gamesUrl: root.dataset.gamesUrl, now };
         const items = data.map((n) => {
           const v = noticeView(n, opts);
           return h('li', { class: `nt-item${v.unread ? '' : ' read'}`, 'data-notice': String(v.id), 'data-tone': v.tone },

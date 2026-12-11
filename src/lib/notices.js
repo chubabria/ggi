@@ -18,20 +18,20 @@ export function whenText(ts, now = Date.now()) {
   return p.key.slice(0, 4) === today.slice(0, 4) ? p.day : `${p.day}, ${p.key.slice(0, 4)}`;
 }
 
-// ფერი (წერტილი სათაურთან): good — დაინტერესდა / დამტკიცდა, info — მეტი ინფო / ახალი მიმღები,
-// warn — დაბრუნდა შენიშვნით, bad — არ მერგება, read — წაკითხული (ნაცრისფერი).
+// ფერი (წერტილი სათაურთან): good — დაინტერესდა / დამტკიცდა / რევიუ ისევ ჩანს, info — მეტი ინფო / ახალი მიმღები,
+// warn — დაბრუნდა შენიშვნით / რევიუ დაიმალა, bad — არ მერგება, read — წაკითხული (ნაცრისფერი).
 export function noticeTone(n) {
   if (n?.read_at) return 'read';
   const d = n?.data || {};
   if (n?.kind === 'pitch_answer') return d.answer === 'interested' ? 'good' : d.answer === 'more_info' ? 'info' : 'bad';
-  if (n?.kind === 'pitch_approved') return 'good';
-  if (n?.kind === 'pitch_returned') return 'warn';
+  if (n?.kind === 'pitch_approved' || n?.kind === 'review_restored') return 'good';
+  if (n?.kind === 'pitch_returned' || n?.kind === 'review_hidden') return 'warn';
   return 'info';
 }
 
-// გამომცემლის პასუხი იხსნება პასუხების გვერდზე, დანარჩენი დეველოპერის კაბინეტში.
-export function noticeView(n, { games = {}, devUrl = '/dev/', repliesUrl = '/dev/replies/', now = Date.now() } = {}) {
-  const { title, text, href } = noticeText(n, { games, devUrl: n?.kind === 'pitch_answer' ? repliesUrl : devUrl });
+// გამომცემლის პასუხი იხსნება პასუხების გვერდზე, რევიუს ამბავი თამაშის გვერდზე, დანარჩენი დეველოპერის კაბინეტში.
+export function noticeView(n, { games = {}, devUrl = '/dev/', repliesUrl = '/dev/replies/', gamesUrl = '/games/', now = Date.now() } = {}) {
+  const { title, text, href } = noticeText(n, { games, gamesUrl, devUrl: n?.kind === 'pitch_answer' ? repliesUrl : devUrl });
   return { id: n?.id, title, text, href, when: whenText(n?.created_at, now), unread: !n?.read_at, tone: noticeTone(n) };
 }
 

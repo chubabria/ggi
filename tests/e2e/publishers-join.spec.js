@@ -9,7 +9,7 @@ const fillBasics = async (page) => {
   await page.getByLabel('ქვეყანა').selectOption('PL');
   await page.getByLabel('საკონტაქტო მეილი').fill('Pitches@Realfox.example');
   await page.getByLabel('ვებსაიტი').fill('https://realfox.example');
-  await page.locator('.pub-pick', { hasText: 'Puzzle' }).first().click();
+  await page.locator('.pub-pick', { hasText: 'თავსატეხი' }).first().click(); // ჟანრი ქართულად, მნიშვნელობა Puzzle
   await page.locator('.pub-pick', { hasText: 'PC' }).click();
   await page.locator('.pub-pick', { hasText: 'დემო' }).click();
   await page.locator('.pub-pick', { hasText: 'მარკეტინგი' }).click();

@@ -63,6 +63,31 @@ test('ყველა წაკითხულია: მონიშვნა �
   expect(rpc(calls, 'mark_notifications_read')).toEqual([]);
 });
 
+test('რევიუ დაიმალა / ისევ ჩანს: მიზეზი და ბმული თამაშის გვერდზე', async ({ page }) => {
+  await mockSupabase(page, { signedIn: true, db: {
+    'rpc/my_notifications': [
+      notice({ id: 12, kind: 'review_restored', data: { review: 'r1', game: 'hellven' }, created_at: ago(2) }),
+      notice({ id: 11, kind: 'review_hidden', data: { review: 'r1', game: 'hellven', reason: `სპამი ${XSS}` }, created_at: ago(30) }),
+    ],
+    'rpc/mark_notifications_read': 2,
+    'rpc/unread_notifications': 0,
+  } });
+  await page.goto('/notifications/');
+  const hid = item(page, 11);
+  await expect(hid.locator('.nt-title')).toHaveText('„Hellven“: შენი რევიუ გუნდმა დამალა ახალი');
+  await expect(hid.locator('.nt-title')).toHaveAttribute('href', /\/games\/hellven\/#reviews$/);
+  await expect(hid.locator('.nt-text')).toContainText('მიზეზი: სპამი <img src=x');
+  await expect(hid).toHaveAttribute('data-tone', 'warn');
+  const back = item(page, 12);
+  await expect(back.locator('.nt-title')).toHaveText('„Hellven“: შენი რევიუ ისევ ჩანს ახალი');
+  await expect(back.locator('.nt-text')).toHaveText('გუნდმა დამალვა მოხსნა.');
+  await expect(back).toHaveAttribute('data-tone', 'good');
+  await expect(page.getByRole('link', { name: 'ნახე საკონტაქტო' })).toHaveCount(0);
+  await back.locator('.nt-title').click();
+  await expect(page).toHaveURL(/\/games\/hellven\/#reviews$/);
+  await expect(page.locator('#reviews')).toBeVisible();
+});
+
 test('ცარიელი სია', async ({ page }) => {
   await mockSupabase(page, { signedIn: true, db: { 'rpc/my_notifications': [] } });
   await page.goto('/notifications/');

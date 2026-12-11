@@ -10,6 +10,7 @@ import { POINTS, BADGES } from '../lib/levels.js';
 import { url, asset } from '../lib/url.js';
 import { statsOf, demoGames, steamPlaytestGames, PLAYTEST_MODE } from '../lib/stats.js';
 import { gameFacets } from '../lib/facets.js';
+import { genreLabel } from '../lib/genres.js';
 import { statusLabels } from '../config.js';
 
 const all = await allGames();
@@ -51,7 +52,7 @@ const freeCount = all.filter((g) => gameFacets(g.data, statsOf(g.id)).price.incl
                 <img src={asset(game.data.image)} referrerpolicy="no-referrer" alt="" loading="lazy" width="480" height="270" />
               </a>
               <h3><a href={url(`/games/${game.id}/`)}>{game.data.name}</a></h3>
-              <span class="small muted">{game.data.developer} · {game.data.genre}</span>
+              <span class="small muted">{game.data.developer} · {genreLabel(game.data.genre)}</span>
               <span class="tags"><span class:list={['tag', 'dot', { good: mode === 'open' }]}>{PLAYTEST_MODE[mode]}</span></span>
               <a class="btn small ghost gb" href={game.data.storeUrl} target="_blank" rel="noopener" data-steam-playtest-link={game.id} data-from="playtests" aria-label={`შეუერთდი ტესტს Steam-ზე: ${game.data.name}`}>
                 <StoreIcon store="steam" size={16} />შეუერთდი Steam-ზე
@@ -76,7 +77,7 @@ const freeCount = all.filter((g) => gameFacets(g.data, statsOf(g.id)).price.incl
                 <img src={asset(game.data.image)} referrerpolicy="no-referrer" alt="" loading="lazy" width="480" height="270" />
               </a>
               <h3><a href={url(`/games/${game.id}/`)}>{game.data.name}</a></h3>
-              <span class="small muted">{game.data.developer} · {game.data.genre}</span>
+              <span class="small muted">{game.data.developer} · {genreLabel(game.data.genre)}</span>
               <span class="tags"><span class:list={['tag', 'dot', { good: game.data.status === 'released' }]}>{statusLabels[game.data.status]}</span></span>
               <a class="btn small ghost gb" href={demo} target="_blank" rel="noopener" data-demo-link={game.id} data-demo-from="playtests" aria-label={`ითამაშე დემო: ${game.data.name}`}>
                 <StoreIcon store="steam" size={16} />ითამაშე დემო

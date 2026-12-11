@@ -9,6 +9,7 @@ import { estimate, span, usd } from '../../src/lib/revenue.js';
 import { typeOf, showsSomething } from '../../src/lib/studio-catalog.js';
 import { NAV, VIEWS } from '../../src/lib/team.js';
 import { GENRES, PLATFORMS, STATUS, AI, PRICE, LIMITS as CARD_LIMITS, cardOf } from '../../src/lib/cards.js';
+import { sortGenres, genreLabel } from '../../src/lib/genres.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const dist = path.join(root, 'dist');
@@ -166,6 +167,20 @@ describe('შიგთავსი', () => {
       expect(html).toContain('AI');
       expect(html).toContain(n.data.sourceUrl.replace(/&/g, '&amp;'));
     }
+  });
+
+  it('ფასი: გამოუსვლელ თამაშზე „ფასიანი“ არ წერია; ჟანრი ბილიკში ქართულად, ბმული ინგლისური კოდით', () => {
+    let noPrice = 0;
+    for (const g of games) {
+      const html = pages.find((p) => p.rel === `games/${g.slug}/index.html`).html;
+      const price = html.match(/<div class="price display gn"[^>]*>([^<]*)<\/div>/)?.[1];
+      if (price !== undefined && g.data.status !== 'released') expect(price, g.slug).not.toBe('ფასიანი');
+      if (price === 'ფასი ჯერ არ არის') noPrice++;
+      const crumb = html.match(/<a href="[^"]*\?genre=([^"]*)"[^>]*>([^<]*)<\/a>/);
+      expect(crumb?.[1], g.slug).toBe(encodeURIComponent(g.data.genre));
+      expect(crumb?.[2], g.slug).toBe(genreLabel(g.data.genre));
+    }
+    expect(noPrice).toBeGreaterThan(0);
   });
 
   it('გაყიდვების შეფასება ჩანს ზუსტად იმ თამაშებზე, სადაც დათვლა შეიძლება, და მეთოდზე მიუთითებს', () => {
@@ -548,7 +563,7 @@ describe('გატესტე თამაში', () => {
     const tpl = html.match(/<template[^>]*data-card-fields[\s\S]*?<\/template>/)[0];
     // ცარიელი მნიშვნელობა HTML-ში `value`-ად იწერება, ბრჭყალების გარეშე.
     const options = (name) => [...tpl.match(new RegExp(`<select[^>]*name="${name}"[^]*?</select>`))[0].matchAll(/<option value(?:="([^"]*)")?/g)].map((m) => m[1] ?? '');
-    expect(options('genre')).toEqual(['', ...GENRES]);
+    expect(options('genre')).toEqual(['', ...sortGenres(GENRES)]); // მნიშვნელობა ინგლისური, რიგი ქართული წარწერით
     expect(options('status')).toEqual(['', ...Object.keys(STATUS)]);
     expect(options('price')).toEqual(Object.keys(PRICE));
     expect(options('ai')).toEqual(Object.keys(AI));

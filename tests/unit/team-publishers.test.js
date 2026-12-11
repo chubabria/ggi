@@ -83,7 +83,7 @@ describe('pitch', () => {
     const v = pitchView(pitch({ build_url: 'https://itch.io/b', note: 'გთხოვთ' }), { gameName: () => 'Hellven', studioName: () => 'Anti', gamesUrl: '/games/', profileUrl: '/profile/', me: 'u2' });
     expect(v.label).toBe('pitch გამომცემლებთან');
     expect(v.who).toEqual({ text: 'Hellven', href: '/games/hellven/' });
-    expect(v.facts.map((f) => f.text)).toEqual(['Puzzle, Simulation · PC, Mobile · დემო', 'სტუდია: Anti', 'ავტორი: გეიმერი']);
+    expect(v.facts.map((f) => f.text)).toEqual(['თავსატეხი, სიმულაცია · PC, Mobile · დემო', 'სტუდია: Anti', 'ავტორი: გეიმერი']);
     expect(v.facts[2].href).toBe('/profile/?u=gamer_one');
     expect(v.files).toEqual([{ kind: 'deck', text: 'deck', deck: 'a/b.pdf' }, { kind: 'trailer', text: 'ტრეილერი', href: 'https://youtu.be/x' }, { kind: 'build', text: 'ბილდი', href: 'https://itch.io/b' }]);
     expect(v.chips.items).toEqual(['დაფინანსება']);
