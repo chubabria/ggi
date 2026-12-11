@@ -1,0 +1,149 @@
+---
+// გამომცემლის პასუხი მეილის ბმულით: /publishers/answer/?t=<გასაღები>&a=interested|more_info|declined.
+// ბმულს მეილის სკანერები წინასწარ ხსნიან, ამიტომ გვერდი თავისით არაფერს პასუხობს: ჯერ token_delivery-თ აჩვენებს
+// თამაშს და მიმდინარე პასუხს, პასუხი კი მხოლოდ ღილაკზე დაჭერით იგზავნება (answer_by_token).
+import Base from '../../layouts/Base.astro';
+import { allGames } from '../../lib/content.js';
+import { DECLINE_REASONS, LIMITS } from '../../lib/publishers.js';
+import { url } from '../../lib/url.js';
+import '../../styles/publishers-public.css';
+
+const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.name]));
+---
+<Base title="პასუხი თამაშზე" path="/publishers/answer/" noCapture description="გამომცემლის პასუხი GGI-ის შერჩეულ თამაშზე: მაინტერესებს, მეტი ინფორმაცია მინდა ან არ მერგება.">
+  <div class="pub pub-page" data-answer data-games={JSON.stringify(games)}>
+    <div class="pub-top">
+      <a class="back" href={url('/publishers/')}><span aria-hidden="true">←</span> <span data-t="back">გამომცემლები</span></a>
+      <div class="pub-lang" role="group" aria-label="ენა / Language" data-lang-switch>
+        <button type="button" data-lang="ka" aria-pressed="true">KA</button>
+        <button type="button" data-lang="en" aria-pressed="false">EN</button>
+      </div>
+    </div>
+    <h1 data-t="title">პასუხი თამაშზე</h1>
+    <p class="pub-lead" data-t="lead">პასუხი იგზავნება მხოლოდ ღილაკზე დაჭერის შემდეგ. „მაინტერესებს“-ზე დეველოპერი შენს საკონტაქტოს მიიღებს.</p>
+    <p class="muted pub-state" data-state role="status" aria-live="polite">იტვირთება…</p>
+
+    <section class="pub-card-panel pub-box gx" data-panel hidden aria-labelledby="pa-game">
+      <p class="pub-kicker" data-t="gameK">თამაში</p>
+      <h2 id="pa-game" data-game></h2>
+      <span class="pub-current" data-current hidden></span>
+
+      <div data-controls>
+        <p data-t="choose">აირჩიე პასუხი. „მაინტერესებს“ და „არ მერგება“ საბოლოოა და ერთხელ ითვლება.</p>
+        <div class="pub-answers" role="group" aria-labelledby="pa-game" data-answers>
+          <button type="button" class="pub-answer-btn interested" data-pick="interested" aria-pressed="false" data-t="a.interested">მაინტერესებს</button>
+          <button type="button" class="pub-answer-btn" data-pick="more_info" aria-pressed="false" data-t="a.more_info">მეტი ინფორმაცია მინდა</button>
+          <button type="button" class="pub-answer-btn" data-pick="declined" aria-pressed="false" data-t="a.declined">არ მერგება</button>
+        </div>
+        <div class="pub-why" data-why hidden>
+          <fieldset class="pub-group" data-reasons hidden>
+            <legend><span data-t="reason">მიზეზი</span> <span class="opt" data-t="optional">(არასავალდებულო)</span></legend>
+            <div class="pub-picks">
+              {Object.entries(DECLINE_REASONS).map(([k, v]) => <label class="pub-pick"><input type="radio" name="reason" value={k} /><span data-t={`r.${k}`}>{v.ka}</span></label>)}
+            </div>
+          </fieldset>
+          <div class="pub-field">
+            <label for="pa-note"><span data-t="note">შენიშვნა დეველოპერს</span> <span class="opt" data-t="optional">(არასავალდებულო)</span></label>
+            <textarea id="pa-note" maxlength={LIMITS.answerNote} rows="3"></textarea>
+          </div>
+          <div class="pub-actions"><button type="button" class="pub-btn main gb gbp" data-send></button></div>
+        </div>
+      </div>
+      <p class="pub-msg" data-msg role="status" aria-live="polite"></p>
+    </section>
+  </div>
+</Base>
+
+<script>
+  import { supabase } from '../../lib/supabase.js';
+  import { publishersApi, ANSWERS, DECLINE_REASONS, answerArgs, explain, tokenText } from '../../lib/publishers.js';
+  import { answerPlan, pickLang } from '../../lib/publisher-view.js';
+  import { translate, bindLangSwitch, storedLang } from '../../lib/publisher-dom.js';
+
+  const T = {
+    back: ['გამომცემლები', 'Publishers'], title: ['პასუხი თამაშზე', 'Your answer'],
+    lead: ['პასუხი იგზავნება მხოლოდ ღილაკზე დაჭერის შემდეგ. „მაინტერესებს“-ზე დეველოპერი შენს საკონტაქტოს მიიღებს.', 'Nothing is sent until you press the button. On “Interested” the developer receives your contact details.'],
+    gameK: ['თამაში', 'Game'], choose: ['აირჩიე პასუხი. „მაინტერესებს“ და „არ მერგება“ საბოლოოა და ერთხელ ითვლება.', 'Choose your answer. “Interested” and “Not a fit” are final and count once.'],
+    reason: ['მიზეზი', 'Reason'], optional: ['(არასავალდებულო)', '(optional)'], note: ['შენიშვნა დეველოპერს', 'Note to the developer'],
+    current: ['ახლანდელი პასუხი:', 'Current answer:'], loading: ['იტვირთება…', 'Loading…'], sending: ['იგზავნება…', 'Sending…'],
+    send: ['დაადასტურე: ', 'Confirm: '], offline: ['პასუხის გაგზავნა ახლა შეუძლებელია. სცადე მოგვიანებით.', 'Answering is unavailable right now. Please try later.'],
+    ...Object.fromEntries(Object.entries(ANSWERS).map(([k, v]) => [`a.${k}`, [v.ka, v.en]])),
+    ...Object.fromEntries(Object.entries(DECLINE_REASONS).map(([k, v]) => [`r.${k}`, [v.ka, v.en]])),
+  };
+
+  const root = document.querySelector('[data-answer]');
+  if (root) {
+    const $ = (s) => root.querySelector(s);
+    const api = publishersApi(supabase);
+    const sp = new URLSearchParams(location.search);
+    const token = sp.get('t') || '';
+    let names = {};
+    try { names = JSON.parse(root.dataset.games) || {}; } catch { names = {}; }
+    let lang = pickLang(storedLang(), navigator.language, 'ka');
+    const t = (k) => T[k][lang === 'en' ? 1 : 0];
+    const ans = (k) => ANSWERS[k][lang === 'en' ? 'en' : 'ka'];
+    const state = $('[data-state]');
+    const msg = $('[data-msg]');
+    const send = $('[data-send]');
+    let plan = null;
+    let pick = '';
+    let finished = ''; // ბოლო პასუხის მდგომარეობა (ok | already | …), ენის შეცვლისას ტექსტი თავიდან იწერება
+
+    function render() {
+      translate(root, T, lang);
+      if (!plan) return;
+      if (plan.mode === 'invalid' || plan.mode === 'expired') { state.textContent = tokenText(plan.mode, lang); $('[data-panel]').hidden = true; return; }
+      state.textContent = '';
+      $('[data-panel]').hidden = false;
+      $('[data-game]').textContent = (Object.hasOwn(names, plan.game) && names[plan.game]) || plan.game;
+      const cur = $('[data-current]');
+      const answered = Object.hasOwn(ANSWERS, plan.status);
+      cur.hidden = !answered;
+      if (answered) cur.textContent = `${t('current')} ${ans(plan.status)}`;
+      const open = plan.mode === 'choose' || plan.mode === 'confirm';
+      $('[data-controls]').hidden = !open || Boolean(finished);
+      for (const b of root.querySelectorAll('[data-pick]')) {
+        b.setAttribute('aria-pressed', String(b.dataset.pick === pick));
+        // უკვე არჩეული „მეტი ინფორმაცია“ მეორედ არ იგზავნება.
+        b.hidden = b.dataset.pick === plan.status;
+      }
+      $('[data-why]').hidden = !pick;
+      $('[data-reasons]').hidden = pick !== 'declined';
+      if (pick) send.textContent = `${t('send')}${ans(pick)}`;
+      if (finished) msg.textContent = tokenText(finished, lang);
+      else if (plan.mode === 'already') msg.textContent = tokenText('already', lang);
+    }
+
+    bindLangSwitch($('[data-lang-switch]'), lang, (next) => { lang = next; render(); });
+    for (const b of root.querySelectorAll('[data-pick]')) b.addEventListener('click', () => { pick = b.dataset.pick; msg.textContent = ''; render(); });
+
+    send.addEventListener('click', async () => {
+      const reason = root.querySelector('input[name="reason"]:checked')?.value || '';
+      const res = answerArgs(pick, reason, $('#pa-note').value);
+      if (res.error) { msg.className = 'pub-msg err'; msg.textContent = explain({ message: res.error === 'too long' ? 'bad answer' : res.error }, lang); return; }
+      send.disabled = true;
+      send.textContent = t('sending');
+      const { data, error } = await api.answerByToken(token, res.args.p_answer, res.args.p_reason, res.args.p_note);
+      send.disabled = false;
+      if (error) { msg.className = 'pub-msg err'; msg.textContent = explain(error, lang); render(); return; }
+      finished = ['ok', 'already', 'invalid', 'expired'].includes(data) ? data : 'invalid';
+      msg.className = `pub-msg ${finished === 'ok' ? 'ok' : 'err'}`;
+      if (finished === 'ok') plan = { ...plan, status: res.args.p_answer };
+      render();
+    });
+
+    translate(root, T, lang);
+    state.textContent = t('loading');
+    if (!/^[0-9a-f]{64}$/.test(token)) plan = { mode: 'invalid' };
+    else if (!supabase) { plan = null; state.textContent = t('offline'); }
+    else {
+      const { data, error } = await api.tokenDelivery(token);
+      if (error) { state.textContent = explain(error, lang); }
+      else {
+        plan = answerPlan(data, sp.get('a'));
+        pick = plan.mode === 'confirm' ? plan.answer : '';
+      }
+    }
+    render();
+  }
+</script>

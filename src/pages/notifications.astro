@@ -1,0 +1,132 @@
+---
+// შეტყობინებები: რა მოხდა წევრის pitch-ებთან (დამტკიცდა, დაბრუნდა, გაიგზავნა, გამომცემელმა უპასუხა). დაფა: NotifyMobile.
+// სია მოდის my_notifications-იდან (supabase/migrations/018_publishers.sql), ტექსტს noticeText წერს; ნახვისას ინიშნება წაკითხულად.
+import Base from '../layouts/Base.astro';
+import { allGames } from '../lib/content.js';
+import { url } from '../lib/url.js';
+
+const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.name]));
+---
+<Base title="შეტყობინებები" path="/notifications/" noCapture description="შენი შეტყობინებები GGI-ზე: როდის დამტკიცდა ან დაბრუნდა შენი pitch, ვის გაეგზავნა და რა უპასუხეს გამომცემლებმა.">
+  <div class="nt" data-notify data-games={JSON.stringify(games)} data-dev-url={url('/dev/')} data-replies-url={url('/dev/replies/')}>
+    <h1>შეტყობინებები</h1>
+    <p class="muted" data-state role="status">იტვირთება…</p>
+    <p data-guest hidden><a class="btn gb gbp" href={url('/login/')}>შედი ანგარიშში</a></p>
+
+    <section class="panel gx nt-list" data-list hidden aria-labelledby="nt-list-h">
+      <h2 id="nt-list-h" class="visually-hidden">ბოლო შეტყობინებები</h2>
+      <ul data-items></ul>
+    </section>
+
+    <div class="nt-empty" data-empty hidden>
+      <p class="nt-empty-t">შეტყობინება ჯერ არ არის</p>
+      <p class="muted">როცა შენს pitch-ს GGI-ის გუნდი განიხილავს ან გამომცემელი უპასუხებს, აქ გამოჩნდება.</p>
+    </div>
+
+    <div data-after hidden>
+      <p data-cta-slot></p>
+      <p class="small muted nt-note">იგივე ამბავი მეილითაც მოდის. გამომცემლის საკონტაქტო მხოლოდ შენ გიჩანს.</p>
+    </div>
+  </div>
+</Base>
+
+<style>
+  .nt { max-width: 720px; }
+  .nt h1 { margin-bottom: 0; }
+  [data-state] { margin-top: 16px; }
+  [data-guest] { margin-top: 12px; }
+  .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  .nt-list { margin-top: 16px; padding-block: 2px; }
+  .nt-list ul { list-style: none; margin: 0; padding: 0; }
+  .nt :global(.nt-item) { display: flex; gap: 12px; padding: 14px 0; border-bottom: 1px solid #22252e; }
+  .nt :global(.nt-item:last-child) { border-bottom: 0; }
+  .nt :global(.nt-item.read) { opacity: .7; }
+  .nt :global(.nt-dot) { flex: none; width: 10px; height: 10px; margin-top: 6px; border-radius: 50%; background: #9aa0ac; }
+  .nt :global(.nt-item[data-tone="good"] .nt-dot) { background: #22c57a; }
+  .nt :global(.nt-item[data-tone="info"] .nt-dot) { background: #3b82f6; }
+  .nt :global(.nt-item[data-tone="warn"] .nt-dot) { background: #e3b866; }
+  .nt :global(.nt-item[data-tone="bad"] .nt-dot) { background: #ff8a90; }
+  .nt :global(.nt-body) { min-width: 0; }
+  .nt :global(.nt-title) { display: block; font-size: 15px; font-weight: 700; line-height: 1.4; color: var(--white); overflow-wrap: anywhere; }
+  .nt :global(.nt-item.read .nt-title) { font-weight: 600; }
+  .nt :global(a.nt-title:hover) { color: var(--hot); }
+  .nt :global(.nt-text) { display: block; margin-top: 2px; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+  .nt :global(.nt-when) { display: block; margin-top: 2px; font-size: 12px; color: #6b7280; }
+  .nt :global(.nt-new) { margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: #0e1c16; border: 1px solid #1b3d2c; color: #6fe3a8; font-size: 11px; font-weight: 700; vertical-align: 2px; }
+  .nt-empty { margin-top: 16px; padding: 36px 20px; border: 1px dashed #343844; border-radius: 16px; text-align: center; }
+  .nt-empty p { margin: 0; }
+  .nt-empty-t { font-weight: 700; color: var(--white); }
+  [data-cta-slot] { margin: 16px 0 0; }
+  [data-cta-slot]:empty { display: none; }
+  .nt :global(.nt-cta) { min-height: 48px; }
+  .nt :global(.nt-cta svg) { flex: none; }
+  .nt-note { margin: 12px 0 0; }
+  @media (max-width: 600px) { .nt :global(.nt-cta) { width: 100%; } }
+</style>
+
+<script>
+  import { supabase, currentUser } from '../lib/supabase.js';
+  import { h } from '../lib/dom.js';
+  import { publishersApi } from '../lib/publishers.js';
+  import { noticeView, hasContacts, unreadIds } from '../lib/notices.js';
+  import { announceUnread, unreadCount } from '../lib/notify-badge.js';
+
+  const root = document.querySelector('[data-notify]');
+  if (root) {
+    const $ = (s) => root.querySelector(s);
+    const state = $('[data-state]');
+    const say = (text, err = false) => { state.className = err ? 'msg err' : 'muted'; state.textContent = text; state.hidden = !text; };
+    let games = {};
+    try { games = JSON.parse(root.dataset.games || '{}'); } catch { games = {}; }
+
+    // ისარი ღილაკზე (დაფის იგივე), createElementNS-ით.
+    const arrow = () => {
+      const NS = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(NS, 'svg');
+      for (const [k, v] of Object.entries({ 'aria-hidden': 'true', width: '16', height: '16', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' })) svg.setAttribute(k, v);
+      const p = document.createElementNS(NS, 'path');
+      p.setAttribute('d', 'M5 12h14M13 6l6 6-6 6');
+      svg.append(p);
+      return svg;
+    };
+
+    const user = supabase ? await currentUser() : null;
+    if (!supabase) say('შეტყობინებები რეგისტრაციის ჩართვის შემდეგ გამოჩნდება.');
+    else if (!user) {
+      say('შეტყობინებების სანახავად შედი ანგარიშში.');
+      $('[data-guest]').hidden = false;
+    } else {
+      const api = publishersApi(supabase);
+      const { data, error } = await api.notifications(50);
+      if (error || !Array.isArray(data)) say('შეტყობინებები ვერ ჩაიტვირთა. სცადე გვერდის განახლება.', true);
+      else {
+        const now = Date.now();
+        const opts = { games, devUrl: root.dataset.devUrl, repliesUrl: root.dataset.repliesUrl, now };
+        const items = data.map((n) => {
+          const v = noticeView(n, opts);
+          return h('li', { class: `nt-item${v.unread ? '' : ' read'}`, 'data-notice': String(v.id), 'data-tone': v.tone },
+            h('span', { class: 'nt-dot', 'aria-hidden': 'true' }),
+            h('span', { class: 'nt-body' },
+              h('a', { class: 'nt-title', href: v.href }, v.title, v.unread && ' ', v.unread && h('span', { class: 'nt-new' }, 'ახალი')),
+              v.text && h('span', { class: 'nt-text' }, v.text),
+              v.when && h('span', { class: 'nt-when' }, v.when)));
+        });
+        $('[data-items]').replaceChildren(...items);
+        $('[data-list]').hidden = items.length === 0;
+        $('[data-empty]').hidden = items.length > 0;
+        $('[data-after]').hidden = items.length === 0;
+        if (hasContacts(data)) {
+          $('[data-cta-slot]').replaceChildren(h('a', { class: 'btn gb gbp nt-cta', href: root.dataset.repliesUrl }, 'ნახე საკონტაქტო', arrow()));
+        }
+        const fresh = unreadIds(data).length;
+        say(fresh ? `${fresh} ახალი შეტყობინება.` : '');
+        // ნანახი = წაკითხული. სიაში „ახალი“ ნიშანი რჩება, სანამ გვერდი ღიაა; ზედა ზოლის ნიშანი მაშინვე ახლდება.
+        const ids = unreadIds(data);
+        if (ids.length) {
+          const marked = await api.markRead(ids);
+          if (!marked.error) announceUnread(await unreadCount(supabase));
+        }
+      }
+    }
+  }
+</script>

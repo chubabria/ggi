@@ -1,0 +1,427 @@
+---
+// „გამომცემელს ვეძებ“: pitch-ის გაგზავნა განსახილველად და დაბრუნებულის/განსახილველის შესწორება (/dev/pitch/?game=<slug>).
+// ვის რა შეუძლია, წყვეტს ბაზა (supabase/migrations/018_publishers.sql: my_pitchable_games, pitch_matches, submit_pitch);
+// ფორმა იგივეს ამოწმებს გაგზავნამდე (pitchArgs, deckCheck), რომ შეცდომა მაშინვე ჩანდეს. დიზაინი: DevPitch / DevPitchMobile დაფები.
+import Base from '../../layouts/Base.astro';
+import { allGames } from '../../lib/content.js';
+import { STAGES, OFFERS, LIMITS, RULES } from '../../lib/publishers.js';
+import { url } from '../../lib/url.js';
+
+const games = Object.fromEntries((await allGames()).map((g) => [g.id, { name: g.data.name, genre: g.data.genre || '' }]));
+---
+<Base title="გამომცემელს ვეძებ" path="/dev/pitch/" noCapture description="გაუგზავნე შენი თამაში გამომცემლებს, რომელთა კრიტერიუმებსაც ემთხვევა. გაგზავნამდე pitch-ს GGI-ის გუნდი ამოწმებს.">
+  <div class="pitch" data-pitch data-dev-url={url('/dev/')} data-replies-url={url('/dev/replies/')} data-login-url={url('/login/')} data-games={JSON.stringify(games)}>
+    <div class="pitch-grid">
+      <div class="pitch-main">
+        <nav class="crumbs" aria-label="ნავიგაცია"><a href={url('/dev/')}>← დეველოპერის კაბინეტი</a></nav>
+        <h1>გამომცემელს ვეძებ</h1>
+        <p class="lead">შეავსე ერთხელ: როცა თამაში გამომცემლის კრიტერიუმებს დაემთხვევა, pitch-ი თავისით მივა. გაგზავნამდე მას GGI-ის გუნდი ამოწმებს.</p>
+        <p class="muted" data-state role="status">იტვირთება…</p>
+        <p data-guest hidden><a class="btn gb gbp" href={url('/login/')}>შედი ანგარიშში</a></p>
+
+        <section class="box gx" data-no-games hidden aria-labelledby="no-games-h">
+          <h2 id="no-games-h">ჯერ არც ერთი თამაში არ გაქვს, რომლის pitch-იც შეგიძლია</h2>
+          <p>pitch-ს აგზავნის თამაშის დადასტურებული დეველოპერი. ჯერ დეველოპერის კაბინეტში დაადასტურე, რომ სტუდია შენია: ამას GGI-ის ადმინი ერთხელ ამოწმებს. დადასტურების შემდეგ სტუდიის თამაშები აქ გამოჩნდება.</p>
+          <p class="small muted">სტუდიას კატალოგში თამაში ჯერ არ აქვს? კაბინეტიდანვე დაამატე თამაშის ბარათი.</p>
+          <p><a class="btn gb gbp" href={url('/dev/#claim')} data-claim-link>სტუდიის დადასტურება</a></p>
+        </section>
+
+        <form class="pf" data-form hidden novalidate>
+          <div class="field">
+            <label for="pg">თამაში</label>
+            <select id="pg" name="game" aria-describedby="pg-err"></select>
+            <p class="ferr" id="pg-err" data-err="game"></p>
+          </div>
+
+          <div class="box gx gs" data-locked hidden>
+            <p data-locked-text></p>
+            <p><a class="btn ghost gb" data-locked-link href={url('/dev/replies/')}>პასუხების ნახვა</a></p>
+          </div>
+          <div class="box gx gs" data-meta hidden>
+            <p>ამ თამაშის ჟანრი ან პლატფორმა ბაზაში ჯერ არ ჩანს, ამიტომ დამთხვევა ვერ ითვლება. სცადე მოგვიანებით ან მოგვწერე.</p>
+          </div>
+
+          <div data-fields>
+            <div class="box returned gx gs" data-returned hidden>
+              <p class="who">გუნდმა pitch შენიშვნით დააბრუნა</p>
+              <p class="pre" data-staff-note></p>
+              <p class="small muted">შეასწორე და თავიდან გაგზავნე: გუნდი ხელახლა განიხილავს.</p>
+            </div>
+            <p class="small muted" data-editing hidden>ამ თამაშის pitch განიხილება GGI-ში. შესწორება წინა ვერსიას ჩაანაცვლებს.</p>
+
+            <fieldset class="opts" aria-describedby="stage-err">
+              <legend>სტადია</legend>
+              <div class="pills">
+                {Object.entries(STAGES).map(([k, v]) => <label class="pill"><input type="radio" name="stage" value={k} /> {v.ka}</label>)}
+              </div>
+              <p class="ferr" id="stage-err" data-err="stage"></p>
+            </fieldset>
+
+            <fieldset class="opts" aria-describedby="needs-err">
+              <legend>რა გჭირდება გამომცემლისგან</legend>
+              <div class="pills">
+                {Object.entries(OFFERS).map(([k, v]) => <label class="pill"><input type="checkbox" name="needs" value={k} /> {v.ka}</label>)}
+              </div>
+              <p class="ferr" id="needs-err" data-err="needs"></p>
+            </fieldset>
+
+            <div class="field">
+              <span class="lbl" id="deck-lbl">pitch deck (PDF)</span>
+              <label class="pick gb" data-deck-pick>
+                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
+                <span>ატვირთე PDF (10 სლაიდამდე)</span>
+                <input class="sr" type="file" name="deck" accept="application/pdf,.pdf" aria-labelledby="deck-lbl" aria-describedby="deck-hint deck-err" data-deck-input />
+              </label>
+              <div class="file gx gs" data-deck-file hidden>
+                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"></path><path d="M14 3v4h4"></path></svg>
+                <span class="fname" data-deck-name></span>
+                <span class="fsize" data-deck-size></span>
+                <button class="btn ghost small gb" type="button" data-deck-remove>ამოშლა</button>
+              </div>
+              <p class="small muted hint" id="deck-hint">მხოლოდ PDF, 10 MB-მდე. pitch deck ან ბილდის ბმული: ერთი მაინც უნდა იყოს.</p>
+              <p class="ferr" id="deck-err" data-err="deck"></p>
+            </div>
+
+            <div class="field">
+              <label for="tr">ტრეილერის ბმული</label>
+              <input id="tr" name="trailer" type="url" inputmode="url" required aria-required="true" maxlength={LIMITS.url[1]} placeholder="https://www.youtube.com/watch?v=…" aria-describedby="tr-hint tr-err" autocomplete="off" />
+              <p class="small muted hint" id="tr-hint">სავალდებულოა: ზოგი გამომცემელი უამისოდ pitch-ს არ იღებს. ბმული https://-ით.</p>
+              <p class="ferr" id="tr-err" data-err="trailer"></p>
+            </div>
+
+            <div class="field">
+              <label for="bl">ბილდის ან დემოს ბმული <span class="muted">(itch, Steam playtest, Drive)</span></label>
+              <input id="bl" name="build" type="url" inputmode="url" maxlength={LIMITS.url[1]} placeholder="https://…" aria-describedby="bl-err" autocomplete="off" />
+              <p class="ferr" id="bl-err" data-err="build"></p>
+            </div>
+
+            <div class="field">
+              <div class="row-between"><label for="note">მოკლე ტექსტი გამომცემლისთვის</label><span class="count" id="note-count" data-count>0 / {LIMITS.note}</span></div>
+              <textarea id="note" name="note" maxlength={LIMITS.note} rows="5" placeholder="რა არის თამაში, რით გამოირჩევა და რას ეძებ." aria-describedby="note-count note-err"></textarea>
+              <p class="ferr" id="note-err" data-err="note"></p>
+            </div>
+
+            <section class="privacy gx gs" aria-label="კონფიდენციალურობა">
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>
+              <span>{RULES.privacy.ka}</span>
+            </section>
+
+            <div class="acts">
+              <button class="btn gb gbp" type="submit" data-submit>გაგზავნა განსახილველად</button>
+              <a class="btn ghost gb" href={url('/dev/replies/')} data-cancel>გაუქმება</a>
+            </div>
+          </div>
+          <p class="msg" data-msg role="status"></p>
+        </form>
+      </div>
+
+      <aside class="pitch-side" data-aside hidden aria-label="დამთხვევა და წესები">
+        <section class="side gx" aria-labelledby="match-h">
+          <h2 id="match-h">წინასწარ ჩანს, ვის მიუვა</h2>
+          <div aria-live="polite" data-match-live>
+            <p class="mtext" data-match-text></p>
+            <ul class="matches" data-matches></ul>
+          </div>
+          <p class="small muted">სიას GGI ითვლის კრიტერიუმებით; გაგზავნამდე გუნდი ამოწმებს და ზედმეტს არ გაუშვებს.</p>
+        </section>
+        <section class="rules gx" aria-label="წესები">
+          <ul>
+            <li><span class="tick" aria-hidden="true">✓</span><span>თამაშს GGI-ის გუნდი ამოწმებს, სანამ გამომცემელს გაეგზავნება.</span></li>
+            <li><span class="tick" aria-hidden="true">✓</span><span>{RULES.free.ka}</span></li>
+            <li><span class="tick" aria-hidden="true">✓</span><span>ადგილი კატალოგში და შერჩევა არ იყიდება: ჯერ ვინც ახლა იღებს, მერე ანბანით.</span></li>
+          </ul>
+        </section>
+      </aside>
+    </div>
+  </div>
+</Base>
+
+<style>
+  .pitch { max-width: 1180px; }
+  .pitch-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .pitch-main { min-width: 0; max-width: 760px; }
+  @media (min-width: 1000px) {
+    .pitch-grid { grid-template-columns: minmax(0, 760px) minmax(0, 340px); gap: 48px; align-items: start; }
+    .pitch-side { margin-top: 150px; }
+  }
+  .pitch h1 { margin-top: 0; }
+  .lead { max-width: 640px; color: var(--soft); }
+  .pitch h2 { font-size: 1rem; margin: 0; }
+  .box { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; margin: 0 0 16px; display: grid; gap: 10px; }
+  .box p { margin: 0; overflow-wrap: anywhere; }
+  .box h2 { font-size: 1.1rem; }
+  .returned { background: #221c0c; border-color: #4a3f1c; }
+  .who { font-weight: 700; color: var(--warn); }
+  .pre { white-space: pre-wrap; }
+  .pf { min-width: 0; }
+  .pf .field { margin: 0 0 16px; }
+  .pf label, .lbl { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 600; color: var(--soft); }
+  .pf select, .pf input[type="url"], .pf textarea { background: var(--panel); border-color: var(--line); min-height: 48px; }
+  .opts { border: 0; margin: 0 0 16px; padding: 0; min-width: 0; }
+  .opts legend { padding: 0; margin-bottom: 6px; font-size: 13px; font-weight: 600; color: var(--soft); }
+  .pills { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pf .pill { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; margin: 0; padding: 0 14px; background: #101116; border: 1px solid #2c303a;
+    border-radius: 999px; color: var(--soft); font-size: 13px; font-weight: 600; cursor: pointer; }
+  .pf .pill input { width: auto; margin: 0; accent-color: var(--red); }
+  .pf .pill:has(input:checked) { background: #2a1316; border-color: var(--red); color: #ff8a90; }
+  .pf .pill:has(input:focus-visible) { outline: 2px solid var(--hot); outline-offset: 2px; }
+  .pick { width: 100%; display: flex !important; align-items: center; justify-content: center; gap: 10px; min-height: 64px; margin: 0 !important; background: var(--panel);
+    border: 1px dashed #4a4f5b; border-radius: 12px; color: var(--text) !important; font-size: 14px !important; font-weight: 600; cursor: pointer; }
+  .pick:hover { background: var(--panel2); }
+  .pick:has(input:focus-visible) { outline: 2px solid var(--hot); outline-offset: -4px; }
+  .pick[hidden] { display: none !important; }
+  .sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; opacity: 0; }
+  .file { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; min-width: 0; }
+  .file svg { flex: none; }
+  .fname { flex: 1 1 140px; min-width: 0; font-size: 14px; font-weight: 600; color: var(--white); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fsize { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+  .hint { margin: 6px 0 0; }
+  .ferr { margin: 6px 0 0; font-size: .87rem; font-weight: 600; color: var(--hot); }
+  .ferr:empty { display: none; }
+  [aria-invalid="true"] { border-color: var(--hot) !important; }
+  .row-between { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .count { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+  .privacy { display: flex; gap: 10px; align-items: flex-start; margin: 4px 0 16px; padding: 14px 16px; background: #101116; border: 1px solid #22252e; border-radius: 12px; font-size: 13px; color: var(--muted); }
+  .privacy svg { flex: none; margin-top: 2px; }
+  .acts { display: flex; flex-wrap: wrap; gap: 10px; }
+  .acts .btn { min-height: 48px; }
+  .pf .msg { font-weight: 600; }
+  .pf .msg:empty { display: none; }
+  .pf .msg a { font-weight: 700; }
+  .pitch-side { min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+  .pitch-side[hidden] { display: none; }
+  .side { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 20px; }
+  .side > p { margin: 12px 0 0; }
+  .mtext { margin: 8px 0 0; font-size: 14px; color: var(--text); }
+  .mtext[data-warn] { color: var(--warn); }
+  .matches { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 10px; }
+  .matches :global(li) { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
+  .matches :global(.ini) { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; background: #0f1828; color: #8ab8ff;
+    font-family: var(--mono); font-size: 11px; font-weight: 700; }
+  .matches :global(li[data-demo] .ini) { background: #16181e; color: var(--muted); }
+  .matches :global(.mi) { min-width: 0; flex: 1 1 auto; display: grid; gap: 2px; }
+  .matches :global(.mn) { font-size: 14px; font-weight: 700; color: var(--white); overflow-wrap: anywhere; }
+  .matches :global(.mw) { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+  .matches :global(.mt) { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+  .matches :global(.tag) { font-size: 11px; padding: 2px 8px; }
+  .matches :global(.tag.warn) { color: var(--warn); background: #2a2410; }
+  .rules { padding: 16px 18px; background: #0e1c16; border: 1px solid #1b3d2c; border-radius: 16px; }
+  .rules ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; font-size: 14px; color: var(--text); }
+  .rules li { display: flex; gap: 10px; }
+  .tick { flex: none; color: var(--good); font-weight: 700; }
+  @media (prefers-reduced-motion: reduce) { .pitch * { transition: none !important; animation: none !important; } }
+</style>
+
+<script>
+  import { supabase, currentUser } from '../../lib/supabase.js';
+  import { h } from '../../lib/dom.js';
+  import { debounce } from '../../lib/post-side.js';
+  import { publishersApi, pitchArgs, deckCheck, deckPath, explain, DECK_BUCKET } from '../../lib/publishers.js';
+  import { fileSize, noteCount, gameGate, editablePitch, prefill, errorField, matchRow, matchSummary, pitchStatusText } from '../../lib/dev-pitch.js';
+
+  const root = document.querySelector('[data-pitch]');
+  if (root) {
+    const $ = (s) => root.querySelector(s);
+    const parse = (s, empty) => { try { return JSON.parse(s) ?? empty; } catch { return empty; } };
+    const catalog = parse(root.dataset.games, {});
+    const state = $('[data-state]');
+    const form = $('[data-form]');
+    const el = form.elements;
+    const msg = $('[data-msg]');
+    const submit = $('[data-submit]');
+    const say = (text, err = false) => { state.className = err ? 'msg err' : 'muted'; state.textContent = text; state.hidden = !text; };
+    const tell = (text, kind = '') => { msg.className = `msg ${kind}`; msg.replaceChildren(text); };
+    const gameName = (slug) => (Object.hasOwn(catalog, slug) ? catalog[slug].name : slug);
+    const repliesUrl = (slug) => `${root.dataset.repliesUrl}${slug ? `?game=${encodeURIComponent(slug)}` : ''}`;
+
+    // ველის შეცდომა: ტექსტი ველის ქვეშ (aria-describedby უკვე მიბმულია), ველი aria-invalid.
+    const FIELD = { game: () => el.game, stage: () => form.querySelector('[name="stage"]'), needs: () => form.querySelector('[name="needs"]'),
+      deck: () => $('[data-deck-input]'), trailer: () => el.trailer, build: () => el.build, note: () => el.note };
+    const clearErrors = () => {
+      for (const p of form.querySelectorAll('[data-err]')) p.textContent = '';
+      for (const x of form.querySelectorAll('[aria-invalid]')) x.removeAttribute('aria-invalid');
+    };
+    const fieldError = (field, text) => {
+      const box = form.querySelector(`[data-err="${field}"]`);
+      if (!box) return false;
+      box.textContent = text;
+      const input = FIELD[field]?.();
+      if (field === 'stage' || field === 'needs') input?.closest('fieldset')?.setAttribute('aria-invalid', 'true');
+      else input?.setAttribute('aria-invalid', 'true');
+      input?.focus();
+      return true;
+    };
+    const fail = (text) => {
+      clearErrors();
+      const field = errorField(text);
+      if (field) fieldError(field, text);
+      tell(text, 'err');
+    };
+
+    // ── pitch deck: არჩეული ფაილი (ჯერ არ ატვირთულა) ან უკვე ატვირთული (შესწორებისას) ──
+    const deckInput = $('[data-deck-input]');
+    let deckFile = null;
+    let keptDeck = null;
+    function showDeck() {
+      const has = Boolean(deckFile || keptDeck);
+      $('[data-deck-pick]').hidden = has;
+      $('[data-deck-file]').hidden = !has;
+      $('[data-deck-name]').textContent = deckFile ? deckFile.name : has ? 'ატვირთული pitch deck' : '';
+      $('[data-deck-size]').textContent = deckFile ? fileSize(deckFile.size) : '';
+    }
+    deckInput.addEventListener('change', () => {
+      const f = deckInput.files[0] || null;
+      const box = form.querySelector('[data-err="deck"]');
+      box.textContent = '';
+      deckInput.removeAttribute('aria-invalid');
+      if (!f) return;
+      const bad = deckCheck(f);
+      deckInput.value = '';
+      if (bad) { fieldError('deck', bad); return; }
+      deckFile = f;
+      showDeck();
+      $('[data-deck-remove]').focus();
+    });
+    $('[data-deck-remove]').addEventListener('click', () => {
+      deckFile = null; keptDeck = null; deckInput.value = '';
+      showDeck();
+      deckInput.focus();
+    });
+
+    const counter = () => { $('[data-count]').textContent = noteCount(el.note.value); };
+    el.note.addEventListener('input', counter);
+
+    let user = null;
+    let api = publishersApi(supabase);
+    let games = [];
+    let pitches = [];
+
+    // ── „ვის მიუვა“: გამოძახება აკრეფის/მონიშვნის პაუზაზე; ძველი პასუხი ახალს არ გადაეწერება ──
+    let seq = 0;
+    const values = () => ({
+      game: el.game.value,
+      stage: form.querySelector('[name="stage"]:checked')?.value || '',
+      needs: [...form.querySelectorAll('[name="needs"]:checked')].map((x) => x.value),
+      trailer: el.trailer.value, build: el.build.value, note: el.note.value,
+    });
+    function matchesShow(text, rows = [], warn = false) {
+      const t = $('[data-match-text]');
+      t.textContent = text;
+      t.toggleAttribute('data-warn', warn);
+      $('[data-matches]').replaceChildren(...rows.map((r) => h('li', { 'data-match': r.id, 'data-demo': r.demo, 'data-sent': r.sent },
+        h('span', { class: 'ini', 'aria-hidden': 'true' }, r.initials),
+        h('span', { class: 'mi' },
+          h('span', { class: 'mn' }, r.name),
+          r.why && h('span', { class: 'mw' }, r.why),
+          r.offers && h('span', { class: 'mw' }, r.offers),
+          (r.demo || r.sent) && h('span', { class: 'mt' },
+            r.demo && h('span', { class: 'tag warn', 'data-demo-tag': '' }, 'დემო · არ მიიღებს'),
+            r.sent && h('span', { class: 'tag', 'data-sent-tag': '' }, 'უკვე გაეგზავნა'))))));
+    }
+    async function refreshMatches() {
+      const v = values();
+      const game = games.find((g) => g.game_slug === v.game);
+      const gate = gameGate(game);
+      const mine = ++seq;
+      if (gate === 'locked' || gate === 'meta' || gate === 'none') return matchesShow(gate === 'locked' ? 'ამ თამაშზე pitch უკვე იგზავნება.' : 'დამთხვევა ამ თამაშზე ჯერ ვერ ითვლება.');
+      if (!v.stage) return matchesShow('აირჩიე სტადია, რომ ნახო, ვის მიუვა.');
+      const { data, error } = await api.matches(v.game, v.stage, v.needs);
+      if (mine !== seq) return;
+      if (error || !Array.isArray(data)) return matchesShow('სია ვერ ჩაიტვირთა. სცადე ცოტა ხანში.', [], true);
+      const sum = matchSummary(data, gameName(v.game));
+      matchesShow(sum.text, data.map((m) => matchRow(m, v.stage)), sum.warn);
+    }
+    const later = debounce(refreshMatches, 400);
+    form.addEventListener('change', (e) => { if (e.target.name === 'stage' || e.target.name === 'needs') later(); });
+
+    // ── თამაშის არჩევა: ჩაკეტილი / ჟანრის გარეშე / შესწორება / ახალი ──
+    let filled = false; // ველები არსებული pitch-ით შეივსო (სხვა თამაშზე გადასვლისას იწმინდება)
+    function fill(p) {
+      const v = prefill(p);
+      for (const r of form.querySelectorAll('[name="stage"]')) r.checked = r.value === v.stage;
+      for (const c of form.querySelectorAll('[name="needs"]')) c.checked = v.needs.includes(c.value);
+      el.trailer.value = v.trailer; el.build.value = v.build; el.note.value = v.note;
+      deckFile = null; keptDeck = v.deck; deckInput.value = '';
+      showDeck();
+      counter();
+    }
+    function chooseGame() {
+      clearErrors();
+      const slug = el.game.value;
+      const game = games.find((g) => g.game_slug === slug);
+      const gate = gameGate(game);
+      const old = gate === 'edit' ? editablePitch(pitches, slug) : null;
+      $('[data-locked]').hidden = gate !== 'locked';
+      $('[data-meta]').hidden = gate !== 'meta';
+      $('[data-fields]').hidden = gate === 'locked' || gate === 'meta';
+      if (gate === 'locked') {
+        $('[data-locked-text]').textContent = `„${gameName(slug)}“-ზე pitch უკვე არსებობს (${pitchStatusText(game.pitch_status)}). ერთ თამაშს ერთი pitch აქვს: შეაჩერე ან ამოიღე ის „პასუხებში“.`;
+        $('[data-locked-link]').href = repliesUrl(slug);
+      }
+      if (old) { fill(old); filled = true; } else if (filled) { fill(null); filled = false; }
+      $('[data-returned]').hidden = old?.status !== 'returned';
+      $('[data-staff-note]').textContent = old?.status === 'returned' ? (old.staff_note || 'შენიშვნა მითითებული არ არის.') : '';
+      $('[data-editing]').hidden = old?.status !== 'pending';
+      submit.textContent = old ? 'შესწორების გაგზავნა' : 'გაგზავნა განსახილველად';
+      $('[data-cancel]').href = repliesUrl(old ? slug : '');
+      later();
+    }
+    el.game.addEventListener('change', () => { tell(''); chooseGame(); });
+
+    async function load(keep = '') {
+      const [g, p] = await Promise.all([api.pitchableGames(), api.pitches()]);
+      if (g.error || !Array.isArray(g.data) || p.error || !Array.isArray(p.data)) { say('გვერდი ვერ ჩაიტვირთა. სცადე გვერდის განახლება.', true); return false; }
+      games = g.data; pitches = p.data;
+      if (!games.length) { say(''); $('[data-no-games]').hidden = false; form.hidden = true; $('[data-aside]').hidden = true; return true; }
+      const label = (x) => [gameName(x.game_slug), x.genres?.[0] || catalog[x.game_slug]?.genre].filter(Boolean).join(' · ');
+      el.game.replaceChildren(...games.map((x) => h('option', { value: x.game_slug }, label(x))));
+      const wanted = keep || new URLSearchParams(location.search).get('game') || '';
+      const open = games.find((x) => gameGate(x) === 'new' || gameGate(x) === 'edit');
+      el.game.value = games.some((x) => x.game_slug === wanted) ? wanted : (open || games[0]).game_slug;
+      say('');
+      form.hidden = false;
+      $('[data-aside]').hidden = false;
+      chooseGame();
+      return true;
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearErrors();
+      const v = values();
+      // ბილიკი წინასწარ იქმნება, რომ ველები ატვირთვამდე შემოწმდეს: ცუდ ფორმაზე ფაილი არ იტვირთება.
+      const fresh = deckFile ? deckPath(user.id, crypto.randomUUID()) : null;
+      const res = pitchArgs({ ...v, deck: fresh || keptDeck });
+      if (res.error) return fail(res.error);
+      submit.disabled = true;
+      tell(deckFile ? 'pitch deck იტვირთება…' : 'იგზავნება…');
+      if (deckFile) {
+        const id = fresh.split('/')[1].replace(/[.]pdf$/, '');
+        const up = await api.uploadDeck(user.id, id, deckFile);
+        if (up.error) { submit.disabled = false; tell(''); fieldError('deck', 'pitch deck ვერ აიტვირთა. სცადე თავიდან.'); tell('pitch deck ვერ აიტვირთა. სცადე თავიდან.', 'err'); return; }
+      }
+      const { error } = await api.submitPitch(res.args);
+      if (error) {
+        submit.disabled = false;
+        if (fresh) { try { await supabase.storage.from(DECK_BUCKET).remove([fresh]); } catch { /* ფაილი რჩება; ბაზა მას არ იყენებს */ } }
+        const text = explain(error);
+        clearErrors();
+        if (/bad deck|deck or build/.test(String(error.message))) fieldError('deck', text);
+        tell(text, 'err');
+        return;
+      }
+      const slug = v.game;
+      await load(slug);
+      submit.disabled = false;
+      tell(h('span', {}, 'გაიგზავნა განსახილველად: GGI-ის გუნდი შეამოწმებს და დამთხვეულ გამომცემლებს გაუგზავნის. სტატუსი ჩანს ',
+        h('a', { href: repliesUrl(slug), 'data-replies-link': '' }, '„პასუხებში“'), '.'), 'ok');
+    });
+
+    if (!supabase) say('ანგარიშები ჯერ ჩართული არ არის.');
+    else {
+      user = await currentUser();
+      if (!user) { say('pitch-ის გასაგზავნად შედი ანგარიშში.'); $('[data-guest]').hidden = false; }
+      else { api = publishersApi(supabase); await load(); }
+    }
+  }
+</script>

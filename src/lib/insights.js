@@ -11,7 +11,7 @@ export const periodOf = (v) => (PERIODS.includes(Number(v)) ? Number(v) : 30);
 // განყოფილება = მისამართის პირველი ნაწილი.
 export const SECTIONS = {
   '': 'მთავარი', games: 'თამაშები', studios: 'სტუდიები', news: 'სიახლეები', videos: 'ვიდეოები', posts: 'პოსტები', events: 'ივენთები',
-  jobs: 'ვაკანსიები', calendar: 'კალენდარი', playtests: 'გატესტე თამაში', rewards: 'ჯილდოები', leaderboard: 'ლიდერბორდი', finances: 'ფინანსები', support: 'მხარდაჭერა',
+  jobs: 'ვაკანსიები', publishers: 'გამომცემლები', notifications: 'შეტყობინებები', calendar: 'კალენდარი', playtests: 'გატესტე თამაში', rewards: 'ჯილდოები', leaderboard: 'ლიდერბორდი', finances: 'ფინანსები', support: 'მხარდაჭერა',
   'how-we-work': 'როგორ ვმუშაობთ', privacy: 'კონფიდენციალურობა', login: 'შესვლა', profile: 'პროფილი', dev: 'დეველოპერის კაბინეტი',
 };
 // გვერდები, რომლებსაც ვიზიტორი არ „იყენებს“ (გუნდის გვერდი, გამოწერის გაუქმება, შეცდომის გვერდი): სიაში ჩანს, „არავის გაუხსნია“-ში არა.

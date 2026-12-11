@@ -309,7 +309,8 @@ test.describe('გუნდის გვერდი: დეველოპე�
     const sent = args(calls, 'sync_catalog');
     expect(sent).toHaveLength(1);
     expect(Object.keys(sent[0].p_map).length).toBeGreaterThan(100);
-    expect(sent[0].p_map.hellven).toBe(STUDIO);
+    // ჟანრიც და პლატფორმებიც მიდის (018: გამომცემლების დამთხვევისთვის).
+    expect(sent[0].p_map.hellven).toMatchObject({ studio: STUDIO, genre: expect.any(String), platforms: expect.any(Array) });
 
     const a = card(page, 0);
     await expect(a).toContainText('გეიმერი @gamer_one');

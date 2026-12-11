@@ -1,0 +1,244 @@
+---
+// გამომცემლის განაცხადი: /publishers/join/. დიზაინი: PubJoin / PubJoinMobile დაფები (ქართული და ინგლისური).
+// ველები მოწმდება applyArgs-ით (src/lib/publishers.js) და იგზავნება apply_publisher-ით; წესს ბაზა წყვეტს.
+// სტუმარი ხდება მხოლოდ „მეილით“ მიმღები; შესული წევრი ირჩევს: საიტის კაბინეტი ან მხოლოდ მეილი.
+// Turnstile აქ არ არის: ის მხოლოდ Supabase-ის შესვლის მეილს იცავს, ბაზის ფუნქციას კი გასაღების შემოწმება არ შეუძლია;
+// სტუმრების განაცხადებს ბაზა თვითონ ზღუდავს (დღეში 30).
+import Base from '../../layouts/Base.astro';
+import { GENRE_CODES, GENRES_COMMON, PLATFORMS, STAGES, OFFERS, LIMITS, countryName } from '../../lib/publishers.js';
+import { COUNTRY_CODES } from '../../lib/publisher-view.js';
+import { kaCompare } from '../../lib/ka.js';
+import { url } from '../../lib/url.js';
+import '../../styles/publishers-public.css';
+
+const hasCabinet = Object.keys(import.meta.glob('./cabinet{.astro,/index.astro}')).length > 0;
+const otherGenres = GENRE_CODES.filter((g) => !GENRES_COMMON.includes(g));
+const countries = ['GE', ...COUNTRY_CODES.filter((c) => c !== 'GE').sort((a, b) => kaCompare(countryName(a), countryName(b)))];
+const check = '<path d="M5 12.5l4.5 4.5L19 7.5"/>';
+---
+<Base title="დაემატე როგორც გამომცემელი" path="/publishers/join/" noCapture
+  description="გამომცემელი ხარ? დაწერე, რას ეძებ, და GGI-ის გუნდის შემოწმებული ქართული თამაშები თავისით მოვა: კაბინეტში ან კვირაში ერთ მეილად.">
+  <div class="pub pub-page" data-join data-cabinet-url={hasCabinet ? url('/publishers/cabinet/') : ''} data-login-url={url('/login/')}>
+    <div class="pub-top">
+      <a class="back" href={url('/publishers/')}><span aria-hidden="true">←</span> <span data-t="back">გამომცემლები</span></a>
+      <div class="pub-lang" role="group" aria-label="ენა / Language" data-lang-switch>
+        <button type="button" data-lang="ka" aria-pressed="true">KA</button>
+        <button type="button" data-lang="en" aria-pressed="false">EN</button>
+      </div>
+    </div>
+
+    <div class="pub-form-wrap">
+      <div class="pub-form-main">
+        <h1 data-t="title">დაემატე როგორც გამომცემელი</h1>
+        <p class="pub-lead" data-t="sub">დაწერე, რას ეძებ, და შერჩეული ქართული თამაშები თავისით მოვა: კაბინეტში ან კვირაში ერთ მეილად. განაცხადს GGI-ის გუნდი ამოწმებს.</p>
+
+        <form class="pub-form" data-form novalidate>
+          <div class="pub-fields">
+            <div class="pub-field"><label for="pj-name"><span data-t="name">გამომცემლის სახელი</span></label><input id="pj-name" name="name" type="text" required aria-required="true" maxlength={LIMITS.name[1]} autocomplete="organization" /></div>
+            <div class="pub-field"><label for="pj-site"><span data-t="site">ვებსაიტი</span> <span class="opt" data-t="optional">(არასავალდებულო)</span></label><input id="pj-site" name="site" type="url" inputmode="url" placeholder="https://…" maxlength={LIMITS.url[1]} autocomplete="url" /></div>
+            <div class="pub-field"><label for="pj-country"><span data-t="country">ქვეყანა</span></label>
+              <select id="pj-country" name="country" required aria-required="true" data-countries>
+                <option value="" data-t="countryPick">აირჩიე ქვეყანა</option>
+                {countries.map((c) => <option value={c}>{countryName(c)}</option>)}
+              </select></div>
+            <div class="pub-field"><label for="pj-city"><span data-t="city">ქალაქი</span> <span class="opt" data-t="optional">(არასავალდებულო)</span></label><input id="pj-city" name="city" type="text" maxlength={LIMITS.city} autocomplete="address-level2" /></div>
+            <div class="pub-field"><label for="pj-email"><span data-t="email">საკონტაქტო მეილი</span></label><input id="pj-email" class="ph-no-capture" name="email" type="email" inputmode="email" required aria-required="true" placeholder="name@example.com" maxlength={LIMITS.email} autocomplete="email" aria-describedby="pj-email-hint" /><p class="pub-hint" id="pj-email-hint" data-t="emailHint">საჯაროდ არ ჩანს. აქ მოვა კვირის შერჩევა.</p></div>
+            <div class="pub-field"><label for="pj-phone"><span data-t="phone">ტელეფონი</span> <span class="opt" data-t="optional">(არასავალდებულო)</span></label><input id="pj-phone" class="ph-no-capture" name="phone" type="tel" maxlength={LIMITS.phone} autocomplete="tel" /></div>
+          </div>
+
+          <fieldset class="pub-group" data-group="genres">
+            <legend data-t="genres">ჟანრები, რომლებსაც ეძებ</legend>
+            <div class="pub-picks">{GENRES_COMMON.map((g) => <label class="pub-pick"><input type="checkbox" name="genres" value={g} /><span>{g}</span></label>)}</div>
+            <details class="pub-more-genres">
+              <summary data-t="moreGenres">სხვა ჟანრები</summary>
+              <div class="pub-picks">{otherGenres.map((g) => <label class="pub-pick"><input type="checkbox" name="genres" value={g} /><span>{g}</span></label>)}</div>
+            </details>
+          </fieldset>
+          <div class="pub-fields">
+            <fieldset class="pub-group" data-group="platforms">
+              <legend data-t="plats">პლატფორმები</legend>
+              <div class="pub-picks">{Object.entries(PLATFORMS).map(([k, v]) => <label class="pub-pick"><input type="checkbox" name="platforms" value={k} /><span>{v.ka}</span></label>)}</div>
+            </fieldset>
+            <fieldset class="pub-group" data-group="stages">
+              <legend data-t="stages">რა სტადიაზე იღებ</legend>
+              <div class="pub-picks">{Object.entries(STAGES).map(([k, v]) => <label class="pub-pick"><input type="checkbox" name="stages" value={k} /><span data-t={`stage.${k}`}>{v.ka}</span></label>)}</div>
+            </fieldset>
+          </div>
+          <fieldset class="pub-group" data-group="offers">
+            <legend data-t="offers">რას სთავაზობ დეველოპერს</legend>
+            <div class="pub-picks">{Object.entries(OFFERS).map(([k, v]) => <label class="pub-pick"><input type="checkbox" name="offers" value={k} /><span data-t={`offer.${k}`}>{v.ka}</span></label>)}</div>
+          </fieldset>
+
+          <div class="pub-fields">
+            <div class="pub-field"><label for="pj-budget"><span data-t="budget">ბიუჯეტის დიაპაზონი</span> <span class="opt" data-t="optional">(არასავალდებულო)</span></label><input id="pj-budget" name="budget" type="text" placeholder="$10k–$50k" maxlength={LIMITS.budget} /></div>
+            <div class="pub-field"><label for="pj-wants"><span data-t="inPitch">რა გინდა pitch-ში</span> <span class="opt" data-t="optional">(არასავალდებულო)</span></label><input id="pj-wants" name="pitchWants" type="text" data-t-ph="inPitchPh" placeholder="მაგ.: ტრეილერი სავალდებულოა" maxlength={LIMITS.pitchWants} /></div>
+            <div class="pub-field wide"><label for="pj-about"><span data-t="about">მოკლედ თქვენ შესახებ</span> <span class="opt" data-t="optional">(არასავალდებულო)</span></label><textarea id="pj-about" name="about" maxlength={LIMITS.about} rows="4"></textarea></div>
+            <div class="pub-field"><label for="pj-resp"><span data-t="resp">რამდენ დღეში პასუხობთ</span> <span class="opt" data-t="optional">(არასავალდებულო)</span></label><input id="pj-resp" name="responseDays" type="number" inputmode="numeric" min={LIMITS.responseDays[0]} max={LIMITS.responseDays[1]} step="1" /></div>
+            <div class="pub-field"><label for="pj-pub"><span data-t="published">გამოცემული თამაშები</span> <span class="opt" data-t="optional">(არასავალდებულო)</span></label><input id="pj-pub" name="gamesPublished" type="number" inputmode="numeric" min="0" max={LIMITS.gamesPublished} step="1" /></div>
+          </div>
+
+          <fieldset class="pub-group" data-delivery hidden>
+            <legend data-t="how">როგორ მიიღებ თამაშებს</legend>
+            <div class="pub-checks">
+              <label class="pub-check"><input type="radio" name="delivery" value="account" checked /><span><strong data-t="account">საიტის კაბინეტით</strong><small data-t="accountSub">შენი ანგარიში გახდება გამომცემლის კაბინეტი; მეილიც მოვა.</small></span></label>
+              <label class="pub-check"><input type="radio" name="delivery" value="email" /><span><strong data-t="mailOnlyTitle">მხოლოდ მეილით</strong><small data-t="mailOnly">ანგარიში არ მინდა: მეილი მეყოფა. ღილაკები მეილშიც მუშაობს, ერთჯერადი ბმულით.</small></span></label>
+            </div>
+          </fieldset>
+          <p class="pub-signin" data-guest><span data-t="guest">თამაშები მოვა მეილით: ღილაკები მეილშიც მუშაობს, ანგარიშის გარეშე. თუ საიტის კაბინეტი გინდა,</span> <a href={url('/login/')} data-t="guestLogin">ჯერ შედი</a>.</p>
+
+          <div class="pub-checks">
+            <label class="pub-check"><input type="checkbox" name="consent" required aria-required="true" /><span data-t="consent">ვეთანხმები, რომ სახელი და კრიტერიუმები საჯარო იქნება კატალოგში. მეილი და ტელეფონი საჯარო არ არის.</span></label>
+          </div>
+
+          <div class="pub-actions">
+            <button class="pub-btn main gb gbp" type="submit" data-submit data-t="submit">გაგზავნა</button>
+          </div>
+          <p class="pub-msg" data-msg role="status" aria-live="polite"></p>
+        </form>
+
+        <section class="pub-done pub-box gx" data-done hidden tabindex="-1" aria-labelledby="pj-done-h">
+          <h2 class="gh" id="pj-done-h" data-t="sentTitle">გაიგზავნა!</h2>
+          <p data-t="sentText">GGI-ის გუნდი გადაამოწმებს (ჩვეულებრივ 2–3 დღეში) და დადასტურებისას კატალოგში გამოჩნდები. პირველი შერჩეული თამაშები ამის შემდეგ მოვა.</p>
+          <button class="pub-btn ghost gb" type="button" data-again data-t="again">კიდევ ერთი განაცხადი</button>
+        </section>
+      </div>
+
+      <aside aria-labelledby="pj-get-h">
+        <section class="pub-rules gx">
+          <h2 id="pj-get-h" class="pj-get" data-t="getTitle">რას მიიღებ</h2>
+          <ul>
+            {['get1', 'get2', 'get3'].map((k, i) => <li><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" set:html={check} /><span data-t={k}>{[
+              'მხოლოდ შენს კრიტერიუმებზე მორგებული, GGI-ის გუნდის გადამოწმებული თამაშები. სპამი არ იქნება.',
+              'მეილი კვირაში ერთხელ, ერთ წერილად; გაუქმება ერთი ღილაკია.',
+              'უფასოა: GGI დაკავშირებაში ფულს არ იღებს.',
+            ][i]}</span></li>)}
+          </ul>
+        </section>
+      </aside>
+    </div>
+  </div>
+</Base>
+
+<style>
+  .pj-get { margin: 0 0 12px; font-size: 16px; font-weight: 700; color: var(--white); }
+</style>
+
+<script>
+  import { supabase, currentUser } from '../../lib/supabase.js';
+  import { publishersApi, applyArgs, explain, countryName, STAGES, OFFERS } from '../../lib/publishers.js';
+  import { errorField, pickLang } from '../../lib/publisher-view.js';
+  import { translate, bindLangSwitch, storedLang } from '../../lib/publisher-dom.js';
+  import { h } from '../../lib/dom.js';
+
+  const T = {
+    back: ['გამომცემლები', 'Publishers'],
+    title: ['დაემატე როგორც გამომცემელი', 'Join as a publisher'],
+    sub: ['დაწერე, რას ეძებ, და შერჩეული ქართული თამაშები თავისით მოვა: კაბინეტში ან კვირაში ერთ მეილად. განაცხადს GGI-ის გუნდი ამოწმებს.', 'Tell us what you are looking for and matching games from Georgia come to you: in a cabinet or as one weekly email. The GGI team reviews every application.'],
+    name: ['გამომცემლის სახელი', 'Publisher name'], site: ['ვებსაიტი', 'Website'], optional: ['(არასავალდებულო)', '(optional)'],
+    country: ['ქვეყანა', 'Country'], countryPick: ['აირჩიე ქვეყანა', 'Choose a country'], city: ['ქალაქი', 'City'],
+    email: ['საკონტაქტო მეილი', 'Contact email'], emailHint: ['საჯაროდ არ ჩანს. აქ მოვა კვირის შერჩევა.', 'Never public. The weekly matches arrive here.'],
+    phone: ['ტელეფონი', 'Phone'],
+    genres: ['ჟანრები, რომლებსაც ეძებ', 'Genres you look for'], moreGenres: ['სხვა ჟანრები', 'More genres'],
+    plats: ['პლატფორმები', 'Platforms'], stages: ['რა სტადიაზე იღებ', 'Accepted stages'], offers: ['რას სთავაზობ დეველოპერს', 'What you offer'],
+    budget: ['ბიუჯეტის დიაპაზონი', 'Budget range'], inPitch: ['რა გინდა pitch-ში', 'Pitch requirements'], inPitchPh: ['მაგ.: ტრეილერი სავალდებულოა', 'e.g. trailer required'],
+    about: ['მოკლედ თქვენ შესახებ', 'About you, briefly'], resp: ['რამდენ დღეში პასუხობთ', 'Usual reply time, days'], published: ['გამოცემული თამაშები', 'Games published'],
+    how: ['როგორ მიიღებ თამაშებს', 'How you receive games'],
+    account: ['საიტის კაბინეტით', 'In a cabinet on the site'], accountSub: ['შენი ანგარიში გახდება გამომცემლის კაბინეტი; მეილიც მოვა.', 'Your account becomes the publisher cabinet; email still arrives.'],
+    mailOnlyTitle: ['მხოლოდ მეილით', 'Email only'],
+    mailOnly: ['ანგარიში არ მინდა: მეილი მეყოფა. ღილაკები მეილშიც მუშაობს, ერთჯერადი ბმულით.', 'I do not need an account: email is enough. Email buttons work without signing in.'],
+    guest: ['თამაშები მოვა მეილით: ღილაკები მეილშიც მუშაობს, ანგარიშის გარეშე. თუ საიტის კაბინეტი გინდა,', 'Games arrive by email: the buttons work without an account. If you want a cabinet on the site,'],
+    guestLogin: ['ჯერ შედი', 'sign in first'],
+    consent: ['ვეთანხმები, რომ სახელი და კრიტერიუმები საჯარო იქნება კატალოგში. მეილი და ტელეფონი საჯარო არ არის.', 'I agree that the name and criteria are public in the catalog. Email and phone stay private.'],
+    submit: ['გაგზავნა', 'Submit'], sending: ['იგზავნება…', 'Sending…'],
+    sentTitle: ['გაიგზავნა!', 'Submitted!'],
+    sentText: ['GGI-ის გუნდი გადაამოწმებს (ჩვეულებრივ 2–3 დღეში) და დადასტურებისას კატალოგში გამოჩნდები. პირველი შერჩეული თამაშები ამის შემდეგ მოვა.', 'The GGI team will verify it (usually 2–3 days). Once approved you appear in the catalog and matching games start coming.'],
+    again: ['კიდევ ერთი განაცხადი', 'Another application'],
+    exists: ['შენ უკვე გაქვს გამომცემლის განაცხადი ან კაბინეტი.', 'You already have a publisher application or cabinet.'],
+    cabinet: ['კაბინეტში გადასვლა', 'Open the cabinet'],
+    offline: ['განაცხადის გაგზავნა ახლა შეუძლებელია. სცადე მოგვიანებით.', 'Applications are unavailable right now. Please try later.'],
+    getTitle: ['რას მიიღებ', 'What you get'],
+    get1: ['მხოლოდ შენს კრიტერიუმებზე მორგებული, GGI-ის გუნდის გადამოწმებული თამაშები. სპამი არ იქნება.', 'Only games that match your criteria, checked by the GGI team. No spam.'],
+    get2: ['მეილი კვირაში ერთხელ, ერთ წერილად; გაუქმება ერთი ღილაკია.', 'One email a week; unsubscribe in one click.'],
+    get3: ['უფასოა: GGI დაკავშირებაში ფულს არ იღებს.', 'Free: GGI takes no fee.'],
+    ...Object.fromEntries(Object.entries(STAGES).map(([k, v]) => [`stage.${k}`, [v.ka, v.en]])),
+    ...Object.fromEntries(Object.entries(OFFERS).map(([k, v]) => [`offer.${k}`, [v.ka, v.en]])),
+  };
+
+  const root = document.querySelector('[data-join]');
+  if (root) {
+    const $ = (s) => root.querySelector(s);
+    const form = $('[data-form]');
+    const msg = $('[data-msg]');
+    const done = $('[data-done]');
+    const submit = $('[data-submit]');
+    const api = publishersApi(supabase);
+    let lang = pickLang(storedLang(), '', 'ka');
+    const t = (k) => T[k][lang === 'en' ? 1 : 0];
+    const say = (text, kind = 'err') => { msg.className = `pub-msg ${kind}`; msg.replaceChildren(...[].concat(text)); };
+
+    function setLang(next) {
+      lang = next;
+      translate(root, T, lang);
+      for (const o of $('[data-countries]').options) if (o.value) o.textContent = countryName(o.value, lang);
+      if (msg.textContent) say('');
+    }
+    bindLangSwitch($('[data-lang-switch]'), lang, setLang);
+    if (lang !== 'ka') setLang(lang);
+
+    const user = await currentUser();
+    $('[data-delivery]').hidden = !user;
+    $('[data-guest]').hidden = Boolean(user);
+
+    const read = () => {
+      const fd = new FormData(form);
+      const v = (k) => String(fd.get(k) ?? '');
+      return {
+        name: v('name'), site: v('site'), country: v('country'), city: v('city'), email: v('email'), phone: v('phone'),
+        about: v('about'), genres: fd.getAll('genres'), platforms: fd.getAll('platforms'), stages: fd.getAll('stages'), offers: fd.getAll('offers'),
+        budget: v('budget'), pitchWants: v('pitchWants'), responseDays: v('responseDays'), gamesPublished: v('gamesPublished'),
+        lang, mailOnly: !user || v('delivery') === 'email', consent: fd.get('consent') === 'on', signedIn: Boolean(user),
+      };
+    };
+    const clearInvalid = () => { for (const n of form.querySelectorAll('[aria-invalid]')) n.removeAttribute('aria-invalid'); };
+    form.addEventListener('input', clearInvalid);
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearInvalid();
+      const res = applyArgs(read(), lang);
+      if (res.error) {
+        say(res.error);
+        const key = errorField(res.error);
+        const group = key && form.querySelector(`[data-group="${key}"]`);
+        const field = group ? group.querySelector('input') : key && form.querySelector(`[name="${key}"]`);
+        if (field) {
+          if (!group) field.setAttribute('aria-invalid', 'true');
+          field.focus();
+        }
+        return;
+      }
+      if (!supabase) return say(t('offline'));
+      submit.disabled = true;
+      submit.textContent = t('sending');
+      say('', 'ok');
+      const { data, error } = await api.apply(res.p);
+      submit.disabled = false;
+      submit.textContent = t('submit');
+      if (error) return say(explain(error, lang));
+      if (data === 'exists') {
+        const cab = root.dataset.cabinetUrl;
+        return say([t('exists'), ...(cab && res.p.delivery === 'account' ? [' ', h('a', { href: cab }, t('cabinet'))] : [])]);
+      }
+      form.hidden = true;
+      done.hidden = false;
+      done.focus();
+    });
+    $('[data-again]').addEventListener('click', () => {
+      form.reset();
+      say('', 'ok');
+      done.hidden = true;
+      form.hidden = false;
+      $('#pj-name').focus();
+    });
+  }
+</script>

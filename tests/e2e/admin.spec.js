@@ -170,7 +170,7 @@ const waitingDb = (rank, now = Date.now()) => db(rank, {
     { user_id: OTHER.id, game_slug: 'hellven', note: 'ბმული', status: 'pending', created_at: new Date(now - 5 * 36e5).toISOString() },
     { user_id: OTHER.id, game_slug: 'sunrise', note: '', status: 'pending', created_at: new Date(now - 2 * 36e5).toISOString() },
   ],
-  'rpc/staff_playtests': [], 'rpc/staff_events': [], 'rpc/staff_studio_claims': [], 'rpc/staff_cards': [],
+  'rpc/staff_playtests': [], 'rpc/staff_events': [], 'rpc/staff_studio_claims': [], 'rpc/staff_cards': [], 'rpc/staff_publishers': [], 'rpc/staff_pitches': [],
 });
 const nav = (page) => page.getByRole('navigation', { name: 'გუნდის მენიუ' });
 const shown = (page) => page.locator('.team-main > section:visible').evaluateAll((els) => els.map((e) => e.id));
@@ -196,6 +196,8 @@ test.describe('გუნდის გვერდი: მენიუ და ხ
     await expect(page.locator('[data-user]').first()).toBeVisible();
 
     await nav(page).getByRole('link', { name: 'ჟურნალი' }).click();
+    await expect(page).toHaveURL(/\/admin\/#log$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('ჟურნალი');
     expect(await shown(page)).toEqual(['log']);
     await expect(page.locator('[data-log-row]').first()).toBeVisible();
     await page.goBack();
@@ -226,12 +228,12 @@ test.describe('გუნდის გვერდი: მენიუ და ხ
   test('ადმინს ყველა პუნქტი უჩანს; ანალიტიკა ცალკე გვერდია იმავე მენიუთი', async ({ page }) => {
     await mockSupabase(page, { signedIn: true, db: waitingDb(2) });
     await page.goto('/admin/');
-    await expect(nav(page).getByRole('link')).toHaveCount(14);
+    await expect(nav(page).getByRole('link')).toHaveCount(15);
     await nav(page).getByRole('link', { name: 'ანალიტიკა' }).click();
     await expect(page).toHaveURL(/\/admin\/analytics\/$/);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('ანალიტიკა');
     await expect(nav(page).locator('[aria-current="page"]')).toHaveText('ანალიტიკა');
-    await expect(nav(page).getByRole('link')).toHaveCount(14);
+    await expect(nav(page).getByRole('link')).toHaveCount(15);
     await nav(page).getByRole('link', { name: 'რევიუები' }).click();
     await expect(page).toHaveURL(/\/admin\/#reviews$/);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('რევიუები');
@@ -244,7 +246,7 @@ test.describe('გუნდის გვერდი: მენიუ და ხ
     await expect(page.locator('[data-waiting-oldest]')).toHaveText('ყველაზე ძველი: 3 დღე');
     await expect(page.locator('[data-waiting-oldest]')).toHaveClass(/old/);
     const row = (id) => page.locator(`[data-waiting-row="${id}"]`);
-    await expect(page.locator('[data-waiting-row]')).toHaveCount(6);
+    await expect(page.locator('[data-waiting-row]')).toHaveCount(8);
     await expect(row('posts')).toHaveText(/შეტყობინებები\s*1\s*3 დღე/);
     await expect(row('claims')).toHaveText(/„მაქვს ეს თამაში“\s*2\s*5 სთ/);
     await expect(row('events')).toHaveText(/ივენთები\s*0/);

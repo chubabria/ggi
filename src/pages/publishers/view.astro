@@ -1,0 +1,159 @@
+---
+// ერთი გამომცემელი: /publishers/view/?s=<slug>. დიზაინი: Publisher / PublisherMobile დაფები.
+// გვერდი სტატიკურია, მონაცემი ბაზიდან მოდის (publisher_get) და მხოლოდ ტექსტად იწერება. საკონტაქტო (მეილი,
+// ტელეფონი) საჯარო ფუნქციას საერთოდ არ აქვს: დეველოპერი მას ხედავს მხოლოდ „მაინტერესებს“-ის შემდეგ.
+import Base from '../../layouts/Base.astro';
+import { allGames } from '../../lib/content.js';
+import { RULES } from '../../lib/publishers.js';
+import { url } from '../../lib/url.js';
+import '../../styles/publishers-public.css';
+
+const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.name]));
+const hasPitch = Object.keys(import.meta.glob('../dev/pitch{.astro,/index.astro}')).length > 0;
+const pitchUrl = url(hasPitch ? '/dev/pitch/' : '/dev/');
+const check = '<path d="M5 12.5l4.5 4.5L19 7.5"/>';
+---
+<Base title="გამომცემელი" path="/publishers/view/" description="გამომცემლის გვერდი: რას ეძებს, რა სტადიაზე იღებს თამაშს, რას სთავაზობს დეველოპერს და როგორ გაუგზავნო pitch.">
+  <div class="pub" data-pub data-games={JSON.stringify(games)} data-catalog-url={url('/publishers/')}>
+    <nav class="crumbs" aria-label="ნავიგაცია"><a href={url('/publishers/')}>← გამომცემლები</a></nav>
+    <p class="muted pub-state" data-state role="status">იტვირთება…</p>
+
+    <div class="pubv" data-view hidden>
+      <div class="pubv-main">
+        <header class="pubv-head">
+          <span class="pub-logo big gn" data-logo aria-hidden="true"></span>
+          <div>
+            <div class="pubv-title"><h1 data-name></h1><span class="pub-demo" data-demo hidden>დემო</span></div>
+            <div class="pubv-meta"><span data-place></span><span class="pub-geo" data-geo></span><span class="pub-status" data-status></span></div>
+          </div>
+        </header>
+        <p class="notice" data-demo-note hidden>{RULES.demo.ka}</p>
+        <p class="pubv-about" data-about></p>
+        <p class="pubv-site" data-site hidden>ვებსაიტი: <a data-site-link target="_blank" rel="noopener nofollow ugc"></a></p>
+
+        <section class="pub-devbar gx" aria-label="pitch-ის გაგზავნა">
+          <p aria-live="polite"><b data-match-lead>გაქვს თამაში?</b> <span data-match-detail>მონიშნე ის და, თუ ამ გამომცემლის კრიტერიუმებს მოერგება, GGI-ის გუნდის შემოწმების შემდეგ თავისით მივა.</span></p>
+          <a class="pub-btn main gb gbp" href={pitchUrl} data-pitch>გაუგზავნე pitch<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        </section>
+
+        <section class="pub-box gx" aria-labelledby="crit-h">
+          <h2 id="crit-h" class="gh">კრიტერიუმები</h2>
+          <dl class="pubv-dl">
+            <div><dt>ჟანრები</dt><dd data-genres></dd></div>
+            <div><dt>პლატფორმები</dt><dd data-platforms></dd></div>
+            <div><dt>რა სტადიაზე იღებს</dt><dd data-stages></dd></div>
+            <div><dt>ბიუჯეტი</dt><dd data-budget></dd></div>
+            <div><dt>რას გვთავაზობს</dt><dd data-offers></dd></div>
+            <div><dt>რა უნდა იყოს pitch-ში</dt><dd data-wants></dd></div>
+          </dl>
+        </section>
+
+        <section class="pubv-contacts gx gs">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          <span>{RULES.contacts.ka}</span>
+        </section>
+      </div>
+
+      <aside class="pubv-side" aria-label="პასუხი და წესები">
+        <section class="pub-box gx">
+          <dl class="pubv-facts">
+            <div><dt>საშუალოდ პასუხობს</dt><dd><span class="big" data-resp></span></dd></div>
+            <div><dt>როგორ იღებს</dt><dd data-how></dd></div>
+            <div><dt>გამოცემული თამაშები</dt><dd><span class="big" data-published></span></dd></div>
+          </dl>
+        </section>
+        <section class="pub-rules gx" aria-label="წესები">
+          <ul>
+            {[RULES.once.ka, RULES.free.ka, 'თამაშს GGI-ის გუნდი ამოწმებს, სანამ გამომცემელს გაეგზავნება.'].map((r) => <li><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" set:html={check} /><span>{r}</span></li>)}
+          </ul>
+        </section>
+      </aside>
+    </div>
+  </div>
+</Base>
+
+<script>
+  import { supabase, currentUser } from '../../lib/supabase.js';
+  import { publishersApi, PLATFORMS, STAGES, OFFERS, labels } from '../../lib/publishers.js';
+  import { cardView, isPubSlug, safeSite, siteHost, gameFits } from '../../lib/publisher-view.js';
+  import { h } from '../../lib/dom.js';
+
+  const root = document.querySelector('[data-pub]');
+  if (root) {
+    const $ = (s) => root.querySelector(s);
+    const api = publishersApi(supabase);
+    const state = $('[data-state]');
+    let names = {};
+    try { names = JSON.parse(root.dataset.games) || {}; } catch { names = {}; }
+    const slug = new URLSearchParams(location.search).get('s') || '';
+    const fail = (text) => {
+      state.replaceChildren(text, ' ', h('a', { href: root.dataset.catalogUrl }, 'ყველა გამომცემელი →'));
+    };
+    const chips = (list) => list.map((x) => h('span', { class: 'pub-chip' }, x));
+    const fill = (sel, nodes, empty = 'არ არის მითითებული') => {
+      const dd = $(sel);
+      const list = (Array.isArray(nodes) ? nodes : [nodes]).filter((n) => n !== '' && n != null);
+      dd.classList.toggle('none', list.length === 0);
+      dd.replaceChildren(...(list.length ? list : [empty]));
+    };
+
+    if (!isPubSlug(slug)) fail('გამომცემელი ვერ მოიძებნა: ბმული არასწორია.');
+    else {
+      const { data, error } = await api.get(slug);
+      const p = Array.isArray(data) ? data[0] : null;
+      if (error) fail('გამომცემელი ახლა ვერ ჩაიტვირთა. სცადე გვერდის განახლება ცოტა ხანში.');
+      else if (!p || typeof p.name !== 'string') fail('გამომცემელი ვერ მოიძებნა: შეიძლება კატალოგიდან ამოღებულია.');
+      else {
+        const v = cardView(p);
+        document.title = `${v.name} — გამომცემლები — GGI`;
+        const logo = $('[data-logo]');
+        logo.textContent = v.initials;
+        logo.style.setProperty('--lb', v.tone[0]);
+        logo.style.setProperty('--lf', v.tone[1]);
+        $('[data-name]').textContent = v.name;
+        $('[data-demo]').hidden = !v.demo;
+        $('[data-demo-note]').hidden = !v.demo;
+        $('[data-place]').textContent = v.place;
+        const geo = $('[data-geo]');
+        geo.textContent = v.geoTag;
+        geo.classList.toggle('geo', v.geo);
+        const status = $('[data-status]');
+        status.textContent = v.status;
+        status.classList.toggle('paused', !v.open);
+        $('[data-about]').textContent = String(p.about ?? '').trim();
+        const site = safeSite(p.site);
+        if (site && !v.demo) { // დემოს საიტი გამოგონილია (.example)
+          const a = $('[data-site-link]');
+          a.href = site;
+          a.textContent = siteHost(site) || site;
+          $('[data-site]').hidden = false;
+        }
+        fill('[data-genres]', chips(Array.isArray(p.genres) ? p.genres : []));
+        fill('[data-platforms]', labels(p.platforms, PLATFORMS).join(' · '));
+        fill('[data-stages]', labels(p.stages, STAGES).join(' / '));
+        fill('[data-budget]', v.hasBudget ? String(p.budget).trim() : '', v.budget);
+        fill('[data-offers]', chips(labels(p.offers, OFFERS)));
+        fill('[data-wants]', String(p.pitch_wants ?? '').trim(), 'განსაკუთრებული მოთხოვნა არ აქვს.');
+        $('[data-resp]').textContent = Number.isInteger(p.response_days) ? `~${p.response_days} დღეში` : 'არ არის მითითებული';
+        $('[data-how]').textContent = p.delivery === 'account' ? 'საიტის კაბინეტში და მეილით' : 'კვირაში ერთი მეილით';
+        $('[data-published]').textContent = Number.isInteger(p.games_published) ? String(p.games_published) : 'არ არის მითითებული';
+        if (v.demo) $('[data-match-detail]').textContent = 'ეს დემო ჩანაწერია და pitch-ს არ იღებს, მაგრამ შენი თამაში მივა ნამდვილ გამომცემლებთან, ვისაც მოერგება.';
+        else if (!v.open) $('[data-match-detail]').textContent = 'ეს გამომცემელი ახლა პაუზაზეა: pitch მას მიუვა, როცა ისევ დაიწყებს მიღებას (თუ კრიტერიუმები ემთხვევა).';
+        state.textContent = '';
+        $('[data-view]').hidden = false;
+
+        // შესულ დეველოპერს: რომელი მისი თამაში ემთხვევა (ჟანრი და პლატფორმა).
+        const user = await currentUser();
+        if (user) {
+          const { data: mine, error: e2 } = await api.pitchableGames();
+          const fit = !e2 && Array.isArray(mine) ? mine.filter((g) => g && typeof g.game_slug === 'string' && gameFits(p, g)) : [];
+          if (fit.length) {
+            const name = (s) => (Object.hasOwn(names, s) && names[s]) || s;
+            $('[data-match-lead]').textContent = 'ემთხვევა შენს თამაშს:';
+            $('[data-match-detail]').textContent = fit.map((g) => [name(g.game_slug), (g.genres || []).join(', ')].filter(Boolean).join(' · ')).join('; ');
+          }
+        }
+      }
+    }
+  }
+</script>

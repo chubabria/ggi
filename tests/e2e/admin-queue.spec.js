@@ -44,6 +44,7 @@ const db = (rank, over = {}) => ({
   'rpc/staff_events': [event()],
   'rpc/staff_studio_claims': [studioClaim()],
   'rpc/staff_cards': [card()],
+  'rpc/staff_publishers': [], 'rpc/staff_pitches': [], // გამომცემლების ტიპები: tests/e2e/admin-publishers.spec.js
   'rpc/staff_playtests': [staffTest()],
   'rpc/staff_reports': [report(), report({ id: 'aaaaaaaa-0000-4000-8000-0000000000f9', status: 'useful', problems: 'უკვე შეფასებული' })],
   ...over,
@@ -80,7 +81,7 @@ test.describe('გუნდის გვერდი: რიგი', () => {
     await expect(page.locator('[data-queue-left]')).toHaveText('7');
     // 4 დღე, 3 დღე, 2 დღე, 1 დღე, 9 სთ, 6 სთ, 5 სთ
     expect(await kinds(page)).toEqual(['developers', 'posts', 'playtests', 'claims', 'posts', 'cards', 'events']);
-    await expect(page.locator('[data-queue-kind]')).toHaveText(['ყველა7', 'შეტყობინებები2', '„მაქვს ეს თამაში“1', 'ივენთები1', 'დეველოპერები1', 'თამაშის ბარათები1', 'ტესტის ანგარიშები1']);
+    await expect(page.locator('[data-queue-kind]')).toHaveText(['ყველა7', 'შეტყობინებები2', '„მაქვს ეს თამაში“1', 'ივენთები1', 'დეველოპერები1', 'თამაშის ბარათები1', 'ტესტის ანგარიშები1', 'გამომცემლის განაცხადი0', 'pitch გამომცემლებს0']);
     await expect(chip(page, 'all')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByRole('navigation', { name: 'გუნდის მენიუ' }).locator('[data-badge="all"]')).toHaveText('7');
     await expect(page.locator('[data-queue-hidden]')).toHaveText('დამალული ნაწერები (1)');

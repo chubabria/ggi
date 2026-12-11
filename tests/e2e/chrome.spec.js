@@ -200,7 +200,7 @@ test.describe('მთავარი მენიუ', () => {
   // ზედა ზოლი ერთი ხაზია (ლოგო, მენიუ, შესვლა): მენიუ მეორე ხაზზე არ ჩამოდის, რამდენი ღილაკიც არ უნდა იყოს
   // და რა გრძელი სახელიც არ უნდა ჰქონდეს შესულ წევრს.
   for (const width of [1920, 1440, 1280, 1240, 1200]) {
-    for (const tabs of [6, 7, 8]) {
+    for (const tabs of [6, 7, 8, 9]) {
       test(`ფართო ეკრანი ${width}px, ${tabs} ღილაკი: ერთი ხაზი, არაფერი სცდება`, async ({ page }) => {
         await page.setViewportSize({ width, height: 700 });
         await mockSupabase(page, { signedIn: true, db: { 'rpc/my_rank': 3, profile_stats: [profile({ display_name: 'ძალიან გრძელი საჩვენებელი სახელი, ორმოც ასომდე' })] } });
@@ -209,7 +209,7 @@ test.describe('მთავარი მენიუ', () => {
         // ღილაკების რაოდენობა საიტზე იცვლება (ვიდეოების ჩანართი ჩნდება, როცა ვიდეო არსებობს): აქ ხელით ვაყენებთ.
         await page.evaluate((n) => {
           const nav = document.querySelector('#main-menu');
-          const extra = ['ვიდეოები', 'პოსტები'];
+          const extra = ['ვიდეოები', 'პოსტები', 'გამომცემლები'];
           while (nav.querySelectorAll('a').length > n && extra.length) {
             const name = extra.shift();
             [...nav.querySelectorAll('a')].find((a) => a.textContent.trim() === name)?.remove();

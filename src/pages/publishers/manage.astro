@@ -1,0 +1,154 @@
+---
+// გამომცემლის მეილის ბმული: /publishers/manage/?t=<გასაღები>[&a=pause|unsubscribe]. ანგარიშის გარეშე.
+// გახსნისას მხოლოდ მდგომარეობას კითხულობს (manage_by_token, 'status'). ბმულს მეილის სკანერები წინასწარ ხსნიან,
+// ამიტომ a= მოქმედებას მხოლოდ წინ წამოწევს: პაუზა, დაბრუნება, გამოწერის გაუქმება ან აღდგენა ღილაკით სრულდება.
+import Base from '../../layouts/Base.astro';
+import { url } from '../../lib/url.js';
+import '../../styles/publishers-public.css';
+---
+<Base title="გამომცემლის მეილის პარამეტრები" path="/publishers/manage/" noCapture description="გამომცემლის პაუზა და მეილის გამოწერა GGI-ზე ანგარიშის გარეშე: დააპაუზე, დაბრუნდი ან გააუქმე გამოწერა.">
+  <div class="pub pub-page" data-manage>
+    <div class="pub-top">
+      <a class="back" href={url('/publishers/')}><span aria-hidden="true">←</span> <span data-t="back">გამომცემლები</span></a>
+      <div class="pub-lang" role="group" aria-label="ენა / Language" data-lang-switch>
+        <button type="button" data-lang="ka" aria-pressed="true">KA</button>
+        <button type="button" data-lang="en" aria-pressed="false">EN</button>
+      </div>
+    </div>
+    <h1 data-t="title">პაუზა და გამოწერა</h1>
+    <p class="pub-lead" data-t="lead">აქედან შეგიძლია დააპაუზო თამაშების მიღება ან გააუქმო მეილის გამოწერა. არაფერი იცვლება, სანამ ღილაკს არ დააჭერ.</p>
+    <p class="muted pub-state" data-state role="status" aria-live="polite">იტვირთება…</p>
+
+    <section class="pub-card-panel pub-box gx" data-panel hidden aria-labelledby="pm-name">
+      <p class="pub-kicker" data-t="pubK">გამომცემელი</p>
+      <h2 id="pm-name" data-name></h2>
+      <div class="pub-facts-row"><span class="pub-status" data-st-pause></span><span class="pub-current" data-st-mail></span></div>
+
+      <div class="pub-manage-list">
+        <div class="pub-act" data-act="pause" hidden>
+          <h3 data-t="pauseH">დააპაუზე</h3>
+          <p data-t="pauseP">ახალი თამაშები არ მოვა, სანამ არ დაბრუნდები ან არ მოვა არჩეული დღე.</p>
+          <div class="pub-field">
+            <label for="pm-until"><span data-t="until">რომელი დღიდან ისევ მიიღებ</span> <span class="opt" data-t="optional">(არასავალდებულო)</span></label>
+            <input id="pm-until" type="date" data-until />
+          </div>
+          <button type="button" class="pub-btn main gb gbp" data-do="pause" data-t="pauseB">დააპაუზე</button>
+        </div>
+        <div class="pub-act" data-act="resume" hidden>
+          <h3 data-t="resumeH">დაბრუნდი</h3>
+          <p data-t="resumeP">ისევ დაიწყებ თამაშების მიღებას: პაუზის დროს დამტკიცებული თამაშებიც მოვა, თუ კრიტერიუმებს ემთხვევა.</p>
+          <button type="button" class="pub-btn main gb gbp" data-do="resume" data-t="resumeB">დაბრუნდი</button>
+        </div>
+        <div class="pub-act" data-act="unsubscribe" hidden>
+          <h3 data-t="unsubH">გააუქმე გამოწერა</h3>
+          <p data-t="unsubP">მეილი აღარ მოვა. თუ თამაშებს მხოლოდ მეილით იღებ, ახალი თამაშებიც შეჩერდება, სანამ ისევ არ გამოიწერ და არ დაბრუნდები.</p>
+          <button type="button" class="pub-btn ghost gb" data-do="unsubscribe" data-t="unsubB">გააუქმე გამოწერა</button>
+        </div>
+        <div class="pub-act" data-act="subscribe" hidden>
+          <h3 data-t="subH">ისევ გამოიწერე</h3>
+          <p data-t="subP">მეილი ისევ მოვა კვირაში ერთხელ, ერთ წერილად.</p>
+          <button type="button" class="pub-btn ghost gb" data-do="subscribe" data-t="subB">ისევ გამოიწერე</button>
+        </div>
+      </div>
+      <p class="pub-msg" data-msg role="status" aria-live="polite"></p>
+    </section>
+  </div>
+</Base>
+
+<script>
+  import { supabase } from '../../lib/supabase.js';
+  import { publishersApi, EMAIL_FREQ, explain, todayTbilisi } from '../../lib/publishers.js';
+  import { managePlan, pauseDateError, pickLang } from '../../lib/publisher-view.js';
+  import { translate, bindLangSwitch, storedLang } from '../../lib/publisher-dom.js';
+
+  const T = {
+    back: ['გამომცემლები', 'Publishers'], title: ['პაუზა და გამოწერა', 'Pause and email settings'],
+    lead: ['აქედან შეგიძლია დააპაუზო თამაშების მიღება ან გააუქმო მეილის გამოწერა. არაფერი იცვლება, სანამ ღილაკს არ დააჭერ.', 'Pause new games or unsubscribe from email here. Nothing changes until you press a button.'],
+    pubK: ['გამომცემელი', 'Publisher'], optional: ['(არასავალდებულო)', '(optional)'],
+    pauseH: ['დააპაუზე', 'Pause'], pauseP: ['ახალი თამაშები არ მოვა, სანამ არ დაბრუნდები ან არ მოვა არჩეული დღე.', 'No new games until you resume or the chosen day comes.'],
+    until: ['რომელი დღიდან ისევ მიიღებ', 'Resume automatically on'], pauseB: ['დააპაუზე', 'Pause'],
+    resumeH: ['დაბრუნდი', 'Resume'], resumeP: ['ისევ დაიწყებ თამაშების მიღებას: პაუზის დროს დამტკიცებული თამაშებიც მოვა, თუ კრიტერიუმებს ემთხვევა.', 'You start receiving games again, including matching games approved during the pause.'], resumeB: ['დაბრუნდი', 'Resume'],
+    unsubH: ['გააუქმე გამოწერა', 'Unsubscribe'], unsubP: ['მეილი აღარ მოვა. თუ თამაშებს მხოლოდ მეილით იღებ, ახალი თამაშებიც შეჩერდება, სანამ ისევ არ გამოიწერ და არ დაბრუნდები.', 'No more email. If email is your only channel, new games also stop until you subscribe and resume again.'], unsubB: ['გააუქმე გამოწერა', 'Unsubscribe'],
+    subH: ['ისევ გამოიწერე', 'Subscribe again'], subP: ['მეილი ისევ მოვა კვირაში ერთხელ, ერთ წერილად.', 'Email comes again once a week, in one message.'], subB: ['ისევ გამოიწერე', 'Subscribe again'],
+    open: ['იღებს თამაშებს', 'Receiving games'], paused: ['დაპაუზებულია', 'Paused'], pausedUntil: ['დაპაუზებულია {d}-მდე', 'Paused until {d}'],
+    mail: ['მეილი: ', 'Email: '],
+    done: { pause: ['დაპაუზებულია.', 'Paused.'], resume: ['დაბრუნდი: თამაშები ისევ მოვა.', 'Resumed: games will come again.'], unsubscribe: ['გამოწერა გაუქმდა.', 'Unsubscribed.'], subscribe: ['გამოწერა აღდგა.', 'Subscribed again.'] },
+    invalid: ['ბმული აღარ მუშაობს ან არასწორია. გამოიყენე ბოლო მეილის ბმული ან მოგვწერე.', 'This link no longer works or is wrong. Use the link from your latest email or contact us.'],
+    expired: ['ბმულს ვადა გაუვიდა. გამოიყენე ბოლო მეილის ბმული ან მოგვწერე.', 'This link has expired. Use the link from your latest email or contact us.'],
+    loading: ['იტვირთება…', 'Loading…'], saving: ['ინახება…', 'Saving…'], offline: ['პარამეტრების შეცვლა ახლა შეუძლებელია. სცადე მოგვიანებით.', 'Settings are unavailable right now. Please try later.'],
+  };
+
+  const root = document.querySelector('[data-manage]');
+  if (root) {
+    const $ = (s) => root.querySelector(s);
+    const api = publishersApi(supabase);
+    const sp = new URLSearchParams(location.search);
+    const token = sp.get('t') || '';
+    let lang = pickLang(storedLang(), navigator.language, 'ka');
+    const i = () => (lang === 'en' ? 1 : 0);
+    const t = (k) => T[k][i()];
+    const state = $('[data-state]');
+    const msg = $('[data-msg]');
+    let plan = null;
+    let done = '';
+
+    function render() {
+      translate(root, T, lang);
+      if (!plan) return;
+      if (plan.mode !== 'ok') { state.textContent = t(plan.mode === 'expired' ? 'expired' : 'invalid'); $('[data-panel]').hidden = true; return; }
+      state.textContent = '';
+      $('[data-panel]').hidden = false;
+      $('[data-name]').textContent = plan.name;
+      const st = $('[data-st-pause]');
+      st.textContent = plan.paused ? (plan.until ? t('pausedUntil').replace('{d}', plan.until) : t('paused')) : t('open');
+      st.classList.toggle('paused', plan.paused);
+      const freq = Object.hasOwn(EMAIL_FREQ, plan.freq) ? EMAIL_FREQ[plan.freq][lang === 'en' ? 'en' : 'ka'] : plan.freq;
+      $('[data-st-mail]').textContent = `${t('mail')}${freq}`;
+      const list = $('.pub-manage-list');
+      for (const a of plan.actions) {
+        const box = $(`[data-act="${a}"]`);
+        box.hidden = false;
+        box.classList.toggle('focus', a === plan.focus);
+        list.append(box); // რიგი: ბმულით მოთხოვნილი მოქმედება პირველია
+      }
+      for (const box of root.querySelectorAll('[data-act]')) if (!plan.actions.includes(box.dataset.act)) box.hidden = true;
+      if (done) msg.textContent = T.done[done][i()];
+    }
+
+    bindLangSwitch($('[data-lang-switch]'), lang, (next) => { lang = next; render(); });
+    const day = (n) => new Date(Date.parse(`${todayTbilisi()}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
+    $('[data-until]').min = day(1);
+    $('[data-until]').max = day(366);
+
+    for (const b of root.querySelectorAll('[data-do]')) b.addEventListener('click', async () => {
+      const action = b.dataset.do;
+      const until = action === 'pause' ? $('[data-until]').value : '';
+      const bad = action === 'pause' ? pauseDateError(until, undefined, lang) : null;
+      msg.className = 'pub-msg err';
+      if (bad) { msg.textContent = bad; $('[data-until]').focus(); return; }
+      b.disabled = true;
+      const label = b.textContent;
+      b.textContent = t('saving');
+      const { data, error } = await api.manageByToken(token, action, until || null);
+      b.disabled = false;
+      b.textContent = label;
+      if (error) { msg.textContent = explain(error, lang); return; }
+      plan = managePlan(data);
+      if (plan.mode !== 'ok') { render(); return; }
+      done = action;
+      msg.className = 'pub-msg ok';
+      render();
+    });
+
+    translate(root, T, lang);
+    state.textContent = t('loading');
+    if (!/^[0-9a-f]{64}$/.test(token)) plan = { mode: 'invalid', actions: [] };
+    else if (!supabase) state.textContent = t('offline');
+    else {
+      const { data, error } = await api.manageByToken(token, 'status');
+      if (error) state.textContent = explain(error, lang);
+      else plan = managePlan(data, sp.get('a') || '');
+    }
+    render();
+  }
+</script>
