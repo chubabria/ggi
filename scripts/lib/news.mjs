@@ -49,6 +49,27 @@ export function rank(items) {
     .sort((a, b) => b.coverage - a.coverage || new Date(b.date) - new Date(a.date));
 }
 
+// ვრცელი ამბავი მხოლოდ იქიდან იწერება, სადაც სტატია წაიკითხა. ზოგი გამოცემა გვერდს ბოტებს არ უხსნის და
+// RSS-ის ერთი წინადადებიდან ერთწინადადებიანი „ამბავი“ გამოდის: ასეთს გამოვტოვებთ და იმავე თემის ლიმიტს
+// შემდეგი ამბით ვავსებთ (ხშირად იგივე ამბავი სხვა გამოცემიდან, რომელიც იკითხება).
+export const MIN_SOURCE = 700;
+// read(finding) → სტატიის ტექსტი ('' თუ ვერ წაიკითხა). აბრუნებს { findings, thin }.
+export async function pickReadable(items, opts, read, rounds = 4) {
+  const findings = [], thin = [];
+  for (let i = 0; i < rounds; i++) {
+    const limits = Object.fromEntries(Object.entries(opts.limits ?? {}).map(([t, n]) => [t, Math.max(0, n - findings.filter((f) => f.topic === t).length)]));
+    if (!Object.values(limits).some((n) => n > 0)) break;
+    const got = pick(items, { ...opts, limits, seen: [...(opts.seen ?? []), ...thin.map((f) => f.id), ...findings.map((f) => f.id)], published: [...(opts.published ?? []), ...findings.map((f) => f.title)] });
+    if (!got.length) break;
+    for (const f of got) {
+      const body = String(await read(f) ?? '');
+      if (body.length > String(f.text ?? '').length) f.text = body;
+      (String(f.text ?? '').length >= MIN_SOURCE ? findings : thin).push(f);
+    }
+  }
+  return { findings, thin };
+}
+
 export const newsId = (url) => `n-${crypto.createHash('sha1').update(String(url)).digest('hex').slice(0, 12)}`;
 
 // items: [{ source, url, title, description, date, topic }] ყველა წყაროდან. აბრუნებს ამ გაშვების ამბებს.

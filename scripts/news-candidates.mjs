@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseFeed, feedImages } from './lib/feed.mjs';
-import { topicOf, pick, RELEASES_URL, releaseAppIds, releaseFinding, checkNewsText, newsFileName, newsMarkdown, ogImage, safeImage, withImage, withoutImage, articleText, STORE_SEARCH, storeMatch, newsId } from './lib/news.mjs';
+import { topicOf, pick, RELEASES_URL, releaseAppIds, releaseFinding, checkNewsText, newsFileName, pickReadable, newsMarkdown, ogImage, safeImage, withImage, withoutImage, articleText, STORE_SEARCH, storeMatch, newsId } from './lib/news.mjs';
 import { QUESTIONS, fingerprint, reviewProblems } from './lib/review.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -145,15 +145,14 @@ if (cmd === 'images') {
   }
   const limits = { world: config.world ? config.maxWorld : 0, piracy: config.piracy ? config.maxPiracy : 0 };
   const published = readJson(TITLES, []);
-  const findings = pick(items, { seen, cutoff: Date.now() - config.days * 864e5, limits, published });
-  // სტატიის გვერდი ერთხელ იხსნება: იქიდან მოდის სურათი და ამბის ტექსტი (RSS-ის ამონარიდი შინაარსიანი ამბისთვის მწირია).
-  for (const f of findings) {
-    const page = await articlePage(f.url);
-    f.image = await firstLoading([ogImage(page), safeImage(feedImage.get(f.url))]);
-    const body = articleText(page);
-    if (body.length > String(f.text ?? '').length) f.text = body;
-    await sleep(300);
-  }
+  // სტატიის გვერდი ერთხელ იხსნება: იქიდან მოდის ამბის ტექსტი და სურათი. რაც არ იკითხება, გამოტოვებულია.
+  const pages = new Map();
+  const { findings, thin } = await pickReadable(items, { seen, cutoff: Date.now() - config.days * 864e5, limits, published }, async (f) => {
+    const page = await articlePage(f.url); pages.set(f.id, page); await sleep(300);
+    return articleText(page);
+  });
+  for (const f of thin) unreadable.push(`${f.source}: სტატია არ იკითხება, ამბავი გამოტოვებულია (${f.title.slice(0, 70)})`);
+  for (const f of findings) f.image = await firstLoading([ogImage(pages.get(f.id)), safeImage(feedImage.get(f.url))]);
 
   if (config.releases) {
     try {
