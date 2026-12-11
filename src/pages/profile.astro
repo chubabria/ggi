@@ -13,16 +13,28 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
 
     <div data-view hidden>
       <div class="head">
-        <div>
+        <!-- ავატარი: სურათი ბაზაში არ ინახება, ამიტომ დაფის ზოგადი ნიშანია. რგოლი შემდეგ დონემდე პროგრესს აჩვენებს, ექვსკუთხედი დონეს. -->
+        <span class="ava" aria-hidden="true">
+          <span class="ring" data-level-ring>
+            <span class="ava-face">
+              <svg width="55" height="55" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M5 20c.6-3.6 3.2-5.5 7-5.5s6.4 1.9 7 5.5"></path><circle cx="12" cy="8.5" r="3.5"></circle></svg>
+            </span>
+          </span>
+          <span class="ava-lvl hex" data-n=""></span>
+        </span>
+        <div class="who">
+          <span class="lvl-chip" data-level-chip></span>
           <h1 data-name></h1>
           <p class="muted" data-handle></p>
           <p data-bio></p>
+          <!-- საკუთარ პროფილზე: რედაქტირების ფორმაზე გადასვლა და გასვლა (დაფის თავის ღილაკები) -->
+          <div class="head-act" data-head-own hidden>
+            <a class="btn ghost small gb" href="#edit">პროფილის რედაქტირება</a>
+            <button class="btn ghost small gb" type="button" data-signout>გასვლა</button>
+          </div>
         </div>
         <div class="panel gx level">
-          <div class="level-top">
-            <span class="ring" data-level-ring aria-hidden="true"><span class="ring-n" data-n=""></span></span>
-            <span class="small muted">დონე <span data-level-n></span></span>
-          </div>
+          <span class="small muted">დონე <span data-level-n></span></span>
           <strong class="gn" data-level></strong>
           <span class="gn" data-points></span>
           <span class="small muted" data-next></span>
@@ -31,20 +43,42 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
         </div>
       </div>
 
+      <div class="cols">
+      <div class="main-col">
       <div class="grid stats">
         <div class="panel gx gs"><strong class="gn" data-reviews-n>0</strong><span class="muted small">რევიუ</span></div>
         <div class="panel gx gs"><strong class="gn" data-helpful-n>0</strong><span class="muted small">„სასარგებლოა“</span></div>
+        <!-- მოწვეულთა რაოდენობას ბაზა მხოლოდ პატრონს აჩვენებს (my_invites), ამიტომ ფილა მხოლოდ საკუთარ პროფილზე ჩანს. -->
+        <div class="panel gx gs" data-invited-tile hidden><strong class="gn" data-invited-n>0</strong><span class="muted small">მოწვეული</span></div>
       </div>
 
-      <div class="section-head"><h2 class="gh">ბეჯები</h2></div>
-      <div class="tags" data-badges></div>
+      <div class="section-head"><h2 class="gh">ბეჯები <span class="badge-count" data-badge-count></span></h2></div>
+      <div class="badges" data-badges></div>
 
-      <div class="section-head"><h2 class="gh">რევიუები</h2></div>
-      <div data-reviews></div>
+      <!-- რევიუები და პოსტები ჩანართებად (დაფა: role="group" + aria-pressed) -->
+      <div class="tabs" role="group" aria-label="აქტივობა">
+        <button type="button" class="tab" data-tab="reviews" aria-pressed="true" aria-controls="tab-reviews">რევიუები <span class="tab-n" data-tab-n="reviews"></span></button>
+        <button type="button" class="tab" data-tab="posts" aria-pressed="false" aria-controls="tab-posts">პოსტები <span class="tab-n" data-tab-n="posts"></span></button>
+      </div>
+      <div id="tab-reviews" data-tab-panel="reviews">
+        <div data-reviews></div>
+      </div>
+      <div id="tab-posts" data-tab-panel="posts" hidden>
+        <div data-posts-box hidden>
+          <div class="post-list" data-posts></div>
+          <a class="all-posts" data-posts-all>ყველა პოსტი →</a>
+        </div>
+        <p class="muted" data-posts-empty hidden>პოსტები ჯერ არ არის.</p>
+      </div>
+      </div>
 
-      <div data-posts-box hidden>
-        <div class="section-head"><h2 class="gh">პოსტები</h2><a data-posts-all>ყველა პოსტი →</a></div>
-        <div class="post-list" data-posts></div>
+      <aside class="side-col">
+        <section class="panel gx sources" aria-labelledby="sources-h">
+          <h2 id="sources-h">საიდან მოვიდა ქულები</h2>
+          <ul class="src-list" data-sources></ul>
+          <a class="small rules" href={url('/how-we-work/#points')}>ქულების წესები →</a>
+        </section>
+      </aside>
       </div>
 
       <div data-own hidden>
@@ -66,7 +100,7 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
         </div>
 
         <div class="section-head"><h2 class="gh">პროფილის რედაქტირება</h2></div>
-        <form class="panel gx edit" data-edit>
+        <form class="panel gx edit" id="edit" data-edit>
           <div class="field">
             <label for="display_name">საჩვენებელი სახელი</label>
             <input id="display_name" name="display_name" maxlength="40" />
@@ -84,7 +118,6 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
           <p class="msg" data-msg role="status"></p>
         </form>
         <p class="account">
-          <button class="btn ghost small gb" type="button" data-signout>გასვლა</button>
           <button class="btn ghost small danger gb" type="button" data-delete>ანგარიშის წაშლა</button>
         </p>
       </div>
@@ -96,12 +129,58 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
   .head { display: flex; gap: 24px; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; }
   .level { display: flex; flex-direction: column; min-width: 220px; }
   .level strong { font-size: 1.4rem; color: var(--accent); }
-  .level-top { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
-  /* დონის ნომერი რგოლში; რგოლი შემდეგ დონემდე პროგრესს აჩვენებს (--p). */
-  .ring-n { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; background: var(--panel2); color: var(--white); font: 700 .95rem var(--mono, monospace); }
-  .ring-n::before { content: attr(data-n); }
+  .who { flex: 999 1 280px; min-width: 0; }
+  .who h1, .who p { overflow-wrap: anywhere; }
+  /* ავატარი (დაფა Profile.dc.html): რგოლი --p-ით, ქვემოთ მარჯვნივ დონის ექვსკუთხედი */
+  .ava { position: relative; flex: none; display: inline-flex; align-self: center; }
+  .ava-face { display: inline-flex; align-items: center; justify-content: center; width: 96px; height: 96px; border-radius: 50%; background: #22252e; color: var(--muted); }
+  .ava-lvl { position: absolute; right: -8px; bottom: -8px; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 40px; border-radius: 50%; background: var(--ac, var(--red)); color: var(--white); font: 700 1rem/1 var(--mono, monospace); }
+  .ava-lvl::before { content: attr(data-n); }
+  /* ბეჯების ბარათები: მიღებული მწვანე ნიშნით, დაკეტილი ბოქლომით */
+  .head-act { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  /* ორი სვეტი: მარცხნივ ციფრები, ბეჯები, ჩანართები; მარჯვნივ ქულების წყაროები. ვიწროზე ერთმანეთის ქვეშ. */
+  .cols { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px 32px; }
+  .main-col { flex: 999 1 600px; min-width: 0; }
+  .side-col { flex: 1 1 300px; min-width: 0; margin-top: 16px; }
+  .tabs { display: flex; gap: 8px; margin-top: 40px; border-bottom: 1px solid var(--line); }
+  .tab { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; margin-bottom: -1px; padding: 0 14px; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--muted); font: 700 1rem var(--font); cursor: pointer; }
+  .tab:hover { color: var(--white); }
+  .tab[aria-pressed='true'] { color: var(--white); border-bottom-color: var(--ac, var(--red)); }
+  .tab:focus-visible { outline: 2px solid var(--hot); outline-offset: -4px; }
+  .tab-n { font: 400 .85rem var(--mono, monospace); color: var(--muted); }
+  [data-posts-box] .post-list { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+  .all-posts { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
+  [data-posts-empty] { margin-top: 14px; }
+  .sources { display: flex; flex-direction: column; }
+  .sources h2 { margin: 0; font-size: 1rem; color: var(--white); }
+  .src-list { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  [data-profile] :global(.src-top) { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: .9rem; }
+  [data-profile] :global(.src-how) { color: var(--muted); }
+  [data-profile] :global(.src-pts) { flex: none; font: 700 .95rem var(--mono, monospace); color: var(--white); }
+  [data-profile] :global(.src-bar) { height: 6px; margin-top: 6px; border-radius: 3px; background: #22252e; }
+  [data-profile] :global(.src-bar > span) { display: block; height: 6px; border-radius: 3px; background: #338ced; }
+  [data-profile] :global(.src-bar.neg > span) { background: var(--bad); }
+  .rules { display: inline-flex; align-items: center; min-height: 44px; margin-top: 8px; font-weight: 600; }
+  @media (prefers-reduced-motion: no-preference) { .tab { transition: color .15s, border-color .15s; } }
+  .badge-count { font: 400 .9rem var(--mono, monospace); color: var(--muted); }
+  .badges { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: 10px; }
+  [data-profile] :global(.badges > .muted) { grid-column: 1 / -1; margin: 0; }
+  [data-profile] :global(.bcard) { box-sizing: border-box; min-width: 0; display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; --cut: var(--line2, #4a4f5b); }
+  [data-profile] :global(.bcard.got) { background: #0e1c16; border-color: #1b3d2c; --cut: #22c57a; }
+  [data-profile] :global(.bcard-ic) { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 36px; border-radius: 50%; background: #22252e; color: var(--muted); }
+  [data-profile] :global(.bcard.got .bcard-ic) { background: #22c57a; color: #0d0e12; }
+  [data-profile] :global(.bcard-ic svg) { width: 16px; height: 16px; }
+  [data-profile] :global(.bcard-txt) { min-width: 0; }
+  [data-profile] :global(.bcard .sr-only) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  [data-profile] :global(.bcard-name) { display: block; font-weight: 700; color: var(--text); overflow-wrap: anywhere; }
+  [data-profile] :global(.bcard.got .bcard-name) { color: var(--white); }
+  [data-profile] :global(.bcard-text) { display: block; font-size: .85rem; line-height: 1.45; color: var(--muted); }
   .stats { grid-template-columns: repeat(auto-fit, minmax(140px, 200px)); margin-top: 16px; }
   .stats .panel { display: flex; flex-direction: column; }
+  .stats .panel[hidden] { display: none; }
+  .lvl-chip { display: inline-block; max-width: 100%; padding: 3px 10px; border: 1px solid #43191f; border-radius: 999px; background: #1e1013; color: #ff8a90; font-size: .8rem; font-weight: 700; overflow-wrap: anywhere; }
+  .lvl-chip:empty { display: none; }
+  .who h1 { margin-top: 10px; }
   .stats strong { font-size: 1.6rem; }
   .edit { max-width: 520px; }
   .invite { max-width: 720px; display: flex; flex-direction: column; gap: 10px; }
@@ -111,6 +190,7 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
   .invite .msg:empty { display: none; }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .account { display: flex; gap: 10px; margin-top: 16px; }
+  .edit { scroll-margin-top: 24px; }
   .danger { color: var(--bad); }
   [data-profile] :global(.review) { border-bottom: 1px solid var(--line); padding: 14px 0; }
   [data-profile] :global(.review-body) { white-space: pre-wrap; margin: 4px 0 0; overflow-wrap: anywhere; }
@@ -121,16 +201,73 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
   import { COVER_BUCKET } from '../lib/cards.js';
   import { supabase, currentUser } from '../lib/supabase.js';
   import { h, fmtDate } from '../lib/dom.js';
-  import { levelFor, LEVELS, BADGES, POINTS } from '../lib/levels.js';
+  import { levelFor, LEVELS, POINTS } from '../lib/levels.js';
+  import { badgeCards } from '../lib/badge-cards.js';
+  import { pointSources } from '../lib/point-sources.js';
   import { inviteLink } from '../lib/invite.js';
   import { feedArgs, filterQuery } from '../lib/posts.js';
   import { postCard } from '../lib/post-card.js';
   import { authError } from '../lib/auth-errors.js';
 
+  // ბეჯის ნიშანი: მიღებულზე ტიკი, დაკეტილზე ბოქლომი (დაფის ხატულები).
+  const SVG = 'http://www.w3.org/2000/svg';
+  const ICONS = { check: ['path', { d: 'M5 12.5l4.5 4.5L19 7.5' }], lock: ['rect', { x: 5, y: 11, width: 14, height: 9, rx: 2 }, 'path', { d: 'M8 11V8a4 4 0 0 1 8 0v3' }] };
+  function icon(name) {
+    const svg = document.createElementNS(SVG, 'svg');
+    for (const [k, v] of Object.entries({ viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': name === 'check' ? 2.6 : 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', focusable: 'false' })) svg.setAttribute(k, v);
+    const parts = ICONS[name];
+    for (let i = 0; i < parts.length; i += 2) {
+      const el = document.createElementNS(SVG, parts[i]);
+      for (const [k, v] of Object.entries(parts[i + 1])) el.setAttribute(k, v);
+      svg.append(el);
+    }
+    return svg;
+  }
+
   const root = document.querySelector('[data-profile]');
   const $ = (s) => root.querySelector(s);
   const state = $('[data-state]');
   const wanted = new URLSearchParams(location.search).get('u');
+
+  // ჩანართები: რევიუები / პოსტები. ღილაკი aria-pressed-ით, პანელი hidden-ით.
+  const tabs = [...root.querySelectorAll('[data-tab]')];
+  function pick(name) {
+    for (const x of tabs) {
+      const on = x.dataset.tab === name;
+      x.setAttribute('aria-pressed', String(on));
+      $(`[data-tab-panel="${x.dataset.tab}"]`).hidden = !on;
+    }
+  }
+  for (const t of tabs) t.addEventListener('click', () => pick(t.dataset.tab));
+
+  // „საიდან მოვიდა ქულები“: მხოლოდ ის, რისი წაკითხვაც ბაზა ამ მნახველს უშვებს; წყაროს შეცდომა = უცნობი (null).
+  async function showSources(p, own, invP) {
+    const sum = (r) => (r.error || !Array.isArray(r.data) ? null : r.data.reduce((s, x) => s + (Number(x.points) || 0), 0));
+    const len = (r) => (r.error || !Array.isArray(r.data) ? null : r.data.length);
+    const [awards, activity, claims, reports, inv] = await Promise.all([
+      supabase.from('point_awards').select('points').eq('user_id', p.id),
+      own ? supabase.from('activity').select('points').eq('user_id', p.id) : null,
+      own ? supabase.from('game_claims').select('game_slug').eq('user_id', p.id).eq('status', 'approved') : null,
+      own ? supabase.rpc('my_reports') : null,
+      invP,
+    ]);
+    const rows = pointSources({
+      total: p.points, reviews: p.reviews, helpful: p.helpful, awards: sum(awards),
+      ...(own && {
+        activity: sum(activity),
+        claims: len(claims),
+        tests: reports.error || !Array.isArray(reports.data) ? null : reports.data.filter((r) => r.status === 'useful').length,
+        invites: inv.error || !Array.isArray(inv.data) ? null : Number(inv.data[0]?.active) || 0,
+      }),
+    });
+    $('[data-sources]').replaceChildren(...(rows.length
+      ? rows.map((r) => h('li', {},
+          h('div', { class: 'src-top' },
+            h('span', {}, r.label, h('span', { class: 'src-how' }, ` · ${r.how}`)),
+            h('span', { class: 'src-pts' }, r.text)),
+          h('div', { class: `src-bar${r.pts < 0 ? ' neg' : ''}`, 'aria-hidden': 'true' }, h('span', { style: `width: ${r.width}%` }))))
+      : [h('li', { class: 'muted small' }, 'ქულები ჯერ არ არის.')]));
+  }
 
   async function show() {
     if (!supabase) { state.textContent = 'პროფილები რეგისტრაციის ჩართვის შემდეგ გამოჩნდება.'; return; }
@@ -156,21 +293,31 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
     const from = LEVELS[lvl.index - 1].min;
     const pct = lvl.next ? Math.round(((p.points - from) / (lvl.next.min - from)) * 100) : 100;
     $('[data-level-ring]').style.setProperty('--p', `${Math.max(0, Math.min(100, pct))}%`);
-    $('.ring-n').dataset.n = lvl.index;
+    $('.ava-lvl').dataset.n = lvl.index;
     $('[data-level]').textContent = lvl.name;
+    $('[data-level-chip]').textContent = `დონე ${lvl.index} · ${lvl.name}`;
     $('[data-points]').textContent = `${p.points} ქულა`;
     $('[data-next]').textContent = lvl.next ? `შემდეგ დონემდე: ${lvl.toNext} ქულა (${lvl.next.name})` : 'უმაღლესი დონე';
     $('[data-reviews-n]').textContent = p.reviews;
     $('[data-helpful-n]').textContent = p.helpful;
 
+    // მოწვევის შედეგი ორჯერ გამოიყენება (ქულების წყაროები და მოსაწვევი ბლოკი), ამიტომ ერთხელ ვკითხულობთ.
+    const invP = own ? Promise.resolve(supabase.rpc('my_invites')) : null; // Promise: ორჯერ await-ზე მოთხოვნა ერთხელ იგზავნება
     const [{ data: badges }, { data: reviews }] = await Promise.all([
       supabase.from('user_badges').select('badge').eq('user_id', p.id),
       supabase.from('review_feed').select('*').eq('user_id', p.id).order('created_at', { ascending: false }),
+      showSources(p, own, invP),
     ]);
+    const bc = badgeCards(badges);
+    $('[data-badge-count]').textContent = `${bc.got} / ${bc.total}`;
     $('[data-badges]').replaceChildren(
-      ...((badges || []).length
-        ? badges.map((b) => h('span', { class: 'tag accent', title: BADGES[b.badge]?.text }, BADGES[b.badge]?.name || b.badge))
-        : [h('span', { class: 'muted small' }, 'ბეჯები ჯერ არ არის.')]),
+      ...(bc.got ? [] : [h('p', { class: 'muted small' }, 'ბეჯები ჯერ არ არის.')]),
+      ...bc.cards.map((b) => h('div', { class: `bcard gx gs${b.got ? ' got' : ''}` },
+        h('span', { class: 'bcard-ic hex', 'aria-hidden': 'true' }, icon(b.got ? 'check' : 'lock')),
+        h('span', { class: 'bcard-txt' },
+          h('span', { class: 'bcard-name' }, b.name),
+          h('span', { class: 'sr-only' }, b.got ? ' (მიღებულია)' : ' (ჯერ არ არის მიღებული)'),
+          b.text && h('span', { class: 'bcard-text' }, b.text)))),
     );
     $('[data-reviews]').replaceChildren(
       ...((reviews || []).length
@@ -180,6 +327,7 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
             h('p', { class: 'review-body' }, r.body)))
         : [h('p', { class: 'muted' }, 'რევიუები ჯერ არ არის.')]),
     );
+    $('[data-tab-n="reviews"]').textContent = (reviews || []).length;
 
     // ბოლო ხუთი პოსტი; დანარჩენი ლენტაში ჩანს ავტორის ფილტრით.
     const d = root.dataset;
@@ -191,6 +339,11 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
       $('[data-posts-all]').href = d.postsUrl + filterQuery({ author: p.username });
       $('[data-posts-box]').hidden = false;
     }
+    $('[data-posts-empty]').hidden = cards.length > 0;
+    // ლენტიდან მხოლოდ ბოლო ხუთი მოდის: ხუთზე „5+“, რადგან ზუსტი რაოდენობა არ ვიცით.
+    $('[data-tab-n="posts"]').textContent = cards.length >= 5 ? '5+' : cards.length;
+    // რევიუ არ აქვს, პოსტი აქვს: ცარიელი ჩანართის ნაცვლად პოსტები იხსნება.
+    if (!(reviews || []).length && cards.length) pick('posts');
 
     if (own) {
       const form = $('[data-edit]');
@@ -199,10 +352,15 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
       form.username.value = p.username;
       form.bio.value = p.bio || '';
       $('[data-own]').hidden = false;
+      $('[data-head-own]').hidden = false;
 
       // მოსაწვევი ბმული და მისი შედეგი. ვინ მოვიდა, არ ჩანს: მხოლოდ რაოდენობა.
-      const { data: inv } = await supabase.rpc('my_invites');
+      const { data: inv } = await invP;
       const mine = inv?.[0];
+      if (mine && Number.isFinite(Number(mine.invited))) {
+        $('[data-invited-n]').textContent = Number(mine.invited);
+        $('[data-invited-tile]').hidden = false;
+      }
       if (mine?.code) {
         const link = $('[data-invite-link]');
         const copyMsg = $('[data-copy-msg]');

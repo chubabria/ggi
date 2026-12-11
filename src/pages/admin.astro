@@ -7,7 +7,9 @@ import '../styles/team.css';
 import Base from '../layouts/Base.astro';
 import TeamNav from '../components/TeamNav.astro';
 import { SLIDE_KINDS, SLIDE_LIMIT } from '../lib/slides.js';
-import { allGames, allStudios } from '../lib/content.js';
+import { allGames, allStudios, publishedNews } from '../lib/content.js';
+import { allJobs } from '../lib/jobs.js';
+import { allVideos } from '../lib/videos.js';
 import { GROUPS } from '../lib/agent-settings.js';
 import fileConfig from '../../agents/config.json';
 import { LIMITS } from '../lib/playtests.js';
@@ -16,12 +18,31 @@ import { url } from '../lib/url.js';
 import { site } from '../config.js';
 import { SOON } from '../lib/cards.js';
 import { kaCompare } from '../lib/ka.js';
+import { entries as ledger, activeGoals, goalProgress, balances } from '../lib/finance.js';
+import { donationView, goalWhen, shortMoney, ZONE_MARKS } from '../lib/donation.js';
+import { monthlyFlow } from '../lib/team-dash.js';
+
+// დეშბორდის ფინანსები: იგივე წყარო, რასაც საჯარო ფინანსების გვერდი კითხულობს (src/data/ledger.json, goals.json).
+// ციფრები აწყობისას ითვლება; „დარჩა N დღე“ ბრაუზერში ახლდება (როგორც GoalCard-ზე).
+const dashGoals = activeGoals.map((g) => ({ g, v: donationView(g, goalProgress(g)) })).filter((x) => x.v);
+const flow = monthlyFlow(ledger);
+const flowMoney = (n) => shortMoney(n, flow.currency);
+const flowBalance = balances()[flow.currency] || 0;
+const flowSub = `ბოლო ${flow.months.length} თვე · ${flow.empty ? 'ჩანაწერი ჯერ არ არის' : `ნაშთი ${flowBalance < 0 ? '−' : ''}${flowMoney(Math.abs(flowBalance))}`}`;
 
 // თამაშების სია ტესტის ფორმისთვის და სახელებისთვის (slug → სახელი).
 // სტუდიები აგენტების განყოფილებისთვის: რომელ სტუდიას რა სახელით იცნობს მაღაზია.
 const studios = (await allStudios()).map((s) => ({ slug: s.id, name: s.data.name })).sort((a, b) => kaCompare(a.name, b.name));
 // studio: თამაშის ფაილის studio ველი; ბაზას აქედან ეცნობება, რომელი თამაში რომელ სტუდიას ეკუთვნის (დეველოპერების განყოფილება).
 const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, studio: g.data.studio })).sort((a, b) => a.name.localeCompare(b.name));
+// დეშბორდის „კონტენტი“: რა დევს საიტზე. იგივე წყაროები, რასაც საჯარო გვერდები კითხულობს (აწყობისას, ბაზის გარეშე).
+const contentTiles = [
+  { key: 'games', label: 'თამაში', n: games.length, href: url('/games/') },
+  { key: 'studios', label: 'სტუდია', n: studios.length, href: url('/studios/') },
+  { key: 'news', label: 'სიახლე', n: (await publishedNews()).length, href: url('/news/') },
+  { key: 'jobs', label: 'ვაკანსია', n: allJobs.length, href: url('/jobs/') },
+  { key: 'videos', label: 'ვიდეო', n: (await allVideos()).length, href: url('/videos/') },
+];
 ---
 <Base title="გუნდის გვერდი" path="/admin/" description="GGI-ის გუნდის გვერდი: რევიუების მოდერაცია, ქულები, ბეჯები და როლები. მხოლოდ გუნდის წევრებისთვის." noCapture wide>
   <div data-admin data-login-url={url('/login/')} data-games-url={url('/games/')} data-profile-url={url('/profile/')} data-post-url={url('/posts/view/')} data-event-url={url('/events/view/')} data-news-url={url('/news/')} data-game-names={JSON.stringify(Object.fromEntries(games.map((g) => [g.slug, g.name])))}>
@@ -50,6 +71,76 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
           <div class="waiting-rows" data-waiting-rows></div>
           <p class="small muted" data-waiting-none hidden>ყველაფერი განხილულია. ახალი შემოსული გვერდის განახლების შემდეგ გამოჩნდება.</p>
         </div>
+
+        {/* დონაცია და ფინანსები: მიზნები და თვეების შემოსავალი/ხარჯი საჯარო ჟურნალიდან. */}
+        <div class="dash-head">
+          <div><h2 class="gh" id="dash-money">დონაცია და ფინანსები</h2><p>მიზნები და საჯარო ჟურნალი</p></div>
+          <a href={url('/finances/')}>საჯარო ფინანსები <span aria-hidden="true">→</span></a>
+        </div>
+        <div class="dash-money" data-dash-money>
+          <div class="dash-goals">
+            {dashGoals.map(({ g, v }) => (
+              <div class:list={['dash-goal', 'gx', v.zone]} data-dash-goal={g.id} data-recurring={v.recurring ? '' : undefined} data-deadline={v.deadline || undefined} data-done={v.done ? '' : undefined}>
+                <div class="dash-goal-top"><h3>{g.title}</h3><span class="dash-pill">{g.type === 'recurring' ? 'ყოველთვიური' : 'ერთჯერადი'}</span></div>
+                <div class="dash-goal-nums"><span><b>{v.raised}</b><span> / {v.target}</span></span><b>{v.pct}%</b></div>
+                <div class="dash-track xp" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={v.pct} aria-label={`${g.title}: შეგროვდა ${v.raised} / ${v.target} (${v.pct}%)`}>
+                  <span class="dash-fill" style={`width:${v.pct}%`}></span>
+                  {ZONE_MARKS.map((m) => <i style={`left:${m}%`}></i>)}
+                </div>
+                <p class="dash-goal-status"><span class="dot" aria-hidden="true"></span><b>{v.status}</b><span data-dash-when>· {goalWhen(v.deadline ? { until: v.until, left: v.left } : null, v.done)}</span></p>
+              </div>
+            ))}
+            {!dashGoals.length && <p class="dash-empty">ღია მიზანი ახლა არ არის.</p>}
+          </div>
+          <figure class="dash-chart gx" data-dash-chart>
+            <figcaption>
+              <span><b>შემოსავალი და ხარჯი თვეების მიხედვით</b><span data-dash-flow-sub>{flowSub}</span></span>
+              <span class="dash-legend" aria-hidden="true"><span><i class="in"></i>შემოსავალი</span><span><i class="out"></i>ხარჯი</span></span>
+            </figcaption>
+            <div class="dash-plot">
+              <div class="dash-axis" aria-hidden="true"><span>{flowMoney(flow.top)}</span><span>{flowMoney(flow.top / 2)}</span><span>0</span></div>
+              <div class="dash-bars">
+                {flow.months.map((m) => (
+                  <span class="dash-month" role="img" aria-label={`${m.name}: შემოსავალი ${flowMoney(m.income)}, ხარჯი ${flowMoney(m.expense)}`} data-dash-month={m.key}>
+                    <span class="in" style={`height:${m.inPct}%`}></span><span class="out" style={`height:${m.outPct}%`}></span>
+                  </span>
+                ))}
+              </div>
+              <span></span>
+              <div class="dash-names" aria-hidden="true">{flow.months.map((m) => <span>{m.name}</span>)}</div>
+            </div>
+          </figure>
+        </div>
+
+        {/* კონტენტი: საიტის ჩანაწერების რაოდენობა და (ადმინს) რომელ ფიჩერს იყენებენ წევრები: staff_stats(), იგივე, რაც ანალიტიკის გვერდზე. */}
+        <div class="dash-head">
+          <div><h2 class="gh">კონტენტი</h2><p>რა დევს საიტზე და რას იყენებენ წევრები</p></div>
+        </div>
+        <div class="dash-tiles" data-dash-content>
+          {contentTiles.map((t) => (
+            <a class="dash-tile gx" href={t.href} data-dash-tile={t.key}><span>{t.label}</span><b class="gn">{t.n}</b></a>
+          ))}
+        </div>
+        <div class="dash-usage gx" data-dash-usage hidden>
+          <div class="dash-usage-head">
+            <div><h3 id="dash-usage-title">რას იყენებენ წევრები</h3><p>ყვითელი ნიშანი: ფიჩერი, რომელიც დგას</p></div>
+            <a href={url('/admin/analytics/')}>სრული ანალიტიკა <span aria-hidden="true">→</span></a>
+          </div>
+          <div class="dash-usage-scroll" role="region" aria-labelledby="dash-usage-title" tabindex="0">
+            <table>
+              <thead><tr><th scope="col">ფიჩერი</th><th scope="col" class="num">წევრი</th><th scope="col" class="num">30 დღე</th><th scope="col" class="num">ბოლოს</th></tr></thead>
+              <tbody data-dash-usage-rows></tbody>
+            </table>
+          </div>
+          <p class="msg" data-dash-usage-msg role="status"></p>
+        </div>
+
+        {/* ბოლო მოქმედებები: ჟურნალის (mod_log) ბოლო ხუთი ჩანაწერი; ავსებს loadLog. */}
+        <div class="dash-head">
+          <div><h2 class="gh">ბოლო მოქმედებები</h2><p>ყველა მოქმედება ჟურნალში იწერება</p></div>
+          <a href="#log">მთელი ჟურნალი <span aria-hidden="true">→</span></a>
+        </div>
+        <div class="dash-recent gx" data-dash-recent><p class="muted">იტვირთება…</p></div>
       </section>
 
       {/* რიგი: ყველაფერი, რაც გადაწყვეტილებას ელოდება, ერთ სიაში, ჯერ ყველაზე ძველი. ბარათებს სკრიპტი ხატავს იმავე სიებიდან,
@@ -197,8 +288,12 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
               <textarea name="aliases" rows="5" spellcheck="false" placeholder="abelix-games: Giorgi Abelashvili, Elene Abelashvili" aria-label="დეველოპერის სახელები"></textarea>
             </label>
           </fieldset>
-          <div class="row"><button class="btn gb gbp" type="submit">პარამეტრების შენახვა</button><button class="btn ghost gb" type="button" data-agents-reset>ცვლილებების გაუქმება</button></div>
-          <p class="msg" data-agents-msg role="status"></p>
+          {/* შენახვის ზოლი ეკრანის ძირს ეკვრის, სანამ ფორმა ჩანს: რამდენი ცვლილებაა შეუნახავი და ორი ღილაკი. */}
+          <div class="agents-bar gx gs" data-agents-bar>
+            <p class="agents-bar-state" data-agents-state role="status"><span aria-hidden="true"></span><span data-agents-state-text>ცვლილება არ არის</span></p>
+            <p class="msg" data-agents-msg role="status"></p>
+            <div class="row"><button class="btn gb gbp" type="submit">პარამეტრების შენახვა</button><button class="btn ghost gb" type="button" data-agents-reset>ცვლილებების გაუქმება</button></div>
+          </div>
         </form>
       </section>
 
@@ -238,6 +333,78 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
   [data-admin] .waiting-n b { font: 700 15px var(--mono); color: var(--white); }
   [data-admin] .waiting-n span { min-width: 52px; text-align: right; font-size: 12px; color: var(--muted); }
   [data-admin] .waiting-n span.old { color: var(--warn); font-weight: 700; }
+
+  /* დეშბორდი: ფინანსები და ბოლო მოქმედებები */
+  [data-admin] .dash-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; margin-top: 44px; }
+  [data-admin] .dash-head > div { min-width: 0; }
+  [data-admin] .dash-head h2 { margin: 0; font-size: 22px; line-height: 1.25; color: var(--white); }
+  [data-admin] .dash-head p { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+  [data-admin] .dash-head > a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: 14px; font-weight: 600; color: var(--hot); }
+  [data-admin] .dash-money { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 14px; }
+  [data-admin] .dash-goals { flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+  [data-admin] .dash-goal { --c: #e5202e; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; padding: 20px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; }
+  [data-admin] .dash-goal.mid { --c: #f5c542; }
+  [data-admin] .dash-goal.high { --c: #22c57a; }
+  [data-admin] .dash-goal-top, [data-admin] .dash-goal-nums { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  [data-admin] .dash-goal h3 { margin: 0; min-width: 0; font-size: 16px; font-weight: 700; color: var(--white); overflow-wrap: anywhere; }
+  [data-admin] .dash-pill { flex: none; padding: 2px 9px; border: 1px solid #2c303a; border-radius: 999px; font-size: 12px; color: var(--soft); }
+  [data-admin] .dash-goal-nums > span > b { font: 700 26px/1 var(--mono); color: var(--white); }
+  [data-admin] .dash-goal-nums > span > span { font-size: 13px; color: var(--muted); }
+  [data-admin] .dash-goal-nums > b { font: 700 16px var(--mono); color: var(--white); }
+  [data-admin] .dash-track { position: relative; height: 8px; border-radius: 4px; background: #22252e; overflow: hidden; }
+  [data-admin] .dash-fill { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: var(--c); }
+  [data-admin] .dash-track i { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--panel); }
+  [data-admin] .dash-goal-status { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 12px; color: var(--muted); }
+  [data-admin] .dash-goal-status b { font-weight: 600; color: var(--text); }
+  [data-admin] .dash-goal-status .dot { flex: none; width: 8px; height: 8px; border-radius: 2px; background: var(--c); }
+  [data-admin] .dash-empty { margin: 0; padding: 24px 20px; border: 1px dashed #343844; border-radius: 16px; font-size: 14px; color: var(--muted); }
+  [data-admin] .dash-chart { flex: 999 1 440px; min-width: 0; box-sizing: border-box; margin: 0; padding: 20px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; }
+  [data-admin] .dash-chart figcaption { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
+  [data-admin] .dash-chart figcaption > span:first-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  [data-admin] .dash-chart figcaption b { color: var(--white); }
+  [data-admin] .dash-chart figcaption > span:first-child > span { font-size: 13px; color: var(--muted); }
+  [data-admin] .dash-legend { display: inline-flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--soft); }
+  [data-admin] .dash-legend > span { display: inline-flex; align-items: center; gap: 6px; }
+  [data-admin] .dash-legend i { width: 10px; height: 10px; border-radius: 3px; }
+  [data-admin] .dash-chart .in { background: #338ced; }
+  [data-admin] .dash-chart .out { background: #e76624; }
+  [data-admin] .dash-plot { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 10px; margin-top: 16px; }
+  [data-admin] .dash-axis { display: flex; flex-direction: column; justify-content: space-between; height: 180px; font: 11px/1 var(--mono); color: var(--muted); text-align: right; }
+  [data-admin] .dash-bars { position: relative; height: 180px; display: flex; align-items: flex-end; border-bottom: 1px solid var(--line2);
+    background: linear-gradient(#22252e, #22252e) 0 0 / 100% 1px no-repeat, linear-gradient(#22252e, #22252e) 0 50% / 100% 1px no-repeat; }
+  [data-admin] .dash-month { flex: 1 1 0; min-width: 0; height: 100%; display: flex; align-items: flex-end; justify-content: center; gap: 2px; }
+  [data-admin] .dash-month > span { flex: 0 1 20px; min-width: 0; border-radius: 4px 4px 0 0; }
+  [data-admin] .dash-names { display: flex; margin-top: 8px; font-size: 11px; line-height: 1; color: var(--muted); }
+  [data-admin] .dash-names span { flex: 1 1 0; min-width: 0; text-align: center; }
+  [data-admin] .dash-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr)); gap: 16px; margin-top: 14px; }
+  [data-admin] .dash-tile { min-width: 0; box-sizing: border-box; display: flex; flex-direction: column; gap: 6px; padding: 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; color: var(--text); }
+  [data-admin] .dash-tile:hover { background: var(--panel2); text-decoration: none; }
+  [data-admin] .dash-tile span { font-size: 13px; font-weight: 600; color: var(--muted); }
+  [data-admin] .dash-tile b { font: 700 30px/1 var(--mono); letter-spacing: -1px; color: var(--white); }
+  [data-admin] .dash-usage { box-sizing: border-box; margin-top: 16px; padding: 20px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; }
+  [data-admin] .dash-usage[hidden] { display: none; }
+  [data-admin] .dash-usage-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
+  [data-admin] .dash-usage-head > div { min-width: 0; }
+  [data-admin] .dash-usage h3 { margin: 0; font-size: 15px; font-weight: 700; color: var(--white); }
+  [data-admin] .dash-usage-head p { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+  [data-admin] .dash-usage-head > a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: 14px; font-weight: 600; color: var(--hot); }
+  [data-admin] .dash-usage-scroll { margin-top: 10px; overflow-x: auto; }
+  [data-admin] .dash-usage-scroll:focus-visible { outline: 2px solid var(--hot); outline-offset: -4px; }
+  [data-admin] .dash-usage table { width: 100%; min-width: 460px; border-collapse: collapse; font-size: 13px; }
+  [data-admin] .dash-usage th, [data-admin] .dash-usage td { padding: 10px 8px; border-bottom: 1px solid #22252e; text-align: left; }
+  [data-admin] .dash-usage thead th { font-size: 12px; font-weight: 600; color: var(--muted); }
+  [data-admin] .dash-usage tbody tr:last-child > * { border-bottom: 0; }
+  [data-admin] .dash-usage tbody th { width: 46%; font-weight: 500; color: var(--text); }
+  [data-admin] .dash-usage tbody th small { font-size: 13px; color: var(--muted); }
+  [data-admin] .dash-usage .num { width: 18%; text-align: right; font-family: var(--mono); color: var(--white); }
+  [data-admin] .dash-usage .flag { display: inline-block; margin-left: 6px; padding: 1px 8px; border: 1px solid #4a3f1c; border-radius: 999px; background: #2a2410; color: var(--warn); font-size: 11px; font-weight: 600; white-space: nowrap; }
+  [data-admin] .dash-recent { margin-top: 14px; box-sizing: border-box; padding: 6px 20px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; }
+  [data-admin] .dash-recent > p { margin: 0; padding: 12px 0; font-size: 13px; }
+  [data-admin] .dash-act { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; padding: 12px 0; border-bottom: 1px solid #22252e; font-size: 13px; }
+  [data-admin] .dash-act:last-child { border-bottom: 0; }
+  [data-admin] .dash-act time { flex: none; font: 12px var(--mono); color: var(--muted); }
+  [data-admin] .dash-act > span { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
+  [data-admin] .dash-act b { font-weight: 600; color: var(--white); }
 
   /* რიგი */
   [data-admin] .queue-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px; }
@@ -335,6 +502,25 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
   [data-admin] .agents-fields input[type="number"] { width: 84px; min-width: 0; }
   [data-admin] .agents-fields small { display: block; font-weight: 400; }
   [data-admin] fieldset.item.off .agents-fields label:not(:first-child) { opacity: .5; }
+  /* შენახვის ზოლი: ეკვრის ეკრანის ძირს (ტელეფონზე ჭრილის/ჟესტების ზოლის ზემოთ). ფოკუსირებული ველი ზოლის ქვეშ არ ექცევა:
+     scroll-padding-bottom ბრაუზერს ეუბნება, რომ ეკრანის ქვედა ნაწილი დაკავებულია. */
+  html:has([data-admin][data-current="agents"]) { scroll-padding-bottom: 200px; }
+  [data-admin] .agents-bar { --cut: #262a35; position: sticky; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 4; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin-top: 6px; padding: 14px 16px; background: var(--panel); border: 1px solid #262a35; border-radius: 14px; }
+  [data-admin] .agents-bar[data-dirty] { --cut: #4a3f1c; border-color: #4a3f1c; }
+  [data-admin] .agents-bar > p { margin: 0; min-width: 0; }
+  [data-admin] .agents-bar-state { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--muted); }
+  [data-admin] .agents-bar-state > span:first-child { flex: none; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+  [data-admin] .agents-bar[data-dirty] .agents-bar-state { color: var(--warn); }
+  /* შეტყობინება (შეინახა / შეცდომა) ზოლში მდგომარეობის ადგილას ჩანს */
+  [data-admin] .agents-bar:has(.msg:not(:empty)) .agents-bar-state { display: none; }
+  [data-admin] .agents-bar .msg { flex: 1 1 240px; font-size: 14px; font-weight: 600; }
+  [data-admin] .agents-bar .row .btn { min-height: 44px; padding: 0 18px; border-radius: 10px; font-size: 14px; font-weight: 700; }
+  @media (max-width: 640px) {
+    html:has([data-admin][data-current="agents"]) { scroll-padding-bottom: 240px; }
+    [data-admin] .agents-bar { bottom: max(8px, env(safe-area-inset-bottom)); gap: 10px; padding: 12px; }
+    [data-admin] .agents-bar .row { flex: 1 1 100%; }
+    [data-admin] .agents-bar .row .btn { flex: 1 1 140px; padding: 0 12px; }
+  }
   [data-admin] .report dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 </style>
 
@@ -353,6 +539,9 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
   import { kindName as eventKind, queueParts as eventParts, dateRange } from '../lib/events.js';
   import { SLIDE_KINDS, slideArgs, explain as explainSlide } from '../lib/slides.js';
   import { VIEWS, WAITING, viewOf, waitingView, oldest, badgeText, queueKind, queueHash, sortQueue, queueChips, waitText } from '../lib/team.js';
+  import { unsavedCount, unsavedText, usageRows } from '../lib/team-dash.js';
+  import { featureRows, GROUPS as FEATURE_GROUPS, STATE_NAMES, shortDate } from '../lib/insights.js';
+  import { deadlineOf, tbilisiDay, goalWhen } from '../lib/donation.js';
 
   const root = document.querySelector('[data-admin]');
   const $ = (s) => root.querySelector(s);
@@ -404,6 +593,13 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
     }
     addEventListener('hashchange', () => showView(true));
     showView();
+
+    // დეშბორდის მიზნები: „დარჩა N დღე“ თავიდან ითვლება, გვერდი შეიძლება რამდენიმე დღის წინ იყოს აწყობილი.
+    for (const card of root.querySelectorAll('[data-dash-goal]')) {
+      const done = card.hasAttribute('data-done');
+      const when = done ? null : deadlineOf(card.hasAttribute('data-recurring') ? { type: 'recurring' } : { deadline: card.dataset.deadline }, tbilisiDay());
+      card.querySelector('[data-dash-when]').textContent = `· ${goalWhen(when, done)}`;
+    }
 
     // რამდენი რამ ელოდება გადაწყვეტილებას: მენიუს რიცხვები და დეშბორდის ბლოკი. ყოველი სია თავის რიცხვს თვითონ აცხადებს;
     // null ნიშნავს, რომ სია ვერ ჩაიტვირთა (რიცხვი უცნობია და ნულად არ ჩანს).
@@ -1255,6 +1451,12 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
       // გამორთული აგენტის დანარჩენი პარამეტრები ფერმკრთალდება: მნიშვნელობა რჩება, უბრალოდ ახლა არ მოქმედებს.
       const dim = () => { for (const g of ['studios', 'jobs', 'watch', 'news', 'review']) form.querySelector(`[data-agents-group="${g}"]`).classList.toggle('off', !field(`${g}.enabled`).checked); };
       const read = () => fromForm(Object.fromEntries(SPEC.map((f) => [f.path, f.kind === 'b' ? field(f.path).checked : field(f.path).value])), form.elements.aliases.value, known);
+      const markDirty = () => {
+        const n = unsavedCount(agentsSaved, Object.fromEntries(SPEC.map((f) => [f.path, f.kind === 'b' ? field(f.path).checked : field(f.path).value])), form.elements.aliases.value);
+        const bar = $('[data-agents-bar]');
+        bar.toggleAttribute('data-dirty', n > 0);
+        $('[data-agents-state-text]').textContent = unsavedText(n);
+      };
       const { data, error } = await supabase.rpc('agent_settings_info');
       if (error) { box.hidden = false; form.hidden = true; box.append(h('p', { class: 'msg err' }, FAIL)); return; }
       const stored = data?.settings ? clean(data.settings).settings : null;
@@ -1265,20 +1467,26 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
         : 'საიტიდან ჯერ არავის შეუცვლია: ქვემოთ ის პარამეტრებია, რომლებიც კოდშია ჩაწერილი.';
       fill(agentsSaved);
       box.hidden = false;
+      markDirty();
       if (form.dataset.ready) return;
       form.dataset.ready = '1';
       form.addEventListener('change', dim);
-      $('[data-agents-reset]').addEventListener('click', () => { fill(agentsSaved); msg.textContent = ''; });
+      // შენახვის ზოლი: რამდენი ველი განსხვავდება ბოლოს შენახულისგან. ახალი ცვლილებისას ძველი შეტყობინება ქრება.
+      const onEdit = () => { if (msg.textContent) msg.textContent = ''; markDirty(); };
+      form.addEventListener('input', onEdit);
+      form.addEventListener('change', onEdit);
+      $('[data-agents-reset]').addEventListener('click', () => { fill(agentsSaved); msg.textContent = ''; markDirty(); });
       const send = form.querySelector('button[type="submit"]');
       form.addEventListener('submit', (e) => {
         e.preventDefault();
         const res = read();
-        if (res.error) { msg.className = 'msg err'; msg.textContent = res.error; return; }
+        if (res.error) { msg.className = 'msg err'; msg.textContent = res.error; markDirty(); return; }
         const diff = changes(agentsSaved, res.settings);
-        if (!diff.length && agentsStored) { msg.className = 'msg'; msg.textContent = 'არაფერი შეცვლილა.'; return; }
+        if (!diff.length && agentsStored) { msg.className = 'msg'; msg.textContent = 'არაფერი შეცვლილა.'; markDirty(); return; }
         act(send, msg, () => supabase.rpc('set_agent_settings', { p: res.settings }), async () => {
           await Promise.all([loadAgents(), loadLog()]);
           msg.className = 'msg ok'; msg.textContent = 'შეინახა. ამოქმედდება აგენტების შემდეგ გაშვებაზე.';
+          markDirty();
         })();
       });
     }
@@ -1287,7 +1495,7 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
       const box = $('[data-log]');
       const { data, error } = await supabase.from('mod_log')
         .select('id, actor_id, action, target_user, detail, created_at').order('created_at', { ascending: false }).limit(50);
-      if (error) return box.replaceChildren(h('p', { class: 'msg err' }, FAIL));
+      if (error) { $('[data-dash-recent]').replaceChildren(h('p', { class: 'msg err' }, FAIL)); return box.replaceChildren(h('p', { class: 'msg err' }, FAIL)); }
       await learn(data.flatMap((l) => [l.actor_id, l.target_user]));
       const row = (l, attr) => h('p', { class: 'small', [attr]: l.action },
         h('span', { class: 'muted' }, `${fmtDate(l.created_at)} · `), h('span', { class: 'who' }, nameOf(l.actor_id)),
@@ -1297,9 +1505,27 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
       if (!data.length) box.replaceChildren(h('p', { class: 'muted' }, 'ჟურნალი ცარიელია.'));
       // რიგის გვერდით: ბოლო ხუთი მოქმედება.
       $('[data-queue-recent]').replaceChildren(...(data.length ? data.slice(0, 5).map((l) => row(l, 'data-recent-row')) : [h('p', { class: 'muted' }, 'ჟურნალი ცარიელია.')]));
+      // დეშბორდზე: იგივე ბოლო ხუთი, დაფის იერით (თარიღი, ვინ, რა და რას).
+      const subject = (l) => (String(l.action).startsWith('playtest_') ? gameName(logSubject(l)) : logSubject(l) ?? nameOf(l.target_user));
+      $('[data-dash-recent]').replaceChildren(...(data.length
+        ? data.slice(0, 5).map((l) => h('div', { class: 'dash-act', 'data-dash-act': l.action },
+          h('time', { datetime: l.created_at }, fmtDate(l.created_at)),
+          h('span', {}, h('b', {}, nameOf(l.actor_id)), ` ${ACTION_NAMES[l.action] || l.action}: `, h('b', {}, subject(l)), describeLog(l, { roles: ROLE_NAMES, badges: BADGES, studios: studioNames }))))
+        : [h('p', { class: 'muted' }, 'ჟურნალი ცარიელია.')]));
+    }
+
+    // დეშბორდი, „რას იყენებენ წევრები“: staff_stats() ბაზაში მხოლოდ ადმინს და ზემოთ უშვებს, ამიტომ მოდერატორს ბარათი არ უჩანს.
+    async function loadUsage() {
+      const box = $('[data-dash-usage]');
+      box.hidden = false;
+      const { data, error } = await supabase.rpc('staff_stats');
+      if (error || !Array.isArray(data?.features)) { $('[data-dash-usage-msg]').className = 'msg err'; $('[data-dash-usage-msg]').textContent = 'სტატისტიკა ვერ ჩაიტვირთა. სცადე ცოტა ხანში.'; return; }
+      $('[data-dash-usage-rows]').replaceChildren(...usageRows(featureRows(data.features)).map((r) => h('tr', { 'data-dash-feature': r.key },
+        h('th', { scope: 'row' }, r.name, FEATURE_GROUPS[r.group] ? h('small', {}, ` · ${FEATURE_GROUPS[r.group]}`) : '', STATE_NAMES[r.state] ? h('span', { class: 'flag' }, STATE_NAMES[r.state]) : ''),
+        h('td', { class: 'num' }, String(r.users)), h('td', { class: 'num' }, String(r.d30)), h('td', { class: 'num' }, r.last ? shortDate(r.last) : '—'))));
     }
 
     $('[data-search]').addEventListener('submit', (e) => { e.preventDefault(); loadUsers(e.target.q.value.trim()); });
-    await Promise.all([loadReviews(), loadContent(), loadClaims(), loadUsers(), loadLog(), rank >= 2 && loadRewards(), rank >= 2 && loadEvents(), rank >= 2 && loadSlides().then(fillSlideRefs), rank >= 2 && loadAgents(), loadPlaytests(), rank >= 2 && syncCatalog().then(() => Promise.all([loadDevelopers(), loadCards()]))]);
+    await Promise.all([loadReviews(), loadContent(), loadClaims(), loadUsers(), loadLog(), rank >= 2 && loadUsage(), rank >= 2 && loadRewards(), rank >= 2 && loadEvents(), rank >= 2 && loadSlides().then(fillSlideRefs), rank >= 2 && loadAgents(), loadPlaytests(), rank >= 2 && syncCatalog().then(() => Promise.all([loadDevelopers(), loadCards()]))]);
   }
 </script>
