@@ -79,26 +79,28 @@ test.describe('მთავარი გვერდის სლაიდერ
 
     // 3: ივენთი ბაზიდან, ყდით და ბილეთის ღილაკით
     await nav(page).locator('[data-slider-next]').click();
-    await expect(on(page).locator('.hero-kicker')).toContainText('ივენთი');
-    await expect(on(page).locator('.hero-kicker')).toContainText('თბილისი');
+    await expect(on(page).locator('.hero-kicker')).toHaveText('ივენთი');
+    await expect(on(page).locator('.slide-sub')).toContainText('თბილისი');
     await expect(on(page).locator('.slide-title')).toHaveText(`Winter Jam ${XSS}`);
     await expect(on(page).locator('.shot img')).toHaveAttribute('src', `${FAKE_SUPABASE}/storage/v1/object/public/event-media/${COVER}`);
     await expect(on(page).locator('[data-slide-link]')).toHaveText(['ივენთის გვერდი', 'ბილეთი · 25 ₾-დან ↗']);
     await expect(on(page).locator('[data-slide-link]').nth(0)).toHaveAttribute('href', new RegExp(`/events/view/\\?id=${E1}$`));
     await expect(on(page).locator('[data-slide-link]').nth(1)).toHaveAttribute('href', 'https://tkt.ge/event/12345');
 
-    // 4: სიახლე (სურათის გარეშე: ბანერის ზოლებით)
+    // 4: სიახლე (სურათის გარეშე: სურათის ადგილას ზოლიანი ფილაა)
     await nav(page).locator('[data-slider-next]').click();
     await expect(on(page).locator('.hero-kicker b')).toHaveText('სიახლე');
     await expect(on(page).locator('.slide-title')).not.toBeEmpty();
-    await expect(on(page).locator('.shot')).toHaveCount(0);
+    await expect(on(page).locator('.shot img')).toHaveCount(0);
+    await expect(on(page).locator('.shot.is-blank')).toHaveText('სიახლე');
     await expect(on(page).locator('[data-slide-link]')).toHaveText(['წაიკითხე']);
     await expect(on(page).locator('[data-slide-link]')).toHaveAttribute('href', new RegExp(`/news/${NEWS}/$`));
 
     // 5: პოსტი
     await nav(page).locator('[data-slider-next]').click();
     await expect(count(page)).toHaveText('5 / 5');
-    await expect(on(page).locator('.hero-kicker')).toHaveText('პოსტი · დევლოგი · გეიმერი');
+    await expect(on(page).locator('.hero-kicker')).toHaveText('პოსტი');
+    await expect(on(page).locator('.slide-sub')).toHaveText('დევლოგი · გეიმერი');
     await expect(on(page).locator('.slide-title')).toHaveText('პირველი თამაშის გაკვეთილები');
     await expect(on(page).locator('[data-slide-link]')).toHaveAttribute('href', new RegExp(`/posts/view/\\?id=${P1}$`));
 
@@ -183,7 +185,7 @@ test.describe('მთავარი გვერდის სლაიდერ
     await pause(page);
     await expect(hero(page).locator('.slide')).toHaveCount(2);
     await nav(page).locator('[data-slider-next]').click();
-    await expect(on(page).locator('.shot')).toHaveCount(0);
+    await expect(on(page).locator('.shot img')).toHaveCount(0);
     await expect(on(page).locator('[data-slide-link]')).toHaveText(['ივენთის გვერდი']);
     expect(await hero(page).locator('a[href^="javascript:"]').count()).toBe(0);
     await noXss(page);
@@ -204,6 +206,81 @@ test.describe('მთავარი გვერდის სლაიდერ
     await pause(page);
     await nav(page).locator('[data-slider-next]').click();
     await expect(on(page).locator('[data-slide-link]')).toHaveText(['ივენთის გვერდი']);
+  });
+});
+
+// ყველა სლაიდი პირველის აგებულებისაა: ერთი სიმაღლე და ყოველი ნაწილი (წარწერა, სათაური, ქვესათაური, ტექსტი, ღილაკები,
+// ციფრები ან სურათი) ერთ ადგილასაა, რომ გადართვისას არაფერი ხტებოდეს. გრძელი ტექსტი იჭრება და ბანერს არ ზრდის.
+test.describe('სლაიდები ერთი ზომისაა', () => {
+  const LONG = 'ძალიან გრძელი სათაური, რომელიც ბანერს არ უნდა ზრდიდეს: ზამთრის ჯემი თბილისში, ორი დღე, სამი თემა და ბევრი გუნდი';
+  const long = { id: S(4), kind: 'post', ref: P1, data: { ...post.data, title: `${LONG} ${LONG}`, text: `${LONG} ${LONG} ${LONG} ${LONG}`, display_name: `${LONG} ${LONG}` } };
+  const PARTS = { kicker: '.hero-kicker', title: 'h1, .slide-title', sub: '.hero-ka, .slide-sub', lead: '.lead', cta: '.hero-cta', visual: '.hero-visual' };
+  // ყოველი სლაიდის ნაწილების ჩარჩო ბანერის ზედა კიდიდან. სათაურის სიმაღლე არ ითვლება: მოკლე სათაური უფრო დაბალია,
+  // მაგრამ მისი ადგილი (სტრიქონი) იგივეა, ამიტომ მისი ქვედა კიდე ემთხვევა.
+  const geometry = (page) => hero(page).evaluate((el, parts) => {
+    const top = el.getBoundingClientRect().top;
+    return [...el.querySelectorAll('.slide')].map((s) => {
+      const out = { slide: Math.round(s.getBoundingClientRect().height) };
+      for (const [k, sel] of Object.entries(parts)) {
+        const r = s.querySelector(sel)?.getBoundingClientRect();
+        out[k] = r && (k === 'title' ? [Math.round(r.left), Math.round(r.bottom - top)] : [Math.round(r.left), Math.round(r.top - top), Math.round(r.width), Math.round(r.height)]);
+      }
+      return out;
+    });
+  }, PARTS);
+
+  for (const width of [1440, 1024, 768, 390, 320]) {
+    test(`${width}px: ყველა სლაიდის სიმაღლე და ნაწილების ადგილი პირველისაა; გრძელი ტექსტი ბანერს არ ზრდის`, async ({ page, context }) => {
+      // ჯერ ბანერი დამატებითი სლაიდების გარეშე (ცალკე ჩანართში), შემდეგ ოთხი დამატებითით
+      const solo = await context.newPage();
+      await solo.setViewportSize({ width, height: 900 });
+      await mockSupabase(solo, { db: { 'rpc/home_slide_list': [] } });
+      await solo.goto('/');
+      await solo.waitForLoadState('networkidle');
+      const [alone] = await geometry(solo);
+      await solo.close();
+
+      await page.setViewportSize({ width, height: 900 });
+      await mockSupabase(page, { db: { 'rpc/home_slide_list': [game, event(), news, long] } });
+      await page.goto('/');
+      await expect(nav(page)).toBeVisible();
+      await pause(page);
+      const all = await geometry(page);
+      expect(all).toHaveLength(5);
+      for (const s of all) {
+        for (const k of Object.keys(PARTS)) expect(s[k], `${k}`).toBeTruthy();
+        expect(s).toEqual(all[0]);
+      }
+      // დამატებითი სლაიდები პირველ სლაიდს არ ცვლის (ნავიგაციის ზოლის გარდა, რომელიც ქვემოთ ემატება)
+      const { slide: _a, ...homeAlone } = alone;
+      const { slide: _b, ...homeWith } = all[0];
+      expect(homeWith).toEqual(homeAlone);
+      // გრძელი სათაური ორ ხაზზე, ქვესათაური და ტექსტი თავის ადგილზე იჭრება
+      const clipped = await hero(page).locator('.slide[data-slide="post"]').evaluate((s) =>
+        ['.slide-title', '.slide-sub', '.lead'].map((sel) => { const e = s.querySelector(sel); return e.scrollHeight > e.clientHeight + 1; }));
+      expect(clipped).toEqual([true, true, true]);
+      // ბანერის სიმაღლე გადართვისას არ იცვლება
+      const heights = [];
+      for (let i = 0; i < 5; i++) {
+        await nav(page).locator('[data-slider-bar]').nth(i).click();
+        await expect(count(page)).toHaveText(`${i + 1} / 5`);
+        heights.push(await hero(page).evaluate((el) => el.getBoundingClientRect().height));
+      }
+      expect(new Set(heights).size).toBe(1);
+      await noOverflow(page);
+    });
+  }
+
+  test('სურათი იმავე ადგილას და იმავე ზომისაა, სადაც პირველ სლაიდზე ციფრები', async ({ page }) => {
+    await mockSupabase(page, { db: { 'rpc/home_slide_list': [game, news] } });
+    await page.goto('/');
+    await expect(nav(page)).toBeVisible();
+    const boxes = await hero(page).evaluate((el) => ['[data-slide="home"] [data-home-stats]', '[data-slide="game"] .shot', '[data-slide="news"] .shot']
+      .map((sel) => { const r = el.querySelector(sel).getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round); }));
+    expect(boxes[1]).toEqual(boxes[0]);
+    expect(boxes[2]).toEqual(boxes[0]);
+    await expect(hero(page).locator('[data-slide="game"] .shot img')).toHaveCount(1);
+    await expect(hero(page).locator('[data-slide="news"] .shot.is-blank')).toHaveAttribute('aria-hidden', 'true');
   });
 });
 
