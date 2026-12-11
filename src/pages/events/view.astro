@@ -30,12 +30,12 @@ import { url } from '../../lib/url.js';
           <p class="msg" data-msg role="status"></p>
         </div>
         <aside class="ev-side" data-side aria-label="ბილეთი და ბმულები">
-          <div class="panel ev-ticket" data-ticket hidden></div>
-          <div class="panel" data-links-wrap hidden>
+          <div class="panel gx gs ev-ticket" data-ticket hidden></div>
+          <div class="panel gx gs" data-links-wrap hidden>
             <span class="small muted">ბმულები</span>
             <ul class="ev-links" data-links></ul>
           </div>
-          <div class="panel" data-cal hidden>
+          <div class="panel gx gs" data-cal hidden>
             <span class="small muted">კალენდარი</span>
             <a data-ics download="event.ics">დაამატე კალენდარში</a>
           </div>
@@ -46,15 +46,15 @@ import { url } from '../../lib/url.js';
     <dialog class="ev-box" data-box aria-label="ფოტო">
       <img data-box-img alt="" />
       <div class="ev-box-nav">
-        <button class="btn ghost small" type="button" data-box-prev aria-label="წინა ფოტო">←</button>
+        <button class="btn ghost small gb" type="button" data-box-prev aria-label="წინა ფოტო">←</button>
         <span class="small muted" data-box-count></span>
-        <button class="btn ghost small" type="button" data-box-next aria-label="შემდეგი ფოტო">→</button>
-        <button class="btn small" type="button" data-box-close>დახურვა</button>
+        <button class="btn ghost small gb" type="button" data-box-next aria-label="შემდეგი ფოტო">→</button>
+        <button class="btn small gb gbp" type="button" data-box-close>დახურვა</button>
       </div>
     </dialog>
 
     <section class="report" id="report" data-books hidden>
-      <div class="section-head"><h2>ფინანსური ანგარიში</h2><span data-report-when></span></div>
+      <div class="section-head"><h2 class="gh">ფინანსური ანგარიში</h2><span data-report-when></span></div>
       <p class="muted" data-report-state hidden></p>
       <div data-report-body hidden>
         <p class="notice">
@@ -223,13 +223,13 @@ import { url } from '../../lib/url.js';
       await load();
       return null;
     }
-    const decideNow = (label, attr) => h('button', { class: 'btn small', type: 'button', [attr]: '', onclick: async (ev) => {
+    const decideNow = (label, attr) => h('button', { class: 'btn small gb gbp', type: 'button', [attr]: '', onclick: async (ev) => {
       const btn = ev.currentTarget;
       btn.disabled = true;
       const error = await decide('published');
       if (error) { btn.disabled = false; tell(msg, explain(error), 'err'); }
     } }, label);
-    const decideWhy = (label, status, ask, attr) => h('button', { class: 'btn ghost small', type: 'button', [attr]: '', onclick: () => askReason($('[data-slot]'), {
+    const decideWhy = (label, status, ask, attr) => h('button', { class: 'btn ghost small gb', type: 'button', [attr]: '', onclick: () => askReason($('[data-slot]'), {
       label: ask, button: label, check: reasonText, said: explain, run: (res) => decide(status, res.reason),
     }) }, label);
 
@@ -274,7 +274,7 @@ import { url } from '../../lib/url.js';
       ticketEl.replaceChildren(...(ticket ? [
         h('span', { class: 'small muted' }, 'ბილეთი'),
         ticket.price && h('strong', { class: 'price', 'data-price': '' }, ticket.price),
-        ticket.url && !over && h('a', { class: 'btn', href: ticket.url, target: '_blank', rel: 'nofollow ugc noopener noreferrer', 'data-ticket-link': '' }, 'ბილეთის ყიდვა ↗'),
+        ticket.url && !over && h('a', { class: 'btn gb gbp', href: ticket.url, target: '_blank', rel: 'nofollow ugc noopener noreferrer', 'data-ticket-link': '' }, 'ბილეთის ყიდვა ↗'),
         ticket.url && !over && h('span', { class: 'small muted', 'data-ticket-note': '' }, `გაყიდვა ხდება ${hostOf(ticket.url)}-ზე. GGI ფულს არ იღებს.`),
         over && h('span', { class: 'small muted', 'data-ticket-over': '' }, 'ივენთი დასრულდა.'),
       ] : []).filter(Boolean));
@@ -297,9 +297,9 @@ import { url } from '../../lib/url.js';
 
       $('[data-slot]').replaceChildren();
       $('[data-acts]').replaceChildren(...[
-        e.mine && e.status === 'published' && h('a', { class: 'btn small', href: `${d.manageUrl}?id=${e.id}`, 'data-manage': '' }, e.report_at ? 'ანგარიშის მართვა' : 'ანგარიშის შევსება'),
-        e.mine && e.status !== 'hidden' && h('a', { class: 'btn ghost small', href: `${d.newUrl}?edit=${e.id}`, 'data-edit': '' }, 'შესწორება'),
-        e.mine && ['pending', 'rejected'].includes(e.status) && twice(h('button', { class: 'btn ghost small', type: 'button', 'data-delete': '' }, 'წაშლა'), async () => {
+        e.mine && e.status === 'published' && h('a', { class: 'btn small gb gbp', href: `${d.manageUrl}?id=${e.id}`, 'data-manage': '' }, e.report_at ? 'ანგარიშის მართვა' : 'ანგარიშის შევსება'),
+        e.mine && e.status !== 'hidden' && h('a', { class: 'btn ghost small gb', href: `${d.newUrl}?edit=${e.id}`, 'data-edit': '' }, 'შესწორება'),
+        e.mine && ['pending', 'rejected'].includes(e.status) && twice(h('button', { class: 'btn ghost small gb', type: 'button', 'data-delete': '' }, 'წაშლა'), async () => {
           const { data, error } = await supabase.rpc('delete_event', { eid: e.id });
           if (error || data !== true) { tell(msg, error ? explain(error) : 'ვერ წაიშალა. განაახლე გვერდი.', 'err'); return; }
           location.href = d.listUrl;
@@ -353,7 +353,7 @@ import { url } from '../../lib/url.js';
       $('[data-report-body]').hidden = !hasBooks;
       if (!hasBooks) return;
 
-      $('[data-totals]').replaceChildren(...totals(lines).map((t) => h('div', { class: 'panel total', 'data-total': t.currency },
+      $('[data-totals]').replaceChildren(...totals(lines).map((t) => h('div', { class: 'panel gx gs total', 'data-total': t.currency },
         h('div', { class: 'total-row' }, h('span', { class: 'muted' }, 'შემოვიდა'), h('span', { 'data-income': '' }, money(t.income, t.currency))),
         h('div', { class: 'total-row' }, h('span', { class: 'muted' }, 'დაიხარჯა'), h('span', { 'data-expense': '' }, money(t.expense, t.currency))),
         h('div', { class: 'total-row sum' }, h('span', {}, 'ნაშთი'), h('span', { 'data-balance': '' }, money(t.balance, t.currency))))));

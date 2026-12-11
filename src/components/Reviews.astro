@@ -21,8 +21,8 @@ const { slug } = Astro.props;
         <textarea id="review-body" name="body" minlength="30" maxlength="4000" required
           placeholder="რა მოგეწონა, რა არა, ვის ურჩევდი? მინიმუმ 30 სიმბოლო."></textarea>
       </div>
-      <button class="btn" type="submit">გამოქვეყნება</button>
-      <button class="btn ghost" type="button" data-delete hidden>წაშლა</button>
+      <button class="btn gb gbp" type="submit">გამოქვეყნება</button>
+      <button class="btn ghost gb" type="button" data-delete hidden>წაშლა</button>
       <p class="msg" data-msg role="status"></p>
     </form>
   </div>
@@ -99,7 +99,7 @@ const { slug } = Astro.props;
   function item(r, hasVoted) {
     const own = user && r.user_id === user.id;
     const btn = h('button', {
-      class: 'btn ghost small vote', type: 'button', 'aria-pressed': String(hasVoted),
+      class: 'btn ghost small vote gb', type: 'button', 'aria-pressed': String(hasVoted),
       disabled: own || !user,
       title: !user ? 'შესაფასებლად შედი ანგარიშში' : own ? 'საკუთარ რევიუს ვერ შეაფასებ' : null,
       onclick: () => vote(r.id, hasVoted),

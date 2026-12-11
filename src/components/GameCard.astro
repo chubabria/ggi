@@ -13,7 +13,7 @@ const price = isFree ? 'უფასო' : st?.price || '';
 // ბარათზე სამი პლატფორმა ეტევა; დანარჩენი რიცხვით.
 const plats = g.platforms.length > 3 ? [...g.platforms.slice(0, 3), `+${g.platforms.length - 3}`] : g.platforms;
 ---
-<a class="game" href={url(`/games/${game.id}/`)}>
+<a class="game gx" href={url(`/games/${game.id}/`)}>
   <span class="shot">
     <img src={asset(g.image)} referrerpolicy="no-referrer" alt="" loading="lazy" width="480" height="270" onerror="this.remove()" />
     <span class="over">
@@ -50,7 +50,9 @@ const plats = g.platforms.length > 3 ? [...g.platforms.slice(0, 3), `+${g.platfo
 <style>
   .game { display: flex; flex-direction: column; min-width: 0; height: 100%; box-sizing: border-box; overflow: hidden; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; color: var(--text); transition: transform .15s, border-color .15s; }
   .game:hover { text-decoration: none; transform: translateY(-2px); border-color: var(--line2); }
-  .game:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
+  .game:focus-visible { outline: 2px solid var(--hot); outline-offset: -4px; }
+  /* ggi-fx.css-ის ჭრილის ხაზი სურათის ზემოთ უნდა ჩანდეს. */
+  .game::before, .game::after { z-index: 1; }
   .shot { position: relative; display: block; aspect-ratio: 16 / 9; background: repeating-linear-gradient(135deg, #171920 0 14px, #1b1e26 14px 28px); }
   .shot img { display: block; width: 100%; height: 100%; object-fit: cover; }
   .over { position: absolute; left: 10px; top: 10px; right: 10px; display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }

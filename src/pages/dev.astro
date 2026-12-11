@@ -24,31 +24,31 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
       <a href={url('/how-we-work/#developers')}>წესები</a>
     </p>
     <p class="muted" data-state role="status">იტვირთება…</p>
-    <p data-guest hidden><a class="btn" href={url('/login/')}>შედი ანგარიშში</a></p>
+    <p data-guest hidden><a class="btn gb gbp" href={url('/login/')}>შედი ანგარიშში</a></p>
 
     <div data-view hidden>
       <section id="games" data-my-games hidden>
-        <div class="section-head left"><h2>ჩემი თამაშები</h2><span class="small muted">ერთ თამაშს ერთდროულად ერთი ღია ტესტი აქვს</span></div>
+        <div class="section-head left"><h2 class="gh">ჩემი თამაშები</h2><span class="small muted">ერთ თამაშს ერთდროულად ერთი ღია ტესტი აქვს</span></div>
         <div class="list" data-game-list></div>
       </section>
 
       <section id="cards" data-my-cards hidden>
-        <div class="section-head left"><h2>ჩემი ბარათები</h2><span class="small muted">რაც გაგზავნე: ახალი თამაშები და შესწორებები</span></div>
+        <div class="section-head left"><h2 class="gh">ჩემი ბარათები</h2><span class="small muted">რაც გაგზავნე: ახალი თამაშები და შესწორებები</span></div>
         <div class="list" data-card-list></div>
       </section>
 
       <section id="new-card" data-new-card hidden>
-        <div class="section-head left"><h2>ახალი თამაშის დამატება</h2><span class="small muted">ბარათს ადმინი ამოწმებს; საიტზე ჩნდება დამტკიცებიდან {SOON}</span></div>
+        <div class="section-head left"><h2 class="gh">ახალი თამაშის დამატება</h2><span class="small muted">ბარათს ადმინი ამოწმებს; საიტზე ჩნდება დამტკიცებიდან {SOON}</span></div>
         <div data-new-slot></div>
       </section>
 
       <section id="claims" data-my-claims hidden>
-        <div class="section-head left"><h2>ჩემი მოთხოვნები</h2></div>
+        <div class="section-head left"><h2 class="gh">ჩემი მოთხოვნები</h2></div>
         <div class="list" data-claim-list></div>
       </section>
 
       <section id="claim">
-        <div class="section-head left"><h2>სტუდიის დადასტურება</h2></div>
+        <div class="section-head left"><h2 class="gh">სტუდიის დადასტურება</h2></div>
         <form class="item dev-form" data-claim-form>
           <label>სტუდია
             <select name="studio" required>
@@ -60,7 +60,7 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
             <textarea name="note" required minlength={NOTE[0]} maxlength={NOTE[1]} rows="3" placeholder="მაგ. დამფუძნებელი ვარ. მოგწერთ სტუდიის ოფიციალური მეილიდან, ან დაგიკავშირდებით სტუდიის Facebook გვერდიდან."></textarea>
           </label>
           <p class="small muted wide">ამ ტექსტს ხედავ მხოლოდ შენ და GGI-ს ადმინი. პაროლს ან სხვა საიდუმლოს ნუ ჩაწერ.</p>
-          <div class="row wide"><button class="btn" type="submit">მოთხოვნის გაგზავნა</button></div>
+          <div class="row wide"><button class="btn gb gbp" type="submit">მოთხოვნის გაგზავნა</button></div>
           <p class="msg wide" data-claim-msg role="status"></p>
         </form>
         <p class="small muted">სტუდია სიაში არ არის? ჯერ კატალოგში უნდა დაემატოს: <a href={url('/how-we-work/#catalog')}>როგორ დავამატო</a>.</p>
@@ -239,7 +239,7 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
     //   keep: ყდა ბაზაში უკვე დევს (ახალი ფაილი არ არის საჭირო); resend: ეს ბილიკი თავიდან იგზავნება, თუ ახალი ფაილი არ არჩეულა.
     function cardForm({ isNew, pick = false, studio = '', game = '', base = null, cover = null, image = null, keep = false, resend = null, after }) {
       const msg = h('p', { class: 'msg wide', role: 'status' });
-      const send = h('button', { class: 'btn', type: 'submit' }, 'გაგზავნა განსახილველად');
+      const send = h('button', { class: 'btn gb gbp', type: 'submit' }, 'გაგზავნა განსახილველად');
       const form = h('form', { class: 'dev-form card-form', 'data-card-form': isNew ? 'new' : 'edit' });
       const el = (name) => form.querySelector(`[name="${name}"]`);
       if (pick) form.append(h('label', {}, 'სტუდია', h('select', { name: 'studio', required: true })));
@@ -331,7 +331,7 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
       const { data, error } = await supabase.rpc('dev_reports', { pid: t.id });
       if (error || !Array.isArray(data)) return holder.replaceChildren(h('p', { class: 'msg err' }, FAIL));
       const cmsg = h('p', { class: 'msg', role: 'status' });
-      const copy = h('button', { class: 'btn ghost', type: 'button', 'data-digest': '' }, 'ყველას კოპირება');
+      const copy = h('button', { class: 'btn ghost gb', type: 'button', 'data-digest': '' }, 'ყველას კოპირება');
       copy.addEventListener('click', async () => {
         let ok = true;
         try { await navigator.clipboard.writeText(digest(t, data, gameName(t.game_slug))); } catch { ok = false; }
@@ -349,7 +349,7 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
     }
     const reportsToggle = (t) => {
       const holder = h('div', { class: 'reports', 'data-reports': '', hidden: !openReports.has(t.id) });
-      const show = h('button', { class: t.reports ? 'btn' : 'btn ghost', type: 'button', 'data-show-reports': '', 'aria-expanded': String(openReports.has(t.id)) }, `ანგარიშები (${t.reports})`);
+      const show = h('button', { class: t.reports ? 'btn gb gbp' : 'btn ghost gb', type: 'button', 'data-show-reports': '', 'aria-expanded': String(openReports.has(t.id)) }, `ანგარიშები (${t.reports})`);
       show.addEventListener('click', async () => {
         const on = !openReports.has(t.id);
         if (on) openReports.add(t.id); else openReports.delete(t.id);
@@ -385,7 +385,7 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
         if (!cardsOn || !mineCards.base) return;
         const cf = cardForm({ isNew: false, studio, game, base: mineCards.base, cover: mineCards.pending?.cover || mineCards.queued?.cover || null, image: live?.image || null, after: load });
         cf.hidden = true;
-        const btn = h('button', { class: 'btn ghost', type: 'button', 'data-card-edit': '', 'aria-expanded': 'false' }, 'ბარათის შესწორება');
+        const btn = h('button', { class: 'btn ghost gb', type: 'button', 'data-card-edit': '', 'aria-expanded': 'false' }, 'ბარათის შესწორება');
         toggler(btn, cf);
         buttons.push(btn);
         extra.push(cf);
@@ -400,7 +400,7 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
             'ბმული: ', isBuildUrl(open.build_url) ? h('a', { href: open.build_url, target: '_blank', rel: 'noopener noreferrer' }, open.build_url) : open.build_url,
             open.platforms && ` · ${open.platforms}`, open.closes_at && ` · ვადა: ${fmtDate(open.closes_at)}`));
         const { show, holder } = reportsToggle(open);
-        const save = h('button', { class: 'btn', type: 'submit' }, 'შენახვა');
+        const save = h('button', { class: 'btn gb gbp', type: 'submit' }, 'შენახვა');
         const ef = h('form', { class: 'dev-form', 'data-edit-form': '', hidden: true }, fields({ url: open.build_url, focus: open.focus, platforms: open.platforms, closes: dayOf(open.closes_at) }), h('div', { class: 'row wide' }, save));
         ef.addEventListener('submit', (e) => {
           e.preventDefault();
@@ -408,15 +408,15 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
           if (res.error) { msg.className = 'msg err'; msg.textContent = res.error; return; }
           act(save, msg, () => supabase.rpc('edit_playtest', res.args), () => { capture('dev_playtest', { game, action: 'edit' }); return again(); })();
         });
-        const edit = h('button', { class: 'btn ghost', type: 'button', 'data-edit': '', 'aria-expanded': 'false' }, 'შესწორება');
+        const edit = h('button', { class: 'btn ghost gb', type: 'button', 'data-edit': '', 'aria-expanded': 'false' }, 'შესწორება');
         edit.addEventListener('click', () => { ef.hidden = !ef.hidden; edit.setAttribute('aria-expanded', String(!ef.hidden)); });
-        const end = h('button', { class: 'btn ghost', type: 'button', 'data-close': '' }, 'დახურვა');
+        const end = h('button', { class: 'btn ghost gb', type: 'button', 'data-close': '' }, 'დახურვა');
         twice(end, msg, 'დახურვის შემდეგ ახალი ანგარიში აღარ მიიღება; გაგზავნილები რჩება. დააჭირე კიდევ ერთხელ.',
           act(end, msg, () => supabase.rpc('close_playtest', { pid: open.id }), () => { capture('dev_playtest', { game, action: 'close' }); return again(); }));
         buttons.push(show, edit, end);
         extra.push(ef, holder);
       } else {
-        const send = h('button', { class: 'btn', type: 'submit' }, 'ტესტის გახსნა');
+        const send = h('button', { class: 'btn gb gbp', type: 'submit' }, 'ტესტის გახსნა');
         const of = h('form', { class: 'dev-form', 'data-open-form': '', hidden: true }, fields(),
           h('p', { class: 'small muted wide' }, 'ტესტი საჯაროდ გამოჩნდება თამაშის გვერდზე და ტესტირების გვერდზე; ბმულს მხოლოდ შესული წევრები ხედავენ. ფაილს GGI არ ინახავს: ჩასვი ბმული itch.io-ზე, Steam-ზე, Google Play-ზე ან Drive-ზე.'),
           h('div', { class: 'row wide' }, send));
@@ -426,7 +426,7 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
           if (res.error) { msg.className = 'msg err'; msg.textContent = res.error; return; }
           act(send, msg, () => supabase.rpc('open_playtest', res.args), () => { capture('dev_playtest', { game, action: 'open' }); return again(); })();
         });
-        const start = h('button', { class: 'btn', type: 'button', 'data-start': '', 'aria-expanded': 'false' }, 'ტესტის გახსნა');
+        const start = h('button', { class: 'btn gb gbp', type: 'button', 'data-start': '', 'aria-expanded': 'false' }, 'ტესტის გახსნა');
         start.addEventListener('click', () => { of.hidden = !of.hidden; start.setAttribute('aria-expanded', String(!of.hidden)); if (!of.hidden) of.querySelector('input').focus(); });
         buttons.push(start);
         extra.push(of);
@@ -470,13 +470,13 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
         const cf = cardForm({ isNew: true, studio: s.studio_slug, game: s.game_slug, base: s.card, cover: phase === 'pending' ? s.cover : mineCover,
           keep: phase === 'pending' || Boolean(mineCover), resend: phase === 'rejected' ? mineCover : null, after: load });
         cf.hidden = true;
-        const btn = h('button', { class: 'btn ghost', type: 'button', 'data-card-edit': '', 'aria-expanded': 'false' }, phase === 'pending' ? 'შესწორება' : 'შესწორება და თავიდან გაგზავნა');
+        const btn = h('button', { class: 'btn ghost gb', type: 'button', 'data-card-edit': '', 'aria-expanded': 'false' }, phase === 'pending' ? 'შესწორება' : 'შესწორება და თავიდან გაგზავნა');
         toggler(btn, cf);
         buttons.push(btn);
         extra.push(cf);
       }
       if (phase === 'pending' && s.mine) {
-        const drop = h('button', { class: 'btn ghost', type: 'button', 'data-card-withdraw': '' }, 'გაუქმება');
+        const drop = h('button', { class: 'btn ghost gb', type: 'button', 'data-card-withdraw': '' }, 'გაუქმება');
         twice(drop, msg, 'განაცხადი წაიშლება. დააჭირე კიდევ ერთხელ.', act(drop, msg, () => supabase.rpc('withdraw_card', { sid: s.id }), load));
         buttons.push(drop);
       }
@@ -518,7 +518,7 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
         c.status === 'approved' && !c.games.length && h('p', { class: 'small muted' }, 'ამ სტუდიას კატალოგში თამაში ჯერ არ აქვს. დაამატე ქვემოთ: „ახალი თამაშის დამატება“.'),
       ];
       if (c.status === 'pending') {
-        const drop = h('button', { class: 'btn ghost small', type: 'button', 'data-withdraw': '' }, 'მოთხოვნის გაუქმება');
+        const drop = h('button', { class: 'btn ghost small gb', type: 'button', 'data-withdraw': '' }, 'მოთხოვნის გაუქმება');
         drop.addEventListener('click', act(drop, msg, () => supabase.rpc('withdraw_studio_claim', { cid: c.id }), load));
         parts.push(h('div', { class: 'row' }, drop));
       }

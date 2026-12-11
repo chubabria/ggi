@@ -54,40 +54,40 @@ const postUrl = `${url('/posts/new/')}?kind=team`;
       <h1>ვინ ქმნის ქართულ თამაშებს</h1>
       <p class="cat-lead">სტუდიები და სოლო დეველოპერები ერთ სიაში. ქვემოთ ახალი გუნდები და ღია როლები, თუ გუნდს ან ხალხს ეძებ.</p>
     </div>
-    <a class="btn cat-add" href={addUrl} aria-label="დაამატე პროფილი"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>დაამატე პროფილი</span></a>
+    <a class="btn cat-add gb gbp" href={addUrl} aria-label="დაამატე პროფილი"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>დაამატე პროფილი</span></a>
   </section>
 
   <section class="tiles" aria-label="სტუდიები ციფრებში" data-tiles>
-    <a class="tile studio" href="#catalog" data-pick="studio">
+    <a class="tile studio gx" href="#catalog" data-pick="studio">
       <span class="tile-name">სტუდია<i aria-hidden="true"></i></span>
-      <b data-n="studio">{nStudio}</b>
+      <b class="gn" data-n="studio">{nStudio}</b>
       <span class="tile-sub">კომპანია ან გუნდი</span>
     </a>
-    <a class="tile solo" href="#catalog" data-pick="solo">
+    <a class="tile solo gx" href="#catalog" data-pick="solo">
       <span class="tile-name"><span>სოლო<span class="tile-long"> დეველოპერი</span></span><i aria-hidden="true"></i></span>
-      <b data-n="solo">{nSolo}</b>
+      <b class="gn" data-n="solo">{nSolo}</b>
       <span class="tile-sub">მარტო ქმნის თამაშს</span>
     </a>
-    <a class="tile team" href="#forming">
+    <a class="tile team gx" href="#forming">
       <span class="tile-name">გუნდის ძებნა<i aria-hidden="true"></i></span>
-      <b data-n="team" data-team-count>0</b>
+      <b class="gn" data-n="team" data-team-count>0</b>
       <span class="tile-sub">ეძებენ გუნდს ან თანაგუნდელს</span>
     </a>
-    <a class="tile roles" href="#forming">
+    <a class="tile roles gx" href="#forming">
       <span class="tile-name">ღია როლი<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-      <b data-n="roles">{allJobs.length}</b>
+      <b class="gn" data-n="roles">{allJobs.length}</b>
       <span class="tile-sub">სტუდიების ვაკანსიები</span>
     </a>
   </section>
 
   <section id="catalog" class="catalog" data-catalog data-options={JSON.stringify({ cities, platforms, focuses })}>
     <div class="cat-head">
-      <h2>სტუდიები და სოლო დეველოპერები</h2>
+      <h2 class="gh">სტუდიები და სოლო დეველოპერები</h2>
       <span class="cat-shown"><b data-shown>{nMain}</b> ნაჩვენებია</span>
     </div>
 
     <div class="cat-bar" role="search">
-      <div class="seg" role="group" aria-label="ტიპი">
+      <div class="seg gx gs" role="group" aria-label="ტიპი">
         <button type="button" data-type="all" aria-pressed="true"><i aria-hidden="true"></i>ყველა<span>{nMain}</span></button>
         <button type="button" class="studio" data-type="studio" aria-pressed="false"><i aria-hidden="true"></i>{TYPES.studio}<span>{nStudio}</span></button>
         <button type="button" class="solo" data-type="solo" aria-pressed="false"><i aria-hidden="true"></i>{TYPES.solo}<span>{nSolo}</span></button>
@@ -97,10 +97,10 @@ const postUrl = `${url('/posts/new/')}?kind=team`;
         <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
         <input type="search" data-q aria-label="ძებნა სახელით" placeholder="მოძებნე სახელით…" maxlength="60" autocomplete="off" />
       </div>
-      <button type="button" class="cat-more" data-more aria-expanded="false" aria-controls="cat-filters">
+      <button type="button" class="cat-more gb" data-more aria-expanded="false" aria-controls="cat-filters">
         <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>ფილტრები<span class="cat-badge" data-filter-count hidden></span>
       </button>
-      <div class="cat-filters" id="cat-filters" data-filters>
+      <div class="cat-filters gx gs" id="cat-filters" data-filters>
         <span class="sel">
           <select data-city aria-label="ქალაქი">
             <option value="">ყველა ქალაქი</option>
@@ -126,14 +126,14 @@ const postUrl = `${url('/posts/new/')}?kind=team`;
     <p class="cat-early" data-early-note hidden>გუნდები და დეველოპერები, რომლებსაც ჯერ არც გამოქვეყნებული თამაში აქვთ და არც საიტი. როგორც კი თამაში ან საიტი გამოჩნდება, მთავარ სიაში გადავლენ.</p>
     <div class="cat-grid" id="studios" data-grid>
       {rows.map((r) => (
-        <a class:list={['scard', r.type]} href={url(`/studios/${r.studio.id}/`)} data-card data-type={r.type} hidden={r.type === 'early'} data-name={r.name} data-city={r.city}
+        <a class:list={['scard', 'gx', r.type]} href={url(`/studios/${r.studio.id}/`)} data-card data-type={r.type} hidden={r.type === 'early'} data-name={r.name} data-city={r.city}
           data-platforms={r.platforms.join('|')} data-focus={r.focus.join('|')} data-games={r.games} data-added={r.added}>
           <span class="scard-strip" aria-hidden="true"></span>
           <span class="scard-body">
             <span class="scard-top">
               {r.studio.data.logo
-                ? <img class="scard-logo" src={url(r.studio.data.logo)} alt="" width="52" height="52" loading="lazy" />
-                : <span class="scard-logo" aria-hidden="true">{initials(r.name)}</span>}
+                ? <img class="scard-logo gx gs" src={url(r.studio.data.logo)} alt="" width="52" height="52" loading="lazy" />
+                : <span class="scard-logo gx gs" aria-hidden="true">{initials(r.name)}</span>}
               <span class="scard-type">{r.label}</span>
             </span>
             <span class="scard-text">
@@ -153,20 +153,20 @@ const postUrl = `${url('/posts/new/')}?kind=team`;
         <span class="scard-add-text"><strong>აქ არ ხარ?</strong><span>დაამატე სტუდიის ან სოლო დეველოპერის პროფილი. სიაში მოხვედრა უფასოა და არ იყიდება.</span></span>
       </a>
     </div>
-    <div class="cat-none" role="status" data-none hidden>
+    <div class="cat-none gx" role="status" data-none hidden>
       <strong>ამ ფილტრებით ვერაფერი მოიძებნა</strong>
-      <button type="button" data-clear>ფილტრების გასუფთავება</button>
+      <button type="button" class="gb" data-clear>ფილტრების გასუფთავება</button>
     </div>
   </section>
 
-  <section id="forming" class="forming" data-forming data-post-url={url('/posts/view/')} data-team-kind={KINDS.team}>
+  <section id="forming" class="forming gx" data-forming data-post-url={url('/posts/view/')} data-team-kind={KINDS.team}>
     <div class="forming-head">
       <div>
         <p class="cat-kicker">/// ფორმირდება</p>
-        <h2>ახალი გუნდები და ღია როლები</h2>
+        <h2 class="gh">ახალი გუნდები და ღია როლები</h2>
         <p class="forming-lead">სტუდიების ვაკანსიები და პოსტები, სადაც გუნდს ან თანაგუნდელს ეძებენ.</p>
       </div>
-      <a class="btn forming-add" href={postUrl}><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>გამოაქვეყნე განცხადება</a>
+      <a class="btn forming-add gb" href={postUrl}><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>გამოაქვეყნე განცხადება</a>
     </div>
 
     <div class="role-chips" role="group" aria-label="როლი" data-roles>
@@ -176,7 +176,7 @@ const postUrl = `${url('/posts/new/')}?kind=team`;
 
     <div class="fgrid" data-posts>
       {jobs.map((job, i) => (
-        <article class="fpost studio" data-fpost="job" data-roles={rolesIn(job.title).join(' ')} data-extra={i >= JOBS_SHOWN ? '' : undefined} hidden={i >= JOBS_SHOWN}>
+        <article class="fpost studio gx" data-fpost="job" data-roles={rolesIn(job.title).join(' ')} data-extra={i >= JOBS_SHOWN ? '' : undefined} hidden={i >= JOBS_SHOWN}>
           <div class="fpost-top"><span class="fpill">სტუდიის ვაკანსია</span><time datetime={job.firstSeen}>{fmtDate(job.firstSeen)}</time></div>
           <div>
             <h3>{nameOf[job.studio] ? <a href={url(`/studios/${job.studio}/`)}>{nameOf[job.studio]}</a> : job.studio}</h3>
@@ -288,7 +288,7 @@ const postUrl = `${url('/posts/new/')}?kind=team`;
   function teamCard(p) {
     if (!isPostId(p?.id) || typeof p.title !== 'string') return null;
     const roles = rolesIn(p.title, p.excerpt);
-    return h('article', { class: 'fpost team', 'data-fpost': 'post', 'data-roles': roles.join(' '), 'data-post-id': p.id },
+    return h('article', { class: 'fpost team gx', 'data-fpost': 'post', 'data-roles': roles.join(' '), 'data-post-id': p.id },
       h('div', { class: 'fpost-top' }, h('span', { class: 'fpill' }, forming.dataset.teamKind), h('time', { datetime: p.created_at }, when(p.created_at))),
       h('div', {}, h('h3', {}, p.title), h('div', { class: 'fmeta' }, p.display_name || p.username || '')),
       h('p', { class: 'fpitch' }, clip(p.excerpt)),
@@ -323,16 +323,16 @@ const postUrl = `${url('/posts/new/')}?kind=team`;
   .tile-name i { width: 12px; height: 12px; border-radius: 3px; background: currentColor; }
   .tile b { font: 700 52px/1 var(--mono); letter-spacing: -2px; color: var(--white); }
   .tile-sub { font-size: 13px; color: #a9afba; }
-  .tile.studio { background: #1e1013; border-color: #43191f; }
+  .tile.studio { --ac: #e5202e; background: #1e1013; border-color: #43191f; }
   .tile.studio .tile-name { color: #ff8a90; } .tile.studio i { background: #e5202e; } .tile.studio .tile-sub { color: #c9a3a6; }
-  .tile.solo { background: #0f1828; border-color: #1e3357; }
+  .tile.solo { --ac: #3b82f6; background: #0f1828; border-color: #1e3357; }
   .tile.solo .tile-name { color: #8ab8ff; } .tile.solo i { background: #3b82f6; } .tile.solo .tile-sub { color: #9fb2d0; }
-  .tile.team { background: #0e1c16; border-color: #1b3d2c; }
+  .tile.team { --ac: #22c57a; background: #0e1c16; border-color: #1b3d2c; }
   .tile.team .tile-name { color: #6fe3a8; } .tile.team i { background: #22c57a; } .tile.team .tile-sub { color: #9cc4b0; }
 
   .catalog { margin-top: 64px; scroll-margin-top: 90px; }
   .cat-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; }
-  .cat-head h2, .forming h2 { margin: 0; font-family: var(--display); font-size: 28px; letter-spacing: -.4px; }
+  .cat-head h2, .forming h2 { display: flex; align-items: center; margin: 0; font-family: var(--display); font-size: 28px; letter-spacing: -.4px; }
   .cat-shown { font-size: 14px; color: var(--muted); }
   .cat-shown b { font-family: var(--mono); color: var(--white); }
 
@@ -439,7 +439,7 @@ const postUrl = `${url('/posts/new/')}?kind=team`;
     .cat-kicker { font-size: 11px; }
     .cat-hero h1 { margin-top: 6px; letter-spacing: -.5px; padding-right: 56px; }
     .cat-lead { margin-top: 8px; font-size: 14px; }
-    .cat-add { position: absolute; right: 0; top: 16px; width: 44px; min-height: 44px; padding: 0; }
+    .cat-hero .cat-add.gb { position: absolute; right: 0; top: 16px; width: 44px; min-height: 44px; padding: 0; }
     .cat-add span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     .tile { gap: 6px; padding: 14px; border-radius: 14px; }

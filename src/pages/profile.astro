@@ -18,10 +18,13 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
           <p class="muted" data-handle></p>
           <p data-bio></p>
         </div>
-        <div class="panel level">
-          <span class="small muted">დონე <span data-level-n></span></span>
-          <strong data-level></strong>
-          <span data-points></span>
+        <div class="panel gx level">
+          <div class="level-top">
+            <span class="ring" data-level-ring aria-hidden="true"><span class="ring-n" data-n=""></span></span>
+            <span class="small muted">დონე <span data-level-n></span></span>
+          </div>
+          <strong class="gn" data-level></strong>
+          <span class="gn" data-points></span>
           <span class="small muted" data-next></span>
           <a class="small" href={url('/leaderboard/')}>ლიდერბორდი →</a>
           <a class="small" href={url('/rewards/')}>ჯილდოები →</a>
@@ -29,25 +32,25 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
       </div>
 
       <div class="grid stats">
-        <div class="panel"><strong data-reviews-n>0</strong><span class="muted small">რევიუ</span></div>
-        <div class="panel"><strong data-helpful-n>0</strong><span class="muted small">„სასარგებლოა“</span></div>
+        <div class="panel gx gs"><strong class="gn" data-reviews-n>0</strong><span class="muted small">რევიუ</span></div>
+        <div class="panel gx gs"><strong class="gn" data-helpful-n>0</strong><span class="muted small">„სასარგებლოა“</span></div>
       </div>
 
-      <div class="section-head"><h2>ბეჯები</h2></div>
+      <div class="section-head"><h2 class="gh">ბეჯები</h2></div>
       <div class="tags" data-badges></div>
 
-      <div class="section-head"><h2>რევიუები</h2></div>
+      <div class="section-head"><h2 class="gh">რევიუები</h2></div>
       <div data-reviews></div>
 
       <div data-posts-box hidden>
-        <div class="section-head"><h2>პოსტები</h2><a data-posts-all>ყველა პოსტი →</a></div>
+        <div class="section-head"><h2 class="gh">პოსტები</h2><a data-posts-all>ყველა პოსტი →</a></div>
         <div class="post-list" data-posts></div>
       </div>
 
       <div data-own hidden>
         <div data-invite hidden>
-          <div class="section-head"><h2>მოიწვიე მეგობარი</h2></div>
-          <div class="panel invite">
+          <div class="section-head"><h2 class="gh">მოიწვიე მეგობარი</h2></div>
+          <div class="panel gx invite">
             <p>
               გაუზიარე ეს ბმული. როცა შენი მოწვეული პირველ რევიუს გამოაქვეყნებს ან თამაშის ფლობას დაუდასტურებენ,
               შენ +{POINTS.invite} ქულას მიიღებ (<a href={url('/how-we-work/#points')}>წესები</a>).
@@ -55,15 +58,15 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
             <div class="invite-row">
               <label class="sr-only" for="invite-link">მოსაწვევი ბმული</label>
               <input id="invite-link" class="ph-no-capture" data-invite-link readonly />
-              <button class="btn" type="button" data-copy>კოპირება</button>
+              <button class="btn gb gbp" type="button" data-copy>კოპირება</button>
             </div>
             <p class="msg" data-copy-msg role="status"></p>
             <p class="small muted" data-invite-stats></p>
           </div>
         </div>
 
-        <div class="section-head"><h2>პროფილის რედაქტირება</h2></div>
-        <form class="panel edit" data-edit>
+        <div class="section-head"><h2 class="gh">პროფილის რედაქტირება</h2></div>
+        <form class="panel gx edit" data-edit>
           <div class="field">
             <label for="display_name">საჩვენებელი სახელი</label>
             <input id="display_name" name="display_name" maxlength="40" />
@@ -77,12 +80,12 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
             <label for="bio">ჩემ შესახებ</label>
             <textarea id="bio" name="bio" maxlength="300"></textarea>
           </div>
-          <button class="btn" type="submit">შენახვა</button>
+          <button class="btn gb gbp" type="submit">შენახვა</button>
           <p class="msg" data-msg role="status"></p>
         </form>
         <p class="account">
-          <button class="btn ghost small" type="button" data-signout>გასვლა</button>
-          <button class="btn ghost small danger" type="button" data-delete>ანგარიშის წაშლა</button>
+          <button class="btn ghost small gb" type="button" data-signout>გასვლა</button>
+          <button class="btn ghost small danger gb" type="button" data-delete>ანგარიშის წაშლა</button>
         </p>
       </div>
     </div>
@@ -93,6 +96,10 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
   .head { display: flex; gap: 24px; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; }
   .level { display: flex; flex-direction: column; min-width: 220px; }
   .level strong { font-size: 1.4rem; color: var(--accent); }
+  .level-top { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+  /* დონის ნომერი რგოლში; რგოლი შემდეგ დონემდე პროგრესს აჩვენებს (--p). */
+  .ring-n { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; background: var(--panel2); color: var(--white); font: 700 .95rem var(--mono, monospace); }
+  .ring-n::before { content: attr(data-n); }
   .stats { grid-template-columns: repeat(auto-fit, minmax(140px, 200px)); margin-top: 16px; }
   .stats .panel { display: flex; flex-direction: column; }
   .stats strong { font-size: 1.6rem; }
@@ -114,7 +121,7 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
   import { COVER_BUCKET } from '../lib/cards.js';
   import { supabase, currentUser } from '../lib/supabase.js';
   import { h, fmtDate } from '../lib/dom.js';
-  import { levelFor, BADGES, POINTS } from '../lib/levels.js';
+  import { levelFor, LEVELS, BADGES, POINTS } from '../lib/levels.js';
   import { inviteLink } from '../lib/invite.js';
   import { feedArgs, filterQuery } from '../lib/posts.js';
   import { postCard } from '../lib/post-card.js';
@@ -145,6 +152,11 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
     $('[data-handle]').textContent = `@${p.username} · წევრია ${fmtDate(p.created_at)}-დან`;
     $('[data-bio]').textContent = p.bio || '';
     $('[data-level-n]').textContent = lvl.index;
+    // რგოლი: რამდენი გაიარა მიმდინარე დონიდან შემდეგამდე (უმაღლეს დონეზე სავსეა).
+    const from = LEVELS[lvl.index - 1].min;
+    const pct = lvl.next ? Math.round(((p.points - from) / (lvl.next.min - from)) * 100) : 100;
+    $('[data-level-ring]').style.setProperty('--p', `${Math.max(0, Math.min(100, pct))}%`);
+    $('.ring-n').dataset.n = lvl.index;
     $('[data-level]').textContent = lvl.name;
     $('[data-points]').textContent = `${p.points} ქულა`;
     $('[data-next]').textContent = lvl.next ? `შემდეგ დონემდე: ${lvl.toNext} ქულა (${lvl.next.name})` : 'უმაღლესი დონე';
@@ -173,6 +185,7 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
     const d = root.dataset;
     const { data: posts } = await supabase.rpc('post_feed', feedArgs({ author: p.username }, null, 5));
     const cards = (Array.isArray(posts) ? posts : []).map((x) => postCard(x, { urls: { feed: d.postsUrl, view: d.postUrl, profile: d.profileUrl, games: d.gamesUrl }, games, level: 'h3' })).filter(Boolean);
+    for (const c of cards) c.classList.add('gx');
     if (cards.length) {
       $('[data-posts]').replaceChildren(...cards);
       $('[data-posts-all]').href = d.postsUrl + filterQuery({ author: p.username });

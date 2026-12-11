@@ -20,7 +20,7 @@ export function mountSlider(root, views, { interval = SLIDE_MS } = {}) {
           h('h2', { class: 'slide-title' }, v.title),
           v.text && h('p', { class: 'lead' }, v.text),
           h('div', { class: 'hero-cta' }, ...v.buttons.map((b, i) => h('a', {
-            class: i ? 'btn ghost' : 'btn', href: b.href, 'data-slide-link': '',
+            class: i ? 'btn ghost gb' : 'btn gb gbp', href: b.href, 'data-slide-link': '',
             ...(b.out ? { target: '_blank', rel: 'nofollow ugc noopener noreferrer' } : {}),
           }, b.label)))),
         v.image && h('div', { class: 'shot' }, h('img', { src: v.image, alt: '', decoding: 'async' })))));
@@ -36,10 +36,10 @@ export function mountSlider(root, views, { interval = SLIDE_MS } = {}) {
 
   const count = h('span', { class: 'count', 'data-slider-count': '', 'aria-live': 'off' });
   const bars = slides.map((_, i) => h('button', { class: 'bar', type: 'button', 'aria-label': `სლაიდი ${i + 1} / ${total}`, 'data-slider-bar': '', onclick: () => { go(i); restart(); } }));
-  const toggle = h('button', { class: 'arrow pause', type: 'button', 'data-slider-pause': '', onclick: () => { paused = !paused; sync(); restart(); } });
+  const toggle = h('button', { class: 'arrow pause gb', type: 'button', 'data-slider-pause': '', onclick: () => { paused = !paused; sync(); restart(); } });
   nav.replaceChildren(
-    h('button', { class: 'arrow', type: 'button', 'aria-label': 'წინა სლაიდი', 'data-slider-prev': '', onclick: () => { go(at - 1); restart(); } }, '←'),
-    h('button', { class: 'arrow', type: 'button', 'aria-label': 'შემდეგი სლაიდი', 'data-slider-next': '', onclick: () => { go(at + 1); restart(); } }, '→'),
+    h('button', { class: 'arrow gb', type: 'button', 'aria-label': 'წინა სლაიდი', 'data-slider-prev': '', onclick: () => { go(at - 1); restart(); } }, '←'),
+    h('button', { class: 'arrow gb', type: 'button', 'aria-label': 'შემდეგი სლაიდი', 'data-slider-next': '', onclick: () => { go(at + 1); restart(); } }, '→'),
     h('span', { class: 'bars' }, ...bars),
     count,
     calm ? null : toggle);

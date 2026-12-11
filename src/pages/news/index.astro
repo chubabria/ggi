@@ -55,7 +55,7 @@ for (const p of news) {
 
   <div class="nlayout" data-news data-limit={LIST_LIMIT}>
     {lead && (
-      <a class="nlead" href={href(lead)} data-lead={lead.id} style={`--c: ${topicOf(lead.data.topic).color}; --ink: ${topicOf(lead.data.topic).ink}`}>
+      <a class="nlead gx" href={href(lead)} data-lead={lead.id} style={`--c: ${topicOf(lead.data.topic).color}; --ink: ${topicOf(lead.data.topic).ink}`}>
         <span class="nlead-shot ph">
           {lead.data.image && <img src={lead.data.image} referrerpolicy="no-referrer" alt="" loading="eager" width="1200" height="630" onerror="this.remove()" />}
         </span>
@@ -70,7 +70,7 @@ for (const p of news) {
     <div class="nlist" data-news-list>
       {days.map((g) => (
         <section class="nday" data-day={g.key}>
-          <div class="nday-head"><h2>{g.day}</h2><span class="nday-n" data-day-count>{g.rows.length} ამბავი</span></div>
+          <div class="nday-head"><h2 class="gh">{g.day}</h2><span class="nday-n" data-day-count>{g.rows.length} ამბავი</span></div>
           {g.rows.map((p) => {
             const t = topicOf(p.data.topic);
             const w = kaParts(p.data.date);
@@ -94,14 +94,14 @@ for (const p of news) {
           })}
         </section>
       ))}
-      <button class="nmore" type="button" data-more hidden>მეტის ჩვენება (<span data-more-n></span>)</button>
+      <button class="nmore gx gs" type="button" data-more hidden>მეტის ჩვენება (<span data-more-n></span>)</button>
       {!news.length && <p class="nempty">სიახლეები მალე გამოჩნდება.</p>}
       <p class="nempty" data-tab-empty role="status" hidden>ამ თემაზე ამბავი ჯერ არ არის.</p>
     </div>
 
     <aside class="nside">
       {geo.length > 0 && (
-        <section class="ngeo" data-side="georgia">
+        <section class="ngeo gx" data-side="georgia">
           <h2><span class="dot" aria-hidden="true"></span>ქართული ამბები</h2>
           {geo.map((p) => (
             <a class="ngeo-item" href={href(p)}>
@@ -120,7 +120,7 @@ for (const p of news) {
           </div>
           <div class="nrel-list">
             {releases.map((r) => (
-              <a class="nrel-item" href={r.url} target="_blank" rel="noopener" data-release={r.id}>
+              <a class="nrel-item gx gs" href={r.url} target="_blank" rel="noopener" data-release={r.id}>
                 <span class="nrel-shot ph">
                   {r.image && <img src={r.image} referrerpolicy="no-referrer" alt="" loading="lazy" width="128" height="72" onerror="this.remove()" />}
                 </span>
@@ -172,7 +172,7 @@ for (const p of news) {
   .nday { margin-top: 32px; }
   .nday[hidden] { display: none; }
   .nday-head { display: flex; align-items: baseline; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--line2); }
-  .nday-head h2 { margin: 0; font: 700 20px var(--display); }
+  .nday-head h2 { margin: 0; display: inline-flex; align-items: center; font: 700 20px var(--display); }
   .nday-n { font: 12px var(--mono); color: var(--muted); }
   .nrow { display: flex; gap: 18px; padding: 20px 0; border-bottom: 1px solid #22252e; color: var(--text); }
   .nrow:hover { text-decoration: none; }
@@ -183,7 +183,7 @@ for (const p of news) {
   .nrow-sum { font-size: 15px; line-height: 1.6; color: var(--soft); }
   .nmore { width: 100%; min-height: 52px; margin-top: 20px; background: var(--panel); border: 1px solid var(--line2); border-radius: 12px; color: var(--white); font: 700 15px var(--font); cursor: pointer; }
   .nmore:hover { background: var(--panel2); }
-  .nmore:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
+  .nmore:focus-visible { outline: 2px solid var(--hot); outline-offset: -4px; } /* clip-path (gx) ჭრის გარე კონტურს */
   .nempty { margin: 32px 0 0; color: var(--muted); }
 
   .nside { grid-area: side; min-width: 0; display: flex; flex-direction: column; gap: 24px; }

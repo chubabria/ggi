@@ -13,22 +13,22 @@ import { url } from '../lib/url.js';
   </p>
 
   <div data-rewards data-profile-url={url('/profile/')} data-login-url={url('/login/')} data-admin-url={url('/admin/#rewards')} data-rules-url={url('/how-we-work/#points')}>
-    <p class="panel rw-me" data-me-line hidden></p>
+    <p class="panel gx rw-me" data-me-line hidden></p>
 
     <section class="ph-no-capture" data-mine hidden>
-      <div class="section-head"><h2>ჩემი ჯილდოები</h2></div>
+      <div class="section-head"><h2 class="gh">ჩემი ჯილდოები</h2></div>
       <div class="rw-list" data-mine-list></div>
     </section>
 
     <p class="muted" data-state role="status">იტვირთება…</p>
 
     <section data-open hidden>
-      <div class="section-head"><h2>ახლა გასაცემი</h2></div>
+      <div class="section-head"><h2 class="gh">ახლა გასაცემი</h2></div>
       <div class="rw-list" data-open-list></div>
     </section>
 
     <section data-past hidden>
-      <div class="section-head"><h2>დასრულებული</h2><span>ვინ რა მიიღო</span></div>
+      <div class="section-head"><h2 class="gh">დასრულებული</h2><span>ვინ რა მიიღო</span></div>
       <div class="rw-list" data-past-list></div>
     </section>
   </div>
@@ -53,7 +53,7 @@ import { url } from '../lib/url.js';
   [data-rewards] :global(.rw .msg:empty) { display: none; }
   [data-rewards] :global(.rw-code) { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
   [data-rewards] :global(.rw-code code) { font: 600 1rem var(--mono, monospace); color: var(--white); background: var(--panel2); border: 1px solid var(--line2); border-radius: 8px; padding: 10px 14px; overflow-wrap: anywhere; user-select: all; }
-  [data-rewards] :global(.rw.won) { border-color: var(--good); }
+  [data-rewards] :global(.rw.won) { border-color: var(--good); --cut: var(--good); }
   @media (max-width: 520px) { [data-rewards] :global(.rw-facts) { grid-template-columns: 1fr; gap: 2px; } [data-rewards] :global(.rw-facts dd) { margin-bottom: 8px; } }
 </style>
 
@@ -84,7 +84,7 @@ import { url } from '../lib/url.js';
         me = { points: Number(stats.data?.[0]?.points) || 0, month: Number(place.data?.[0]?.points) || 0, rank: Number(rank.data) || 0 };
         const line = $('[data-me-line]');
         if (me.rank >= 2) line.replaceChildren('ჯილდოებს შენ მართავ, ამიტომ თვითონ ვერ მიიღებ. ', h('a', { href: root.dataset.adminUrl }, 'ჯილდოების მართვა →'));
-        else line.replaceChildren('შენი დონე: ', h('strong', {}, levelFor(me.points).name), ` · ${num(me.points)} ქულა · ამ თვეში `, h('strong', {}, `${num(me.month)} ქულა`), '. ',
+        else line.replaceChildren('შენი დონე: ', h('strong', { class: 'gn' }, levelFor(me.points).name), ` · ${num(me.points)} ქულა · ამ თვეში `, h('strong', { class: 'gn' }, `${num(me.month)} ქულა`), '. ',
           h('a', { href: root.dataset.rulesUrl }, 'რაზე გროვდება'));
         line.hidden = false;
       }
@@ -110,19 +110,19 @@ import { url } from '../lib/url.js';
         if (r.mine === 'won') acts.push(h('p', { class: 'msg ok' }, 'მიღებული გაქვს. ნახე ზემოთ, „ჩემი ჯილდოები“.'));
         else if (ph === 'expired') acts.push(h('p', { class: 'small muted' }, raffle ? 'ჩაწერა დასრულდა. გათამაშება მალე ჩატარდება.' : 'ვადა გავიდა.'));
         else if (raffle && r.mine === 'entered') {
-          const out = h('button', { class: 'btn ghost small', type: 'button', 'data-leave': '' }, 'ამოწერა');
+          const out = h('button', { class: 'btn ghost small gb', type: 'button', 'data-leave': '' }, 'ამოწერა');
           out.addEventListener('click', act(out, r, () => supabase.rpc('leave_reward', { rid: r.id }),
             (ok) => (ok ? { ok: true, text: 'ამოწერილი ხარ.' } : { ok: false, text: 'ვერ ამოგწერეთ: გათამაშება უკვე დასრულდა.' })));
           acts.push(h('span', { class: 'tag good' }, 'ჩაწერილი ხარ'), out);
-        } else if (g.why === 'login') acts.push(h('a', { class: 'btn', href: root.dataset.loginUrl }, 'შედი ანგარიშში'));
+        } else if (g.why === 'login') acts.push(h('a', { class: 'btn gb gbp', href: root.dataset.loginUrl }, 'შედი ანგარიშში'));
         else if (!g.can) acts.push(h('p', { class: 'small muted', 'data-gate': g.why }, gateText(g)));
         else {
-          const go = h('button', { class: 'btn', type: 'button', 'data-go': '' }, raffle ? 'მონაწილეობა' : 'აღება');
+          const go = h('button', { class: 'btn gb gbp', type: 'button', 'data-go': '' }, raffle ? 'მონაწილეობა' : 'აღება');
           go.addEventListener('click', act(go, r, () => supabase.rpc(raffle ? 'enter_reward' : 'claim_reward', { rid: r.id }), (code) => answer(r.kind, code)));
           acts.push(go);
         }
         const mine = flash?.id === r.id ? flash : null;
-        return h('article', { class: 'panel rw', 'data-reward': r.id, 'data-kind': r.kind },
+        return h('article', { class: 'panel gx rw', 'data-reward': r.id, 'data-kind': r.kind },
           h('div', { class: 'tags' }, h('span', { class: 'tag accent' }, KIND_NAMES[r.kind] || r.kind), r.sponsor && h('span', { class: 'tag' }, `გვჩუქნის: ${r.sponsor}`)),
           h('h3', {}, r.title),
           r.description && h('p', {}, r.description),
@@ -139,7 +139,7 @@ import { url } from '../lib/url.js';
       function pastCard(r) {
         const raffle = r.kind === 'raffle';
         const cancelled = r.status === 'cancelled';
-        return h('article', { class: 'panel rw', 'data-reward': r.id, 'data-kind': r.kind },
+        return h('article', { class: 'panel gx rw', 'data-reward': r.id, 'data-kind': r.kind },
           h('div', { class: 'tags' },
             h('span', { class: 'tag' }, cancelled ? 'გაუქმდა' : raffle ? 'გათამაშდა' : 'გაიცა'),
             r.sponsor && h('span', { class: 'tag' }, `გვჩუქნის: ${r.sponsor}`),
@@ -155,7 +155,7 @@ import { url } from '../lib/url.js';
         const msg = h('p', { class: 'msg', role: 'status' });
         const parts = [h('h3', {}, w.title), h('p', { class: 'small muted' }, [w.sponsor && `გვჩუქნის: ${w.sponsor}`, fmtDate(w.won_at)].filter(Boolean).join(' · '))];
         if (w.code) {
-          const copy = h('button', { class: 'btn ghost small', type: 'button', 'data-copy': '' }, 'კოპირება');
+          const copy = h('button', { class: 'btn ghost small gb', type: 'button', 'data-copy': '' }, 'კოპირება');
           copy.addEventListener('click', async () => {
             let ok = true;
             try { await navigator.clipboard.writeText(w.code); } catch { ok = false; }
@@ -165,7 +165,7 @@ import { url } from '../lib/url.js';
           parts.push(h('div', { class: 'rw-code' }, h('code', { class: 'ph-no-capture', 'data-code': '' }, w.code), copy));
         }
         if (w.note) parts.push(h('p', { 'data-note': '' }, w.note));
-        return h('article', { class: 'panel rw won', 'data-won': w.reward_id }, ...parts, msg);
+        return h('article', { class: 'panel gx rw won', 'data-won': w.reward_id }, ...parts, msg);
       }
 
       async function load() {

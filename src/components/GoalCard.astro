@@ -11,7 +11,7 @@ const v = donationView(goal, goalProgress(goal));
 const arrow = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>';
 ---
 {v && (
-  <section class:list={['goal', v.zone, full && 'full']} data-goal data-recurring={v.recurring ? '' : undefined} data-deadline={v.deadline || undefined} data-done={v.done ? '' : undefined}>
+  <section class:list={['goal', 'gx', v.zone, full && 'full']} data-goal data-recurring={v.recurring ? '' : undefined} data-deadline={v.deadline || undefined} data-done={v.done ? '' : undefined}>
     <div class="goal-head">
       <h3>{goal.title}</h3>
       <span class="pills">
@@ -21,10 +21,10 @@ const arrow = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24
     </div>
     {full && goal.description && <p class="goal-desc">{goal.description}</p>}
     <div class="goal-nums">
-      <span><b>{v.raised}</b><span class="target"> / {v.target}{goal.period ? ` ${goal.period}` : ''}</span></span>
+      <span><b class="gn">{v.raised}</b><span class="target"> / {v.target}{goal.period ? ` ${goal.period}` : ''}</span></span>
       <span class="pct">{v.pct}%</span>
     </div>
-    <div class="track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={v.pct} aria-label={`${goal.title}: შევსებულია ${v.pct}%`}>
+    <div class="track xp" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={v.pct} aria-label={`${goal.title}: შევსებულია ${v.pct}%`}>
       <span class="fill" style={`width:${v.pct}%`}></span>
       {ZONE_MARKS.map((m) => <i style={`left:${m}%`}></i>)}
     </div>
@@ -46,8 +46,8 @@ const arrow = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24
     {/* სანამ გადახდა ჩართული არ არის, ღილაკი ჩანს, მაგრამ გამორთულია: მკვდარ ბმულს არ ვაჩვენებთ. */}
     {full
       ? site.donateUrl
-        ? <a class="give" href={site.donateUrl} target="_blank" rel="noopener" data-give>მხარი დაუჭირე</a>
-        : <><button class="give" type="button" disabled data-give>მხარი დაუჭირე</button><p class="soon">ონლაინ გადახდა მალე ჩაირთვება.</p></>
+        ? <a class="give gb gbp" href={site.donateUrl} target="_blank" rel="noopener" data-give>მხარი დაუჭირე</a>
+        : <><button class="give gb gbp" type="button" disabled data-give>მხარი დაუჭირე</button><p class="soon">ონლაინ გადახდა მალე ჩაირთვება.</p></>
       : <a class="go" href={url('/support/')}>მხარი დაუჭირე<Fragment set:html={arrow} /></a>}
   </section>
 )}

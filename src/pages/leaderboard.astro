@@ -18,10 +18,10 @@ import { url } from '../lib/url.js';
       <button type="button" class="chip" aria-pressed="false" data-period="all">ყველა დროის</button>
     </div>
 
-    <p class="panel my-place" data-me hidden></p>
+    <p class="panel gx my-place" data-me hidden></p>
     <p class="muted" data-state role="status">იტვირთება…</p>
 
-    <div class="panel table-scroll" data-table hidden>
+    <div class="panel gx table-scroll" data-table hidden>
       <table>
         <thead>
           <tr><th class="num place">ადგილი</th><th>წევრი</th><th data-level-col>დონე</th><th class="num">ქულა</th></tr>
@@ -56,6 +56,10 @@ import { url } from '../lib/url.js';
   [data-board] :global(td.who .handle) { display: block; font-size: .8rem; color: var(--muted); }
   [data-board] :global(td.pts) { font-weight: 700; color: var(--white); }
   [data-board] :global(tr.self td) { background: var(--panel2); }
+  [data-board] :global(.lvl) { display: inline-flex; align-items: center; gap: 8px; }
+  [data-board] :global(.lvl .hex) { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 26px; border-radius: 50%; background: var(--panel2); color: var(--white); font: 700 .75rem var(--mono, monospace); }
+  /* ნომერი ფსევდო-ელემენტშია, რომ უჯრის ტექსტი მხოლოდ დონის სახელი დარჩეს. */
+  [data-board] :global(.lvl .hex::before) { content: attr(data-n); }
   [data-note] { margin-top: 12px; }
 </style>
 
@@ -96,12 +100,12 @@ import { url } from '../lib/url.js';
 
         const month = period === 'month';
         $('[data-level-col]').hidden = month;
-        $('[data-rows]').replaceChildren(...list.data.map((r) => h('tr', { class: [r.place <= 3 && 'top', user && r.id === user.id && 'self'].filter(Boolean).join(' ') || null },
+        $('[data-rows]').replaceChildren(...list.data.map((r) => h('tr', { class: [r.place <= 3 && 'top', user && r.id === user.id && 'self'].filter(Boolean).join(' ') || null, 'data-rank': r.place <= 3 ? r.place : null },
           h('td', { class: 'num place' }, r.place),
           h('td', { class: 'who' },
             h('a', { href: `${root.dataset.profileUrl}?u=${encodeURIComponent(r.username)}` }, r.display_name || r.username),
             r.display_name && h('span', { class: 'handle' }, `@${r.username}`)),
-          !month && h('td', {}, levelFor(r.points).name),
+          !month && h('td', {}, h('span', { class: 'lvl' }, h('span', { class: 'hex', 'aria-hidden': 'true', 'data-n': levelFor(r.points).index }), levelFor(r.points).name)),
           h('td', { class: 'num pts' }, num(r.points)))));
         table.hidden = list.data.length === 0;
         $('[data-note]').hidden = !month || list.data.length === 0;
@@ -113,7 +117,7 @@ import { url } from '../lib/url.js';
           me.replaceChildren('შენი ადგილი ვერ წავიკითხეთ.');
         } else if (place.data?.[0]) {
           const p = place.data[0];
-          me.replaceChildren('შენი ადგილი: ', h('strong', {}, `${p.place}`), ` (${num(p.members)} წევრიდან) · `, h('strong', {}, `${num(p.points)} ქულა`), month ? ' ამ თვეში.' : '.');
+          me.replaceChildren('შენი ადგილი: ', h('strong', { class: 'gn' }, `${p.place}`), ` (${num(p.members)} წევრიდან) · `, h('strong', { class: 'gn' }, `${num(p.points)} ქულა`), month ? ' ამ თვეში.' : '.');
         } else {
           me.replaceChildren(month ? 'ამ თვეში ჯერ ქულა არ გაქვს. ' : 'ჯერ ქულა არ გაქვს. ', h('a', { href: root.dataset.rulesUrl }, 'ნახე, რაზე გროვდება'), '.');
         }

@@ -15,23 +15,23 @@ import { url } from '../../lib/url.js';
 
   <div data-events data-view-url={url('/events/view/')} data-new-url={url('/events/new/')} data-manage-url={url('/events/manage/')}>
     <div class="events-bar">
-      <a class="btn" href={url('/events/new/')} data-add>დაამატე ივენთი</a>
+      <a class="btn gb gbp" href={url('/events/new/')} data-add>დაამატე ივენთი</a>
     </div>
 
     <section data-mine hidden>
-      <div class="section-head"><h2>ჩემი ივენთები</h2></div>
+      <div class="section-head"><h2 class="gh">ჩემი ივენთები</h2></div>
       <div class="post-list" data-mine-list></div>
     </section>
 
     <p class="muted" data-state role="status">იტვირთება…</p>
 
     <section data-upcoming hidden>
-      <div class="section-head"><h2>მომავალი</h2><span data-upcoming-count></span></div>
+      <div class="section-head"><h2 class="gh">მომავალი</h2><span data-upcoming-count></span></div>
       <div class="post-list" data-upcoming-list></div>
     </section>
 
     <section data-past hidden>
-      <div class="section-head"><h2>ჩატარებული</h2><span data-past-count></span></div>
+      <div class="section-head"><h2 class="gh">ჩატარებული</h2><span data-past-count></span></div>
       <div class="post-list" data-past-list></div>
     </section>
 
@@ -70,13 +70,13 @@ import { url } from '../../lib/url.js';
     function fill(name, rows) {
       $(`[data-${name}]`).hidden = !rows.length;
       $(`[data-${name}-count]`).textContent = rows.length ? String(rows.length) : '';
-      $(`[data-${name}-list]`).replaceChildren(...rows.map((e) => eventCard(e, { urls, today, supabaseUrl })).filter(Boolean));
+      $(`[data-${name}-list]`).replaceChildren(...rows.map((e) => eventCard(e, { urls, today, supabaseUrl })).filter(Boolean).map((c) => { c.classList.add('gx'); return c; }));
     }
 
     // ორგანიზატორის საკუთარი ივენთები, განხილვაში მყოფიც: სტატუსი, მიზეზი და რა შეუძლია ახლა.
     function mineCard(e) {
       const status = Object.hasOwn(STATUS_NAMES, e.status) ? STATUS_NAMES[e.status] : e.status;
-      return h('article', { class: 'panel post-card', 'data-my-event': e.id },
+      return h('article', { class: 'panel gx post-card', 'data-my-event': e.id },
         h('div', { class: 'tags' },
           h('span', { class: 'tag' }, kindName(e.kind)),
           h('span', { class: e.status === 'published' ? 'tag good' : 'tag', 'data-status': e.status }, status),
@@ -86,8 +86,8 @@ import { url } from '../../lib/url.js';
         e.status_reason && h('p', { class: 'small mine-status', 'data-reason': '' }, `მიზეზი: ${e.status_reason}`),
         e.status === 'pending' && h('p', { class: 'small muted mine-status' }, 'გუნდი ნახავს და გამოაქვეყნებს. მანამდე ივენთს მხოლოდ შენ ხედავ.'),
         h('div', { class: 'mine-acts' },
-          e.status === 'published' && h('a', { class: 'btn small', href: `${urls.manage}?id=${e.id}`, 'data-manage': '' }, e.report_at ? 'ანგარიშის მართვა' : (Number(e.lines) ? 'ანგარიშის გაგრძელება' : 'ანგარიშის დაწყება')),
-          e.status !== 'hidden' && h('a', { class: 'btn ghost small', href: `${urls.new}?edit=${e.id}`, 'data-edit': '' }, 'შესწორება')));
+          e.status === 'published' && h('a', { class: 'btn small gb gbp', href: `${urls.manage}?id=${e.id}`, 'data-manage': '' }, e.report_at ? 'ანგარიშის მართვა' : (Number(e.lines) ? 'ანგარიშის გაგრძელება' : 'ანგარიშის დაწყება')),
+          e.status !== 'hidden' && h('a', { class: 'btn ghost small gb', href: `${urls.new}?edit=${e.id}`, 'data-edit': '' }, 'შესწორება')));
     }
 
     if (!supabase) say('ივენთები რეგისტრაციის ჩართვის შემდეგ გამოჩნდება.');

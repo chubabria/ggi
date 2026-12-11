@@ -1,0 +1,80 @@
+/* GGI „მძაფრი იერი“ — დიზაინ სისტემის ფორმის ენა (კანვასის დაფების fx ბლოკი, დონე 2).
+   ირთვება <body class="fx">-ით. კლასები იგივეა, რაც დაფებზე:
+   gx  დიდი ბარათი, ჩამოჭრილი კუთხეებით      gx gs  პატარა ბარათი / ფილა
+   gb  ღილაკი, ჩამოჭრა საპირისპირო კუთხეებზე  gbp    მთავარი (წითელი) ღილაკი, ჭრილის ხაზის გარეშე
+   gh  სექციის სათაური სამი დახრილი ზოლით      gn     დიდი რიცხვი ნათებით
+   xp  პროგრესის ზოლი (შიგნით ერთი შვილი)       xps    პატარა დახრილი ზოლი ანიმაციის გარეშე
+   hex ექვსკუთხა დონის ნიშანი                  ring   ავატარი პროგრესის რგოლით (--p: 0–100%)
+   ფერი: --ac (აქცენტი, ნაგულისხმევად red), --cut (ბარათის ჭრილის ხაზი). */
+
+.fx { --ac: var(--red); }
+
+.fx .gx { border-radius: 0 !important; position: relative; --cut: var(--ac);
+  clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px)); }
+.fx .gx.gs { clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px)); }
+.fx .gx::before, .fx .gx::after { content: ""; position: absolute; width: 16px; height: 16px; pointer-events: none;
+  background: linear-gradient(to bottom left, transparent calc(50% - 1px), var(--cut, #4a4f5b) calc(50% - 1px),
+    var(--cut, #4a4f5b) calc(50% + 1px), transparent calc(50% + 1px)); }
+.fx .gx::before { right: -1px; top: -1px; }
+.fx .gx::after { left: -1px; bottom: -1px; }
+.fx .gx.gs::before, .fx .gx.gs::after { width: 10px; height: 10px; }
+
+.fx .gb { border-radius: 0 !important; position: relative;
+  clip-path: polygon(9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%, 0 9px); }
+.fx .gb::before, .fx .gb::after { content: ""; position: absolute; width: 9px; height: 9px; pointer-events: none;
+  background: linear-gradient(to bottom right, transparent calc(50% - 1px), var(--bcut, #5a606c) calc(50% - 1px),
+    var(--bcut, #5a606c) calc(50% + 1px), transparent calc(50% + 1px)); }
+.fx .gb::before { left: -1px; top: -1px; }
+.fx .gb::after { right: -1px; bottom: -1px; }
+.fx .gbp { --bcut: transparent; }
+
+.fx .gh::before { content: ""; display: inline-block; flex: none; width: 20px; height: 13px; margin-right: 10px;
+  transform: skewX(-20deg); filter: drop-shadow(0 0 6px var(--ac));
+  background: linear-gradient(90deg, var(--ac) 0 5px, transparent 5px 8px, var(--ac) 8px 13px,
+    transparent 13px 16px, var(--ac) 16px 20px); }
+.fx .gn { text-shadow: 0 0 18px color-mix(in srgb, var(--ac) 60%, transparent); }
+
+.fx .xp { position: relative; border-radius: 0 !important; height: 10px !important; transform: skewX(-20deg); overflow: hidden; }
+.fx .xp > * { border-radius: 0 !important; height: 10px !important; transform-origin: left;
+  animation: fxfill .9s cubic-bezier(.2, .7, .2, 1) both; filter: saturate(1.25) brightness(1.1); }
+.fx .xp::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(90deg, transparent 0 12px, rgba(13, 14, 18, .9) 12px 14px); }
+.fx .xps { transform: skewX(-20deg); }
+.fx .xps > * { border-radius: 0 !important; height: 10px !important; }
+@keyframes fxfill { from { transform: scaleX(0); } }
+
+.fx .hex { border-radius: 0 !important; border: 0 !important;
+  clip-path: polygon(50% 0, 94% 25%, 94% 75%, 50% 100%, 6% 75%, 6% 25%); }
+
+.ring { display: inline-flex; border-radius: 50%; }
+.fx .ring { padding: 4px; background: conic-gradient(var(--ac) var(--p, 0%), #2c303a 0); }
+.fx .ring > * { box-shadow: 0 0 0 3px var(--panel); }
+
+/* გვერდის თავი: წერტილოვანი ბადე + ეკრანის ხაზები, ქვემოთ ქრება */
+.fx main { position: relative; isolation: isolate; }
+.fx main::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 440px; z-index: -1; pointer-events: none;
+  background-image: repeating-linear-gradient(0deg, rgba(255, 255, 255, .04) 0 1px, transparent 1px 4px),
+    radial-gradient(#343946 1px, transparent 1px);
+  background-size: auto, 22px 22px;
+  -webkit-mask-image: linear-gradient(#000, transparent); mask-image: linear-gradient(#000, transparent); }
+
+/* ლიდერბორდის პირველი სამი */
+.fx [data-rank="1"] { --cut: #f5c542; background: linear-gradient(180deg, rgba(245, 197, 66, .28), var(--panel) 70%) !important; }
+.fx [data-rank="2"] { --cut: #c9ccd4; background: linear-gradient(180deg, rgba(201, 204, 212, .11), var(--panel) 64%) !important; }
+.fx [data-rank="3"] { --cut: #d08a4e; background: linear-gradient(180deg, rgba(208, 138, 78, .14), var(--panel) 64%) !important; }
+
+/* ველი, სურათი, ცხრილი: მართკუთხა */
+.fx :is(input, select, textarea) { border-radius: 0 !important; }
+.fx :is(input[type="checkbox"], input[type="radio"]) { border-radius: revert !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .fx .xp > * { animation: none !important; }
+  .fx .xp, .fx .xps, .fx .gh::before { transform: none; }
+}
+
+/* clip-path ფოკუსის კონტურს ჭრის: ფოკუსი შიგნით იხატება, რომ ყველგან ჩანდეს */
+.fx :is(.gx, .gb):focus-visible { outline: 2px solid var(--hot); outline-offset: -4px; }
+
+/* ჭრილის ხაზი 1px-ით გარეთაა: ეკრანის კიდესთან მიბჯენილ ბლოკზე ის გვერდს ჰორიზონტალურ სქროლს აძლევდა.
+   clip-path ისედაც ჭრის ყველაფერს, რაც გარეთაა, ამიტომ overflow: clip ხედს არ ცვლის. */
+.fx :is(.gx, .gb) { overflow: clip; }

@@ -13,7 +13,7 @@ import { url } from '../../lib/url.js';
     <p class="muted" data-state role="status">იტვირთება…</p>
     <p class="muted" data-guest hidden>ივენთის დასამატებლად <a href={url('/login/')}>შედი ანგარიშში</a>. რეგისტრაცია უფასოა.</p>
 
-    <form class="panel" data-form hidden>
+    <form class="panel gx" data-form hidden>
       <div class="field">
         <label for="event-kind">ტიპი</label>
         <select id="event-kind" name="kind" required>
@@ -63,7 +63,7 @@ import { url } from '../../lib/url.js';
         <label for="event-cover">ყდის სურათი (არასავალდებულო)</label>
         <div class="cover-now" data-cover-now hidden>
           <img data-cover-img alt="ახლანდელი ყდა" />
-          <button class="btn ghost small" type="button" data-cover-drop>ყდის მოხსნა</button>
+          <button class="btn ghost small gb" type="button" data-cover-drop>ყდის მოხსნა</button>
         </div>
         <input id="event-cover" name="cover" type="file" accept="image/jpeg,image/png,image/webp" />
         <span class="small muted">ფართო სურათი ჯობია (დაახლოებით 21:8). JPG, PNG ან WebP; ატვირთვამდე საიტი თვითონ ამცირებს.</span>
@@ -90,7 +90,7 @@ import { url } from '../../lib/url.js';
       <div class="field">
         <label id="event-links-label">დამატებითი ბმულები (მაქსიმუმ {LIMITS.links}): Facebook-ის ივენთი, Discord, რეგისტრაციის ფორმა…</label>
         <div class="links" data-links role="group" aria-labelledby="event-links-label"></div>
-        <button class="btn ghost small" type="button" data-link-add>+ ბმული</button>
+        <button class="btn ghost small gb" type="button" data-link-add>+ ბმული</button>
       </div>
 
       <label class="check">
@@ -109,8 +109,8 @@ import { url } from '../../lib/url.js';
         <a href={url('/how-we-work/#events')}>წესები</a>
       </p>
       <div class="acts">
-        <button class="btn" type="submit" data-submit>გაგზავნა</button>
-        <a class="btn ghost" href={url('/events/')} data-cancel>გაუქმება</a>
+        <button class="btn gb gbp" type="submit" data-submit>გაგზავნა</button>
+        <a class="btn ghost gb" href={url('/events/')} data-cancel>გაუქმება</a>
       </div>
       <p class="msg" data-msg role="status"></p>
     </form>
@@ -180,7 +180,7 @@ import { url } from '../../lib/url.js';
       const row = h('div', { class: 'link-row', 'data-link-row': '' },
         h('input', { 'data-link-label': '', maxlength: String(LIMITS.linkLabel[1]), 'aria-label': 'ბმულის სახელი', placeholder: 'სახელი, მაგ: Discord', autocomplete: 'off', value: l.label || '' }),
         h('input', { 'data-link-url': '', type: 'url', maxlength: String(LIMITS.link[1]), 'aria-label': 'ბმულის მისამართი', placeholder: 'https://…', autocomplete: 'off', value: l.url || '' }),
-        h('button', { class: 'btn ghost small', type: 'button', 'aria-label': 'ბმულის წაშლა', 'data-link-drop': '', onclick: () => { row.remove(); syncLinks(); } }, '×'));
+        h('button', { class: 'btn ghost small gb', type: 'button', 'aria-label': 'ბმულის წაშლა', 'data-link-drop': '', onclick: () => { row.remove(); syncLinks(); } }, '×'));
       linkRows.append(row);
       syncLinks();
       return row;
@@ -200,7 +200,7 @@ import { url } from '../../lib/url.js';
       list.hidden = !photos.length;
       list.replaceChildren(...photos.map((p) => h('li', { 'data-photo': p.id },
         h('img', { src: mediaUrl(supabaseUrl, p.path), alt: '', loading: 'lazy' }),
-        h('button', { class: 'btn ghost small', type: 'button', 'data-photo-drop': '', onclick: async (ev) => {
+        h('button', { class: 'btn ghost small gb', type: 'button', 'data-photo-drop': '', onclick: async (ev) => {
           ev.currentTarget.disabled = true;
           const { data, error } = await supabase.rpc('drop_event_photo', { pid: p.id });
           if (error) { ev.target.disabled = false; tell(explain(error), 'err'); return; }

@@ -41,9 +41,9 @@ const out = '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" 
     {rows.length > 0 && (<>
       <div class="gtiles jtiles" role="group" aria-label="სწრაფი ფილტრი" data-tiles>
         {tiles.map((t) => (
-          <button type="button" class={`tile ${TONE[t.key]}`} aria-pressed={t.key === 'all' ? 'true' : 'false'} data-key="origin" data-value={t.key}>
+          <button type="button" class={`tile gx ${TONE[t.key]}`} aria-pressed={t.key === 'all' ? 'true' : 'false'} data-key="origin" data-value={t.key}>
             <span class="tile-top">{t.label}<i aria-hidden="true"></i></span>
-            <span class="tile-n">{t.n}</span>
+            <span class="tile-n gn">{t.n}</span>
             <span class="tile-sub">{t.studios} სტუდიაში</span>
           </button>
         ))}
@@ -71,13 +71,13 @@ const out = '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" 
     <div class="jlayout">
       <div class="jmain" id="jobs" data-groups>
         {groups.map((g) => (
-          <section class="jgroup" data-group={g.studio} aria-labelledby={`jg-${g.studio}`}>
+          <section class="jgroup gx" data-group={g.studio} aria-labelledby={`jg-${g.studio}`}>
             <div class="jgroup-head">
               {g.logo
                 ? <img class="jlogo" src={url(g.logo)} alt="" width="48" height="48" loading="lazy" />
                 : <span class="jlogo" aria-hidden="true">{initials(g.name)}</span>}
               <div class="jgroup-name">
-                <h2 id={`jg-${g.studio}`}><a href={url(`/studios/${g.studio}/`)}>{g.name}</a></h2>
+                <h2 class="gh" id={`jg-${g.studio}`}><a href={url(`/studios/${g.studio}/`)}>{g.name}</a></h2>
                 <p>{g.place && `${g.place} · `}<span data-group-n>{g.rows.length}</span> ვაკანსია</p>
               </div>
               <span class={`jorigin ${g.origin}`}>{originLabels[g.origin]}</span>
@@ -94,15 +94,15 @@ const out = '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" 
           </section>
         ))}
         {!rows.length && <p class="gempty jnone">ჯერ ვაკანსია არ არის. როგორც კი სტუდიების კარიერის გვერდებს დავამატებთ, აქ გამოჩნდება.</p>}
-        <div class="gempty" data-empty hidden>
+        <div class="gempty gx" data-empty hidden>
           <strong>ამ ფილტრებით ვერაფერი მოიძებნა</strong>
-          <button type="button" data-clear>ფილტრების მოხსნა</button>
+          <button type="button" class="gb" data-clear>ფილტრების მოხსნა</button>
         </div>
       </div>
 
       <aside class="jside">
-        <section class="jbox" aria-labelledby="jhow">
-          <h2 id="jhow">როგორ გროვდება</h2>
+        <section class="jbox gx" aria-labelledby="jhow">
+          <h2 class="gh" id="jhow">როგორ გროვდება</h2>
           <ul>
             <li><Fragment set:html={check} /><span>ავტომატურად, სტუდიების საკუთარი საიტებიდან, დღეში ერთხელ.</span></li>
             <li><Fragment set:html={check} /><span>აქ ჩანს მხოლოდ სათაური და ადგილი.</span></li>
@@ -111,9 +111,9 @@ const out = '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" 
           <a class="jlink" href={url('/how-we-work/#studios')}>როგორ მუშაობს →</a>
         </section>
         <section class="jbox dashed" aria-labelledby="jadd">
-          <h2 id="jadd">შენს სტუდიას ვაკანსია აქვს?</h2>
+          <h2 class="gh" id="jadd">შენს სტუდიას ვაკანსია აქვს?</h2>
           <p>ვაკანსიის განთავსება უფასოა. მოგვაწოდე სტუდიის კარიერის გვერდი და ვაკანსიები აქ თავისით გამოჩნდება.</p>
-          <a class="gadd" href={url('/how-we-work/#studios')} data-add-studio>
+          <a class="gadd gb gbp" href={url('/how-we-work/#studios')} data-add-studio>
             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>დაამატე სტუდია
           </a>
         </section>
@@ -135,7 +135,7 @@ const out = '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" 
   .jlogo { flex: none; width: 48px; height: 48px; box-sizing: border-box; border: 1px solid #2c303a; border-radius: 12px; display: grid; place-items: center; background: var(--panel2); font: 700 15px var(--mono); color: var(--soft); }
   img.jlogo { object-fit: contain; background: var(--bg); }
   .jgroup-name { flex: 1 1 200px; min-width: 0; }
-  .jgroup-name h2 { margin: 0; font: 700 18px/1.3 var(--display); }
+  .jgroup-name h2 { display: flex; align-items: center; margin: 0; font: 700 18px/1.3 var(--display); }
   .jgroup-name h2 a { color: var(--white); }
   .jgroup-name h2 a:hover { color: var(--hot); text-decoration: none; }
   .jgroup-name p { margin: 0; font-size: 13px; color: var(--muted); }
@@ -156,7 +156,7 @@ const out = '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" 
   .jside { flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
   .jbox { box-sizing: border-box; padding: 18px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; }
   .jbox.dashed { background: none; border: 1px dashed var(--line2); }
-  .jbox h2 { margin: 0; font: 700 15px var(--font); color: var(--white); }
+  .jbox h2 { display: flex; align-items: center; margin: 0; font: 700 15px var(--font); color: var(--white); }
   .jbox ul { margin: 12px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; font-size: 14px; color: var(--soft); }
   .jbox li { display: flex; gap: 10px; }
   .jbox li :global(svg) { flex: none; margin-top: 3px; color: var(--good); }

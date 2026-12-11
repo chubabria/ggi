@@ -6,6 +6,8 @@
 .team-kicker { margin: 0; font: 700 12px var(--mono); letter-spacing: 2px; color: var(--hot); }
 .team-main > header h1, .team-title { margin: 4px 0 0; font-size: 38px; line-height: 1.15; letter-spacing: -0.6px; }
 .team-lead { margin: 6px 0 0; font-size: 14px; color: var(--soft); }
+/* მძაფრი იერი (src/styles/ggi-fx.css): სათაურის სამი ზოლი ტექსტის გვერდით, ერთ ხაზზე */
+.team .gh { display: flex; align-items: center; }
 
 @media (max-width: 960px) {
   .team { display: block; }

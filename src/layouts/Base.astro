@@ -7,6 +7,7 @@ import { url, base } from '../lib/url.js';
 import { shareMeta } from '../lib/share.js';
 import { allVideos } from '../lib/videos.js';
 import DonationBar from '../components/DonationBar.astro';
+import '../styles/ggi-fx.css';
 
 // noCapture: პირადი გვერდები (პროფილი, გუნდი, შესვლა). ანალიტიკა იქ მხოლოდ გვერდის ნახვას ითვლის, დაჭერებს არა.
 // image: გაზიარების სურათი (საიტის ფაილი ან გარე https მისამართი); მის გარეშე საერთო სურათია.
@@ -63,7 +64,7 @@ const analyticsOn = Boolean(import.meta.env.PUBLIC_POSTHOG_KEY);
       captureRef();
     </script>
   </head>
-  <body>
+  <body class="fx">
     <a class="skip" href="#main">გადადი შიგთავსზე</a>
     <DonationBar place="header" />
     <header class="top" data-tabs={menu.length}>

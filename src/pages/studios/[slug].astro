@@ -45,7 +45,7 @@ const tiles = [
     <span aria-current="page">{s.name}</span>
   </nav>
 
-  <section class="hero">
+  <section class="hero gx">
     {s.logo
       ? <img class="logo-box" src={url(s.logo)} alt="" width="120" height="120" />
       : <div class="logo-box display" aria-hidden="true">{initials(s.name)}</div>}
@@ -56,14 +56,14 @@ const tiles = [
       {s.focus.length > 0 && <p class="tags">{s.focus.map((f) => <a class="tag" href={`${url('/studios/')}?focus=${encodeURIComponent(f)}`}>{f}</a>)}</p>}
     </div>
     <div class="hero-links">
-        <a class="btn ghost" href="#subscribe" data-sub-link>
+        <a class="btn ghost gb" href="#subscribe" data-sub-link>
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg>
           გამოწერა
         </a>
-        {s.website && <a class="btn" href={s.website} target="_blank" rel="noopener">ვებსაიტი</a>}
-        {s.careersUrl && <a class="btn ghost" href={s.careersUrl} target="_blank" rel="noopener">კარიერის გვერდი</a>}
+        {s.website && <a class="btn gb gbp" href={s.website} target="_blank" rel="noopener">ვებსაიტი</a>}
+        {s.careersUrl && <a class="btn ghost gb" href={s.careersUrl} target="_blank" rel="noopener">კარიერის გვერდი</a>}
         {links.map(([label, href]) => (
-          <a class="btn ghost" href={href} target="_blank" rel="noopener">
+          <a class="btn ghost gb" href={href} target="_blank" rel="noopener">
             {label === 'YouTube' && <svg aria-hidden="true" width="22" height="16" viewBox="0 0 28 20"><rect width="28" height="20" rx="5" fill="#FF0000"></rect><path d="M11.5 5.5v9l7.5-4.5z" fill="#FFFFFF"></path></svg>}
             {label}
           </a>
@@ -73,22 +73,22 @@ const tiles = [
 
   <section class="tiles" aria-label="სტუდია ციფრებში">
     {tiles.map(([n, label, href]) => (
-      <a class="tile" href={href}><span class="display">{n}</span><span class="small muted">{label}</span></a>
+      <a class="tile gx" href={href}><span class="display gn">{n}</span><span class="small muted">{label}</span></a>
     ))}
   </section>
 
   <div class="prose"><Content /></div>
 
   <section id="games">
-    <div class="section-head left"><h2>თამაშები</h2><span>{releasedCount} გამოშვებული{devCount > 0 && ` · ${devCount} მზადდება`}</span></div>
+    <div class="section-head left"><h2 class="gh">თამაშები</h2><span>{releasedCount} გამოშვებული{devCount > 0 && ` · ${devCount} მზადდება`}</span></div>
     {games.length > 0
       ? <div class="grid cards">{games.map((game) => <GameCard game={game} />)}</div>
       : <p class="muted">{whose} თამაში კატალოგში ჯერ არ არის.</p>}
   </section>
 
   <section id="jobs">
-    <div class="section-head left"><h2>ვაკანსიები</h2><span>{jobs.length}</span></div>
-    <div class="panel">
+    <div class="section-head left"><h2 class="gh">ვაკანსიები</h2><span>{jobs.length}</span></div>
+    <div class="panel gx">
       {jobs.map((job) => <JobRow job={job} />)}
       {!jobs.length && <p class="muted empty">{whose} ღია ვაკანსია ახლა არ გვაქვს.</p>}
     </div>
@@ -97,7 +97,7 @@ const tiles = [
   {[['interviews', 'ინტერვიუები და სტუმრობები', 'YouTube-არხები და გადაცემები, სადაც სტუდია სტუმრად იყო მიწვეული.', interviews, 'ინტერვიუ'],
     ['video-reviews', 'ვიდეო რევიუები', 'სტუდიის თამაშების მიმოხილვები YouTube-ზე, სხვა ავტორებისგან.', videoReviews, 'რევიუ']].map(([id, title, note, list, badge]) => list.length > 0 && (
     <section id={id}>
-      <div class="section-head stack"><h2>{title}</h2><p class="small muted">{note}</p></div>
+      <div class="section-head stack"><h2 class="gh">{title}</h2><p class="small muted">{note}</p></div>
       <div class="grid videos">
         {list.map((v) => (
           <a class="video" href={videoHref(v)}>
@@ -131,6 +131,7 @@ const tiles = [
   .tile:hover { text-decoration: none; border-color: var(--line2); }
   .tile .display { font-weight: 700; font-size: 2.4rem; line-height: 1; color: var(--white); }
   .prose:not(:empty) { margin-top: 28px; }
+  .section-head h2 { display: flex; align-items: center; }
   .section-head.left { justify-content: flex-start; }
   .section-head.stack { flex-direction: column; gap: 4px; align-items: flex-start; }
   .section-head.stack p { margin: 0; }

@@ -50,13 +50,13 @@ const arrow = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24
             დაწერე რევიუ და დააგროვე ქულები.
           </p>
           <div class="hero-cta">
-            <a class="btn" href={url('/login/')}>შემოგვიერთდი</a>
-            <a class="btn ghost" href={url('/games/')}>ქართული თამაშები</a>
+            <a class="btn gb gbp" href={url('/login/')}>შემოგვიერთდი</a>
+            <a class="btn ghost gb" href={url('/games/')}>ქართული თამაშები</a>
           </div>
         </div>
         <div class="hero-stats" data-home-stats>
           {stats.map((s) => (
-            <a class="stat" href={s.href}><b>{s.n}</b><span>{s.label}<Fragment set:html={arrow} /></span></a>
+            <a class="stat gx" href={s.href}><b class="gn">{s.n}</b><span>{s.label}<Fragment set:html={arrow} /></span></a>
           ))}
         </div>
       </div>
@@ -70,7 +70,7 @@ const arrow = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24
   <div class="cols">
     <div class="main-col">
       <div class="shead">
-        <h2>სიახლეები</h2>
+        <h2 class="gh">სიახლეები</h2>
         <span class="shead-links"><a href={url('/calendar/')}>გამოსვლების კალენდარი</a><a href={url('/news/')}>ყველა →</a></span>
       </div>
       <div class="hnews" data-home-news data-today={today}>
@@ -100,7 +100,7 @@ const arrow = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24
     <aside class="side-col">
       {goal && (
         <div class="shead">
-          <h2>მიზანი</h2>
+          <h2 class="gh">მიზანი</h2>
           <a href={url('/finances/')}>ფინანსები →</a>
         </div>
       )}
@@ -115,7 +115,7 @@ const arrow = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24
     <>
       <div class="shead wide">
         <div>
-          <h2>ქართული თამაშები</h2>
+          <h2 class="gh">ქართული თამაშები</h2>
           <p>ყველაზე მეტი შეფასებით Steam-ზე</p>
         </div>
         <a href={url('/games/')}>კატალოგი →</a>
@@ -127,21 +127,21 @@ const arrow = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24
   )}
 
   <div class="shead wide">
-    <h2>როგორ გროვდება ქულები</h2>
+    <h2 class="gh">როგორ გროვდება ქულები</h2>
     <a href={url('/how-we-work/')}>წესები →</a>
   </div>
   <div class="steps">
-    <div class="step"><strong>+{POINTS.review}</strong><span>რევიუ ქართულ თამაშზე</span></div>
-    <div class="step"><strong>+{POINTS.helpful}</strong><span>ყოველი „სასარგებლოა“, რომელსაც შენი რევიუ მიიღებს</span></div>
-    <div class="step"><strong>ბეჯი</strong><span>კატალოგის შევსება, ტესტირება, გზამკვლევი, მხარდაჭერა</span></div>
+    <div class="step gx"><strong class="gn">+{POINTS.review}</strong><span>რევიუ ქართულ თამაშზე</span></div>
+    <div class="step gx"><strong class="gn">+{POINTS.helpful}</strong><span>ყოველი „სასარგებლოა“, რომელსაც შენი რევიუ მიიღებს</span></div>
+    <div class="step gx"><strong class="gn">ბეჯი</strong><span>კატალოგის შევსება, ტესტირება, გზამკვლევი, მხარდაჭერა</span></div>
   </div>
 
-  <section class="join" data-home-join>
+  <section class="join gx" data-home-join>
     <div>
-      <h2>გეიმერი ხარ თუ დეველოპერი?</h2>
+      <h2 class="gh">გეიმერი ხარ თუ დეველოპერი?</h2>
       <p>შემოგვიერთდი: დაწერე რევიუ, გატესტე ქართული თამაში ან დაამატე შენი.</p>
     </div>
-    <a class="join-btn" href={url('/login/')}>შემოგვიერთდი<Fragment set:html={arrow} /></a>
+    <a class="join-btn gb gbp" href={url('/login/')}>შემოგვიერთდი<Fragment set:html={arrow} /></a>
   </section>
 </Base>
 

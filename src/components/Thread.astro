@@ -8,7 +8,7 @@ const { heading = 'კომენტარები', label = 'შენი კ
 ---
 <section class="comments" id="comments" data-comments hidden>
   <div class="section-head">
-    <h2>{heading}</h2><span data-count></span>
+    <h2 class="gh">{heading}</h2><span data-count></span>
   </div>
   <div class="thread-tools" data-tools hidden>
     <label for="comment-sort">დალაგება</label>
@@ -24,7 +24,7 @@ const { heading = 'კომენტარები', label = 'შენი კ
         <label for="comment-body">{label}</label>
         <textarea id="comment-body" name="body" maxlength={LIMITS.comment[1]} required></textarea>
       </div>
-      <button class="btn" type="submit">დაწერა</button>
+      <button class="btn gb gbp" type="submit">დაწერა</button>
       <p class="msg" data-comment-msg role="status"></p>
     </form>
   </div>
