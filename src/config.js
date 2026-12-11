@@ -25,6 +25,7 @@ export const nav = [
   { href: '/posts/', label: 'პოსტები', icon: 'posts' },
   { href: '/studios/', label: 'სტუდიები', icon: 'studios' },
   { href: '/jobs/', label: 'ვაკანსიები', icon: 'jobs' },
+  { href: '/publishers/', label: 'გამომცემლები', icon: 'publishers' },
   { href: '/finances/', label: 'ფინანსები', icon: 'finances' },
   { href: '/support/', label: 'მხარდაჭერა', icon: 'support' },
 ];

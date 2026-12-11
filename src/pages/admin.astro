@@ -14,6 +14,7 @@ import { GROUPS } from '../lib/agent-settings.js';
 import fileConfig from '../../agents/config.json';
 import { LIMITS } from '../lib/playtests.js';
 import { catalogMap, REASON } from '../lib/dev.js';
+import { catalogSyncMap } from '../lib/publishers.js';
 import { url } from '../lib/url.js';
 import { site } from '../config.js';
 import { SOON } from '../lib/cards.js';
@@ -34,7 +35,7 @@ const flowSub = `ბოლო ${flow.months.length} თვე · ${flow.empty ? 
 // სტუდიები აგენტების განყოფილებისთვის: რომელ სტუდიას რა სახელით იცნობს მაღაზია.
 const studios = (await allStudios()).map((s) => ({ slug: s.id, name: s.data.name })).sort((a, b) => kaCompare(a.name, b.name));
 // studio: თამაშის ფაილის studio ველი; ბაზას აქედან ეცნობება, რომელი თამაში რომელ სტუდიას ეკუთვნის (დეველოპერების განყოფილება).
-const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, studio: g.data.studio })).sort((a, b) => a.name.localeCompare(b.name));
+const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, studio: g.data.studio, genre: g.data.genre, platforms: g.data.platforms })).sort((a, b) => a.name.localeCompare(b.name));
 // დეშბორდის „კონტენტი“: რა დევს საიტზე. იგივე წყაროები, რასაც საჯარო გვერდები კითხულობს (აწყობისას, ბაზის გარეშე).
 const contentTiles = [
   { key: 'games', label: 'თამაში', n: games.length, href: url('/games/') },
@@ -245,13 +246,21 @@ const contentTiles = [
         <div class="list" data-playtest-list></div>
       </section>
 
-      <section id="developers" data-developers-admin hidden data-catalog={JSON.stringify(catalogMap(games))} data-studio-names={JSON.stringify(Object.fromEntries(studios.map((s) => [s.slug, s.name])))}
+      <section id="developers" data-developers-admin hidden data-catalog={JSON.stringify(catalogMap(games))} data-catalog-sync={JSON.stringify(catalogSyncMap(games))} data-studio-names={JSON.stringify(Object.fromEntries(studios.map((s) => [s.slug, s.name])))}
         data-studios-url={url('/studios/')} data-reason-max={REASON[1]}>
         <div class="section-head left"><h2>დეველოპერები</h2><span class="small muted">ვინ რომელი სტუდიის თამაშებს მართავს; ამტკიცებს ადმინი</span></div>
         <p class="small muted">დამტკიცებული დეველოპერი თავისი სტუდიის თამაშებზე თვითონ ხსნის, ასწორებს და ხურავს ტესტს და კითხულობს ანგარიშებს (უარყოფილის გარეშე). ქულას ვერ არიცხავს.
           დამტკიცებამდე გადაამოწმე: მოთხოვნის ავტორმა უნდა მოგწეროს სტუდიის ოფიციალური მეილიდან ან გვერდიდან, ან პირადად იცნობდე.</p>
         <p class="msg" data-catalog-msg role="status"></p>
         <div class="list" data-studio-claims></div>
+      </section>
+
+      {/* გამომცემლები: ყველა ჩანაწერი სტატუსით; დამტკიცებულის შეჩერება და შეჩერებულის აღდგენა. განაცხადები რიგშია. */}
+      <section id="publishers" data-publishers-admin hidden>
+        <div class="section-head left"><h2>გამომცემლები</h2><span class="small muted">კატალოგის გამომცემლები; ახალი განაცხადები რიგშია</span></div>
+        <p class="small muted">შეჩერებული გამომცემელი კატალოგიდან ქრება და ახალ pitch-ს აღარ იღებს; აღდგენისას დამთხვეული pitch-ები ისევ მიდის. დემო ჩანაწერები ნამდვილ pitch-ს არასდროს იღებს.</p>
+        <p class="small" data-pub-sum role="status"></p>
+        <div class="list" data-pub-list><p class="muted">იტვირთება…</p></div>
       </section>
 
       <section id="cards" data-cards-admin hidden data-cards-url={url('/dev/cards.json')} data-imported-url={url('/dev/imported.json')} data-reason-max={REASON[1]}>
@@ -464,6 +473,38 @@ const contentTiles = [
   [data-admin] .q-empty { padding: 36px 20px; border: 1px dashed #343844; border-radius: 16px; text-align: center; display: grid; gap: 4px; }
   [data-admin] .q-empty b { color: var(--white); }
   [data-admin] .q-empty span { font-size: 14px; color: var(--muted); }
+  /* გამომცემლის განაცხადი და pitch: ფაქტების ზოლი, კრიტერიუმების ჩიპები, ფაილები, დამთხვევები (✕ = სიიდან მოხსნა) */
+  [data-admin] .q-facts { margin-top: -6px; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--text); }
+  [data-admin] .q-facts > * { min-width: 0; overflow-wrap: anywhere; }
+  [data-admin] .q-facts a { display: inline-flex; align-items: center; min-height: 24px; color: #8ab8ff; }
+  [data-admin] .q-facts .muted { color: var(--muted); }
+  [data-admin] .q-crit { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); }
+  [data-admin] .q-crit ul { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
+  [data-admin] .q-crit li { max-width: 100%; box-sizing: border-box; padding: 3px 10px; border: 1px solid #2c303a; border-radius: 999px; background: #101116; color: var(--text); font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
+  [data-admin] .q-check { font-size: 13px; color: var(--text); }
+  [data-admin] .q-check b { font-weight: 600; color: var(--muted); }
+  [data-admin] .q-files { display: flex; flex-wrap: wrap; gap: 8px; }
+  [data-admin] .q-file { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; background: none; border: 1px solid #2c303a; border-radius: 10px; color: var(--white); font: 600 14px var(--font); cursor: pointer; }
+  [data-admin] .q-file:hover { border-color: var(--line2); text-decoration: none; }
+  [data-admin] .q-file:disabled { opacity: .6; cursor: progress; }
+  [data-admin] .q-file-i { font-size: 13px; color: var(--muted); }
+  [data-admin] .q-matches { display: flex; flex-direction: column; gap: 8px; }
+  [data-admin] .q-crit-label { font-size: 13px; color: var(--muted); }
+  [data-admin] .q-matches ul { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 8px; }
+  [data-admin] .q-match { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px 10px; background: #101116; border: 1px solid #22252e; border-radius: 10px; }
+  [data-admin] .q-match-i { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; background: #0f1828; color: #8ab8ff; font: 700 11px var(--mono); }
+  [data-admin] .q-match-t { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+  [data-admin] .q-match-t b { font-size: 14px; color: var(--white); overflow-wrap: anywhere; }
+  [data-admin] .q-match-t small { font-size: 12px; color: var(--muted); }
+  [data-admin] .q-match.off { border-style: dashed; }
+  [data-admin] .q-match.off .q-match-t b { color: var(--muted); text-decoration: line-through; }
+  [data-admin] .q-match.off .q-match-i { opacity: .5; }
+  [data-admin] .q-match-x { flex: none; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; background: none; border: 1px solid #2c303a; border-radius: 8px; color: var(--soft); font-size: 15px; cursor: pointer; }
+  [data-admin] .q-match-x:hover { border-color: var(--line2); color: var(--white); }
+  [data-admin] .q-match-x:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
+  [data-admin] .q-ask textarea { flex: 1 1 100%; min-width: 0; min-height: 76px; box-sizing: border-box; padding: 10px 14px; background: #0d0e12; border: 1px solid var(--line2); border-radius: 10px; color: var(--white); font: inherit; font-size: 14px; resize: vertical; }
+  [data-admin] .pub-row p { margin: 0; overflow-wrap: anywhere; }
+  [data-admin] .pub-row-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
   [data-admin] .list { display: grid; gap: 12px; }
   [data-admin] [data-slide-form] { margin-top: 12px; }
   [data-admin] .item { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; display: grid; gap: 10px; }
@@ -538,6 +579,8 @@ const contentTiles = [
   import { SPEC, clean, fromForm, aliasesText, changes } from '../lib/agent-settings.js';
   import { kindName as eventKind, queueParts as eventParts, dateRange } from '../lib/events.js';
   import { SLIDE_KINDS, slideArgs, explain as explainSlide } from '../lib/slides.js';
+  import { publishersApi } from '../lib/publishers.js';
+  import { publisherView, pitchView, matchRows, startExcluded, excludeArg, noteArg, pitchDone, manageRows, manageCounts } from '../lib/team-publishers.js';
   import { VIEWS, WAITING, viewOf, waitingView, oldest, badgeText, queueKind, queueHash, sortQueue, queueChips, waitText } from '../lib/team.js';
   import { unsavedCount, unsavedText, usageRows } from '../lib/team-dash.js';
   import { featureRows, GROUPS as FEATURE_GROUPS, STATE_NAMES, shortDate } from '../lib/insights.js';
@@ -554,6 +597,7 @@ const contentTiles = [
     'slug taken': 'ეს მისამართი კატალოგში უკვე სხვა სტუდიის თამაშს უკავია. უარყავი და სთხოვე სხვა მისამართი.', 'stale card': 'თამაში კატალოგში ამ სტუდიას აღარ ეკუთვნის: განაცხადი მოძველდა. უარყავი.',
     'bad playtest': 'ტესტის მონაცემები არასწორია. შეამოწმე ბმული, აღწერა და ვადა.', 'already open': 'ამ თამაშზე ღია ტესტი უკვე არის. ჯერ ის დახურე ან შეასწორე.',
     'bad settings': 'პარამეტრები არასწორია. შეამოწმე რიცხვები და სახელების სია.', 'already closed': 'ეს ტესტი უკვე დახურულია.', 'bad decision': 'გადაწყვეტილება ვერ შეინახა.' };
+  const pubApi = publishersApi(supabase);
   const explain = (error) => ERR[Object.keys(ERR).find((k) => (error?.message || '').includes(k))] || FAIL;
 
   const user = supabase ? await currentUser() : null;
@@ -638,6 +682,48 @@ const contentTiles = [
       return h('div', { class: 'q-done gx gs', role: 'status', 'data-queue-done': i.key, 'data-kind': i.kind },
         h('span', {}, h('b', {}, i.result), ` · ${i.label}: ${i.where}`), h('small', {}, 'ჩაიწერა ჟურნალში'));
     }
+    // deck პირად კალათაშია: ბმული დაჭერისას იქმნება (10 წუთით) და ახალ ჩანართში იხსნება.
+    function fileLink(f, msg) {
+      const icon = h('span', { class: 'q-file-i', 'aria-hidden': 'true' }, f.kind === 'deck' ? '▤' : f.kind === 'trailer' ? '▶' : '⛓');
+      if (f.href) return h('a', { class: 'q-file gb', href: f.href, target: '_blank', rel: 'noopener noreferrer nofollow', 'data-q-file': f.kind }, icon, f.text);
+      const b = h('button', { class: 'q-file gb', type: 'button', 'data-q-file': f.kind }, icon, f.text);
+      b.addEventListener('click', async () => {
+        b.disabled = true; msg.className = 'msg'; msg.textContent = '';
+        const { data, error } = await pubApi.deckUrl(f.deck);
+        b.disabled = false;
+        if (error || !data?.signedUrl) { msg.className = 'msg err'; msg.textContent = 'deck ვერ გაიხსნა. სცადე ცოტა ხანში.'; return; }
+        window.open(data.signedUrl, '_blank', 'noopener');
+      });
+      return b;
+    }
+    // pitch-ის დამთხვევები: ✕ გამომცემელს სიიდან ხსნის (ან აბრუნებს). არჩევანი it.exclude-შია და „დამტკიცებისას“ იგზავნება.
+    function matchBox(it) {
+      const rows = it.view.matches || [];
+      const left = h('p', { class: 'q-note', 'aria-live': 'polite', 'data-q-left': '' });
+      const sum = () => {
+        const off = rows.filter((r) => it.exclude.has(r.id)).length;
+        left.textContent = off ? `მოხსნილია: ${off} · გაეგზავნება დანარჩენს, ვისაც ჯერ არ მიუვიდა.` : '';
+      };
+      const chip = (r) => {
+        const off = () => it.exclude.has(r.id);
+        const sub = h('small', {});
+        const btn = r.locked ? null : h('button', { class: 'q-match-x', type: 'button', 'aria-label': `${r.name}: სიიდან მოხსნა`, 'data-q-exclude': r.id });
+        const el = h('li', { class: 'q-match', 'data-q-match': r.id },
+          h('span', { class: 'q-match-i', 'aria-hidden': 'true' }, r.initials),
+          h('span', { class: 'q-match-t' }, h('b', {}, r.name), sub), btn);
+        const paint = () => {
+          el.classList.toggle('off', off());
+          sub.textContent = [r.sub, off() ? 'მოხსნილია' : ''].filter(Boolean).join(' · ');
+          if (btn) { btn.setAttribute('aria-pressed', String(off())); btn.textContent = off() ? '↺' : '✕'; }
+        };
+        btn?.addEventListener('click', () => { if (off()) it.exclude.delete(r.id); else it.exclude.add(r.id); paint(); sum(); });
+        paint();
+        return el;
+      };
+      sum();
+      return h('div', { class: 'q-matches', 'data-q-matches': '' }, h('p', { class: 'q-crit-label' }, it.view.matchLead),
+        rows.length > 0 && h('ul', {}, ...rows.map(chip)), left);
+    }
     function queueCard(it) {
       const v = it.view;
       const wait = waitText(it.at);
@@ -645,12 +731,13 @@ const contentTiles = [
       const actions = h('div', { class: 'q-actions' });
       const finish = async (btn, call, result) => {
         btn.disabled = true; msg.className = 'msg'; msg.textContent = '';
-        const { error } = await call();
+        const { data, error } = await call();
         btn.disabled = false;
         if (error) { msg.className = 'msg err'; msg.textContent = explain(error); return; }
         // ჩანაწერი რიგიდან მაშინვე ქრება და მის ადგილას შედეგი ჩნდება; სიები მერე ბაზიდან თავიდან იკითხება.
         if (Array.isArray(queue[it.kind])) queue[it.kind] = queue[it.kind].filter((x) => x.key !== it.key);
-        doneRows.set(it.key, { key: it.key, kind: it.kind, at: it.at, done: true, result, label: v.label, where: v.where.text });
+        // result შეიძლება ბაზის პასუხზე იყოს დამოკიდებული (pitch: რამდენს გაეგზავნა).
+        doneRows.set(it.key, { key: it.key, kind: it.kind, at: it.at, done: true, result: typeof result === 'function' ? result(data) : result, label: v.label, where: (v.where || v.who).text });
         setWaiting(it.kind, queue[it.kind]?.length, (queue[it.kind] || []).map((x) => x.at));
         drawQueue();
         await it.after();
@@ -666,7 +753,7 @@ const contentTiles = [
       // მიზეზი მხოლოდ მაშინ იკითხება, როცა „არა“-ს დააჭერ: ასე შემთხვევით დამალვა ან უარყოფა ერთი დაჭერით არ ხდება.
       const asking = () => {
         const id = `why-${it.key}`;
-        const input = h('input', { id, maxlength: String(it.no.reason.max), placeholder: 'ჩაწერე მიზეზი (3 სიმბოლოდან)', autocomplete: 'off' });
+        const input = h(it.no.reason.multiline ? 'textarea' : 'input', { id, maxlength: String(it.no.reason.max), placeholder: it.no.reason.placeholder || 'ჩაწერე მიზეზი (3 სიმბოლოდან)', autocomplete: 'off', rows: it.no.reason.multiline ? '3' : null });
         const yes = h('button', { class: 'btn gb gbp', type: 'submit', 'data-q-confirm': '' }, it.no.label);
         const cancel = h('button', { class: 'btn ghost gb', type: 'button', 'data-q-cancel': '' }, 'გაუქმება');
         const form = h('form', { class: 'q-ask' }, h('label', { for: id }, it.no.reason.label), h('div', { class: 'q-ask-row' }, input, yes, cancel));
@@ -687,14 +774,21 @@ const contentTiles = [
             h('span', { class: 'q-kind' }, h('i', { 'aria-hidden': 'true', style: `--c:${WAITING.find((k) => k.id === it.kind)?.color || ''}` }), v.label),
             ...(v.tags || []).map((t) => h('span', { class: 'q-tag' }, t))),
           wait.text && h('span', { class: wait.old ? 'q-age old' : 'q-age', 'data-q-age': '' }, wait.text)),
-        h('p', { class: 'q-who' }, linked(v.who, { 'data-q-who': '' }), h('span', { class: 'arrow' }, ' → '), linked(v.where, { 'data-q-where': '' })),
+        h('p', { class: 'q-who' }, linked(v.who, { 'data-q-who': '' }), v.where && h('span', { class: 'arrow' }, ' → '), v.where && linked(v.where, { 'data-q-where': '' })),
         v.meta && h('p', { class: 'q-meta' }, v.meta),
+        v.facts?.length > 0 && h('p', { class: 'q-facts', 'data-q-facts': '' }, ...v.facts.map((f) => (f.href
+          ? h('a', { href: f.href, ...(/^https:/.test(f.href) ? { target: '_blank', rel: 'noopener noreferrer nofollow' } : {}) }, f.text, /^https:/.test(f.href) && h('span', { 'aria-hidden': 'true' }, ' ↗'))
+          : h('span', { class: f.muted ? 'muted' : '' }, f.text)))),
+        v.files?.length > 0 && h('div', { class: 'q-files', 'data-q-files': '' }, ...v.files.map((f) => fileLink(f, msg))),
+        v.chips?.items?.length > 0 && h('div', { class: 'q-crit', 'data-q-chips': '' }, h('span', {}, v.chips.label), h('ul', {}, ...v.chips.items.map((c) => h('li', {}, c)))),
         v.cover && h('img', { class: 'card-cover', src: v.cover.src, alt: v.cover.alt, loading: 'lazy', width: 320, height: 180 }),
         (v.body || v.parts?.length > 0) && h('div', { class: 'q-body', 'data-q-body': '' },
           v.parts?.length > 0 ? h('dl', {}, ...v.parts.flatMap((part) => [h('dt', {}, part.k), h('dd', {}, part.v)])) : v.body),
         v.flags?.length > 0 && h('div', { class: 'q-flags', 'data-q-flags': '' },
           h('strong', {}, `შეტყობინება: ${v.flagN || v.flags.length}`), h('ul', {}, ...v.flags.map((why) => h('li', {}, why)))),
         v.diff?.length > 0 && h('ul', { class: 'q-diff', 'data-q-diff': '' }, ...v.diff.map((d) => h('li', {}, h('b', {}, `${d.label}: `), d.text))),
+        v.matchLead && matchBox(it),
+        v.check && h('p', { class: 'q-check', 'data-q-check': '' }, h('b', {}, `${v.check.label} `), v.check.text),
         v.note && h('p', { class: 'q-note' }, v.note),
         v.self ? h('p', { class: 'q-note', 'data-q-self': '' }, v.self) : actions,
         msg);
@@ -1261,12 +1355,14 @@ const contentTiles = [
     const studioNames = (() => { try { return JSON.parse(devBox.dataset.studioNames) || {}; } catch { return {}; } })();
     const studioName = (slug) => (Object.hasOwn(studioNames, slug) ? studioNames[slug] : slug);
     const catalog = (() => { try { return JSON.parse(devBox.dataset.catalog) || {}; } catch { return {}; } })();
+    // ბაზას ჟანრიც და პლატფორმებიც მიდის: გამომცემლების დამთხვევა ამით ითვლება (018).
+    const catalogSync = (() => { try { return JSON.parse(devBox.dataset.catalogSync) || catalog; } catch { return catalog; } })();
     const gamesOf = (studio) => Object.keys(catalog).filter((g) => catalog[g] === studio).map(gameName);
     // ბაზამ უნდა იცოდეს, რომელი თამაში რომელ სტუდიას ეკუთვნის: დეველოპერის უფლება ამ სიით მოწმდება.
     // სია საიტის აწყობისას იქმნება, ამიტომ ადმინის გვერდის ყოველ გახსნაზე ვაგზავნით; თუ არაფერი შეცვლილა, ბაზა არაფერს წერს.
     async function syncCatalog() {
       const msg = $('[data-catalog-msg]');
-      const { error } = await supabase.rpc('sync_catalog', { p_map: catalog });
+      const { error } = await supabase.rpc('sync_catalog', { p_map: catalogSync });
       msg.className = error ? 'msg err' : 'msg';
       msg.textContent = error ? 'თამაშების სია ბაზაში ვერ განახლდა: დეველოპერები შეიძლება ახალ თამაშებს ვერ ხედავდნენ. განაახლე გვერდი.' : '';
       return !error;
@@ -1491,6 +1587,96 @@ const contentTiles = [
       });
     }
 
+    // ── გამომცემლები: განაცხადები რიგში და სია (შეჩერება / აღდგენა). ბაზა მხოლოდ ადმინს უშვებს. ──
+    if (rank >= 2) $('[data-publishers-admin]').hidden = false;
+    async function loadPublishers() {
+      const box = $('[data-pub-list]');
+      const { data, error } = await pubApi.staffPublishers();
+      if (error || !Array.isArray(data)) { setQueue('publishers', null); return box.replaceChildren(h('p', { class: 'msg err' }, FAIL)); }
+      const again = () => Promise.all([loadPublishers(), loadLog()]);
+      setQueue('publishers', data.filter((p) => p.status === 'pending').map((p) => ({
+        key: `publishers:${p.id}`, kind: 'publishers', at: p.created_at, after: again,
+        view: publisherView(p, { me: user.id }),
+        ok: { label: 'დამტკიცება', done: 'დამტკიცდა', run: () => pubApi.decidePublisher(p.id, 'approved') },
+        no: { label: 'უარი მიზეზით', done: 'უარყოფილია', reason: { label: 'უარის მიზეზი', max: 300, check: reasonArg }, run: (why) => pubApi.decidePublisher(p.id, 'rejected', why) },
+      })));
+      drawPublishers(manageRows(data), again);
+    }
+    function drawPublishers(rows, again) {
+      const n = manageCounts(rows);
+      $('[data-pub-sum]').textContent = `სულ ${n.all} · განსახილველი ${n.pending} · დამტკიცებული ${n.approved} · შეჩერებული ${n.paused} · უარყოფილი (30 დღე) ${n.rejected}`;
+      const row = (r) => {
+        const msg = h('p', { class: 'msg', role: 'status' });
+        const tools = h('div', { class: 'row' });
+        const idle = () => {
+          if (r.action === 'queue') return tools.replaceChildren(h('a', { class: 'btn ghost gb', href: queueHash('publishers') }, 'რიგში განხილვა'));
+          if (r.action === 'restore') {
+            const b = h('button', { class: 'btn gb', type: 'button', 'data-pub-restore': r.id }, 'აღდგენა');
+            b.addEventListener('click', act(b, msg, () => pubApi.decidePublisher(r.id, 'approved'), again));
+            return tools.replaceChildren(b);
+          }
+          if (r.action === 'suspend') {
+            const b = h('button', { class: 'btn ghost gb', type: 'button', 'data-pub-suspend': r.id }, 'შეჩერება');
+            b.addEventListener('click', asking);
+            return tools.replaceChildren(b);
+          }
+          return tools.replaceChildren();
+        };
+        // შეჩერებას მიზეზი სჭირდება (ბაზაც ითხოვს): კატალოგიდან ქრება და pitch-ებს აღარ იღებს.
+        const asking = () => {
+          const id = `pub-why-${r.id}`;
+          const input = h('input', { id, maxlength: '300', placeholder: 'ჩაწერე მიზეზი (3 სიმბოლოდან)', autocomplete: 'off' });
+          const yes = h('button', { class: 'btn gb gbp', type: 'submit', 'data-pub-confirm': '' }, 'შეჩერება');
+          const cancel = h('button', { class: 'btn ghost gb', type: 'button' }, 'გაუქმება');
+          const form = h('form', { class: 'q-ask' }, h('label', { for: id }, 'შეჩერების მიზეზი (კატალოგიდან ქრება და pitch-ებს აღარ იღებს)'), h('div', { class: 'q-ask-row' }, input, yes, cancel));
+          form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const res = reasonArg(input.value);
+            if (res.error) { msg.className = 'msg err'; msg.textContent = res.error; input.focus(); return; }
+            act(yes, msg, () => pubApi.decidePublisher(r.id, 'paused', res.reason), again)();
+          });
+          cancel.addEventListener('click', () => { msg.className = 'msg'; msg.textContent = ''; idle(); tools.querySelector('button')?.focus(); });
+          tools.replaceChildren(form);
+          input.focus();
+        };
+        idle();
+        return h('article', { class: 'item pub-row', 'data-pub': r.id, 'data-pub-status': r.status },
+          h('p', { class: 'pub-row-top' },
+            h('strong', {}, r.name), ' ',
+            h('span', { class: r.status === 'approved' ? 'tag good' : r.status === 'pending' ? 'tag' : 'tag accent', 'data-pub-state': '' }, r.statusText),
+            r.demo && ' ', r.demo && h('span', { class: 'tag' }, 'დემო'),
+            r.accepting && ' ', r.accepting && h('span', { class: 'small muted' }, r.accepting)),
+          h('p', { class: 'small muted' }, r.meta,
+            r.site && ' · ', r.site && h('a', { href: r.site, target: '_blank', rel: 'noopener noreferrer nofollow' }, 'საიტი', h('span', { 'aria-hidden': 'true' }, ' ↗')),
+),
+          r.reason && h('p', { class: 'small' }, `მიზეზი: ${r.reason}`),
+          tools, msg);
+      };
+      $('[data-pub-list]').replaceChildren(...(rows.length ? rows.map(row) : [h('p', { class: 'muted' }, 'გამომცემლები ჯერ არ არის.')]));
+    }
+
+    // pitch-ები: რიგში მხოლოდ განსახილველი. გამომცემლებს მხოლოდ დამტკიცების შემდეგ ეგზავნება.
+    const pitchExclude = new Map(); // pitch id → Set(გამომცემლის id): გუნდის მოხსნილი (სიის განახლებისას რჩება)
+    async function loadPitches() {
+      const { data, error } = await pubApi.staffPitches();
+      if (error || !Array.isArray(data)) return setQueue('pitches', null);
+      const again = () => Promise.all([loadPitches(), loadLog()]);
+      const pending = data.filter((x) => x.status === 'pending');
+      for (const id of [...pitchExclude.keys()]) if (!pending.some((x) => x.id === id)) pitchExclude.delete(id);
+      setQueue('pitches', pending.map((x) => {
+        if (!pitchExclude.has(x.id)) pitchExclude.set(x.id, startExcluded(x));
+        const exclude = pitchExclude.get(x.id);
+        return {
+          key: `pitches:${x.id}`, kind: 'pitches', at: x.updated_at || x.created_at, after: again, exclude,
+          view: { ...pitchView(x, { gameName, studioName, gamesUrl: root.dataset.gamesUrl, profileUrl: root.dataset.profileUrl, me: user.id }), matches: matchRows(x.matches) },
+          ok: { label: 'დამტკიცება და გაგზავნა', done: pitchDone, run: () => pubApi.decidePitch(x.id, 'approved', '', excludeArg(x, exclude)) },
+          no: { label: 'დაბრუნება შენიშვნით', done: 'დაბრუნდა შენიშვნით',
+            reason: { label: 'შენიშვნა დეველოპერს', placeholder: 'შენიშვნა დეველოპერს: რა გასასწორებელია (მაგ. deck ძველ ბილდზეა).', max: 600, multiline: true, check: noteArg },
+            run: (note) => pubApi.decidePitch(x.id, 'returned', note, []) },
+        };
+      }));
+    }
+
     async function loadLog() {
       const box = $('[data-log]');
       const { data, error } = await supabase.from('mod_log')
@@ -1526,6 +1712,6 @@ const contentTiles = [
     }
 
     $('[data-search]').addEventListener('submit', (e) => { e.preventDefault(); loadUsers(e.target.q.value.trim()); });
-    await Promise.all([loadReviews(), loadContent(), loadClaims(), loadUsers(), loadLog(), rank >= 2 && loadUsage(), rank >= 2 && loadRewards(), rank >= 2 && loadEvents(), rank >= 2 && loadSlides().then(fillSlideRefs), rank >= 2 && loadAgents(), loadPlaytests(), rank >= 2 && syncCatalog().then(() => Promise.all([loadDevelopers(), loadCards()]))]);
+    await Promise.all([loadReviews(), loadContent(), loadClaims(), loadUsers(), loadLog(), rank >= 2 && loadUsage(), rank >= 2 && loadRewards(), rank >= 2 && loadEvents(), rank >= 2 && loadSlides().then(fillSlideRefs), rank >= 2 && loadAgents(), loadPlaytests(), rank >= 2 && syncCatalog().then(() => Promise.all([loadDevelopers(), loadCards()])), rank >= 2 && loadPublishers(), rank >= 2 && loadPitches()]);
   }
 </script>

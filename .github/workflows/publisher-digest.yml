@@ -1,0 +1,43 @@
+name: Publisher emails
+
+# დღეში ერთხელ: გამომცემლებს კვირის შერჩევა (თითოეულს კვირაში ერთხელ, ბოლო მეილიდან 6,5 დღის შემდეგ;
+# „ყოველ თამაშზე“ სიხშირით, დღეში ერთხელ მაქსიმუმ) და დეველოპერებს შეტყობინებები pitch-ზე.
+# სამუშაო ყოველდღე ეშვება, რომ დეველოპერის შეტყობინება ერთ კვირას არ ელოდოს; კვირის რიტმს ბაზა იცავს (digest_due).
+# გასაღებების გარეშე მეილი არ იგზავნება: გამომცემლის მიწოდებები ელოდება, დეველოპერის შეტყობინებები ინიშნება (საიტზე ჩანს).
+on:
+  schedule:
+    - cron: "30 6 * * *"
+  workflow_dispatch:
+    inputs:
+      test:
+        description: "საცდელი მეილი: ერთი ნიმუში მხოლოდ NOTIFY_TEST_TO მისამართზე (ბაზას არ ეხება)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publisher-digest
+  cancel-in-progress: false
+
+jobs:
+  digest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SITE_URL: ${{ vars.SITE_URL }}
+      SUPABASE_URL: ${{ vars.PUBLIC_SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+      MAIL_FROM: ${{ vars.MAIL_FROM }}
+      NOTIFY_TEST: ${{ inputs.test && '1' || '' }}
+      NOTIFY_TEST_TO: ${{ secrets.NOTIFY_TEST_TO }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node scripts/publisher-digest.mjs

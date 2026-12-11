@@ -30,6 +30,7 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
           <!-- საკუთარ პროფილზე: რედაქტირების ფორმაზე გადასვლა და გასვლა (დაფის თავის ღილაკები) -->
           <div class="head-act" data-head-own hidden>
             <a class="btn ghost small gb" href="#edit">პროფილის რედაქტირება</a>
+            <a class="btn ghost small gb" href={url('/publishers/cabinet/')} data-pub-cabinet hidden>გამომცემლის კაბინეტი</a>
             <button class="btn ghost small gb" type="button" data-signout>გასვლა</button>
           </div>
         </div>
@@ -392,6 +393,8 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
           : 'შენახულია.';
         if (!error) setTimeout(() => location.reload(), 600);
       });
+      // გამომცემლის კაბინეტის ბმული მხოლოდ მას უჩანს, ვისაც გამომცემლის ჩანაწერი აქვს (my_publisher).
+      supabase.rpc('my_publisher').then(({ data }) => { const pub = Array.isArray(data) ? data[0] : data; if (pub) $('[data-pub-cabinet]').hidden = false; });
       $('[data-signout]').addEventListener('click', async () => {
         await supabase.auth.signOut();
         location.replace(root.dataset.loginUrl);

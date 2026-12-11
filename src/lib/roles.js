@@ -26,6 +26,10 @@ export const ACTION_NAMES = {
   studio_approve: 'დაუმტკიცა სტუდია', studio_reject: 'უარყო სტუდიის მოთხოვნა', studio_revoke: 'გაუუქმა სტუდიის მართვა', catalog_sync: 'განაახლა ბაზაში',
   card_approve: 'დაუმტკიცა თამაშის ბარათი', card_reject: 'უარყო თამაშის ბარათი',
   event_media_remove: 'მოხსნა ივენთის სურათი', slide_add: 'დაამატა სლაიდი მთავარ გვერდზე', slide_remove: 'მოხსნა სლაიდი მთავარი გვერდიდან',
+  publisher_approve: 'დაამტკიცა გამომცემელი', publisher_reject: 'უარყო გამომცემლის განაცხადი', publisher_suspend: 'შეაჩერა გამომცემელი',
+  publisher_edit: 'შეცვალა გამომცემლის მონაცემები', publisher_pause: 'დააპაუზა გამომცემელი', publisher_resume: 'გააგრძელა გამომცემელი',
+  publisher_unsubscribe: 'გამომცემელმა გააუქმა მეილი', publisher_subscribe: 'გამომცემელმა ჩართო მეილი',
+  pitch_approve: 'დაამტკიცა pitch', pitch_return: 'დააბრუნა pitch', pitch_withdraw: 'ამოიღო pitch',
 };
 const SLIDE_KINDS = { news: 'სიახლე', game: 'თამაში', event: 'ივენთი', post: 'პოსტი' }; // იგივეა, რაც src/lib/slides.js-ში
 const REWARD_KINDS = { claim: 'ვინც მოასწრებს', raffle: 'გათამაშება' }; // იგივეა, რაც src/lib/rewards.js-ში
@@ -40,6 +44,8 @@ export function logSubject(entry) {
   if (a === 'catalog_sync') return 'თამაშების სია';
   if (a.startsWith('event_') || a === 'doc_remove') return entry.detail?.title || 'ივენთი';
   if (a.startsWith('slide_')) return entry.detail?.label || 'სლაიდი';
+  if (a.startsWith('publisher_') && entry.target_user == null) return entry.detail?.name || 'გამომცემელი';
+  if (a.startsWith('pitch_') && entry.target_user == null) return entry.detail?.game || 'pitch';
   return null;
 }
 
@@ -71,6 +77,12 @@ export function describeLog(entry, { roles = ROLE_NAMES, badges = {}, studios = 
     case 'catalog_sync': return d.changed ? ` — ${d.changed} ცვლილება` : '';
     case 'card_approve': case 'card_reject':
       return `${d.name || d.game ? ` — ${d.name || d.game}` : ''}${d.kind === 'edit' ? ' (შესწორება)' : d.kind === 'new' ? ' (ახალი თამაში)' : ''}${d.reason ? ` — მიზეზი: ${d.reason}` : ''}`;
+    case 'publisher_approve': case 'publisher_reject': case 'publisher_suspend': case 'publisher_pause': case 'publisher_resume':
+    case 'publisher_unsubscribe': case 'publisher_subscribe': case 'publisher_edit':
+      return `${d.name ? ` — ${d.name}` : ''}${Array.isArray(d.fields) && d.fields.length ? ` (${d.fields.join(', ')})` : ''}`
+        + `${d.until ? ` — ${d.until}-მდე` : ''}${d.by === 'email' ? ' — მეილის ბმულით' : d.by === 'owner' ? ' — თვითონ' : ''}${d.reason ? ` — მიზეზი: ${d.reason}` : ''}`;
+    case 'pitch_approve': return `${d.game ? ` — ${d.game}` : ''}${Number.isInteger(d.count) ? `, გაეგზავნა ${d.count}` : ''}`;
+    case 'pitch_return': case 'pitch_withdraw': return `${d.game ? ` — ${d.game}` : ''}${d.reason ? ` — მიზეზი: ${d.reason}` : ''}`;
     default: return '';
   }
 }

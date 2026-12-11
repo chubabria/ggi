@@ -1,0 +1,619 @@
+---
+// გამომცემლის კაბინეტი: შემოსული თამაშები (pitch-ები), პასუხი, კრიტერიუმები, პაუზა და მეილის სიხშირე. დაფა: PubCabinet(+Mobile).
+// ვინ რას ხედავს და რა შეიძლება, წყვეტს ბაზა (supabase/migrations/018_publishers.sql: my_publisher, my_deliveries,
+// answer_delivery, update_my_publisher, set_my_pause). ლოგიკა: src/lib/pub-cabinet.js. დემო გამომცემლებს მფლობელი
+// არ ჰყავთ, ამიტომ აქ არასდროს ჩანან.
+import Base from '../../layouts/Base.astro';
+import { allGames, allStudios } from '../../lib/content.js';
+import { url, asset } from '../../lib/url.js';
+
+const games = Object.fromEntries((await allGames()).map((g) => [g.id, { n: g.data.name, i: g.data.image ? asset(g.data.image) : '' }]));
+const studios = Object.fromEntries((await allStudios()).map((s) => [s.id, s.data.name]));
+---
+<Base title="გამომცემლის კაბინეტი" path="/publishers/cabinet/" noCapture description="გამომცემლის კაბინეტი GGI-ზე: შენს კრიტერიუმებს დამთხვეული ქართული თამაშები, პასუხი დეველოპერს, პაუზა და მეილის სიხშირე.">
+  <div class="pc" data-cabinet data-games={JSON.stringify(games)} data-studios={JSON.stringify(studios)}
+    data-login-url={url('/login/')} data-join-url={url('/publishers/join/')} data-games-url={url('/games/')}>
+    <div class="pc-layout">
+      <div class="pc-main">
+        <div class="pc-head">
+          <div class="pc-title">
+            <h1 data-t="title">გამომცემლის კაბინეტი</h1>
+            <span class="pc-name" data-pub-name hidden></span>
+          </div>
+          <div class="pc-lang" role="group" aria-label="ენა" data-lang hidden>
+            <button type="button" aria-pressed="true" data-lang-key="ka" lang="ka">KA</button>
+            <button type="button" aria-pressed="false" data-lang-key="en" lang="en">EN</button>
+          </div>
+        </div>
+        <p class="muted pc-lead" data-t="sub">შემოსული თამაშები შენი კრიტერიუმებით. ყველა მათგანი GGI-ის გუნდმა შეამოწმა; ერთი თამაში მხოლოდ ერთხელ მოდის.</p>
+        <p class="muted" data-state role="status">იტვირთება…</p>
+        <div class="pc-gate" data-gate hidden></div>
+
+        <section data-deliveries hidden aria-labelledby="pc-games-h">
+          <h2 id="pc-games-h" class="visually-hidden" data-t="tabs">თამაშები სტატუსით</h2>
+          <div class="pc-tabs" role="group" data-tabs></div>
+          <div class="pc-cards" data-cards></div>
+        </section>
+      </div>
+
+      <aside class="pc-side" data-side hidden>
+        <section class="panel gx pc-box" data-crit aria-labelledby="pc-crit-h"></section>
+        <section class="panel gx pc-box" data-pause aria-labelledby="pc-pause-h" hidden></section>
+        <section class="panel gx pc-box" data-mail aria-labelledby="pc-mail-h"></section>
+      </aside>
+    </div>
+  </div>
+</Base>
+
+<style>
+  .pc :global(.visually-hidden) { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  .pc-layout { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px 32px; }
+  .pc-main { flex: 999 1 600px; min-width: 0; }
+  .pc-side { flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 16px; margin-top: 36px; }
+  .pc-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-top: 36px; }
+  .pc-title { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-width: 0; }
+  .pc-title h1 { margin: 0; }
+  .pc-name { padding: 2px 9px; border: 1px solid #4a3f1c; border-radius: 999px; background: #2a2410; color: #e3b866; font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
+  .pc-lang { display: inline-flex; padding: 3px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+  .pc-lang button { min-width: 44px; min-height: 38px; padding: 0 10px; background: transparent; border: 0; border-radius: 7px; color: var(--soft); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .pc-lang button[aria-pressed="true"] { background: var(--text); color: var(--bg); }
+  .pc-lead { max-width: 680px; margin: 8px 0 0; }
+  [data-state] { margin: 16px 0 0; }
+  [data-state]:empty { display: none; }
+  .pc :global(.pc-notice) { margin-top: 20px; }
+  .pc :global(.pc-notice p) { margin: 0 0 12px; }
+  .pc :global(.pc-notice p:last-child) { margin-bottom: 0; }
+  .pc :global(.pc-reason) { color: var(--soft); overflow-wrap: anywhere; white-space: pre-line; }
+
+  .pc-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+  .pc :global(.pc-tab) { min-height: 44px; padding: 0 16px; background: var(--panel); border: 1px solid var(--line); color: var(--soft); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; border-radius: 10px; }
+  .pc :global(.pc-tab[aria-pressed="true"]) { background: #1c1e25; border-color: var(--line2); color: var(--white); }
+  .pc :global(.pc-tab .n) { margin-left: 8px; font: 600 12px var(--mono); color: var(--muted); }
+  .pc :global(.pc-tab[aria-pressed="true"] .n) { color: var(--hot); }
+  .pc-cards { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
+
+  .pc :global(.pc-card) { display: flex; flex-direction: column; gap: 12px; padding: 20px; min-width: 0; }
+  .pc :global(.pc-top) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .pc :global(.pc-when) { margin-left: auto; font-size: 12px; color: var(--muted); }
+  .pc :global(.pill) { display: inline-flex; align-items: center; padding: 2px 9px; border: 1px solid #2c303a; border-radius: 999px; background: #16181e; color: var(--text); font-size: 12px; font-weight: 700; }
+  .pc :global(.pill[data-k="new"]), .pc :global(.pill[data-k="interested"]) { border-color: #1b3d2c; background: #0e1c16; color: #6fe3a8; }
+  .pc :global(.pill[data-k="more_info"]) { border-color: #1e3357; background: #0f1828; color: #8ab8ff; }
+  .pc :global(.pill[data-k="declined"]) { border-color: #4a1c21; background: #2a1316; color: #ff8a90; }
+  .pc :global(.pill[data-k="warn"]) { border-color: #4a3f1c; background: #2a2410; color: #e3b866; }
+  .pc :global(.pc-game) { display: flex; gap: 14px; min-width: 0; }
+  .pc :global(.pc-cover) { flex: none; width: 180px; aspect-ratio: 16 / 9; align-self: flex-start; border: 1px solid var(--line); overflow: hidden;
+    background: repeating-linear-gradient(135deg, #171920 0 14px, #1b1e26 14px 28px); }
+  .pc :global(.pc-cover img) { width: 100%; height: 100%; object-fit: cover; }
+  .pc :global(.pc-gi) { min-width: 0; flex: 1 1 auto; }
+  .pc :global(.pc-gi h3) { margin: 0; font-size: 17px; font-weight: 700; color: var(--white); overflow-wrap: anywhere; }
+  .pc :global(.pc-gi h3 a) { color: inherit; }
+  .pc :global(.pc-meta) { margin: 2px 0 0; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+  .pc :global(.chips) { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
+  .pc :global(.chip) { display: inline-flex; align-items: center; padding: 3px 10px; border: 1px solid #2c303a; border-radius: 999px; background: #101116; color: var(--soft); font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
+  .pc :global(.pc-note) { margin: 0; font-size: 14px; color: var(--soft); white-space: pre-line; overflow-wrap: anywhere; }
+  .pc :global(.pc-links) { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pc :global(.pc-link) { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; background: none; border: 1px solid #2c303a; border-radius: 10px; color: var(--text); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; text-decoration: none; }
+  .pc :global(.pc-link:hover) { background: var(--panel2); text-decoration: none; }
+  .pc :global(.pc-link svg), .pc :global(.btn svg) { flex: none; }
+  .pc :global(.pc-acts) { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 12px; border-top: 1px solid #22252e; }
+  .pc :global(.pc-acts .btn) { min-height: 44px; font-size: 14px; }
+  .pc :global(.pc-acts .no) { border-color: transparent; color: #ff8a90; }
+  .pc :global(.pc-answer) { margin: 0; font-size: 14px; color: var(--soft); overflow-wrap: anywhere; white-space: pre-line; }
+  .pc :global(.pc-form) { display: flex; flex-direction: column; gap: 12px; padding: 14px; border: 1px solid var(--line); background: #101116; }
+  .pc :global(.pc-form fieldset) { margin: 0; padding: 0; border: 0; min-width: 0; }
+  .pc :global(.pc-form legend), .pc :global(.pc-edit legend) { padding: 0; margin-bottom: 8px; font-size: .87rem; color: var(--soft); }
+  .pc :global(.pc-form textarea) { min-height: 80px; }
+  .pc :global(.pc-form-acts) { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pc :global(.pick) { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pc :global(.pick label) { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; margin: 0; padding: 0 12px; background: #101116; border: 1px solid #2c303a; border-radius: 999px; color: var(--soft); font-size: 13px; cursor: pointer; }
+  .pc :global(.pick input) { width: auto; margin: 0; accent-color: var(--red); }
+  .pc :global(.pick label:has(input:checked)) { border-color: var(--line2); color: var(--white); background: #1c1e25; }
+  .pc :global(.pick label:has(input:focus-visible)) { outline: 2px solid var(--hot); outline-offset: 2px; }
+  .pc :global(.msg:empty) { display: none; }
+  .pc :global(.pc-card .msg) { margin: 0; font-weight: 600; }
+  .pc :global(.pc-card .msg:focus) { outline: none; }
+
+  .pc :global(.pc-empty) { padding: 36px 20px; border: 1px dashed #343844; border-radius: 16px; text-align: center; }
+  .pc :global(.pc-empty p) { margin: 0; }
+  .pc :global(.pc-empty .t) { font-weight: 700; color: var(--white); }
+
+  .pc :global(.pc-box) { padding: 20px; }
+  .pc :global(.pc-box h2) { margin: 0; font-size: 16px; font-weight: 700; color: var(--white); }
+  .pc :global(.pc-box > p) { margin: 8px 0 0; }
+  .pc :global(.pc-box .btn) { margin-top: 14px; }
+  .pc :global(.pc-row) { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin-top: 12px; }
+  .pc :global(.pc-row .btn) { margin-top: 0; }
+  .pc :global(.pc-date) { flex: 1 1 150px; min-width: 0; }
+  .pc :global(.pc-date input) { height: 44px; padding: 0 12px; font-family: var(--mono); font-size: 13px; }
+  .pc :global(.pc-edit) { display: flex; flex-direction: column; gap: 14px; margin-top: 14px; padding-top: 14px; border-top: 1px solid #22252e; }
+  .pc :global(.pc-edit fieldset) { margin: 0; padding: 0; border: 0; min-width: 0; }
+  .pc :global(.pc-edit label) { margin-bottom: 4px; }
+  .pc :global(.pc-edit .field) { margin: 0; }
+  .pc :global(.pc-edit input[disabled]) { opacity: .7; cursor: not-allowed; }
+  .pc :global(.pc-edit textarea) { min-height: 90px; }
+  .pc :global(.pc-edit .btn) { margin-top: 0; }
+  .pc :global(.pc-freq) { margin: 10px 0 0; padding: 0; border: 0; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+  .pc :global(.pc-freq label) { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0; padding: 0 10px; border-radius: 10px; color: var(--text); font-size: 14px; cursor: pointer; }
+  .pc :global(.pc-freq label:has(input:checked)) { background: #1c1e25; }
+  .pc :global(.pc-freq label:has(input:focus-visible)) { outline: 2px solid var(--hot); outline-offset: -2px; }
+  .pc :global(.pc-freq input) { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--red); }
+
+  @media (max-width: 720px) {
+    .pc-side { margin-top: 16px; }
+    .pc :global(.pc-cover) { width: 128px; }
+    .pc :global(.pc-acts .btn) { flex: 1 1 100%; }
+  }
+  @media (max-width: 420px) {
+    .pc :global(.pc-game) { flex-direction: column; }
+    .pc :global(.pc-cover) { width: 100%; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pc :global(*) { transition: none !important; scroll-behavior: auto !important; }
+  }
+</style>
+
+<script>
+  import { supabase, currentUser } from '../../lib/supabase.js';
+  import { h } from '../../lib/dom.js';
+  import { publishersApi, answerArgs, explain, LIMITS, countryName, todayTbilisi } from '../../lib/publishers.js';
+  import {
+    t, cabinetView, pauseState, pauseLabel, pauseArgs, addDays, tabOf, tabCounts, firstTab, tabLabel, TAB_KEYS,
+    cardState, answerButtons, answerLabel, reasonOptions, reasonLabel, doneText, deliveryMeta, needLabels, safeUrl, dayText,
+    criteriaChips, choices, criteriaArgs, criteriaForm, freqOptions, freqOf,
+  } from '../../lib/pub-cabinet.js';
+
+  const root = document.querySelector('[data-cabinet]');
+  if (root) {
+    const $ = (s) => root.querySelector(s);
+    const parse = (s) => { try { return JSON.parse(s || '{}'); } catch { return {}; } };
+    const GAMES = parse(root.dataset.games);
+    const STUDIOS = parse(root.dataset.studios);
+    const api = publishersApi(supabase);
+    const LANG_KEY = 'ggi:pub-lang';
+
+    const S = {
+      lang: (() => { try { return localStorage.getItem(LANG_KEY); } catch { return null; } })(),
+      user: null, view: 'loading', pub: null, deliveries: [], tab: 'new',
+      stay: new Set(), // ამ ნახვაში ნაპასუხები ბარათები რჩება ეკრანზე ჩანართის გადართვამდე
+      form: null, // { id, answer }: ღია პასუხის ფორმა
+      flash: {}, // id → { ok, text }
+      editOpen: false, draft: null, deck: {}, // deck: id → { url, at }
+    };
+    const L = () => (S.lang === 'en' ? 'en' : 'ka');
+    const tx = (k, vars) => t(k, L(), vars);
+
+    const state = $('[data-state]');
+    const say = (text, err = false) => { state.className = err ? 'msg err' : 'muted'; state.textContent = text || ''; };
+
+    // ── ხატულები (დაფის იგივე), createElementNS-ით ──
+    const ICON = {
+      deck: ['M6 3h8l4 4v14H6z', 'M14 3v4h4'],
+      trailer: ['M10 8.5l6 3.5-6 3.5z'],
+      build: ['M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1'],
+    };
+    function icon(name) {
+      const NS = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(NS, 'svg');
+      for (const [k, v] of Object.entries({ 'aria-hidden': 'true', width: '16', height: '16', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' })) svg.setAttribute(k, v);
+      if (name === 'trailer') {
+        const c = document.createElementNS(NS, 'circle');
+        for (const [k, v] of Object.entries({ cx: '12', cy: '12', r: '9' })) c.setAttribute(k, v);
+        svg.append(c);
+      }
+      for (const d of ICON[name]) { const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); svg.append(p); }
+      return svg;
+    }
+    const newTab = () => h('span', { class: 'visually-hidden' }, ` ${tx('newWin')}`);
+
+    // ── თავი: სათაური, ენა, გამომცემლის სახელი ──
+    function renderHead() {
+      root.lang = L();
+      $('[data-t="title"]').textContent = tx('title');
+      $('[data-t="sub"]').textContent = tx('sub');
+      $('[data-t="tabs"]').textContent = tx('tabs');
+      const langBox = $('[data-lang]');
+      langBox.setAttribute('aria-label', tx('lang'));
+      for (const b of langBox.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.langKey === L()));
+      langBox.hidden = false;
+      const name = $('[data-pub-name]');
+      name.textContent = S.pub?.name || '';
+      name.hidden = !S.pub?.name;
+    }
+
+    // ── შესვლის / სტატუსის შეტყობინება ──
+    function renderGate() {
+      const gate = $('[data-gate]');
+      const box = (...kids) => h('div', { class: 'panel gx pc-notice' }, ...kids);
+      const reason = () => (S.pub?.reason ? h('p', { class: 'pc-reason' }, `${tx('reasonLabel')}: `, S.pub.reason) : null);
+      let node = null;
+      if (S.view === 'guest') node = box(h('p', {}, tx('guest')), h('p', {}, h('a', { class: 'btn gb gbp', href: root.dataset.loginUrl }, tx('login'))));
+      else if (S.view === 'none') node = box(h('p', {}, tx('none')), h('p', {}, h('a', { class: 'btn gb gbp', href: root.dataset.joinUrl }, tx('join'))));
+      else if (S.view === 'pending') node = box(h('p', { 'data-status': 'pending' }, tx('pending')));
+      else if (S.view === 'rejected') node = box(h('p', { 'data-status': 'rejected' }, tx('rejected')), reason(), h('p', {}, h('a', { class: 'btn ghost gb', href: root.dataset.joinUrl }, tx('reapply'))));
+      else if (S.view === 'staff_paused') node = box(h('p', { 'data-status': 'staff_paused' }, tx('staffPaused')), reason());
+      gate.replaceChildren(...(node ? [node] : []));
+      gate.hidden = !node;
+    }
+
+    // ── ჩანართები ──
+    function renderTabs() {
+      const counts = tabCounts(S.deliveries);
+      const box = $('[data-tabs]');
+      box.setAttribute('aria-label', tx('tabs'));
+      box.replaceChildren(...TAB_KEYS.map((k) => {
+        const b = h('button', { class: 'pc-tab gb gbp', type: 'button', 'aria-pressed': String(S.tab === k), 'data-tab': k },
+          tabLabel(k, L()), h('span', { class: 'n' }, String(counts[k])));
+        b.addEventListener('click', () => {
+          if (S.tab === k) return;
+          S.tab = k; S.stay.clear(); S.form = null; S.flash = {};
+          renderTabs(); renderCards();
+          box.querySelector(`[data-tab="${k}"]`)?.focus();
+        });
+        return b;
+      }));
+    }
+
+    // ── „ნანახია“: ბარათი ეკრანზე გამოჩნდა → mark_delivery_seen (ერთხელ). იქვე მზადდება deck-ის ბმული. ──
+    const seenSent = new Set();
+    const markSeen = (d) => {
+      if (d.seen_at || seenSent.has(d.id)) return;
+      seenSent.add(d.id);
+      api.seen(d.id).then(({ error }) => { if (!error) d.seen_at = new Date().toISOString(); else seenSent.delete(d.id); });
+    };
+    const io = 'IntersectionObserver' in window ? new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        // „ნანახია“: ბარათის 40% ან 150px მაინც ჩანს (ტელეფონზე მაღალი ბარათი მთლიანად ეკრანზე არ ეტევა).
+        if (!e.isIntersecting || e.intersectionRect.height < Math.min(150, e.boundingClientRect.height * 0.4)) continue;
+        const d = S.deliveries.find((x) => x.id === e.target.dataset.delivery);
+        io.unobserve(e.target);
+        if (d) { markSeen(d); prepDeck(d); }
+      }
+    }, { threshold: [0, 0.1, 0.2, 0.3, 0.4, 0.6, 0.8, 1] }) : null;
+
+    // deck: ხელმოწერილი ბმული 10 წუთით; 8 წუთზე ძველს თავიდან ვითხოვთ.
+    const FRESH = 8 * 60 * 1000;
+    async function prepDeck(d) {
+      if (!d.deck_path) return null;
+      const c = S.deck[d.id];
+      if (c && Date.now() - c.at < FRESH) return c.url;
+      const { data, error } = await api.deckUrl(d.deck_path);
+      const u = !error && data?.signedUrl ? String(data.signedUrl) : '';
+      if (!/^https?:\/\//.test(u)) return null;
+      S.deck[d.id] = { url: u, at: Date.now() };
+      return u;
+    }
+
+    // ── ბარათი ──
+    function card(d) {
+      const lang = L();
+      const st = cardState(d, lang);
+      const g = GAMES[d.game_slug];
+      const name = g?.n || d.game_slug;
+      const hid = `pc-g-${d.id}`;
+      const flash = S.flash[d.id];
+      const cover = h('span', { class: 'pc-cover', 'aria-hidden': 'true' });
+      if (g?.i) {
+        const img = h('img', { src: g.i, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer', width: '360', height: '203' });
+        img.addEventListener('error', () => img.remove());
+        cover.append(img);
+      }
+      const links = [];
+      if (d.deck_path) {
+        const btn = h('button', { class: 'pc-link gb', type: 'button', 'data-deck': '' }, icon('deck'), tx('deck'), newTab());
+        btn.addEventListener('click', async () => {
+          const c = S.deck[d.id];
+          const fresh = c && Date.now() - c.at < FRESH ? c.url : null;
+          const u = fresh || (await prepDeck(d));
+          if (!u) { S.flash[d.id] = { ok: false, text: tx('deckFail') }; return rerender(d, '.msg'); }
+          const w = window.open(u, '_blank');
+          if (w) w.opener = null;
+          else if (!fresh) { S.flash[d.id] = { ok: false, text: tx('deckRenewed') }; rerender(d, '[data-deck]'); }
+        });
+        links.push(btn);
+      }
+      const trailer = safeUrl(d.trailer_url);
+      if (trailer) links.push(h('a', { class: 'pc-link gb', href: trailer, target: '_blank', rel: 'noopener noreferrer', 'data-trailer': '' }, icon('trailer'), tx('trailer'), newTab()));
+      const build = safeUrl(d.build_url);
+      if (build) links.push(h('a', { class: 'pc-link gb', href: build, target: '_blank', rel: 'noopener noreferrer', 'data-build': '' }, icon('build'), tx('build'), newTab()));
+
+      const said = [d.status === 'declined' ? reasonLabel(d.reason, lang) : '', d.answer_note ? `${tx('yourNote')}: ${d.answer_note}` : ''].filter(Boolean).join(' · ');
+      const answered = said ? h('p', { class: 'pc-answer', 'data-answer': d.status }, said) : null;
+
+      const btns = d.gone ? [] : answerButtons(d);
+      const acts = btns.length ? h('div', { class: 'pc-acts', role: 'group', 'aria-label': tx('answers') }, ...btns.map((a) => {
+        const cls = a === 'interested' ? 'btn gb gbp' : a === 'more_info' ? 'btn ghost gb' : 'btn ghost gb gbp no';
+        const open = S.form?.id === d.id && S.form.answer === a;
+        const b = h('button', { class: cls, type: 'button', 'data-answer-btn': a, ...(a === 'interested' ? {} : { 'aria-expanded': String(open), 'aria-controls': `pc-f-${d.id}` }) }, answerLabel(a, lang));
+        b.addEventListener('click', () => {
+          if (a === 'interested') return send(d, 'interested', '', '', b);
+          S.form = open ? null : { id: d.id, answer: a };
+          rerender(d, S.form ? `#pc-f-${d.id} :is(input, textarea)` : `[data-answer-btn="${a}"]`);
+        });
+        return b;
+      })) : null;
+
+      const form = S.form?.id === d.id ? answerForm(d, S.form.answer) : null;
+      const msg = h('p', { class: flash ? `msg ${flash.ok ? 'ok' : 'err'}` : 'msg', role: 'status', tabindex: '-1' }, flash?.text || '');
+
+      const el = h('article', { class: 'panel gx pc-card', 'data-delivery': d.id, 'aria-labelledby': hid },
+        h('div', { class: 'pc-top' },
+          h('span', { class: 'pill', 'data-k': st.key, 'data-card-state': st.key }, st.text),
+          d.pitch_status === 'paused' && h('span', { class: 'pill', 'data-k': 'warn' }, tx('devPaused')),
+          h('span', { class: 'pc-when' }, dayText(d.created_at, Date.now(), lang))),
+        h('div', { class: 'pc-game' }, cover,
+          h('div', { class: 'pc-gi' },
+            h('h3', { id: hid }, g ? h('a', { href: `${root.dataset.gamesUrl}${encodeURIComponent(d.game_slug)}/` }, name) : name),
+            h('p', { class: 'pc-meta' }, deliveryMeta(d, { studio: STUDIOS[d.studio_slug] || '', lang })),
+            needLabels(d, lang).length > 0 && h('ul', { class: 'chips', 'aria-label': lang === 'en' ? 'Needs' : 'რა სჭირდება' }, ...needLabels(d, lang).map((n) => h('li', { class: 'chip' }, n))))),
+        d.note && h('p', { class: 'pc-note' }, d.note),
+        links.length > 0 && h('div', { class: 'pc-links' }, ...links),
+        answered, acts, form, msg);
+      return el;
+    }
+
+    // „მეტი ინფო“ / „არ მერგება“: მიზეზი (მხოლოდ უარზე) და შენიშვნა, ორივე არჩევითი.
+    function answerForm(d, answer) {
+      const lang = L();
+      const fid = `pc-f-${d.id}`;
+      const kids = [];
+      if (answer === 'declined') {
+        kids.push(h('fieldset', {}, h('legend', {}, tx('why')),
+          h('div', { class: 'pick' },
+            h('label', {}, h('input', { type: 'radio', name: `why-${d.id}`, value: '', checked: true }), tx('noReason')),
+            ...reasonOptions(lang).map((o) => h('label', {}, h('input', { type: 'radio', name: `why-${d.id}`, value: o.value }), o.label)))));
+      }
+      const noteId = `${fid}-note`;
+      kids.push(h('div', {}, h('label', { for: noteId }, tx(answer === 'declined' ? 'declineNote' : 'moreNote')),
+        h('textarea', { id: noteId, name: 'note', rows: '3', maxlength: String(LIMITS.answerNote) })));
+      const submit = h('button', { class: 'btn gb gbp', type: 'submit' }, `${tx('send')}: ${answerLabel(answer, lang)}`);
+      const cancel = h('button', { class: 'btn ghost gb', type: 'button' }, tx('cancel'));
+      cancel.addEventListener('click', () => { S.form = null; rerender(d, `[data-answer-btn="${answer}"]`); });
+      kids.push(h('div', { class: 'pc-form-acts' }, submit, cancel));
+      const f = h('form', { class: 'pc-form', id: fid, 'aria-label': answerLabel(answer, lang), novalidate: true }, ...kids);
+      f.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const reason = answer === 'declined' ? (f.querySelector(`input[name="why-${d.id}"]:checked`)?.value || '') : '';
+        send(d, answer, reason, f.querySelector('textarea').value, submit);
+      });
+      return f;
+    }
+
+    async function send(d, answer, reason, note, btn) {
+      const lang = L();
+      const a = answerArgs(answer, reason, note);
+      if (a.error) { S.flash[d.id] = { ok: false, text: tx('tooLong') }; return rerender(d, '.msg'); }
+      btn.disabled = true;
+      btn.textContent = tx('sending');
+      const { data, error } = await api.answer(d.id, a.args.p_answer, a.args.p_reason, a.args.p_note);
+      if (error) S.flash[d.id] = { ok: false, text: explain(error, lang) };
+      else {
+        S.flash[d.id] = doneText(answer, data, lang);
+        if (data === 'ok') Object.assign(d, { status: answer, reason: a.args.p_reason, answer_note: a.args.p_note, answered_at: new Date().toISOString(), seen_at: d.seen_at || new Date().toISOString() });
+        if (data === 'invalid') d.gone = true; // pitch ამოღებულია: ბარათი რჩება შეტყობინებით, ღილაკების გარეშე
+        if (data === 'already') await loadDeliveries(false);
+        S.form = null;
+        S.stay.add(d.id);
+      }
+      renderTabs();
+      const fresh = S.deliveries.find((x) => x.id === d.id);
+      if (fresh) rerender(fresh, '.msg');
+      else renderCards();
+    }
+
+    // ერთი ბარათის თავიდან დახატვა; ფოკუსი გადადის selector-ზე (ბარათის შიგნით), რომ კლავიატურით არ დაიკარგოს.
+    function rerender(d, focusSel) {
+      const old = $(`[data-delivery="${CSS.escape(d.id)}"]`);
+      if (!old) return;
+      const el = card(d);
+      old.replaceWith(el);
+      if (focusSel) el.querySelector(focusSel)?.focus();
+    }
+
+    function renderCards() {
+      const box = $('[data-cards]');
+      io?.disconnect();
+      if (S.deliveries.length === 0) {
+        box.replaceChildren(h('div', { class: 'pc-empty', 'data-empty': '' }, h('p', { class: 't' }, tx('emptyTitle')), h('p', { class: 'muted' }, tx('emptyText'))));
+        return;
+      }
+      const list = S.deliveries.filter((d) => tabOf(d) === S.tab || S.stay.has(d.id));
+      if (!list.length) { box.replaceChildren(h('div', { class: 'pc-empty', 'data-empty': '' }, h('p', { class: 'muted' }, tx('emptyTab')))); return; }
+      const cards = list.map(card);
+      box.replaceChildren(...cards);
+      cards.forEach((el, i) => {
+        const d = list[i];
+        if (io) io.observe(el); else { markSeen(d); prepDeck(d); }
+      });
+    }
+
+    // ── გვერდითი სვეტი ──
+    const field = (id, label, input, note) => h('div', { class: 'field' }, h('label', { for: id }, label), input, note && h('p', { class: 'small muted', id: `${id}-note` }, note));
+    const pickGroup = (name, legend, opts, selected) => h('fieldset', {}, h('legend', {}, legend),
+      h('div', { class: 'pick' }, ...opts.map((o) => h('label', {}, h('input', { type: 'checkbox', name, value: o.value, checked: selected.includes(o.value) }), o.label))));
+
+    function readEdit(form) {
+      const v = (n) => form.elements.namedItem(n)?.value ?? '';
+      const all = (n) => [...form.querySelectorAll(`input[name="${n}"]:checked`)].map((i) => i.value);
+      return { city: v('city'), site: v('site'), phone: v('phone'), about: v('about'), genres: all('genres'), platforms: all('platforms'),
+        stages: all('stages'), offers: all('offers'), budget: v('budget'), pitchWants: v('pitchWants'), responseDays: v('responseDays'), gamesPublished: v('gamesPublished') };
+    }
+
+    function editForm() {
+      const lang = L();
+      const f = S.draft || criteriaForm(S.pub);
+      const c = choices(lang);
+      const inp = (name, value, extra = {}) => h('input', { id: `pc-e-${name}`, name, value, ...extra });
+      const msg = h('p', { class: 'msg', role: 'status', 'data-edit-msg': '' });
+      const form = h('form', { class: 'pc-edit', id: 'pc-edit', novalidate: true },
+        field('pc-e-name', tx('fName'), inp('name', S.pub.name, { disabled: true, 'aria-describedby': 'pc-locked' })),
+        field('pc-e-country', tx('fCountry'), inp('country', countryName(S.pub.country, lang) || S.pub.country, { disabled: true, 'aria-describedby': 'pc-locked' })),
+        h('p', { class: 'small muted', id: 'pc-locked' }, tx('locked')),
+        pickGroup('genres', tx('fGenres'), c.genres, f.genres),
+        pickGroup('platforms', tx('fPlatforms'), c.platforms, f.platforms),
+        pickGroup('stages', tx('fStages'), c.stages, f.stages),
+        pickGroup('offers', tx('fOffers'), c.offers, f.offers),
+        field('pc-e-budget', tx('fBudget'), inp('budget', f.budget, { maxlength: String(LIMITS.budget) })),
+        field('pc-e-pitchWants', tx('fWants'), h('textarea', { id: 'pc-e-pitchWants', name: 'pitchWants', rows: '3', maxlength: String(LIMITS.pitchWants) }, f.pitchWants)),
+        field('pc-e-responseDays', tx('fResp'), inp('responseDays', f.responseDays, { type: 'number', inputmode: 'numeric', min: String(LIMITS.responseDays[0]), max: String(LIMITS.responseDays[1]) })),
+        field('pc-e-gamesPublished', tx('fGames'), inp('gamesPublished', f.gamesPublished, { type: 'number', inputmode: 'numeric', min: '0', max: String(LIMITS.gamesPublished) })),
+        field('pc-e-city', tx('fCity'), inp('city', f.city, { maxlength: String(LIMITS.city), autocomplete: 'address-level2' })),
+        field('pc-e-site', tx('fSite'), inp('site', f.site, { type: 'url', inputmode: 'url', placeholder: 'https://', maxlength: String(LIMITS.url[1]) })),
+        field('pc-e-about', tx('fAbout'), h('textarea', { id: 'pc-e-about', name: 'about', rows: '4', maxlength: String(LIMITS.about) }, f.about)),
+        field('pc-e-email', tx('fEmail'), inp('email', S.pub.contact_email || '', { type: 'email', class: 'ph-no-capture', readonly: true, 'aria-describedby': 'pc-e-email-note' }), tx('emailLocked')),
+        field('pc-e-phone', tx('fPhone'), inp('phone', f.phone, { type: 'tel', autocomplete: 'tel', class: 'ph-no-capture', maxlength: String(LIMITS.phone), 'aria-describedby': 'pc-e-phone-note' }), tx('contactsNote')),
+        h('div', { class: 'pc-form-acts' }, h('button', { class: 'btn gb gbp', type: 'submit' }, tx('save'))),
+        msg);
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const r = criteriaArgs(readEdit(form), S.pub, L());
+        if (r.error) { msg.className = 'msg err'; msg.textContent = r.error; return; }
+        const btn = form.querySelector('[type="submit"]');
+        btn.disabled = true;
+        const { error } = await api.update(r.p);
+        btn.disabled = false;
+        if (error) { msg.className = 'msg err'; msg.textContent = explain(error, L()); return; }
+        S.editOpen = false; S.draft = null;
+        await loadPublisher();
+        renderSide({ critMsg: { ok: true, text: tx('saved') }, focus: '[data-edit-toggle]' });
+        if (S.view === 'approved') await loadDeliveries(true); // ახალი კრიტერიუმით შეიძლება ახალი თამაშები მოვიდა
+      });
+      return form;
+    }
+
+    function renderSide({ critMsg = null, pauseMsg = null, mailMsg = null, focus = null } = {}) {
+      const side = $('[data-side]');
+      const show = S.view === 'approved' || S.view === 'pending';
+      side.hidden = !show;
+      if (!show) return;
+      const lang = L();
+
+      // კრიტერიუმები
+      const crit = $('[data-crit]');
+      if (S.editOpen && crit.querySelector('#pc-edit')) S.draft = readEdit(crit.querySelector('#pc-edit'));
+      const toggle = h('button', { class: 'btn ghost gb', type: 'button', 'aria-expanded': String(S.editOpen), 'aria-controls': 'pc-edit', 'data-edit-toggle': '' }, S.editOpen ? tx('closeEdit') : tx('editCrit'));
+      toggle.addEventListener('click', () => {
+        if (S.editOpen) { S.editOpen = false; S.draft = null; } else S.editOpen = true;
+        renderSide({ focus: S.editOpen ? '#pc-edit input:not([disabled]), #pc-edit textarea' : '[data-edit-toggle]' });
+      });
+      const chips = criteriaChips(S.pub, lang);
+      crit.replaceChildren(
+        h('h2', { id: 'pc-crit-h' }, tx('critTitle')),
+        h('ul', { class: 'chips', 'data-criteria': '' }, ...chips.map((c) => h('li', { class: 'chip' }, c))),
+        toggle,
+        S.editOpen ? editForm() : null,
+        h('p', { class: critMsg ? `msg ${critMsg.ok ? 'ok' : 'err'}` : 'msg', role: 'status', 'data-crit-msg': '' }, critMsg?.text || ''));
+
+      // პაუზა (მხოლოდ დამტკიცებულზე)
+      const pause = $('[data-pause]');
+      pause.hidden = S.view !== 'approved';
+      if (S.view === 'approved') {
+        const ps = pauseState(S.pub);
+        const pmsg = h('p', { class: pauseMsg ? `msg ${pauseMsg.ok ? 'ok' : 'err'}` : 'msg', role: 'status', 'data-pause-msg': '' }, pauseMsg?.text || '');
+        let row;
+        if (ps.paused) {
+          const resume = h('button', { class: 'btn ghost gb', type: 'button', 'data-resume': '' }, tx('resume'));
+          resume.addEventListener('click', async () => {
+            resume.disabled = true;
+            const { error } = await api.resume();
+            if (error) { resume.disabled = false; pmsg.className = 'msg err'; pmsg.textContent = explain(error, L()); return; }
+            await loadPublisher();
+            renderSide({ pauseMsg: { ok: true, text: tx('resumedOk') }, focus: '[data-pause-btn]' });
+            await loadDeliveries(true);
+          });
+          row = h('div', { class: 'pc-row' }, h('span', { class: 'pill', 'data-k': 'warn', 'data-paused': '' }, pauseLabel(S.pub, lang)), resume);
+        } else {
+          const today = todayTbilisi();
+          const date = h('input', { id: 'pc-until', type: 'date', name: 'until', min: addDays(today, 1), max: addDays(today, 366) });
+          const go = h('button', { class: 'btn ghost gb', type: 'submit', 'data-pause-btn': '' }, tx('pauseBtn'));
+          row = h('form', { class: 'pc-row', novalidate: true }, h('div', { class: 'pc-date' }, h('label', { for: 'pc-until' }, tx('pauseUntil')), date), go);
+          row.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const r = pauseArgs(date.value, todayTbilisi(), L());
+            if (r.error) { pmsg.className = 'msg err'; pmsg.textContent = r.error; date.focus(); return; }
+            go.disabled = true;
+            const { error } = await api.pause(r.until);
+            if (error) { go.disabled = false; pmsg.className = 'msg err'; pmsg.textContent = explain(error, L()); return; }
+            await loadPublisher();
+            renderSide({ pauseMsg: { ok: true, text: tx('pausedOk') }, focus: '[data-resume]' });
+          });
+        }
+        pause.replaceChildren(h('h2', { id: 'pc-pause-h' }, tx('pauseTitle')), h('p', { class: 'small muted' }, tx('pauseNote')), row, pmsg);
+      }
+
+      // მეილის სიხშირე
+      const mail = $('[data-mail]');
+      const mmsg = h('p', { class: mailMsg ? `msg ${mailMsg.ok ? 'ok' : 'err'}` : 'msg', role: 'status', 'data-mail-msg': '' }, mailMsg?.text || '');
+      const cur = freqOf(S.pub);
+      const radios = freqOptions(lang).map((o) => {
+        const r = h('input', { type: 'radio', name: 'email_freq', value: o.value, checked: o.value === cur });
+        r.addEventListener('change', async () => {
+          if (!r.checked) return;
+          const { error } = await api.update({ email_freq: o.value });
+          if (error) { mmsg.className = 'msg err'; mmsg.textContent = explain(error, L()); mail.querySelector(`input[value="${cur}"]`).checked = true; return; }
+          S.pub = { ...S.pub, email_freq: o.value };
+          mmsg.className = 'msg ok'; mmsg.textContent = tx('freqSaved');
+        });
+        return h('label', {}, r, o.label);
+      });
+      mail.replaceChildren(h('h2', { id: 'pc-mail-h' }, tx('mailTitle')),
+        h('fieldset', { class: 'pc-freq', 'aria-labelledby': 'pc-mail-h' }, ...radios), mmsg);
+
+      if (focus) side.querySelector(focus)?.focus();
+    }
+
+    // ── ჩატვირთვა ──
+    async function loadPublisher() {
+      const { data, error } = await api.mine();
+      if (error) return false;
+      const v = cabinetView(data);
+      S.view = v.view; S.pub = v.pub;
+      return true;
+    }
+    async function loadDeliveries(redraw) {
+      const { data, error } = await api.deliveries();
+      if (error || !Array.isArray(data)) { say(tx('loadFail'), true); return; }
+      const before = new Map(S.deliveries.map((d) => [d.id, d]));
+      // seen0: „ნანახი“ ჩატვირთვისას. უკვე ნაჩვენები ბარათი თავის ჩანართში რჩება.
+      S.deliveries = data.map((d) => ({ ...d, seen0: before.has(d.id) ? before.get(d.id).seen0 : d.seen_at }));
+      if (redraw) { renderTabs(); renderCards(); }
+    }
+
+    function renderAll() {
+      renderHead();
+      renderGate();
+      const showList = S.view === 'approved';
+      $('[data-deliveries]').hidden = !showList;
+      if (showList) { renderTabs(); renderCards(); }
+      renderSide();
+    }
+
+    for (const b of root.querySelectorAll('[data-lang-key]')) {
+      b.addEventListener('click', () => {
+        S.lang = b.dataset.langKey;
+        try { localStorage.setItem(LANG_KEY, S.lang); } catch { /* პირადი რეჟიმი: მხოლოდ ამ ნახვაზე */ }
+        if (S.view === 'loading') return renderHead();
+        renderAll();
+        root.querySelector(`[data-lang-key="${S.lang}"]`)?.focus();
+      });
+    }
+
+    if (!supabase) { renderHead(); say(tx('offline')); }
+    else {
+      S.user = await currentUser();
+      if (!S.user) { S.view = 'guest'; renderHead(); say(''); renderGate(); }
+      else {
+        const ok = await loadPublisher();
+        if (!S.lang && S.pub?.lang) S.lang = S.pub.lang;
+        if (!ok) { renderHead(); say(tx('loadFail'), true); }
+        else {
+          if (S.view === 'approved') {
+            await loadDeliveries(false);
+            S.tab = firstTab(tabCounts(S.deliveries));
+          }
+          if (state.classList.contains('err')) { renderHead(); }
+          else { say(''); renderAll(); }
+        }
+      }
+    }
+  }
+</script>

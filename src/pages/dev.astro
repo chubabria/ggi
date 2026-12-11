@@ -32,6 +32,14 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
         <div class="list" data-game-list></div>
       </section>
 
+      <section id="publishers" data-pitch-links hidden>
+        <div class="section-head left"><h2 class="gh">გამომცემლები</h2><span class="small muted">თამაში თავისით მივა გამომცემლებთან, ვისაც მოერგება</span></div>
+        <div class="item">
+          <p>შეავსე pitch ერთხელ: GGI-ის გუნდი შეამოწმებს და გაუგზავნის გამომცემლებს, რომელთა კრიტერიუმებსაც თამაში ემთხვევა. პასუხები და საკონტაქტო აქვე ჩანს.</p>
+          <div class="row"><a class="btn gb gbp" href={url('/dev/pitch/')} data-pitch-link>გამომცემელს ვეძებ</a><a class="btn ghost gb" href={url('/dev/replies/')} data-replies-link>pitch-ების პასუხები</a></div>
+        </div>
+      </section>
+
       <section id="cards" data-my-cards hidden>
         <div class="section-head left"><h2 class="gh">ჩემი ბარათები</h2><span class="small muted">რაც გაგზავნე: ახალი თამაშები და შესწორებები</span></div>
         <div class="list" data-card-list></div>
@@ -555,6 +563,7 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
       $('[data-view]').hidden = false;
       $('[data-game-list]').replaceChildren(...mine.map((g) => gameCard(g, tests)));
       $('[data-my-games]').hidden = mine.length === 0;
+      $('[data-pitch-links]').hidden = mine.length === 0;
       $('[data-card-list]').replaceChildren(...cards.map(subCard));
       $('[data-my-cards]').hidden = cards.length === 0;
       fillNewCard();

@@ -87,12 +87,12 @@ describe('რამდენი ხანია ელოდება', () => {
 
 describe('ელოდება შენს გადაწყვეტილებას', () => {
   it('ადმინი ხედავს ყველა ტიპს, მოდერატორი მხოლოდ თავისას', () => {
-    expect(waitingView({}, {}, 2, NOW).rows.map((r) => r.id)).toEqual(['posts', 'claims', 'events', 'developers', 'cards', 'playtests']);
+    expect(waitingView({}, {}, 2, NOW).rows.map((r) => r.id)).toEqual(['posts', 'claims', 'events', 'developers', 'cards', 'playtests', 'publishers', 'pitches']);
     expect(waitingView({}, {}, 1, NOW).rows.map((r) => r.id)).toEqual(['posts', 'claims', 'playtests']);
   });
 
   it('ჯამი, ზოლის სიგანე და უძველესი', () => {
-    const v = waitingView({ posts: 2, claims: 4, events: 1, developers: 0, cards: 1, playtests: 0 },
+    const v = waitingView({ posts: 2, claims: 4, events: 1, developers: 0, cards: 1, playtests: 0, publishers: 0, pitches: 0 },
       { posts: ago(2 * D), claims: ago(20 * H), events: ago(5 * H), cards: ago(6 * H) }, 2, NOW);
     expect(v.total).toBe(8);
     expect(v.loaded).toBe(true);
@@ -105,6 +105,8 @@ describe('ელოდება შენს გადაწყვეტილ�
       ['developers', 0, 0, '', false],
       ['cards', 1, 25, '6 სთ', false],
       ['playtests', 0, 0, '', false],
+      ['publishers', 0, 0, '', false],
+      ['pitches', 0, 0, '', false],
     ]);
   });
 
@@ -181,7 +183,7 @@ describe('რიგი', () => {
     const list = [item('a', 'posts', H), item('b', 'claims', H), item('c', 'claims', H), item('d', 'cards', H), item('e', 'nope', H)];
     const admin = queueChips(list, 2, 'claims');
     expect(admin.map((c) => [c.id, c.n, c.pressed])).toEqual([
-      ['all', 4, false], ['posts', 1, false], ['claims', 2, true], ['events', 0, false], ['developers', 0, false], ['cards', 1, false], ['playtests', 0, false]]);
+      ['all', 4, false], ['posts', 1, false], ['claims', 2, true], ['events', 0, false], ['developers', 0, false], ['cards', 1, false], ['playtests', 0, false], ['publishers', 0, false], ['pitches', 0, false]]);
     expect(admin[0].label).toBe('ყველა');
     expect(admin[2].label).toBe('„მაქვს ეს თამაში“');
     const mod = queueChips(list, 1);

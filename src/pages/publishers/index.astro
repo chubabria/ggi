@@ -1,0 +1,207 @@
+---
+// გამომცემლების კატალოგი. დიზაინი: Publishers / PublishersMobile დაფები.
+// სია ბაზიდან მოდის ბრაუზერში (publisher_list, supabase/migrations/018_publishers.sql); ტექსტი მხოლოდ textContent-ით
+// იწერება. დალაგება ფულით არ იცვლება: ჯერ ვინც ახლა იღებს, მერე ანბანით (sortPublishers). ფილტრები მისამართშიც ინახება.
+import Base from '../../layouts/Base.astro';
+import { allGames } from '../../lib/content.js';
+import { GENRE_CODES, PLATFORMS, STAGES, OFFERS, TABS, TEXTS, RULES } from '../../lib/publishers.js';
+import { url } from '../../lib/url.js';
+import '../../styles/publishers-public.css';
+
+const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.name]));
+// pitch-ის გვერდს სხვა ნაწილი აწყობს: სანამ ის არ არსებობს, ბმული დეველოპერის კაბინეტზე მიდის.
+const hasPitch = Object.keys(import.meta.glob('../dev/pitch{.astro,/index.astro}')).length > 0;
+const pitchUrl = url(hasPitch ? '/dev/pitch/' : '/dev/');
+const joinUrl = url('/publishers/join/');
+const TILES = {
+  all: ['ქართული და უცხოური'], geo: ['საქართველოდან'], intl: ['სხვა ქვეყნებიდან'], open: ['ღია pitch-ებისთვის'],
+};
+const check = '<path d="M5 12.5l4.5 4.5L19 7.5"/>';
+const RULE_LINES = [
+  'თამაშს GGI-ის გუნდი ამოწმებს, სანამ გამომცემელს გაეგზავნება.',
+  RULES.free.ka,
+  'ადგილი კატალოგში და შერჩევა არ იყიდება: ჯერ ვინც ახლა იღებს, მერე ანბანით.',
+];
+---
+<Base title="გამომცემლები" path="/publishers/" description="გამომცემლები, რომლებიც ქართულ თამაშებს ეძებენ: კრიტერიუმები, შეთავაზებები და ვინ იღებს pitch-ებს ახლა.">
+  <div class="pub" data-catalog data-games={JSON.stringify(games)} data-view-url={url('/publishers/view/')}>
+    <section class="pub-hero">
+      <div>
+        <p class="pub-kicker">/// გეიმდევი</p>
+        <h1>{TEXTS.title.ka}</h1>
+        <p class="pub-lead">{TEXTS.subtitle.ka} <a href="#how">როგორ მუშაობს →</a></p>
+      </div>
+      <a class="pub-btn ghost gb" href={joinUrl}>{TEXTS.joinButton.ka}</a>
+    </section>
+
+    <section class="pub-devbar gx" data-devbar hidden aria-label="შენი თამაშები">
+      <p aria-live="polite"><b data-dev-lead></b> <span data-dev-detail></span></p>
+      <a class="pub-btn main gb gbp" href={pitchUrl}>{TEXTS.devButton.ka}<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+    </section>
+
+    <fieldset class="pub-tiles" data-tiles>
+      <legend class="sr-only">წარმომავლობა და სტატუსი</legend>
+      {Object.entries(TABS).map(([k, t]) => (
+        <button type="button" class:list={['pub-tile', 'gx', k]} data-tab={k} aria-pressed={k === 'all' ? 'true' : 'false'}>
+          <span class="t-name">{t.ka}<i aria-hidden="true"></i></span>
+          <b class="gn" data-n={k}>–</b>
+          <span class="t-sub">{TILES[k][0]}</span>
+        </button>
+      ))}
+    </fieldset>
+
+    <div class="pub-bar" role="search">
+      <div class="pub-q">
+        <label class="sr-only" for="pub-q">მოძებნე გამომცემელი</label>
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input id="pub-q" type="search" data-q placeholder="მოძებნე გამომცემელი…" maxlength="60" autocomplete="off" />
+      </div>
+      <button type="button" class="pub-more gb" data-more aria-expanded="false" aria-controls="pub-filters">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>ფილტრები<span class="pub-badge" data-badge hidden></span>
+      </button>
+      <fieldset class="pub-filters gx gs" id="pub-filters" data-filters>
+        <legend class="sr-only">ფილტრები</legend>
+        <span class="pub-sel">
+          <label class="sr-only" for="f-genre">ჟანრი</label>
+          <select id="f-genre" data-f="genre"><option value="">ყველა ჟანრი</option>{GENRE_CODES.map((g) => <option value={g}>{g}</option>)}</select>
+        </span>
+        <span class="pub-sel">
+          <label class="sr-only" for="f-platform">პლატფორმა</label>
+          <select id="f-platform" data-f="platform"><option value="">ყველა პლატფორმა</option>{Object.entries(PLATFORMS).map(([k, v]) => <option value={k}>{v.ka}</option>)}</select>
+        </span>
+        <span class="pub-sel">
+          <label class="sr-only" for="f-stage">სტადია</label>
+          <select id="f-stage" data-f="stage"><option value="">ყველა სტადია</option>{Object.entries(STAGES).map(([k, v]) => <option value={k}>{v.ka}</option>)}</select>
+        </span>
+        <span class="pub-sel">
+          <label class="sr-only" for="f-offer">რას გვთავაზობს</label>
+          <select id="f-offer" data-f="offer"><option value="">ყველა შეთავაზება</option>{Object.entries(OFFERS).map(([k, v]) => <option value={k}>{v.ka}</option>)}</select>
+        </span>
+      </fieldset>
+    </div>
+
+    <div class="pub-count">
+      <p aria-live="polite" data-count>იტვირთება…</p>
+      <span data-chips style="display: contents"></span>
+      <button type="button" class="pub-clear" data-clear hidden>გასუფთავება</button>
+    </div>
+
+    <p class="muted pub-state" data-state role="status"></p>
+    <div class="pub-none gx" data-none role="status" hidden>
+      <strong>{TEXTS.emptyFilter.ka}</strong>
+      <button type="button" class="gb" data-clear>ფილტრების მოხსნა</button>
+    </div>
+
+    <div class="pub-layout">
+      <div class="pub-main">
+        <div class="pub-grid" data-grid aria-label="გამომცემლები"></div>
+        <p class="pub-note" data-note hidden></p>
+      </div>
+      <aside class="pub-aside" aria-label="როგორ მუშაობს">
+        <section class="pub-box gx" id="how" aria-labelledby="how-h">
+          <h2 id="how-h">როგორ მუშაობს</h2>
+          <ol class="pub-steps">
+            <li><span class="n" aria-hidden="true">1</span><span><strong>გამომცემელი წერს კრიტერიუმებს</strong><span>ჟანრი, პლატფორმა, სტადია; გვერდი საჯაროა.</span></span></li>
+            <li><span class="n" aria-hidden="true">2</span><span><strong>დეველოპერი თამაშს ნიშნავს</strong><span>„გამომცემელს ვეძებ“: მასალას მხოლოდ შერჩეულები ნახავენ.</span></span></li>
+            <li><span class="n" aria-hidden="true">3</span><span><strong>დამთხვევა თავისით მიდის</strong><span>კაბინეტში ან კვირის მეილით; პასუხი სამი ღილაკია.</span></span></li>
+          </ol>
+        </section>
+        <section class="pub-joinbox gx" aria-labelledby="join-h">
+          <h2 id="join-h" class="pub-box-h">გამომცემელი ხარ?</h2>
+          <p>დაწერე, რას ეძებ, და შერჩეული ქართული თამაშები თავისით მოვა: კაბინეტში ან კვირაში ერთ მეილად.</p>
+          <a class="pub-btn main gb gbp" href={joinUrl}>დაემატე როგორც გამომცემელი</a>
+        </section>
+        <section class="pub-rules gx" aria-label="წესები">
+          <ul>
+            {RULE_LINES.map((r) => <li><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" set:html={check} /><span>{r}</span></li>)}
+          </ul>
+        </section>
+      </aside>
+    </div>
+  </div>
+</Base>
+
+<style>
+  .pub-joinbox h2 { margin: 0; font-size: 16px; font-weight: 700; color: var(--white); }
+</style>
+
+<script>
+  import { supabase, currentUser } from '../../lib/supabase.js';
+  import { publishersApi, filterPublishers, tabCounts } from '../../lib/publishers.js';
+  import { EMPTY, parseFilters, filterSearch, filterChips, filterCount, anyActive, cardView, countNoun, demoNote, viewHref, isPubSlug, devMatches, matchText } from '../../lib/publisher-view.js';
+  import { publisherCard } from '../../lib/publisher-dom.js';
+  import { h } from '../../lib/dom.js';
+
+  const root = document.querySelector('[data-catalog]');
+  if (root) {
+    const $ = (s) => root.querySelector(s);
+    const api = publishersApi(supabase);
+    let names = {};
+    try { names = JSON.parse(root.dataset.games) || {}; } catch { names = {}; }
+    const el = {
+      grid: $('[data-grid]'), count: $('[data-count]'), chips: $('[data-chips]'), clear: $('.pub-count [data-clear]'), none: $('[data-none]'),
+      state: $('[data-state]'), note: $('[data-note]'), q: $('[data-q]'), more: $('[data-more]'), filters: $('[data-filters]'), badge: $('[data-badge]'),
+      tabs: [...root.querySelectorAll('[data-tab]')], selects: [...root.querySelectorAll('select[data-f]')],
+    };
+    let all = [];
+    let loaded = false;
+    let f = parseFilters(location.search);
+
+    function render() {
+      for (const b of el.tabs) b.setAttribute('aria-pressed', String(b.dataset.tab === f.tab));
+      for (const s of el.selects) s.value = f[s.dataset.f];
+      if (el.q.value.trim() !== f.q.trim()) el.q.value = f.q;
+      const n = filterCount(f);
+      el.badge.hidden = n === 0;
+      el.badge.textContent = String(n);
+      el.clear.hidden = !anyActive(f);
+      el.chips.replaceChildren(...filterChips(f).map((c) => h('button', { type: 'button', class: 'pub-fchip', 'aria-label': c.aria, onclick: () => set({ [c.key]: '' }) },
+        c.label, h('span', { class: 'x', 'aria-hidden': 'true' }, '×'))));
+      history.replaceState(null, '', location.pathname + filterSearch(f) + location.hash);
+      if (!loaded) return;
+      const counts = tabCounts(all);
+      for (const b of root.querySelectorAll('[data-n]')) b.textContent = String(counts[b.dataset.n] ?? 0);
+      const list = filterPublishers(all, f);
+      el.grid.replaceChildren(...list.map((p) => publisherCard(cardView(p), viewHref(root.dataset.viewUrl, p.slug))));
+      el.count.replaceChildren(h('b', {}, String(list.length)), ` ${countNoun(all.length)}`);
+      el.none.hidden = list.length > 0 || all.length === 0;
+    }
+    const set = (patch) => { f = { ...f, ...patch }; render(); };
+
+    for (const b of el.tabs) b.addEventListener('click', () => set({ tab: b.dataset.tab }));
+    for (const s of el.selects) s.addEventListener('change', () => set({ [s.dataset.f]: s.value }));
+    el.q.addEventListener('input', () => set({ q: el.q.value }));
+    for (const b of root.querySelectorAll('[data-clear]')) b.addEventListener('click', () => { set({ ...EMPTY }); el.q.focus(); });
+    el.more.addEventListener('click', () => {
+      const open = el.more.getAttribute('aria-expanded') !== 'true';
+      el.more.setAttribute('aria-expanded', String(open));
+      el.filters.classList.toggle('open', open);
+    });
+    if (filterChips(f).length) { el.more.setAttribute('aria-expanded', 'true'); el.filters.classList.add('open'); }
+    render();
+
+    const { data, error } = await api.list();
+    if (error || !Array.isArray(data)) {
+      el.count.textContent = '';
+      el.state.textContent = 'გამომცემლების სია ახლა ვერ ჩაიტვირთა. სცადე გვერდის განახლება ცოტა ხანში.';
+    } else {
+      all = data.filter((p) => p && isPubSlug(p.slug) && typeof p.name === 'string');
+      loaded = true;
+      if (!all.length) el.state.textContent = 'კატალოგი ჯერ ცარიელია. პირველი გამომცემლები მალე გამოჩნდება.';
+      el.note.textContent = demoNote(all);
+      el.note.hidden = all.length === 0;
+      render();
+      // შესულ დეველოპერს: რამდენი მისი თამაში ემთხვევა ვის (ჟანრი და პლატფორმა; სტადია pitch-ის გვერდზე ირჩევა).
+      const user = await currentUser();
+      if (user && all.length) {
+        const { data: mine, error: e2 } = await api.pitchableGames();
+        const t = !e2 && Array.isArray(mine) ? matchText(devMatches(mine, all), names) : null;
+        if (t) {
+          $('[data-dev-lead]').textContent = t.lead;
+          $('[data-dev-detail]').textContent = t.detail;
+          $('[data-devbar]').hidden = false;
+        }
+      }
+    }
+  }
+</script>

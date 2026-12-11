@@ -94,6 +94,12 @@ export async function mockSupabase(page, { signedIn = false, db = {}, fail = {},
         if (/[.](jpg|png|webp|gif)$/.test(path)) return route.fulfill({ status: 200, headers: { ...CORS, 'content-type': 'image/png' }, body: PNG });
         return route.fulfill({ status: 200, headers: { ...CORS, 'content-type': 'application/pdf' }, body: '%PDF-1.4' });
       }
+      // პირადი ფაილის დროებითი ბმული (createSignedUrl): POST /storage/v1/object/sign/<ყუთი>/<ბილიკი>; calls-ში { storage: 'sign', path }.
+      if (method === 'POST' && path.startsWith('sign/')) {
+        calls.push({ method, storage: 'sign', path: path.slice(5), body });
+        if (fail['storage/sign']) return json(400, { statusCode: '400', error: 'Error', message: 'failed' });
+        return json(200, { signedURL: `/object/${path}?token=test-token` });
+      }
       const op = method === 'DELETE' ? 'remove' : 'upload';
       calls.push({ method, storage: op, path, body, type: req.headers()['content-type'] || '' });
       const bad = fail[`storage/${op}`];
