@@ -55,6 +55,7 @@
    "game:attack-and-loot",
    "game:bakery-manager",
    "game:border-officer",
+   "game:deadwood-hero-last-lumberjack",
    "game:gold-miner",
    "game:grow-and-sell-animal-farm",
    "game:highway-officer",
@@ -68,6 +69,7 @@
    "game:monster-truck",
    "game:my-flower-shop",
    "game:my-spa-resort",
+   "game:post-office-manager",
    "game:school-driver",
    "game:space-adventure",
    "game:taxi-manager",
@@ -75,7 +77,9 @@
    "game:wild-west-adventure"
   ],
   "f1zzi": [],
-  "felid-entertainment": [],
+  "felid-entertainment": [
+   "game:valiant-tactics"
+  ],
   "founder": [
    "game:abc-games-phonics-tracing",
    "game:baby-games-for-1-3-year-olds",
@@ -120,7 +124,9 @@
    "game:queue-queen"
   ],
   "lutor-games": [
+   "game:chain-melody-arrow-puzzle",
    "game:mountain-rescue-caucasus",
+   "game:train-wreck-rail-rage",
    "job:f0827bebe89b"
   ],
   "madmoa": [
@@ -139,11 +145,20 @@
   "nebitula-games": [
    "game:blotosis",
    "game:cineruption",
-   "game:inklination"
+   "game:coalheart",
+   "game:heliophobe",
+   "game:hourglass-rush",
+   "game:inklination",
+   "game:rem-rush",
+   "game:spin-down-to-last-pixel",
+   "game:zigzag-express"
   ],
   "nodari-kobakhidze": [],
   "ogd-one-guy-development": [],
-  "onyx-wings-studio": [],
+  "onyx-wings-studio": [
+   "game:mistcaller"
+  ],
+  "postred": [],
   "prilansera": [],
   "revolt-entertainment": [
    "game:gatekeeper-simulator-inner-circle",
