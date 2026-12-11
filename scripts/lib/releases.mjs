@@ -35,6 +35,10 @@ function valid(y, m, d) {
 
 export const appIds = (json) => [...new Set((json?.items ?? []).map((x) => /\/apps\/(\d+)\//.exec(x?.logo ?? '')?.[1]).filter(Boolean))];
 
+// სურათი მხოლოდ Steam-ის სერვერიდან: სხვა მისამართი კალენდარში არ ხვდება.
+const STEAM_CDN = /^https:\/\/[a-z0-9.-]+\.(?:steamstatic\.com|akamaihd\.net)\//;
+// ზრდასრულთა შიგთავსი (Steam-ის ნიშნები 1, 3, 4, ან 18+): კალენდარი ადამიანის ნახვის გარეშე ქვეყნდება, ამიტომ არ შედის.
+const adult = (d) => (d.content_descriptors?.ids ?? []).some((i) => [1, 3, 4].includes(Number(i))) || Number(d.required_age) >= 18;
 const https = (u) => { const s = String(u ?? ''); return /^https:\/\/[^\s"'<>\\]+$/.test(s) && s.length < 600 ? s : null; };
 
 // appdetails → კალენდრის ჩანაწერი. null = არ გვერგება (არ არის თამაში, თარიღი არ აქვს, სურათი არ აქვს, დემო).
@@ -43,7 +47,7 @@ export function releaseEntry(json, appId) {
   if (!d || d.type !== 'game' || !d.name || /(^|[^a-z])(prologue|demo|playtest|soundtrack)([^a-z]|$)/i.test(d.name)) return null;
   const when = parseSteamDate(d.release_date?.date);
   const image = https(d.header_image);
-  if (!when || !image) return null;
+  if (!when || !image || !STEAM_CDN.test(image) || adult(d)) return null;
   const p = d.platforms ?? {};
   const price = d.is_free === true ? 'უფასო' : clean(d.price_overview?.final_formatted, 16) || null;
   return {
@@ -99,7 +103,7 @@ export function validateReleases(list) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(e.date ?? '') || Number.isNaN(Date.parse(e.date))) p.push(`${at}: თარიღი`);
     if (!['day', 'month'].includes(e.precision)) p.push(`${at}: სიზუსტე`);
     if (typeof e.released !== 'boolean') p.push(`${at}: released`);
-    if (!https(e.image)) p.push(`${at}: სურათი`);
+    if (!https(e.image) || !STEAM_CDN.test(e.image)) p.push(`${at}: სურათი`);
     if (e.url !== `https://store.steampowered.com/app/${e.id}/`) p.push(`${at}: ბმული`);
     if (!Array.isArray(e.genres) || !Array.isArray(e.platforms)) p.push(`${at}: ჟანრი/პლატფორმა`);
   });

@@ -55,7 +55,7 @@ export const newsId = (url) => `n-${crypto.createHash('sha1').update(String(url)
 // ერთი და იგივე ამბავი ორი გამოცემიდან ერთხელ შედის; თემაზე მაქსიმუმ limits[topic].
 // published: უკვე გამოქვეყნებული ამბების წყაროს სათაურები (agents/news/titles.json), რომ იგივე ამბავი სხვა გამოცემიდან მეორედ არ მოვიდეს.
 export function pick(items, { seen = [], cutoff = 0, limits = {}, published = [] } = {}) {
-  const fresh = items.filter((it) => it.topic && new Date(it.date).getTime() > cutoff && !seen.includes(newsId(it.url)));
+  const fresh = items.filter((it) => it.topic && safeImage(it.url) &&new Date(it.date).getTime() > cutoff && !seen.includes(newsId(it.url)));
   const out = [];
   for (const it of rank(fresh)) {
     if ((limits[it.topic] ?? 0) <= out.filter((o) => o.topic === it.topic).length) continue;
@@ -119,12 +119,16 @@ export function withImage(md, image) {
 const LINK = /https?:\/\/|www\.|\b[a-z0-9-]{2,}\.(?:com|net|org|io|to|ru|cc|me|gg|se|tv|info|site|xyz)\b/i;
 // პლატფორმები, რომელთა სახელი თვითონაა მისამართი: ამბავში მათი ხსენება ბმული არ არის.
 const PLATFORM_NAMES = /\b(itch\.io|twitch\.tv)\b/gi;
+const MARKUP = /[<>`]|\]\(|!\[|\]:|\b(?:javascript|vbscript|data):/i;
 export function checkNewsText(finding, text) {
   const p = [...checkText(finding, text, { bodyMax: BODY_MAX }), ...checkDepth(finding, text)];
   if (text && typeof text === 'object' && text.skip !== true) {
     const all = [text.title, text.summary, text.body, ...(Array.isArray(text.tags) ? text.tags : [])].filter((x) => typeof x === 'string').join(' ');
     // ტექსტში მისამართი არ იწერება: ერთადერთი ბმული წყაროა, და ის კოდს გადმოაქვს. პირატობის ამბავში ეს ჩამოსატვირთ საიტებსაც ეხება.
     if (LINK.test(all.replace(PLATFORM_NAMES, ' '))) p.push('ტექსტში ბმული ან საიტის მისამართი არ იწერება');
+    // body გვერდზე Markdown-ად იხატება, იქ კი HTML და ბმული სრულდება. წყაროს ტექსტი უცხოა და აგენტს
+    // შეიძლება კოდი „გადმოაცემინოს“; ამბავს ადამიანი არ კითხულობს, ამიტომ ნიშნებს კოდი კრძალავს.
+    if (MARKUP.test([all, typeof text.game === 'string' ? text.game : ''].join(' '))) p.push('ტექსტში HTML, Markdown-ის ბმული/სურათი ან კოდის ნიშნები (< > ` ]( ![) არ იწერება');
   }
   return p;
 }
@@ -141,6 +145,8 @@ export function newsFileName(finding, taken = new Set()) {
 }
 // draft: false. gameLink-ს კოდი ამატებს (Steam-ის ზუსტი დამთხვევა), აგენტი ბმულს ვერ წერს.
 export function newsMarkdown(finding, text) {
+  // წყაროს ბმული გვერდზე href-ში ხვდება: მხოლოდ https (ფიდიდან javascript: ან სხვა სქემა არ გადის).
+  if (!safeImage(finding.url)) throw new Error(`წყაროს ბმული https არ არის: ${String(finding.url).slice(0, 80)}`);
   return ['---',
     `title: ${y(text.title.trim())}`, `date: ${finding.date}`, `summary: ${y(text.summary.trim())}`,
     `tags: ${JSON.stringify(text.tags.slice(0, 3).map((t) => String(t).trim()))}`, `topic: ${y(finding.topic)}`,
