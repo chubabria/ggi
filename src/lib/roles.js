@@ -5,6 +5,11 @@ import { describeSettingsLog } from './agent-settings.js';
 export const ROLE_RANK = { user: 0, moderator: 1, admin: 2, super_admin: 3 };
 export const ROLE_NAMES = { user: 'მომხმარებელი', moderator: 'მოდერატორი', admin: 'ადმინი', super_admin: 'სუპერ ადმინი' };
 
+// საკუთარ განაცხადს (დეველოპერის მოთხოვნა, ბარათი, გამომცემელი, pitch) წყვეტს მხოლოდ სუპერ ადმინი; დანარჩენ გუნდს
+// ის სხვასთან მიდის (020_admin_self_approve.sql). საკუთარი როლი, ქულა და ბეჯი ყველასთვის აკრძალულია.
+export const canDecideOwn = (rank) => rank >= ROLE_RANK.super_admin;
+export const SELF_OK = 'საკუთარი განაცხადია. სუპერ ადმინი თვითონ წყვეტს; ჟურნალში ცალკე აღინიშნება.';
+
 // რომელ როლებზე შეუძლია გადაყვანა myRank საფეხურის მქონეს იმ ადამიანისა, ვისი როლიცაა targetRole.
 // ადმინი (2): მომხმარებელი ↔ მოდერატორი. სუპერ ადმინი (3): პლუს ადმინი. შენს ტოლს ან ზემდგომს ვერ ეხები.
 export function assignableRoles(myRank, targetRole) {
@@ -50,7 +55,12 @@ export function logSubject(entry) {
 }
 
 // ჟურნალის ჩანაწერის დეტალი ერთ სტრიქონად. უცნობ მნიშვნელობას ისე აჩვენებს, როგორც არის.
-export function describeLog(entry, { roles = ROLE_NAMES, badges = {}, studios = {} } = {}) {
+// detail.self: სუპერ ადმინმა საკუთარი განაცხადი გადაწყვიტა (020_admin_self_approve.sql) — ჟურნალში ცალკე ჩანს.
+export function describeLog(entry, opts = {}) {
+  return describeDetail(entry, opts) + (entry?.detail?.self === true ? SELF_NOTE : '');
+}
+export const SELF_NOTE = ' — საკუთარი განაცხადი';
+function describeDetail(entry, { roles = ROLE_NAMES, badges = {}, studios = {} } = {}) {
   const d = entry?.detail || {};
   switch (entry?.action) {
     case 'review_hide': return d.reason ? ` — მიზეზი: ${d.reason}` : '';

@@ -299,6 +299,16 @@ test.describe('გუნდის გვერდი: დეველოპე�
     expect(rpc(calls, 'staff_studio_claims')).toEqual([]);
   });
 
+  test('სუპერ ადმინი საკუთარ მოთხოვნას თვითონ წყვეტს: ღილაკები ჩანს, გვერდით შენიშვნა', async ({ page }) => {
+    const calls = await mockSupabase(page, { signedIn: true, db: adminDb(3) });
+    await page.goto('/admin/#developers');
+    const own = card(page, 1);
+    await expect(own.locator('[data-self-ok]')).toHaveText('საკუთარი განაცხადია. სუპერ ადმინი თვითონ წყვეტს; ჟურნალში ცალკე აღინიშნება.');
+    await expect(own).not.toContainText('სხვა ადმინი');
+    await own.locator('[data-approve]').click();
+    await expect.poll(() => rpc(calls, 'decide_studio_claim').filter((b) => b?.cid)).toEqual([{ cid: C2, verdict: 'approved', p_reason: '' }]);
+  });
+
   test('ადმინის გვერდი გახსნისას ბაზას მთელ კატალოგს უგზავნის და მოთხოვნებს აჩვენებს', async ({ page }) => {
     const calls = await mockSupabase(page, { signedIn: true, db: adminDb(2) });
     await page.goto('/admin/#developers');

@@ -222,6 +222,27 @@ test.describe('გუნდის გვერდი: გამომცემ�
     await expect(page.locator('[data-queue-done]')).toHaveCount(0);
   });
 
+  test('სუპერ ადმინი საკუთარ pitch-სა და განაცხადს თვითონ წყვეტს; ჟურნალში ცალკე ჩანს', async ({ page }) => {
+    const d = liveDb(3, {
+      'rpc/staff_pitches': [pitch({ user_id: USER.id })],
+      'rpc/staff_publishers': [publisher({ owner_id: USER.id, owner_username: 'tester', delivery: 'account' })],
+    });
+    d.mod_log = [{ id: 9, actor_id: USER.id, action: 'pitch_approve', target_user: USER.id, detail: { pitch: X1, game: 'hellven', count: 1, excluded: 0, self: true }, created_at: '2026-12-03T10:00:00Z' }];
+    const calls = await mockSupabase(page, { signedIn: true, db: d });
+    await page.goto('/admin/#queue');
+    const own = item(page, `pitches:${X1}`);
+    await expect(own.locator('[data-q-self-ok]')).toHaveText('საკუთარი განაცხადია. სუპერ ადმინი თვითონ წყვეტს; ჟურნალში ცალკე აღინიშნება.');
+    await expect(own.locator('[data-q-self]')).toHaveCount(0);
+    const pub = item(page, `publishers:${PUB}`);
+    await expect(pub.locator('[data-q-self-ok]')).toHaveText('საკუთარი განაცხადია. სუპერ ადმინი თვითონ წყვეტს; ჟურნალში ცალკე აღინიშნება.');
+    await expect(pub.getByRole('button', { name: 'დამტკიცება' })).toBeVisible();
+    await own.getByRole('button', { name: 'დამტკიცება და გაგზავნა' }).click();
+    await expect.poll(() => rpc(calls, 'decide_pitch').map((b) => b.p_verdict)).toEqual(['approved']);
+    await expect(page.locator(`[data-queue-done="pitches:${X1}"]`)).toBeVisible();
+    await page.goto('/admin/#log');
+    await expect(page.locator('[data-log] [data-log-row="pitch_approve"]').first()).toContainText('— საკუთარი განაცხადი');
+  });
+
   test('ვერ ჩატვირთული სია ნულად არ ჩანს', async ({ page }) => {
     await mockSupabase(page, { signedIn: true, db: db(2), fail: { 'rpc/staff_pitches': { status: 500, message: 'boom' } } });
     await page.goto('/admin/#queue');
