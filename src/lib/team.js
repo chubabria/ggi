@@ -2,21 +2,21 @@
 // ვის რა შეუძლია, წყვეტს ბაზა; min აქ მხოლოდ იმას ამბობს, ვის უჩანს მენიუს პუნქტი (1 მოდერატორი, 2 ადმინი).
 
 // მენიუ რიგით. group: ჯგუფის სათაური. href: ცალკე გვერდი; დანარჩენი გუნდის გვერდის ხედია (#id).
-// wait: რიგის ტიპი, რომლის რიცხვიც პუნქტთან ჩანს.
+// wait: 'all' ნიშნავს, რომ პუნქტთან ჩანს, სულ რამდენი რამ ელოდება გადაწყვეტილებას. kicker: ზედა წარწერა, თუ ჯგუფის სახელი არ არის.
 export const NAV = [
   { id: 'dashboard', label: 'დეშბორდი', min: 1 },
+  { id: 'queue', label: 'რიგი', min: 1, wait: 'all', kicker: 'მოდერაცია' },
   { id: 'analytics', label: 'ანალიტიკა', min: 2, href: '/admin/analytics/' },
   { group: 'კონტენტი' },
   { id: 'reviews', label: 'რევიუები', min: 1 },
-  { id: 'posts', label: 'პოსტები და კომენტარები', min: 1, wait: 'posts' },
-  { id: 'events', label: 'ივენთები', min: 2, wait: 'events' },
-  { id: 'playtests', label: 'ტესტირება', min: 1, wait: 'playtests' },
-  { id: 'cards', label: 'თამაშის ბარათები', min: 2, wait: 'cards' },
+  { id: 'posts', label: 'პოსტები და კომენტარები', min: 1 },
+  { id: 'events', label: 'ივენთები', min: 2 },
+  { id: 'playtests', label: 'ტესტირება', min: 1 },
+  { id: 'cards', label: 'თამაშის ბარათები', min: 2 },
   { id: 'slides', label: 'სლაიდები', min: 2 },
   { group: 'ხალხი' },
   { id: 'users', label: 'მომხმარებლები', min: 1 },
-  { id: 'claims', label: '„მაქვს ეს თამაში“', min: 1, wait: 'claims' },
-  { id: 'developers', label: 'დეველოპერები', min: 2, wait: 'developers' },
+  { id: 'developers', label: 'დეველოპერები', min: 2 },
   { id: 'rewards', label: 'ჯილდოები', min: 2 },
   { group: 'სისტემა' },
   { id: 'agents', label: 'აგენტები', min: 2 },
@@ -30,26 +30,60 @@ export const VIEWS = (() => {
   for (const item of NAV) {
     if (item.group) { group = item.group; continue; }
     if (item.href) continue;
-    out[item.id] = { title: item.label, kicker: `/// ${group}`, min: item.min };
+    out[item.id] = { title: item.label, kicker: `/// ${item.kicker || group}`, min: item.min };
   }
   return out;
 })();
 
 // მისამართის # ნაწილიდან ხედი. უცნობი ან ამ როლისთვის დახურული ხედი დეშბორდზე ბრუნდება.
+// რიგს ტიპიც შეიძლება ახლდეს: #queue/claims (იხ. queueKind).
 export function viewOf(hash, rank = 1) {
-  const id = String(hash || '').replace(/^#/, '');
+  const id = String(hash || '').replace(/^#/, '').split('/')[0];
   return Object.hasOwn(VIEWS, id) && rank >= VIEWS[id].min ? id : 'dashboard';
 }
 
-// რიგის ტიპები იმ რიგით, როგორც დეშბორდზე ჩანს. view: სად იხსნება.
+// რიგის ტიპები იმ რიგით, როგორც დეშბორდზე და რიგის ფილტრში ჩანს. color: ტიპის ნიშნის ფერი ბარათზე.
 export const WAITING = [
-  { id: 'posts', name: 'შეტყობინებები', view: 'posts', min: 1 },
-  { id: 'claims', name: '„მაქვს ეს თამაში“', view: 'claims', min: 1 },
-  { id: 'events', name: 'ივენთები', view: 'events', min: 2 },
-  { id: 'developers', name: 'დეველოპერები', view: 'developers', min: 2 },
-  { id: 'cards', name: 'თამაშის ბარათები', view: 'cards', min: 2 },
-  { id: 'playtests', name: 'ტესტის ანგარიშები', view: 'playtests', min: 1 },
+  { id: 'posts', name: 'შეტყობინებები', color: '#e76624', min: 1 },
+  { id: 'claims', name: '„მაქვს ეს თამაში“', color: '#338ced', min: 1 },
+  { id: 'events', name: 'ივენთები', color: '#00a888', min: 2 },
+  { id: 'developers', name: 'დეველოპერები', color: '#d28e05', min: 2 },
+  { id: 'cards', name: 'თამაშის ბარათები', color: '#e24d8b', min: 2 },
+  { id: 'playtests', name: 'ტესტის ანგარიშები', color: '#9887ef', min: 1 },
 ];
+
+// ── რიგი: ყველა ტიპი ერთ სიაში, ჯერ ყველაზე ძველი ──────────────────────────────
+
+// რომელი ტიპია არჩეული მისამართში (#queue/claims). უცნობი, ამ როლისთვის დახურული ან სხვა ხედი: 'all'.
+export function queueKind(hash, rank = 1) {
+  const [view, kind] = String(hash || '').replace(/^#/, '').split('/');
+  const found = view === 'queue' ? WAITING.find((k) => k.id === kind) : null;
+  return found && rank >= found.min ? found.id : 'all';
+}
+export const queueHash = (kind) => (kind && kind !== 'all' ? `#queue/${kind}` : '#queue');
+
+// ძველიდან ახლისკენ. უთარიღო ბოლოშია; ტოლი თარიღის შემთხვევაში რიგი არ იცვლება.
+export function sortQueue(items) {
+  const time = (i) => { const t = new Date(i?.at).getTime(); return i?.at && !Number.isNaN(t) ? t : Infinity; };
+  return (Array.isArray(items) ? items : []).map((item, n) => ({ item, n, t: time(item) }))
+    .sort((a, b) => (a.t === b.t ? a.n - b.n : a.t < b.t ? -1 : 1)).map((x) => x.item);
+}
+
+// ფილტრის ღილაკები: „ყველა“ და ამ როლის ტიპები, თავ-თავისი რიცხვით. items: რაც ჯერ ელოდება.
+export function queueChips(items, rank = 1, picked = 'all') {
+  const list = Array.isArray(items) ? items : [];
+  const kinds = WAITING.filter((k) => rank >= k.min);
+  const mine = list.filter((i) => kinds.some((k) => k.id === i.kind));
+  return [{ id: 'all', label: 'ყველა', n: mine.length, pressed: picked === 'all' },
+    ...kinds.map((k) => ({ id: k.id, label: k.name, n: mine.filter((i) => i.kind === k.id).length, pressed: picked === k.id }))];
+}
+
+// ბარათის წარწერა: „ელოდება 4 დღე“; old: ორ დღეზე მეტია (ყვითლად და მსხვილად ჩანს).
+export function waitText(at, now = Date.now()) {
+  const age = ageText(at, now);
+  if (!age) return { text: '', old: false };
+  return { text: age === 'ახლახან' ? 'ახლახან შემოვიდა' : `ელოდება ${age}`, old: now - new Date(at).getTime() >= OLD_AFTER };
+}
 
 const MIN = 60 * 1000;
 const HOUR = 60 * MIN;
@@ -88,7 +122,7 @@ export function waitingView(counts = {}, since = {}, rank = 1, now = Date.now())
     const known = Number.isInteger(counts[k.id]);
     const at = n(k) ? since[k.id] || null : null;
     return {
-      id: k.id, name: k.name, view: k.view, known, failed: counts[k.id] === null, n: n(k),
+      id: k.id, name: k.name, known, failed: counts[k.id] === null, n: n(k),
       w: max ? Math.round((n(k) / max) * 100) : 0,
       age: at ? ageText(at, now) : '',
       old: Boolean(at) && now - new Date(at).getTime() >= OLD_AFTER,

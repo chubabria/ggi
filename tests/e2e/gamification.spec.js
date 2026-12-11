@@ -178,15 +178,17 @@ test.describe('„მაქვს ეს თამაში“', () => {
         { user_id: USER.id, game_slug: 'they', note: 'ჩემი', status: 'pending', created_at: '2026-12-03T10:00:00Z' },
       ],
     } });
-    await page.goto('/admin/#claims');
-    await expect(page.locator('[data-claim]')).toHaveCount(3);
-    await expect(page.locator('[data-claim="hellven"]')).toContainText('steamcommunity.com/id/gamer');
+    // განაცხადები გუნდის გვერდის რიგშია (დეტალური ტესტი: admin-queue.spec.js).
+    await page.goto('/admin/#queue/claims');
+    const claim = (slug, uid = OTHER.id) => page.locator(`[data-queue-item="claims:${uid}:${slug}"]`);
+    await expect(page.locator('[data-queue-item]')).toHaveCount(3);
+    await expect(claim('hellven')).toContainText('steamcommunity.com/id/gamer');
     expect(await page.evaluate(() => window.__xss)).toBeUndefined();
-    await expect(page.locator('[data-claim="they"]').getByRole('button')).toHaveCount(0);
-    await page.locator('[data-claim="hellven"]').getByRole('button', { name: 'დადასტურება' }).click();
+    await expect(claim('they', USER.id).getByRole('button')).toHaveCount(0);
+    await claim('hellven').getByRole('button', { name: 'დადასტურება' }).click();
     const decided = () => calls.filter((c) => c.table === 'rpc/decide_claim').map((c) => c.body);
     await expect.poll(decided).toEqual([{ target: OTHER.id, slug: 'hellven', ok: true }]);
-    await page.locator('[data-claim="sunrise"]').getByRole('button', { name: 'უარყოფა' }).click();
+    await claim('sunrise').getByRole('button', { name: 'უარყოფა' }).click();
     await expect.poll(() => decided()[1]).toEqual({ target: OTHER.id, slug: 'sunrise', ok: false });
   });
 });

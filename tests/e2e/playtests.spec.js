@@ -552,7 +552,9 @@ test.describe('გუნდის გვერდი: ტესტირებ�
     await expect(row(page, 'sunrise')).toContainText('დახურულია');
 
     await a.locator('[data-show-reports]').click();
-    expect(args(calls, 'staff_reports')).toEqual([{ pid: T1 }]);
+    // რიგიც კითხულობს იმ ტესტის ანგარიშებს, რომელსაც ახალი აქვს; დახურულ, ახლის გარეშე ტესტს არავინ კითხულობს.
+    expect(args(calls, 'staff_reports').length).toBeGreaterThan(0);
+    expect(args(calls, 'staff_reports').every((b) => b.pid === T1)).toBe(true);
     const r = a.locator('[data-report="gamer_one"]');
     await expect(r).toContainText('კარი არ იღება <img');
     await expect(r).toContainText('1 სთ 30 წთ');

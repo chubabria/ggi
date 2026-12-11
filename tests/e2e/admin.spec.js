@@ -219,7 +219,7 @@ test.describe('გუნდის გვერდი: მენიუ და ხ
     await page.goto('/admin/#rewards');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('დეშბორდი');
     expect(await shown(page)).toEqual(['dashboard']);
-    await expect(nav(page).getByRole('link')).toHaveText(['დეშბორდი', 'რევიუები', /^პოსტები და კომენტარები/, 'ტესტირება', 'მომხმარებლები', /^„მაქვს ეს თამაში“/, 'ჟურნალი']);
+    await expect(nav(page).getByRole('link')).toHaveText(['დეშბორდი', /^რიგი/, 'რევიუები', 'პოსტები და კომენტარები', 'ტესტირება', 'მომხმარებლები', 'ჟურნალი']);
     await expect(page.locator('[data-waiting-row]')).toHaveCount(3);
   });
 
@@ -249,16 +249,15 @@ test.describe('გუნდის გვერდი: მენიუ და ხ
     await expect(row('claims')).toHaveText(/„მაქვს ეს თამაში“\s*2\s*5 სთ/);
     await expect(row('events')).toHaveText(/ივენთები\s*0/);
     await expect(page.locator('[data-waiting-none]')).toBeHidden();
-    // მენიუში რიცხვი მხოლოდ იქ ჩანს, სადაც რამე ელოდება.
-    await expect(nav(page).locator('[data-badge]:visible')).toHaveText(['1', '2']);
-    await expect(nav(page).locator('[data-badge="posts"]')).toHaveText('1');
-    await expect(nav(page).locator('[data-badge="claims"]')).toHaveText('2');
+    // მენიუში ერთი რიცხვია, „რიგთან“: სულ რამდენი ელოდება.
+    await expect(nav(page).locator('[data-badge]:visible')).toHaveText(['3']);
+    await expect(nav(page).getByRole('link', { name: /^რიგი/ })).toHaveText('რიგი3');
 
     await row('claims').click();
-    await expect(page).toHaveURL(/\/admin\/#claims$/);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('„მაქვს ეს თამაში“');
-    await expect(page.locator('[data-claim]')).toHaveCount(2);
-    await expect(page.locator('[data-claim]').first()).toBeVisible();
+    await expect(page).toHaveURL(/\/admin\/#queue\/claims$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('რიგი');
+    await expect(page.locator('[data-queue-item]')).toHaveCount(2);
+    await expect(page.locator('[data-queue-item]').first()).toBeVisible();
   });
 
   test('გადაწყვეტილების შემდეგ რიცხვი მცირდება; ცარიელ რიგზე ჩანს, რომ ყველაფერი განხილულია', async ({ page }) => {

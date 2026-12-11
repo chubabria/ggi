@@ -1,6 +1,7 @@
 ---
 // გუნდის გვერდი: რევიუებისა და პოსტების მოდერაცია, ქულები და ბეჯები, როლები, ჯილდოები, ტესტირება, მოქმედებების ჟურნალი.
 // ერთი გვერდია რამდენიმე ხედით: მარცხნივ გუნდის მენიუ (TeamNav), მისამართის # ნაწილი ირჩევს, რომელი განყოფილება ჩანს (src/lib/team.js).
+// „რიგი“ აჩვენებს ყველაფერს, რაც გადაწყვეტილებას ელოდება (ექვსი ტიპი ერთ სიაში); განყოფილებებში რჩება ისტორია და ფორმები.
 // ვის რა შეუძლია, წყვეტს ბაზა (supabase/migrations/002_roles.sql, 006_rewards.sql, 007_playtests.sql, 008_posts.sql); აქ მხოლოდ ღილაკები ჩანს ან იმალება.
 import '../styles/team.css';
 import Base from '../layouts/Base.astro';
@@ -44,9 +45,28 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
               <h2>ელოდება შენს გადაწყვეტილებას</h2>
               <p class="waiting-total"><b data-waiting-total>…</b><span class="waiting-oldest" data-waiting-oldest hidden></span></p>
             </div>
+            <a class="waiting-open" href="#queue" data-open-queue>რიგის გახსნა <span aria-hidden="true">→</span></a>
           </div>
           <div class="waiting-rows" data-waiting-rows></div>
-          <p class="small muted" data-waiting-none hidden>ყველაფერი განხილულია. ახალი შემოსული აქ თავისით გამოჩნდება.</p>
+          <p class="small muted" data-waiting-none hidden>ყველაფერი განხილულია. ახალი შემოსული გვერდის განახლების შემდეგ გამოჩნდება.</p>
+        </div>
+      </section>
+
+      {/* რიგი: ყველაფერი, რაც გადაწყვეტილებას ელოდება, ერთ სიაში, ჯერ ყველაზე ძველი. ბარათებს სკრიპტი ხატავს იმავე სიებიდან,
+          რასაც განყოფილებები იყენებს; განყოფილებებში რჩება ისტორია (დამალული, განხილული) და ფორმები. */}
+      <section id="queue" data-queue>
+        <div class="queue-head">
+          <p class="team-lead"><b data-queue-left>…</b> ელოდება გადაწყვეტილებას · ჯერ ყველაზე ძველი</p>
+          <a class="queue-hidden" href="#posts" data-queue-hidden>დამალული ნაწერები</a>
+        </div>
+        <div class="queue-kinds" role="group" aria-label="ტიპი" data-queue-kinds></div>
+        <div class="queue-cols">
+          <div class="queue-list" data-queue-list></div>
+          <aside class="queue-side">
+            <h2>ბოლო მოქმედებები</h2>
+            <div class="queue-recent" data-queue-recent></div>
+            <a href="#log">მთელი ჟურნალი <span aria-hidden="true">→</span></a>
+          </aside>
         </div>
       </section>
 
@@ -78,11 +98,6 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
       <section id="events" data-events-admin hidden>
         <div class="section-head left"><h2>ივენთები</h2><span class="small muted">წევრების დამატებული ივენთები: აქვეყნებს, უარყოფს და მალავს ადმინი</span></div>
         <div class="list" data-event-queue></div>
-      </section>
-
-      <section id="claims">
-        <div class="section-head left"><h2>„მაქვს ეს თამაში“</h2><span class="small muted">განსახილველი განაცხადები</span></div>
-        <div class="list" data-claims></div>
       </section>
 
       <section id="users">
@@ -211,6 +226,9 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
   [data-admin] .waiting-total b { font: 700 56px/1 var(--mono); letter-spacing: -2px; color: var(--white); }
   [data-admin] .waiting-oldest { font-size: 14px; font-weight: 600; color: var(--muted); }
   [data-admin] .waiting-oldest.old { color: var(--warn); }
+  [data-admin] .waiting-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 20px; }
+  [data-admin] .waiting-open { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 20px; border-radius: 10px; background: var(--red); color: var(--white); font-weight: 700; }
+  [data-admin] .waiting-open:hover { background: #f02d3b; text-decoration: none; }
   [data-admin] .waiting-rows { display: flex; flex-direction: column; gap: 2px; }
   [data-admin] .waiting-rows a { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(24px, 1fr) auto; align-items: center; gap: 12px; min-height: 44px; margin: 0 -10px; padding: 0 10px; border-radius: 8px; color: var(--text); font-size: 14px; line-height: 1.3; }
   [data-admin] .waiting-rows a:hover { background: #181a20; text-decoration: none; }
@@ -220,6 +238,65 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
   [data-admin] .waiting-n b { font: 700 15px var(--mono); color: var(--white); }
   [data-admin] .waiting-n span { min-width: 52px; text-align: right; font-size: 12px; color: var(--muted); }
   [data-admin] .waiting-n span.old { color: var(--warn); font-weight: 700; }
+
+  /* რიგი */
+  [data-admin] .queue-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px; }
+  [data-admin] .queue-head .team-lead { margin: 0; }
+  [data-admin] .queue-head .team-lead b { color: var(--white); }
+  [data-admin] .queue-hidden { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid var(--line2); border-radius: 10px; color: var(--white); font-size: 14px; font-weight: 600; }
+  [data-admin] .queue-hidden:hover { background: var(--panel2); text-decoration: none; }
+  [data-admin] .queue-kinds { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+  [data-admin] .queue-kinds button { flex: none; display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; background: var(--panel); border: 1px solid #2c303a; border-radius: 999px; color: var(--text); font: 600 14px var(--font); white-space: nowrap; cursor: pointer; }
+  [data-admin] .queue-kinds button span { font-size: 12px; opacity: .85; }
+  [data-admin] .queue-kinds button:hover { border-color: var(--line2); }
+  [data-admin] .queue-kinds button[aria-pressed="true"] { background: #ecedf0; border-color: #ecedf0; color: #0d0e12; }
+  [data-admin] .queue-cols { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 20px; margin-top: 18px; }
+  [data-admin] .queue-list { flex: 999 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+  [data-admin] .queue-list > .msg { margin: 0; }
+  [data-admin] .queue-side { flex: 1 1 280px; min-width: 0; }
+  [data-admin] .queue-side h2 { margin: 0; font: 700 15px var(--font); color: var(--white); }
+  [data-admin] .queue-side > a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-top: 6px; font-size: 14px; font-weight: 600; color: var(--hot); }
+  [data-admin] .queue-recent { margin-top: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 6px 20px; }
+  [data-admin] .queue-recent p { margin: 0; padding: 12px 0; border-bottom: 1px solid #22252e; font-size: 13px; overflow-wrap: anywhere; }
+  [data-admin] .queue-recent p:last-child { border-bottom: 0; }
+  [data-admin] .q-card { box-sizing: border-box; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+  [data-admin] .q-card p { margin: 0; overflow-wrap: anywhere; }
+  [data-admin] .q-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+  [data-admin] .q-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  [data-admin] .q-kind { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border: 1px solid #2c303a; border-radius: 999px; background: #1a1c23; color: var(--text); font-size: 12px; font-weight: 700; }
+  [data-admin] .q-kind i { width: 8px; height: 8px; border-radius: 2px; background: var(--c, var(--muted)); }
+  [data-admin] .q-tag { padding: 3px 10px; border: 1px solid #2c303a; border-radius: 999px; font-size: 12px; color: var(--soft); }
+  [data-admin] .q-age { font-size: 13px; color: var(--muted); }
+  [data-admin] .q-age.old { color: var(--warn); font-weight: 700; }
+  [data-admin] .q-who { font-size: 15px; line-height: 1.4; }
+  [data-admin] .q-who a, [data-admin] .q-who b { font-weight: 700; color: var(--white); }
+  [data-admin] .q-who .arrow { color: var(--muted); }
+  [data-admin] .q-meta { margin-top: -6px; font-size: 13px; color: var(--muted); }
+  [data-admin] .q-body { padding: 12px 14px; border-radius: 10px; background: #0d0e12; font-size: 14px; color: var(--soft); white-space: pre-wrap; overflow-wrap: anywhere; }
+  [data-admin] .q-body dl { margin: 0; }
+  [data-admin] .q-body dt { margin-top: 10px; font-size: 13px; font-weight: 600; color: var(--text); }
+  [data-admin] .q-body dt:first-child { margin-top: 0; }
+  [data-admin] .q-body dd { margin: 2px 0 0; }
+  [data-admin] .q-flags { font-size: 13px; }
+  [data-admin] .q-flags strong { color: var(--warn); }
+  [data-admin] .q-flags ul { margin: 6px 0 0; padding-left: 26px; color: var(--soft); overflow-wrap: anywhere; }
+  [data-admin] .q-diff { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--soft); overflow-wrap: anywhere; }
+  [data-admin] .q-diff b { color: var(--white); }
+  [data-admin] .q-note { font-size: 13px; color: var(--muted); }
+  [data-admin] .q-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 4px; }
+  [data-admin] .q-actions .btn { min-height: 44px; padding: 0 18px; border-radius: 10px; font-size: 14px; font-weight: 700; }
+  [data-admin] .q-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 10px; font-size: 14px; font-weight: 600; color: var(--hot); }
+  [data-admin] .q-ask { flex: 1 1 100%; display: flex; flex-direction: column; gap: 8px; }
+  [data-admin] .q-ask label { font-size: 13px; font-weight: 600; color: var(--soft); }
+  [data-admin] .q-ask-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  [data-admin] .q-ask input { flex: 1 1 220px; min-width: 0; height: 44px; box-sizing: border-box; padding: 0 14px; background: #0d0e12; border: 1px solid var(--line2); border-radius: 10px; color: var(--white); font: inherit; font-size: 14px; }
+  [data-admin] .q-done { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 16px; border: 1px solid #1f4a34; border-radius: 12px; background: #10271c; font-size: 14px; color: #c9e9d8; overflow-wrap: anywhere; }
+  [data-admin] .q-done > span { flex: 1 1 200px; min-width: 0; }
+  [data-admin] .q-done b { color: var(--white); }
+  [data-admin] .q-done small { font-size: 12px; color: #9cc4b0; }
+  [data-admin] .q-empty { padding: 36px 20px; border: 1px dashed #343844; border-radius: 16px; text-align: center; display: grid; gap: 4px; }
+  [data-admin] .q-empty b { color: var(--white); }
+  [data-admin] .q-empty span { font-size: 14px; color: var(--muted); }
   [data-admin] .list { display: grid; gap: 12px; }
   [data-admin] [data-slide-form] { margin-top: 12px; }
   [data-admin] .item { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; display: grid; gap: 10px; }
@@ -275,7 +352,7 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
   import { SPEC, clean, fromForm, aliasesText, changes } from '../lib/agent-settings.js';
   import { kindName as eventKind, queueParts as eventParts, dateRange } from '../lib/events.js';
   import { SLIDE_KINDS, slideArgs, explain as explainSlide } from '../lib/slides.js';
-  import { VIEWS, WAITING, viewOf, waitingView, oldest, badgeText } from '../lib/team.js';
+  import { VIEWS, WAITING, viewOf, waitingView, oldest, badgeText, queueKind, queueHash, sortQueue, queueChips, waitText } from '../lib/team.js';
 
   const root = document.querySelector('[data-admin]');
   const $ = (s) => root.querySelector(s);
@@ -335,20 +412,139 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
     function setWaiting(kind, n, dates = []) {
       waitCount[kind] = n;
       waitSince[kind] = oldest(dates);
-      for (const b of root.querySelectorAll(`[data-badge="${kind}"]`)) { b.textContent = badgeText(n); b.hidden = !b.textContent; }
       const v = waitingView(waitCount, waitSince, rank);
+      for (const b of root.querySelectorAll('[data-badge="all"]')) { b.textContent = badgeText(v.total); b.hidden = !b.textContent; }
       $('[data-waiting-total]').textContent = v.loaded ? String(v.total) : '…';
       const old = $('[data-waiting-oldest]');
       old.hidden = !v.oldest;
       old.textContent = v.oldest ? `ყველაზე ძველი: ${v.oldest}` : '';
       old.classList.toggle('old', v.oldestOld);
       $('[data-waiting-none]').hidden = !(v.loaded && v.total === 0);
-      $('[data-waiting-rows]').replaceChildren(...v.rows.map((r) => h('a', { href: `#${r.view}`, 'data-waiting-row': r.id },
+      $('[data-waiting-rows]').replaceChildren(...v.rows.map((r) => h('a', { href: queueHash(r.id), 'data-waiting-row': r.id },
         h('span', {}, r.name),
         h('span', { class: 'waiting-bar', 'aria-hidden': 'true' }, h('i', { style: `width:${r.w}%` })),
         h('span', { class: 'waiting-n' }, h('b', {}, r.known ? String(r.n) : r.failed ? '—' : '…'), h('span', { class: r.old ? 'old' : '' }, r.failed ? 'ვერ ჩაიტვირთა' : r.age)))));
     }
+
+    // ── რიგი: ყველა ტიპი ერთ სიაში ──
+    // ყოველი სია თავის განსახილველ ჩანაწერებს აქ აცხადებს (setQueue); ჩანაწერს აქვს რა ჩანს (view) და რას აკეთებს ორი ღილაკი.
+    const queue = {}; // ტიპი → [ჩანაწერი] | null (ვერ ჩაიტვირთა) | undefined (იტვირთება)
+    const doneRows = new Map(); // გასაღები → გადაწყვეტილის სტრიქონი: გვერდის განახლებამდე თავის ადგილას რჩება
+    const cardEls = new Map(); // გასაღები → { sig, el }: სიის განახლებისას უცვლელი ბარათი იგივე რჩება (დაწყებული მიზეზი არ იკარგება)
+    function setQueue(kind, items) {
+      queue[kind] = items;
+      if (items) for (const i of items) doneRows.delete(i.key);
+      setWaiting(kind, items ? items.length : items, items ? items.map((i) => i.at) : []);
+      drawQueue();
+    }
+    const linked = (x, attrs = {}) => (x.href ? h('a', { href: x.href, ...attrs }, x.text) : h('b', attrs, x.text));
+    function doneRow(i) {
+      return h('div', { class: 'q-done', role: 'status', 'data-queue-done': i.key, 'data-kind': i.kind },
+        h('span', {}, h('b', {}, i.result), ` · ${i.label}: ${i.where}`), h('small', {}, 'ჩაიწერა ჟურნალში'));
+    }
+    function queueCard(it) {
+      const v = it.view;
+      const wait = waitText(it.at);
+      const msg = h('p', { class: 'msg', role: 'status' });
+      const actions = h('div', { class: 'q-actions' });
+      const finish = async (btn, call, result) => {
+        btn.disabled = true; msg.className = 'msg'; msg.textContent = '';
+        const { error } = await call();
+        btn.disabled = false;
+        if (error) { msg.className = 'msg err'; msg.textContent = explain(error); return; }
+        // ჩანაწერი რიგიდან მაშინვე ქრება და მის ადგილას შედეგი ჩნდება; სიები მერე ბაზიდან თავიდან იკითხება.
+        if (Array.isArray(queue[it.kind])) queue[it.kind] = queue[it.kind].filter((x) => x.key !== it.key);
+        doneRows.set(it.key, { key: it.key, kind: it.kind, at: it.at, done: true, result, label: v.label, where: v.where.text });
+        setWaiting(it.kind, queue[it.kind]?.length, (queue[it.kind] || []).map((x) => x.at));
+        drawQueue();
+        await it.after();
+      };
+      const idle = () => {
+        const ok = h('button', { class: 'btn', type: 'button', 'data-q-ok': '' }, it.ok.label);
+        const no = h('button', { class: 'btn ghost', type: 'button', 'data-q-no': '' }, it.no.label);
+        ok.addEventListener('click', () => finish(ok, it.ok.run, it.ok.done));
+        no.addEventListener('click', () => (it.no.reason ? asking() : finish(no, () => it.no.run(null), it.no.done)));
+        actions.replaceChildren(...[ok, no,
+          v.link && h('a', { class: 'q-link', href: v.link.href, target: '_blank', rel: 'noopener noreferrer nofollow', 'data-q-link': '' }, v.link.text, h('span', { 'aria-hidden': 'true' }, '↗'))].filter(Boolean));
+      };
+      // მიზეზი მხოლოდ მაშინ იკითხება, როცა „არა“-ს დააჭერ: ასე შემთხვევით დამალვა ან უარყოფა ერთი დაჭერით არ ხდება.
+      const asking = () => {
+        const id = `why-${it.key}`;
+        const input = h('input', { id, maxlength: String(it.no.reason.max), placeholder: 'ჩაწერე მიზეზი (3 სიმბოლოდან)', autocomplete: 'off' });
+        const yes = h('button', { class: 'btn', type: 'submit', 'data-q-confirm': '' }, it.no.label);
+        const cancel = h('button', { class: 'btn ghost', type: 'button', 'data-q-cancel': '' }, 'გაუქმება');
+        const form = h('form', { class: 'q-ask' }, h('label', { for: id }, it.no.reason.label), h('div', { class: 'q-ask-row' }, input, yes, cancel));
+        form.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const res = it.no.reason.check(input.value);
+          if (res.error) { msg.className = 'msg err'; msg.textContent = res.error; input.focus(); return; }
+          finish(yes, () => it.no.run(res.reason), it.no.done);
+        });
+        cancel.addEventListener('click', () => { msg.className = 'msg'; msg.textContent = ''; idle(); actions.querySelector('[data-q-no]').focus(); });
+        actions.replaceChildren(form);
+        input.focus();
+      };
+      if (!v.self) idle();
+      return h('article', { class: 'q-card', 'data-queue-item': it.key, 'data-kind': it.kind },
+        h('div', { class: 'q-top' },
+          h('div', { class: 'q-tags' },
+            h('span', { class: 'q-kind' }, h('i', { 'aria-hidden': 'true', style: `--c:${WAITING.find((k) => k.id === it.kind)?.color || ''}` }), v.label),
+            ...(v.tags || []).map((t) => h('span', { class: 'q-tag' }, t))),
+          wait.text && h('span', { class: wait.old ? 'q-age old' : 'q-age', 'data-q-age': '' }, wait.text)),
+        h('p', { class: 'q-who' }, linked(v.who, { 'data-q-who': '' }), h('span', { class: 'arrow' }, ' → '), linked(v.where, { 'data-q-where': '' })),
+        v.meta && h('p', { class: 'q-meta' }, v.meta),
+        v.cover && h('img', { class: 'card-cover', src: v.cover.src, alt: v.cover.alt, loading: 'lazy', width: 320, height: 180 }),
+        (v.body || v.parts?.length > 0) && h('div', { class: 'q-body', 'data-q-body': '' },
+          v.parts?.length > 0 ? h('dl', {}, ...v.parts.flatMap((part) => [h('dt', {}, part.k), h('dd', {}, part.v)])) : v.body),
+        v.flags?.length > 0 && h('div', { class: 'q-flags', 'data-q-flags': '' },
+          h('strong', {}, `შეტყობინება: ${v.flagN || v.flags.length}`), h('ul', {}, ...v.flags.map((why) => h('li', {}, why)))),
+        v.diff?.length > 0 && h('ul', { class: 'q-diff', 'data-q-diff': '' }, ...v.diff.map((d) => h('li', {}, h('b', {}, `${d.label}: `), d.text))),
+        v.note && h('p', { class: 'q-note' }, v.note),
+        v.self ? h('p', { class: 'q-note', 'data-q-self': '' }, v.self) : actions,
+        msg);
+    }
+    function drawQueue() {
+      const picked = queueKind(location.hash, rank);
+      const kinds = WAITING.filter((k) => rank >= k.min);
+      const pending = kinds.flatMap((k) => (Array.isArray(queue[k.id]) ? queue[k.id] : []));
+      const loading = kinds.some((k) => queue[k.id] === undefined);
+      const failed = kinds.filter((k) => queue[k.id] === null);
+      $('[data-queue-left]').textContent = loading ? '…' : String(pending.length);
+      $('[data-queue-kinds]').replaceChildren(...queueChips(pending, rank, picked).map((chip) => {
+        const b = h('button', { type: 'button', 'aria-pressed': String(chip.pressed), 'data-queue-kind': chip.id }, chip.label, h('span', {}, String(chip.n)));
+        b.addEventListener('click', () => {
+          history.replaceState(null, '', queueHash(chip.id));
+          drawQueue();
+          $(`[data-queue-kind="${chip.id}"]`).focus();
+        });
+        return b;
+      }));
+      const shown = sortQueue([...pending, ...doneRows.values()].filter((i) => picked === 'all' || i.kind === picked));
+      const keep = new Set(shown.map((i) => i.key));
+      for (const key of [...cardEls.keys()]) if (!keep.has(key)) cardEls.delete(key);
+      const active = document.activeElement;
+      const els = shown.map((i) => {
+        const sig = i.done ? `done:${i.result}` : JSON.stringify([i.view, i.at]);
+        const had = cardEls.get(i.key);
+        if (had && had.sig === sig) return had.el;
+        const el = i.done ? doneRow(i) : queueCard(i);
+        cardEls.set(i.key, { sig, el });
+        return el;
+      });
+      $('[data-queue-list]').replaceChildren(...[
+        failed.length > 0 && h('p', { class: 'msg err', 'data-queue-failed': '' }, `ვერ ჩაიტვირთა: ${failed.map((k) => k.name).join(', ')}. განაახლე გვერდი.`),
+        ...els,
+        !shown.length && (loading
+          ? h('p', { class: 'muted', 'data-queue-loading': '' }, 'იტვირთება…')
+          : h('div', { class: 'q-empty', role: 'status', 'data-queue-empty': '' },
+            h('b', {}, picked === 'all' ? 'განსახილველი არაფერია' : 'ამ ტიპში განსახილველი არაფერია'),
+            h('span', {}, 'ახალი შემოსული გვერდის განახლების შემდეგ გამოჩნდება.'))),
+      ].filter(Boolean));
+      if (active && active !== document.activeElement && root.contains(active)) active.focus({ preventScroll: true });
+    }
+    addEventListener('hashchange', drawQueue);
     setWaiting(WAITING[0].id, undefined); // პირველი დახატვა: სანამ სიები იტვირთება, რიცხვების ადგილას „…“ ჩანს
+    drawQueue();
     $('[data-my-role]').textContent = ROLE_NAMES[Object.keys(ROLE_RANK).find((r) => ROLE_RANK[r] === rank)];
     $('[data-insights-link]').hidden = rank < 2;
     const names = new Map();
@@ -398,12 +594,30 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
     async function loadContent() {
       const box = $('[data-content]');
       const { data, error } = await supabase.rpc('staff_content');
-      if (error || !Array.isArray(data)) { setWaiting('posts', null); return box.replaceChildren(h('p', { class: 'msg err' }, FAIL)); }
+      if (error || !Array.isArray(data)) { setQueue('posts', null); return box.replaceChildren(h('p', { class: 'msg err' }, FAIL)); }
       const again = () => Promise.all([loadContent(), loadLog()]);
       // კომენტარი პოსტის ან ივენთის ქვეშაა: ბმული იქ მიდის, სადაც დაიწერა.
       const { flagged, hidden } = queueParts(data.filter((r) => isPostId(r.post_id) || isPostId(r.event_id)));
-      setWaiting('posts', flagged.length, flagged.map((r) => r.at));
       const place = (r) => `${isPostId(r.post_id) ? `${root.dataset.postUrl}?id=${r.post_id}` : `${root.dataset.eventUrl}?id=${r.event_id}`}${r.kind === 'comment' ? `#c-${r.comment_id}` : ''}`;
+      $('[data-queue-hidden]').textContent = `დამალული ნაწერები (${hidden.length})`;
+      setQueue('posts', flagged.map((r) => {
+        const isPost = r.kind === 'post';
+        const id = isPost ? r.post_id : r.comment_id;
+        const n = Number(r.flags) || 0;
+        return {
+          key: `posts:${id}`, kind: 'posts', at: r.at, after: again,
+          view: {
+            label: isPost ? 'პოსტი' : 'კომენტარი',
+            who: { text: r.display_name || r.username, href: `${root.dataset.profileUrl}?u=${encodeURIComponent(r.username)}` },
+            where: { text: r.title, href: place(r) },
+            body: r.excerpt || (isPost ? '' : '(მხოლოდ სურათი)'), flags: Array.isArray(r.reasons) ? r.reasons : [], flagN: n,
+          },
+          ok: { label: 'რჩება', done: n === 1 ? 'რჩება, შეტყობინება დაიხურა' : 'რჩება, შეტყობინებები დაიხურა',
+            run: () => supabase.rpc('dismiss_flags', { p_post: isPost ? id : null, p_comment: isPost ? null : id }) },
+          no: { label: 'დამალვა', done: 'დაიმალა', reason: { label: 'დამალვის მიზეზი (ავტორი დაინახავს)', max: 300, check: reasonText },
+            run: (reason) => supabase.rpc(isPost ? 'moderate_post' : 'moderate_comment', { [isPost ? 'pid' : 'cid']: id, hide: true, reason }) },
+        };
+      }));
       const card = (r) => {
         const isPost = r.kind === 'post';
         const off = r.status !== 'published';
@@ -532,11 +746,21 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
       const box = $('[data-event-queue]');
       $('[data-events-admin]').hidden = false;
       const { data, error } = await supabase.rpc('staff_events');
-      if (error || !Array.isArray(data)) { setWaiting('events', null); return box.replaceChildren(h('p', { class: 'msg err' }, FAIL)); }
+      if (error || !Array.isArray(data)) { setQueue('events', null); return box.replaceChildren(h('p', { class: 'msg err' }, FAIL)); }
       const again = () => Promise.all([loadEvents(), loadLog()]);
       const { pending, hidden } = eventParts(data);
-      setWaiting('events', pending.length, pending.map((e) => e.created_at));
       const decide = (e, status, reason = null) => supabase.rpc('decide_event', { eid: e.id, p_status: status, reason });
+      setQueue('events', pending.map((e) => ({
+        key: `events:${e.id}`, kind: 'events', at: e.created_at, after: again,
+        view: {
+          label: 'ივენთი', tags: [eventKind(e.kind), e.open_books && 'ანგარიშს დაჰპირდა'].filter(Boolean),
+          who: e.username ? { text: e.display_name || e.username, href: `${root.dataset.profileUrl}?u=${encodeURIComponent(e.username)}` } : { text: 'წაშლილი ანგარიში' },
+          where: { text: e.title, href: `${root.dataset.eventUrl}?id=${e.id}` },
+          meta: [e.organizer, dateRange(e), e.place].filter(Boolean).join(' · '), body: e.about, note: e.link || '',
+        },
+        ok: { label: 'გამოქვეყნება', done: 'გამოქვეყნდა', run: () => decide(e, 'published') },
+        no: { label: 'უარყოფა', done: 'უარყოფილია', reason: { label: 'უარყოფის მიზეზი (ორგანიზატორი დაინახავს)', max: 300, check: reasonText }, run: (reason) => decide(e, 'rejected', reason) },
+      })));
       const card = (e) => {
         const off = e.status === 'hidden';
         const msg = h('p', { class: 'msg', role: 'status' });
@@ -576,28 +800,25 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
       if (!pending.length && !hidden.length) box.replaceChildren(h('p', { class: 'muted' }, 'გადასაწყვეტი და დამალული ივენთი არ არის.'));
     }
 
+    // „მაქვს ეს თამაში“: მხოლოდ რიგში ჩანს (განსახილველის გარდა აქ სანახავი არაფერია).
     async function loadClaims() {
-      const box = $('[data-claims]');
       const { data, error } = await supabase.from('game_claims')
         .select('user_id, game_slug, note, status, created_at').eq('status', 'pending').order('created_at', { ascending: true }).limit(50);
-      if (error) { setWaiting('claims', null); return box.replaceChildren(h('p', { class: 'msg err' }, FAIL)); }
+      if (error) return setQueue('claims', null);
       await learn(data.map((c) => c.user_id));
-      setWaiting('claims', data.length, data.map((c) => c.created_at));
-      box.replaceChildren(...data.map((c) => {
-        const self = c.user_id === user.id;
-        const msg = h('p', { class: 'msg', role: 'status' });
-        const yes = h('button', { class: 'btn', type: 'button' }, 'დადასტურება');
-        const no = h('button', { class: 'btn ghost', type: 'button' }, 'უარყოფა');
-        const decide = (btn, ok) => btn.addEventListener('click', act(btn, msg,
-          () => supabase.rpc('decide_claim', { target: c.user_id, slug: c.game_slug, ok }), () => Promise.all([loadClaims(), loadLog(), loadUsers()])));
-        decide(yes, true); decide(no, false);
-        return h('article', { class: 'item', 'data-claim': c.game_slug },
-          h('p', { class: 'small muted' }, h('span', { class: 'who' }, nameOf(c.user_id)), ' · ',
-            h('a', { href: `${root.dataset.gamesUrl}${encodeURIComponent(c.game_slug)}/` }, c.game_slug), ` · ${fmtDate(c.created_at)}`),
-          h('p', {}, c.note || 'მტკიცებულება არ არის მითითებული.'),
-          self ? h('p', { class: 'small muted' }, 'საკუთარ განაცხადს სხვა მოდერატორი განიხილავს.') : h('div', { class: 'row' }, yes, no), msg);
-      }));
-      if (!data.length) box.replaceChildren(h('p', { class: 'muted' }, 'განსახილველი განაცხადი არ არის.'));
+      const again = () => Promise.all([loadClaims(), loadLog(), loadUsers()]);
+      const decide = (c, ok) => supabase.rpc('decide_claim', { target: c.user_id, slug: c.game_slug, ok });
+      setQueue('claims', data.map((c) => ({
+        key: `claims:${c.user_id}:${c.game_slug}`, kind: 'claims', at: c.created_at, after: again,
+        view: {
+          label: '„მაქვს ეს თამაში“', who: { text: nameOf(c.user_id) },
+          where: { text: gameName(c.game_slug), href: `${root.dataset.gamesUrl}${encodeURIComponent(c.game_slug)}/` },
+          body: c.note || 'მტკიცებულება არ არის მითითებული.',
+          self: c.user_id === user.id ? 'საკუთარ განაცხადს სხვა მოდერატორი განიხილავს.' : '',
+        },
+        ok: { label: 'დადასტურება', done: 'დადასტურდა', run: () => decide(c, true) },
+        no: { label: 'უარყოფა', done: 'უარყოფილია', reason: null, run: () => decide(c, false) },
+      })));
     }
 
     async function loadUsers(q = '') {
@@ -749,9 +970,8 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
     async function loadPlaytests() {
       const box = $('[data-playtest-list]');
       const { data, error } = await supabase.rpc('staff_playtests');
-      if (error || !Array.isArray(data)) { setWaiting('playtests', null); return box.replaceChildren(h('p', { class: 'msg err' }, FAIL)); }
+      if (error || !Array.isArray(data)) { setQueue('playtests', null); return box.replaceChildren(h('p', { class: 'msg err' }, FAIL)); }
       const again = () => { forgetOpenTests(); return Promise.all([loadPlaytests(), loadLog(), loadUsers()]); };
-      setWaiting('playtests', data.reduce((sum, t) => sum + (Number(t.fresh) || 0), 0));
       box.replaceChildren(...data.map((t) => {
         const open = t.status === 'open';
         const total = t.fresh + t.useful + t.rejected;
@@ -804,6 +1024,24 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
         return item;
       }));
       if (!data.length) box.replaceChildren(h('p', { class: 'muted' }, rank >= 2 ? 'ტესტი ჯერ არ გახსნილა.' : 'ტესტი ჯერ არ არის.'));
+      // რიგისთვის: შეუფასებელი ანგარიშები იმ ტესტებიდან, რომლებსაც ასეთი აქვს.
+      const withNew = data.filter((t) => Number(t.fresh) > 0);
+      const got = await Promise.all(withNew.map((t) => supabase.rpc('staff_reports', { pid: t.id })));
+      if (got.some((g) => g.error || !Array.isArray(g.data))) return setQueue('playtests', null);
+      const verdict = (r, v) => supabase.rpc('decide_report', { rid: r.id, verdict: v });
+      setQueue('playtests', got.flatMap((g, n) => g.data.filter((r) => r.status === 'new').map((r) => ({
+        key: `playtests:${r.id}`, kind: 'playtests', at: r.created_at, after: again,
+        view: {
+          label: 'ტესტის ანგარიში',
+          who: { text: r.display_name || r.username, href: `${root.dataset.profileUrl}?u=${encodeURIComponent(r.username)}` },
+          where: { text: gameName(withNew[n].game_slug), href: `${root.dataset.gamesUrl}${encodeURIComponent(withNew[n].game_slug)}/#playtest` },
+          meta: [r.device, r.minutes && minutesText(r.minutes)].filter(Boolean).join(' · '),
+          parts: [['რა გაფუჭდა ან გაუგებარი იყო', r.problems], ['რა მოეწონა', r.liked], ['რას შეცვლიდა', r.ideas]].filter(([, text]) => text).map(([k, text]) => ({ k, v: text })),
+          self: r.user_id === user.id ? 'საკუთარ ანგარიშს გუნდის სხვა წევრი აფასებს.' : '',
+        },
+        ok: { label: `სასარგებლოა (+${POINTS.test} ქულა)`, done: 'ჩაითვალა სასარგებლოდ', run: () => verdict(r, 'useful') },
+        no: { label: 'არ ითვლება', done: 'არ ჩაითვალა', reason: null, run: () => verdict(r, 'rejected') },
+      }))));
     }
     if (rank >= 2) {
       const form = $('[data-playtest-form]');
@@ -840,10 +1078,26 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
     async function loadDevelopers() {
       const box = $('[data-studio-claims]');
       const { data, error } = await supabase.rpc('staff_studio_claims');
-      if (error || !Array.isArray(data)) { setWaiting('developers', null); return box.replaceChildren(h('p', { class: 'msg err' }, FAIL)); }
+      if (error || !Array.isArray(data)) { setQueue('developers', null); return box.replaceChildren(h('p', { class: 'msg err' }, FAIL)); }
       const again = () => Promise.all([loadDevelopers(), loadLog()]);
       const { pending, approved, closed } = claimGroups(data);
-      setWaiting('developers', pending.length, pending.map((c) => c.created_at));
+      const rule = (c, v, why = '') => supabase.rpc('decide_studio_claim', { cid: c.id, verdict: v, p_reason: why });
+      setQueue('developers', pending.map((c) => {
+        const mine = gamesOf(c.studio_slug);
+        return {
+          key: `developers:${c.id}`, kind: 'developers', at: c.created_at, after: again,
+          view: {
+            label: 'დეველოპერის მოთხოვნა',
+            who: { text: c.display_name || c.username, href: `${root.dataset.profileUrl}?u=${encodeURIComponent(c.username)}` },
+            where: { text: studioName(c.studio_slug), href: `${devBox.dataset.studiosUrl}${encodeURIComponent(c.studio_slug)}/` },
+            meta: mine.length ? `თამაშები (${mine.length}): ${mine.join(', ')}` : 'ამ სტუდიას კატალოგში თამაში არ აქვს.', body: c.note,
+            self: c.user_id === user.id ? 'საკუთარ მოთხოვნას სხვა ადმინი განიხილავს.' : '',
+          },
+          // დამტკიცებამდე თამაშების სიას კიდევ ერთხელ ვაგზავნით: უფლება სწორ თამაშებზე უნდა გაიცეს.
+          ok: { label: 'დამტკიცება', done: 'დამტკიცდა', run: async () => ((await syncCatalog()) ? rule(c, 'approved') : { error: { message: 'bad catalog' } }) },
+          no: { label: 'უარყოფა', done: 'უარყოფილია', reason: { label: 'უარის მიზეზი (წევრი დაინახავს)', max: Number(devBox.dataset.reasonMax) || 300, check: reasonArg }, run: (why) => rule(c, 'rejected', why) },
+        };
+      }));
       const card = (c) => {
         const self = c.user_id === user.id;
         const msg = h('p', { class: 'msg', role: 'status' });
@@ -898,10 +1152,35 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
         try { const res = await fetch(cardBox.dataset.importedUrl); if (res.ok) cardImports = importState(await res.json()); } catch { /* ეტაპი შედარებით დადგინდება */ }
       }
       const { data, error } = await supabase.rpc('staff_cards');
-      if (error || !Array.isArray(data)) { setWaiting('cards', null); return box.replaceChildren(h('p', { class: 'msg err' }, FAIL)); }
+      if (error || !Array.isArray(data)) { setQueue('cards', null); return box.replaceChildren(h('p', { class: 'msg err' }, FAIL)); }
       const again = () => Promise.all([loadCards(), loadLog()]);
       const { pending, decided } = cardGroups(data);
-      setWaiting('cards', pending.length, pending.map((x) => x.created_at));
+      const rule = (x, v, why = '') => supabase.rpc('decide_card', { sid: x.id, verdict: v, p_reason: why });
+      setQueue('cards', pending.map((x) => {
+        const live = cardCatalog && Object.hasOwn(cardCatalog, x.game_slug) ? cardCatalog[x.game_slug] : null;
+        const edit = x.kind === 'edit';
+        const rows = reviewRows(x, live);
+        const src = coverUrl(supabaseUrl, x.cover);
+        const store = x.card?.storeUrl;
+        return {
+          key: `cards:${x.id}`, kind: 'cards', at: x.created_at, after: again,
+          view: {
+            label: 'თამაშის ბარათი', tags: [CARD_KIND[x.kind] || x.kind],
+            who: { text: x.display_name || x.username, href: `${root.dataset.profileUrl}?u=${encodeURIComponent(x.username)}` },
+            where: edit && live ? { text: x.card?.name || x.game_slug, href: `${root.dataset.gamesUrl}${encodeURIComponent(x.game_slug)}/` } : { text: x.card?.name || x.game_slug },
+            meta: `${studioName(x.studio_slug)} · /games/${x.game_slug}/`,
+            cover: src ? { src, alt: edit ? 'ახალი ყდა' : 'ყდა' } : null,
+            body: [edit && (src ? 'ყდა იცვლება (ზემოთ ახალია).' : 'ყდა არ იცვლება.'), !rows.length && 'ტექსტი საიტის ბარათს ემთხვევა.'].filter(Boolean).join(' '),
+            diff: rows.map((d) => ({ label: d.label, text: edit && live ? `${d.from || '—'} → ${d.to || '—'}` : d.to })),
+            link: isCardUrl(store) ? { text: 'გახსენი ბმული', href: store } : null,
+            note: isCardUrl(store) ? `ღილაკზე დაიწერება: ${storeName(store)}` : '',
+            self: x.user_id === user.id ? 'საკუთარ განაცხადს სხვა ადმინი განიხილავს.' : '',
+          },
+          // დამტკიცებამდე თამაშების სიას კიდევ ერთხელ ვაგზავნით: ბაზა ამოწმებს, რომ მისამართი თავისუფალია და თამაში ისევ ამ სტუდიისაა.
+          ok: { label: 'დამტკიცება', done: 'დამტკიცდა', run: async () => ((await syncCatalog()) ? rule(x, 'approved') : { error: { message: 'bad catalog' } }) },
+          no: { label: 'უარყოფა', done: 'უარყოფილია', reason: { label: 'უარის მიზეზი (დეველოპერი დაინახავს)', max: Number(cardBox.dataset.reasonMax) || 300, check: reasonArg }, run: (why) => rule(x, 'rejected', why) },
+        };
+      }));
       const item = (s) => {
         const self = s.user_id === user.id;
         const msg = h('p', { class: 'msg', role: 'status' });
@@ -1010,11 +1289,14 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
         .select('id, actor_id, action, target_user, detail, created_at').order('created_at', { ascending: false }).limit(50);
       if (error) return box.replaceChildren(h('p', { class: 'msg err' }, FAIL));
       await learn(data.flatMap((l) => [l.actor_id, l.target_user]));
-      box.replaceChildren(...data.map((l) => h('p', { class: 'small', 'data-log-row': l.action },
+      const row = (l, attr) => h('p', { class: 'small', [attr]: l.action },
         h('span', { class: 'muted' }, `${fmtDate(l.created_at)} · `), h('span', { class: 'who' }, nameOf(l.actor_id)),
         ` — ${ACTION_NAMES[l.action] || l.action}: `,
-        h('span', { class: 'who' }, String(l.action).startsWith('playtest_') ? gameName(logSubject(l)) : logSubject(l) ?? nameOf(l.target_user)), describeLog(l, { roles: ROLE_NAMES, badges: BADGES, studios: studioNames }))));
+        h('span', { class: 'who' }, String(l.action).startsWith('playtest_') ? gameName(logSubject(l)) : logSubject(l) ?? nameOf(l.target_user)), describeLog(l, { roles: ROLE_NAMES, badges: BADGES, studios: studioNames }));
+      box.replaceChildren(...data.map((l) => row(l, 'data-log-row')));
       if (!data.length) box.replaceChildren(h('p', { class: 'muted' }, 'ჟურნალი ცარიელია.'));
+      // რიგის გვერდით: ბოლო ხუთი მოქმედება.
+      $('[data-queue-recent]').replaceChildren(...(data.length ? data.slice(0, 5).map((l) => row(l, 'data-recent-row')) : [h('p', { class: 'muted' }, 'ჟურნალი ცარიელია.')]));
     }
 
     $('[data-search]').addEventListener('submit', (e) => { e.preventDefault(); loadUsers(e.target.q.value.trim()); });

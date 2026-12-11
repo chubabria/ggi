@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { NAV, VIEWS, WAITING, viewOf, ageText, oldest, waitingView, badgeText, OLD_AFTER } from '../../src/lib/team.js';
+import { NAV, VIEWS, WAITING, viewOf, ageText, oldest, waitingView, badgeText, OLD_AFTER, queueKind, queueHash, sortQueue, queueChips, waitText } from '../../src/lib/team.js';
 
 const NOW = Date.parse('2026-12-11T12:00:00Z');
 const ago = (ms) => new Date(NOW - ms).toISOString();
@@ -31,16 +31,21 @@ describe('გუნდის მენიუ და ხედები', () => {
     expect(Object.keys(VIEWS)).toEqual(NAV.filter((i) => i.id && !i.href).map((i) => i.id));
     expect(VIEWS.analytics).toBeUndefined();
     expect(VIEWS.dashboard).toEqual({ title: 'დეშბორდი', kicker: '/// გუნდის გვერდი', min: 1 });
+    expect(VIEWS.queue).toEqual({ title: 'რიგი', kicker: '/// მოდერაცია', min: 1 });
+    expect(VIEWS.claims).toBeUndefined(); // „მაქვს ეს თამაში“ მხოლოდ რიგშია
     expect(VIEWS.posts.kicker).toBe('/// კონტენტი');
     expect(VIEWS.rewards).toEqual({ title: 'ჯილდოები', kicker: '/// ხალხი', min: 2 });
     expect(VIEWS.log.kicker).toBe('/// სისტემა');
   });
 
-  it('რიგის ყოველი ტიპი არსებულ ხედზე მიდის და იმავე როლს უჩანს', () => {
+  it('რიცხვი მენიუში მხოლოდ „რიგს“ აქვს; რიგის ტიპებს სახელი, ფერი და როლი აქვს', () => {
+    expect(NAV.filter((i) => i.wait).map((i) => [i.id, i.wait])).toEqual([['queue', 'all']]);
+    expect(new Set(WAITING.map((k) => k.id)).size).toBe(WAITING.length);
+    expect(new Set(WAITING.map((k) => k.color)).size).toBe(WAITING.length);
     for (const k of WAITING) {
-      expect(VIEWS[k.view], k.id).toBeTruthy();
-      expect(VIEWS[k.view].min, k.id).toBe(k.min);
-      expect(NAV.find((i) => i.id === k.view).wait, k.id).toBe(k.id);
+      expect(k.name, k.id).toBeTruthy();
+      expect(k.color, k.id).toMatch(/^#[0-9a-f]{6}$/);
+      expect([1, 2], k.id).toContain(k.min);
     }
   });
 
@@ -52,6 +57,10 @@ describe('გუნდის მენიუ და ხედები', () => {
     expect(viewOf('', 2)).toBe('dashboard');
     expect(viewOf(undefined)).toBe('dashboard');
     expect(viewOf('#analytics', 2)).toBe('dashboard');
+    expect(viewOf('#queue', 1)).toBe('queue');
+    expect(viewOf('#queue/claims', 1)).toBe('queue');
+    expect(viewOf('#queue/nope', 1)).toBe('queue');
+    expect(viewOf('#rewards/x', 1)).toBe('dashboard');
     for (const bad of ['#nope', '#__proto__', '#constructor', '#toString', '#<script>']) expect(viewOf(bad, 2), bad).toBe('dashboard');
   });
 });
@@ -136,5 +145,57 @@ describe('ელოდება შენს გადაწყვეტილ�
 
   it('მენიუს რიცხვი', () => {
     expect([0, 1, 99, 100, -1, undefined, 2.5].map(badgeText)).toEqual(['', '1', '99', '99+', '', '', '']);
+  });
+});
+
+describe('რიგი', () => {
+  const item = (key, kind, back) => ({ key, kind, at: back == null ? null : ago(back) });
+
+  it('ტიპი მისამართიდან: უცნობი და ამ როლისთვის დახურული „ყველა“-ა', () => {
+    expect(queueKind('#queue/claims', 1)).toBe('claims');
+    expect(queueKind('#queue/cards', 2)).toBe('cards');
+    expect(queueKind('#queue/cards', 1)).toBe('all');
+    expect(queueKind('#queue', 2)).toBe('all');
+    expect(queueKind('#queue/', 2)).toBe('all');
+    expect(queueKind('#posts/claims', 2)).toBe('all');
+    expect(queueKind('', 2)).toBe('all');
+    for (const bad of ['#queue/__proto__', '#queue/all', '#queue/<b>', '#queue/claims/x/y']) expect(['all', 'claims'], bad).toContain(queueKind(bad, 2));
+    expect(queueKind('#queue/__proto__', 2)).toBe('all');
+  });
+
+  it('მისამართი ტიპიდან', () => {
+    expect(queueHash('all')).toBe('#queue');
+    expect(queueHash()).toBe('#queue');
+    expect(queueHash('claims')).toBe('#queue/claims');
+    for (const k of WAITING) expect(queueKind(queueHash(k.id), 2)).toBe(k.id);
+  });
+
+  it('ჯერ ყველაზე ძველი; უთარიღო ბოლოშია; ტოლებში რიგი არ იცვლება', () => {
+    const list = [item('a', 'posts', H), item('b', 'claims', 4 * D), item('c', 'cards', null), item('d', 'events', 2 * D), item('e', 'posts', H), { key: 'f', kind: 'posts', at: 'x' }];
+    expect(sortQueue(list).map((i) => i.key)).toEqual(['b', 'd', 'a', 'e', 'c', 'f']);
+    expect(list.map((i) => i.key)).toEqual(['a', 'b', 'c', 'd', 'e', 'f']); // საწყისი სია არ იცვლება
+    expect(sortQueue(null)).toEqual([]);
+  });
+
+  it('ფილტრის ღილაკები: ამ როლის ტიპები თავისი რიცხვით', () => {
+    const list = [item('a', 'posts', H), item('b', 'claims', H), item('c', 'claims', H), item('d', 'cards', H), item('e', 'nope', H)];
+    const admin = queueChips(list, 2, 'claims');
+    expect(admin.map((c) => [c.id, c.n, c.pressed])).toEqual([
+      ['all', 4, false], ['posts', 1, false], ['claims', 2, true], ['events', 0, false], ['developers', 0, false], ['cards', 1, false], ['playtests', 0, false]]);
+    expect(admin[0].label).toBe('ყველა');
+    expect(admin[2].label).toBe('„მაქვს ეს თამაში“');
+    const mod = queueChips(list, 1);
+    expect(mod.map((c) => [c.id, c.n, c.pressed])).toEqual([['all', 3, true], ['posts', 1, false], ['claims', 2, false], ['playtests', 0, false]]);
+    expect(queueChips(null, 1)[0]).toMatchObject({ n: 0, pressed: true });
+  });
+
+  it('ბარათის წარწერა: რამდენი ხანია ელოდება', () => {
+    expect(waitText(ago(4 * D), NOW)).toEqual({ text: 'ელოდება 4 დღე', old: true });
+    expect(waitText(ago(20 * H), NOW)).toEqual({ text: 'ელოდება 20 სთ', old: false });
+    expect(waitText(ago(5 * 60e3), NOW)).toEqual({ text: 'ელოდება 5 წთ', old: false });
+    expect(waitText(ago(10e3), NOW)).toEqual({ text: 'ახლახან შემოვიდა', old: false });
+    expect(waitText(ago(OLD_AFTER), NOW).old).toBe(true);
+    expect(waitText(null, NOW)).toEqual({ text: '', old: false });
+    expect(waitText('x', NOW)).toEqual({ text: '', old: false });
   });
 });

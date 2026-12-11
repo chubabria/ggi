@@ -209,10 +209,10 @@ test.describe('სტუდიების კატალოგი', () => {
     await page.goto('/studios/anti-gaming-studio/');
     await page.locator('a.tag', { hasText: 'ინდი' }).click();
     await expect(page).toHaveURL(/\/studios\/\?focus=/);
-    const all = await rows(page);
     const chip = page.locator('[data-focus-chip]');
     await expect(chip).toBeVisible();
     await expect(chip).toContainText('ინდი');
+    const all = await rows(page); // სიას მხოლოდ მას შემდეგ ვკითხულობთ, რაც ახალი გვერდი დაიხატა (მისამართი უფრო ადრე იცვლება)
     await expect(shown(page)).toHaveCount(all.filter((r) => r.focus.includes('ინდი')).length);
     await expect(shown(page).filter({ hasText: 'Anti-Gaming Studio' })).toHaveCount(1);
     await chip.click();
