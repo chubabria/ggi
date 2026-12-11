@@ -73,8 +73,16 @@ test.describe('ლენტა', () => {
     await expect(cards.nth(2).locator('.tag')).toHaveText('პოსტი');
     await expect(page.locator('[data-state]')).toBeHidden();
     await expect(page.locator('[data-more]')).toBeHidden();
-    await expect(page.getByRole('link', { name: 'დაწერე პოსტი' })).toHaveAttribute('href', /\/posts\/new\/$/);
+    await expect(page.locator('.feed-bar').getByRole('link', { name: 'დაწერე პოსტი' })).toHaveAttribute('href', /\/posts\/new\/$/);
     await expect(page.locator('[data-kinds] [aria-current]')).toHaveText('ყველა');
+    // გვერდითი ბლოკები: რა დავწერო (კატეგორიით დაწყებული ფორმა) და მოკლე წესები
+    const side = page.getByRole('complementary', { name: 'პოსტის დაწერა და წესები' });
+    await expect(side.getByRole('heading', { name: 'რა დავწერო?' })).toBeVisible();
+    await expect(side.locator('[data-side-kind] strong')).toHaveText(['განხილვა', 'კითხვა', 'დევლოგი', 'ვეძებ გუნდს']);
+    await expect(side.locator('[data-side-kind="question"]')).toHaveAttribute('href', /\/posts\/new\/\?kind=question$/);
+    await expect(side.getByRole('link', { name: 'დაწერე პოსტი' })).toHaveAttribute('href', /\/posts\/new\/$/);
+    await expect(side.getByRole('listitem').filter({ hasText: 'ყოველი „მომწონს“' })).toHaveText('ყოველი „მომწონს“ ავტორს +1 ქულას აძლევს, ერთ პოსტზე მაქსიმუმ 20.');
+    await expect(side.getByRole('link', { name: 'ყველა წესი →' })).toHaveAttribute('href', /\/how-we-work\/#posts$/);
     expect(rpc(calls, 'post_feed')).toEqual([{ p_kind: null, p_game: null, p_author: null, p_before: null, p_limit: 20 }]);
     await noXss(page);
     await noOverflow(page);
@@ -103,7 +111,9 @@ test.describe('ლენტა', () => {
     await expect(page.locator('[data-kinds] [aria-current]')).toHaveText('დევლოგი');
     await expect(page.locator('[data-kinds] [data-kind="team"]')).toHaveAttribute('href', /\/posts\/\?kind=team&game=hellven&u=gamer_one$/);
     await expect(page.locator('[data-kinds] [data-kind=""]')).toHaveAttribute('href', /\/posts\/\?game=hellven&u=gamer_one$/);
-    await expect(page.getByRole('link', { name: 'დაწერე პოსტი' })).toHaveAttribute('href', /\/posts\/new\/\?kind=devlog&game=hellven$/);
+    await expect(page.locator('.feed-bar').getByRole('link', { name: 'დაწერე პოსტი' })).toHaveAttribute('href', /\/posts\/new\/\?kind=devlog&game=hellven$/);
+    await expect(page.locator('[data-side-write]')).toHaveAttribute('href', /\/posts\/new\/\?kind=devlog&game=hellven$/);
+    await expect(page.locator('[data-side-kind="team"]')).toHaveAttribute('href', /\/posts\/new\/\?kind=team&game=hellven$/);
   });
 
   test('არასწორი ფილტრი იგნორირდება და გვერდზე არ ჩანს', async ({ page }) => {
@@ -200,6 +210,49 @@ test.describe('პოსტის გვერდი: სტუმარი', ()
     await noOverflow(page);
   });
 
+  test('გვერდითი ბლოკები: ავტორი, ამავე კატეგორიის პოსტები (მიმდინარე გარეშე), ხმის წესი', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 800 });
+    const calls = await mockSupabase(page, { db: viewDb({ 'rpc/post_feed': [
+      row(),
+      row({ id: P2, title: `სხვა დევლოგი ${XSS}`, comments: 3 }),
+      row({ id: P3, title: 'მესამე დევლოგი', comments: 0 }),
+    ] }) });
+    await page.goto(`/posts/view/?id=${P1}`);
+    const side = page.getByRole('complementary', { name: 'ავტორი და მსგავსი პოსტები' });
+    await expect(side).toBeVisible();
+    await expect(side.locator('[data-side-name]')).toHaveText('გეიმერი');
+    await expect(side.getByRole('link', { name: 'ამ ავტორის ყველა პოსტი' })).toHaveAttribute('href', /\/posts\/\?u=gamer_one$/);
+    const related = side.locator('[data-side-related]');
+    await expect(related.getByRole('heading')).toHaveText('ამავე კატეგორიაში');
+    const links = related.locator('[data-side-list] a');
+    await expect(links).toHaveCount(2);
+    await expect(links.first().locator('.ttl')).toContainText('<img src=x');
+    await expect(links.first()).toHaveAttribute('href', new RegExp(`/posts/view/\\?id=${P2}$`));
+    await expect(links.first()).toContainText('კომენტარი: 3');
+    await expect(related.getByRole('link', { name: 'ყველა დევლოგი →' })).toHaveAttribute('href', /\/posts\/\?kind=devlog$/);
+    await expect(side.getByRole('heading', { name: 'ხმა კომენტარზე' })).toBeVisible();
+    expect(rpc(calls, 'post_feed')).toEqual([{ p_kind: 'devlog', p_game: null, p_author: null, p_before: null, p_limit: 4 }]);
+    // ვიწრო ეკრანზე ბლოკები კომენტარების ქვემოთაა
+    const sideTop = (await side.boundingBox()).y;
+    expect(sideTop).toBeGreaterThan((await page.locator('[data-comments]').boundingBox()).y);
+    await noXss(page);
+    await noOverflow(page);
+  });
+
+  test('ამავე კატეგორიაში სხვა პოსტი არ არის ან ბაზამ უარი თქვა: ბლოკი არ ჩანს, პოსტი ჩანს', async ({ page }) => {
+    await mockSupabase(page, { db: viewDb({ 'rpc/post_feed': [row()] }) });
+    await page.goto(`/posts/view/?id=${P1}`);
+    await expect(view(page)).toBeVisible();
+    await expect(page.locator('[data-side]')).toBeVisible();
+    await expect(page.locator('[data-side-related]')).toBeHidden();
+    await page.unrouteAll();
+    await mockSupabase(page, { db: viewDb(), fail: { 'rpc/post_feed': { status: 500, message: 'boom' } } });
+    await page.goto(`/posts/view/?id=${P1}`);
+    await expect(page.locator('[data-comment-list] .comment')).toHaveCount(1);
+    await expect(page.locator('[data-side-related]')).toBeHidden();
+    await expect(page.locator('[data-post] [data-state]')).toBeHidden();
+  });
+
   test('არასწორი ნომერი ბაზამდე არ მიდის; არარსებული პოსტი გასაგებად ჩანს', async ({ page }) => {
     const calls = await mockSupabase(page, { db: { 'rpc/post_get': [] } });
     for (const bad of ['', '?id=abc', `?id=${P1}x`, `?id=${encodeURIComponent(XSS)}`]) {
@@ -211,6 +264,7 @@ test.describe('პოსტის გვერდი: სტუმარი', ()
     await expect(page.locator('[data-post] [data-state]')).toHaveText('პოსტი ვერ მოიძებნა: შეიძლება წაიშალა ან დაიმალა.');
     await expect(view(page)).toBeHidden();
     await expect(page.locator('[data-comments]')).toBeHidden();
+    await expect(page.locator('[data-side]')).toBeHidden();
     await expect(page.getByRole('link', { name: '← პოსტები' })).toHaveAttribute('href', /\/posts\/$/);
     await noXss(page);
   });
@@ -818,6 +872,52 @@ test.describe('დაწერის ფორმა', () => {
     await noOverflow(page);
   });
 
+  test('წინასწარი ხედი: ლენტის ბარათი და „რა აკლია“ ფორმასთან ერთად იცვლება; ტექსტი ტექსტად რჩება, ბმული არ არის', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 800 });
+    await mockSupabase(page, { signedIn: true, db: { profile_stats: [profile()] } });
+    await page.goto('/posts/new/?kind=devlog&game=hellven');
+    const preview = page.locator('[data-write] [data-preview]');
+    await expect(preview).toHaveAttribute('aria-live', 'polite');
+    await expect(page.getByRole('heading', { name: 'ასე გამოჩნდება ლენტაში' })).toBeVisible();
+    const card = preview.locator('.post-card');
+    await expect(card.locator('.post-title')).toHaveText('შენი სათაური აქ გამოჩნდება');
+    await expect(card.locator('.post-excerpt')).toHaveText('ტექსტის პირველი სტრიქონები აქ გამოჩნდება.');
+    await expect(card.locator('.tag')).toHaveText(['დევლოგი', 'Hellven']);
+    await expect(card.locator('.post-meta')).toContainText('შენ · ახლახან · კომენტარი: 0 · მომწონს: 0');
+    const checks = page.locator('[data-write] [data-checks] li');
+    await expect(checks).toHaveCount(3);
+    await expect(checks.nth(0)).toHaveAttribute('data-ok', '');
+    await expect(checks.nth(0)).toContainText('დევლოგი');
+    await expect(checks.nth(1)).not.toHaveAttribute('data-ok', '');
+    await expect(checks.nth(2)).toContainText('მინიმუმ 30 სიმბოლო, ახლა 0');
+
+    await fill(page, { title: `ჩემი თამაში ${XSS}`, body: `ვაკეთებ პლატფორმერს https://example.com/demo ${XSS}` });
+    await form(page).getByText('კითხვა', { exact: true }).click();
+    await form(page).locator('#post-game').selectOption('');
+    await expect(card.locator('.post-title')).toHaveText(`ჩემი თამაში ${XSS}`);
+    await expect(card.locator('.post-excerpt')).toContainText('https://example.com/demo <img src=x');
+    await expect(card.locator('.tag')).toHaveText(['კითხვა']);
+    await expect(preview.locator('a, img, script')).toHaveCount(0);
+    await expect(checks.nth(1)).toHaveAttribute('data-ok', '');
+    await expect(checks.nth(2)).toHaveAttribute('data-ok', '');
+    // ვიწრო ეკრანზე ბლოკები ფორმის ქვემოთაა
+    expect((await preview.boundingBox()).y).toBeGreaterThan((await form(page).boundingBox()).y);
+    await noXss(page);
+    await noOverflow(page);
+  });
+
+  test('სტუმარს და სხვის პოსტზე წინასწარი ხედი არ უჩანს', async ({ page }) => {
+    await mockSupabase(page);
+    await page.goto('/posts/new/');
+    await expect(page.locator('[data-write] [data-guest]')).toBeVisible();
+    await expect(page.locator('[data-write] [data-aside]')).toBeHidden();
+    await page.unrouteAll();
+    await mockSupabase(page, { signedIn: true, db: viewDb() });
+    await page.goto(`/posts/new/?edit=${P1}`);
+    await expect(page.locator('[data-write] [data-state]')).toHaveText('ეს პოსტი ვერ მოიძებნა ან შენი არ არის.');
+    await expect(page.locator('[data-write] [data-aside]')).toBeHidden();
+  });
+
   test('მოკლე ტექსტი ბაზამდე არ მიდის; სწორი პოსტი ქვეყნდება და პოსტის გვერდი იხსნება', async ({ page }) => {
     const calls = await mockSupabase(page, { signedIn: true, db: viewDb({ 'rpc/create_post': P2 }) });
     await page.goto('/posts/new/');
@@ -853,6 +953,8 @@ test.describe('დაწერის ფორმა', () => {
     const calls = await mockSupabase(page, { signedIn: true, db: viewDb({ 'rpc/post_get': [full({ mine: true, kind: 'team', title: `ვეძებ არტისტს ${XSS}`, game_slug: 'hellven' })], 'rpc/edit_post': null }) });
     await page.goto(`/posts/new/?edit=${P1}`);
     await expect(page.locator('[data-write] [data-heading]')).toHaveText('პოსტის შესწორება');
+    await expect(page.locator('[data-write] [data-preview] .post-title')).toHaveText(`ვეძებ არტისტს ${XSS}`);
+    await expect(page.locator('[data-write] [data-preview] .tag')).toHaveText(['ვეძებ გუნდს', 'Hellven']);
     await expect(form(page).locator('input[name="kind"][value="team"]')).toBeChecked();
     await expect(form(page).locator('#post-title')).toHaveValue(`ვეძებ არტისტს ${XSS}`);
     await expect(form(page).locator('#post-body')).toHaveValue(BODY);

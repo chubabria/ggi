@@ -3,6 +3,18 @@
 // (supabase/migrations/006_rewards.sql); აქ ჩანს სია, პირობები, გამარჯვებულები და წევრის საკუთარი ჯილდოები.
 import Base from '../layouts/Base.astro';
 import { url } from '../lib/url.js';
+import { POINTS } from '../lib/levels.js';
+import { KIND_NAMES, KIND_HELP } from '../lib/rewards.js';
+
+// გვერდითი სვეტი: ქულის წესები levels.js-იდან (იგივეა, რაც ბაზაში), რომ ციფრი ერთ ადგილას იცვლებოდეს.
+const EARN = [
+  [POINTS.review, 'გამოქვეყნებული რევიუ'],
+  [POINTS.helpful, 'ყოველი „სასარგებლოა“ შენს რევიუზე'],
+  [POINTS.claim, '„მაქვს ეს თამაში“, მტკიცებულებით'],
+  [POINTS.test, 'სასარგებლო ტესტის ანგარიში'],
+  [POINTS.invite, 'მოწვეული მეგობარი, რომელიც ჩაერთო'],
+  [POINTS.like, 'ყოველი „მომწონს“ შენს პოსტზე'],
+];
 ---
 <Base title="ჯილდოები" path="/rewards/" description="GGI-ს ჯილდოები აქტიური წევრებისთვის: ქართული თამაშების გასაღებები, ბეტა-ტესტებზე წვდომა და სხვა პრიზები. ვინ რა მიიღო, საჯაროა.">
   <h1>ჯილდოები</h1>
@@ -15,22 +27,49 @@ import { url } from '../lib/url.js';
   <div data-rewards data-profile-url={url('/profile/')} data-login-url={url('/login/')} data-admin-url={url('/admin/#rewards')} data-rules-url={url('/how-we-work/#points')}>
     <p class="panel gx rw-me" data-me-line hidden></p>
 
-    <section class="ph-no-capture" data-mine hidden>
-      <div class="section-head"><h2 class="gh">ჩემი ჯილდოები</h2></div>
-      <div class="rw-list" data-mine-list></div>
-    </section>
+    <div class="rw-layout">
+      <div class="rw-main">
+      <section class="ph-no-capture" data-mine hidden>
+        <div class="section-head"><h2 class="gh">ჩემი ჯილდოები</h2></div>
+        <div class="rw-list" data-mine-list></div>
+      </section>
 
-    <p class="muted" data-state role="status">იტვირთება…</p>
+      <p class="muted" data-state role="status">იტვირთება…</p>
 
-    <section data-open hidden>
-      <div class="section-head"><h2 class="gh">ახლა გასაცემი</h2></div>
-      <div class="rw-list" data-open-list></div>
-    </section>
+      <section data-open hidden>
+        <div class="section-head"><h2 class="gh">ახლა გასაცემი</h2></div>
+        <div class="rw-list rw-grid" data-open-list></div>
+      </section>
 
-    <section data-past hidden>
-      <div class="section-head"><h2 class="gh">დასრულებული</h2><span>ვინ რა მიიღო</span></div>
-      <div class="rw-list" data-past-list></div>
-    </section>
+      <section data-past hidden>
+        <div class="section-head"><h2 class="gh">დასრულებული</h2><span>ვინ რა მიიღო</span></div>
+        <div class="rw-list" data-past-list></div>
+      </section>
+      </div>
+
+      <aside class="rw-side" aria-label="ჯილდოების წესები">
+        <section class="panel gx rw-box rw-how">
+          <h2>როგორ მუშაობს</h2>
+          <dl class="rw-kinds">
+            <div><dt class="k-claim">{KIND_NAMES.claim}</dt><dd>{KIND_HELP.claim}</dd></div>
+            <div><dt class="k-raffle">{KIND_NAMES.raffle}</dt><dd>{KIND_HELP.raffle}</dd></div>
+          </dl>
+          <ul class="rw-checks">
+            <li><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg><span>ქულა არ იხარჯება: დონე და თვის აქტივობა მხოლოდ კარს ხსნის.</span></li>
+            <li><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg><span>მიღების შემთხვევაში შენი სახელი ამ გვერდზე გამოჩნდება.</span></li>
+          </ul>
+          <a class="rw-more" href={url('/how-we-work/#rewards')}>დაწვრილებით წესებში →</a>
+        </section>
+        <section class="panel gx rw-box">
+          <h2>რაზე გროვდება ქულა</h2>
+          <ul class="rw-earn">
+            {EARN.map(([n, text]) => <li><span class="rw-pts">+{n}</span><span>{text}</span></li>)}
+          </ul>
+          <p class="small muted">ყურებით, კითხვით და შემოსვლით დღეში ჯამში მაქსიმუმ {POINTS.dailyCap} ქულა გროვდება.</p>
+          <a class="rw-more" href={url('/how-we-work/#points')}>ყველა წესი →</a>
+        </section>
+      </aside>
+    </div>
   </div>
 </Base>
 
@@ -53,7 +92,49 @@ import { url } from '../lib/url.js';
   [data-rewards] :global(.rw .msg:empty) { display: none; }
   [data-rewards] :global(.rw-code) { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
   [data-rewards] :global(.rw-code code) { font: 600 1rem var(--mono, monospace); color: var(--white); background: var(--panel2); border: 1px solid var(--line2); border-radius: 8px; padding: 10px 14px; overflow-wrap: anywhere; user-select: all; }
+  /* დონის ფერი (--tier, reward-look.js): ზედა ზოლი, ჭრილის ხაზი და ექვსკუთხა ნიშანი დონის ნომრით */
+  [data-rewards] :global(.rw) { position: relative; }
+  [data-rewards] :global(.rw[data-tier]) { --cut: var(--tier); }
+  [data-rewards] :global(.rw-tier) { position: absolute; left: 0; right: 16px; top: 0; height: 3px; background: var(--tier); pointer-events: none; }
+  [data-rewards] :global(.rw-hex) { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 26px; border-radius: 6px;
+    background: var(--tier); color: #0d0e12; font: 700 12px/1 var(--mono, monospace); }
+  /* მარაგის ზოლი: რამდენი დარჩა (--stock სიგანე, --stock-c ფერი) */
+  [data-rewards] :global(.rw-stock-head) { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: .87rem; color: var(--muted); }
+  [data-rewards] :global(.rw-stock-n) { font: 700 .87rem var(--mono, monospace); color: var(--white); }
+  [data-rewards] :global(.rw-bar) { height: 8px; margin-top: 6px; border-radius: 4px; background: #22252e; overflow: hidden; }
+  [data-rewards] :global(.rw-fill) { width: var(--stock, 0%); height: 100%; border-radius: 4px; background: var(--stock-c, var(--good)); }
   [data-rewards] :global(.rw.won) { border-color: var(--good); --cut: var(--good); }
+  /* ჩაკეტილი: რამდენი ქულა აქვს პირობიდან */
+  [data-rewards] :global(.rw-gate) { flex: 1 1 100%; min-width: 0; }
+  [data-rewards] :global(.rw-gate-t) { display: flex; align-items: center; gap: 8px; font-size: .93rem; font-weight: 600; color: #e3b866; }
+  [data-rewards] :global(.rw-gate-t svg) { flex: none; }
+  [data-rewards] :global(.rw-gate .rw-bar) { margin-top: 8px; }
+  [data-rewards] :global(.rw-gate-n) { margin-top: 6px; font: 12px var(--mono, monospace); color: var(--muted); }
+  /* განლაგება (დაფა): მთავარი სვეტი + გვერდითი; ვიწრო ეკრანზე გვერდითი ქვემოთ ჩამოდის */
+  .rw-layout { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px 32px; }
+  .rw-main { flex: 999 1 640px; min-width: 0; }
+  .rw-side { flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 16px; margin-top: 24px; }
+  .rw-grid { grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); }
+  [data-rewards] :global(.rw-grid > .rw) { display: flex; flex-direction: column; }
+  [data-rewards] :global(.rw-grid .rw-act) { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line, #22252e); }
+  .rw-box { padding: 20px; }
+  .rw-box h2 { margin: 0; font-size: 1.05rem; color: var(--white); }
+  .rw-kinds { margin: 12px 0 0; display: flex; flex-direction: column; gap: 12px; font-size: .93rem; }
+  .rw-kinds dt { font-weight: 700; }
+  .rw-kinds .k-claim { color: #8ab8ff; }
+  .rw-kinds .k-raffle { color: #e3b866; }
+  .rw-kinds dd { margin: 2px 0 0; color: var(--muted); }
+  .rw-checks, .rw-earn { list-style: none; padding: 0; display: flex; flex-direction: column; font-size: .93rem; color: var(--white); }
+  .rw-checks { margin: 14px 0 0; padding-top: 14px; border-top: 1px solid var(--line, #22252e); gap: 10px; }
+  .rw-checks li { display: flex; gap: 10px; }
+  .rw-checks svg { flex: none; margin-top: 2px; color: #6fd99a; }
+  .rw-earn { margin: 12px 0 0; gap: 9px; }
+  .rw-earn li { display: flex; align-items: baseline; gap: 12px; }
+  .rw-pts { flex: none; min-width: 40px; font: 700 1em var(--mono, monospace); color: var(--hot, #ff6b73); }
+  .rw-box .small { margin: 12px 0 0; }
+  .rw-more { display: inline-flex; align-items: center; min-height: 44px; margin-top: 4px; font-size: .93rem; font-weight: 600; }
+  /* მობილურის დაფაზე „როგორ მუშაობს“ არ არის: ტიპების ახსნა ისედაც ყოველ ბარათზე წერია */
+  @media (max-width: 600px) { .rw-how { display: none; } .rw-side { margin-top: 32px; } }
   @media (max-width: 520px) { [data-rewards] :global(.rw-facts) { grid-template-columns: 1fr; gap: 2px; } [data-rewards] :global(.rw-facts dd) { margin-bottom: 8px; } }
 </style>
 
@@ -63,6 +144,7 @@ import { url } from '../lib/url.js';
   import { levelFor } from '../lib/levels.js';
   import { num } from '../lib/stats.js';
   import { KIND_NAMES, KIND_HELP, phase, left, requirements, gate, gateText, answer } from '../lib/rewards.js';
+  import { tierOf, stockOf, gateProgress } from '../lib/reward-look.js';
 
   const root = document.querySelector('[data-rewards]');
   if (root) {
@@ -92,6 +174,18 @@ import { url } from '../lib/url.js';
       const names = (winners) => winners.flatMap((w, i) => [i > 0 && ', ',
         h('a', { href: `${root.dataset.profileUrl}?u=${encodeURIComponent(w.username)}` }, w.display_name || w.username)]);
       const fact = (k, v) => [h('dt', {}, k), h('dd', {}, v)];
+      // საკეტის ხატულა (დაფის იგივე), SVG createElementNS-ით.
+      const lockIcon = () => {
+        const NS = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(NS, 'svg');
+        for (const [k, v] of Object.entries({ 'aria-hidden': 'true', width: '16', height: '16', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' })) svg.setAttribute(k, v);
+        const rect = document.createElementNS(NS, 'rect');
+        for (const [k, v] of Object.entries({ x: '5', y: '11', width: '14', height: '9', rx: '2' })) rect.setAttribute(k, v);
+        const path = document.createElementNS(NS, 'path');
+        path.setAttribute('d', 'M8 11V8a4 4 0 0 1 8 0v3');
+        svg.append(rect, path);
+        return svg;
+      };
       let flash = null; // { id, ok, text }: ბოლო მოქმედების პასუხი, რომ სიის განახლების შემდეგაც ჩანდეს
 
       // ერთი ღილაკი: გამორთვა → მოთხოვნა → სიის თავიდან ჩატვირთვა პასუხით.
@@ -115,25 +209,53 @@ import { url } from '../lib/url.js';
             (ok) => (ok ? { ok: true, text: 'ამოწერილი ხარ.' } : { ok: false, text: 'ვერ ამოგწერეთ: გათამაშება უკვე დასრულდა.' })));
           acts.push(h('span', { class: 'tag good' }, 'ჩაწერილი ხარ'), out);
         } else if (g.why === 'login') acts.push(h('a', { class: 'btn gb gbp', href: root.dataset.loginUrl }, 'შედი ანგარიშში'));
-        else if (!g.can) acts.push(h('p', { class: 'small muted', 'data-gate': g.why }, gateText(g)));
+        else if (!g.can) {
+          const gp = gateProgress(g, r, me);
+          const lock = gp ? [lockIcon()] : [];
+          const text = h('p', { class: gp ? 'rw-gate-t' : 'small muted', 'data-gate': g.why }, ...lock, gateText(g));
+          if (!gp) acts.push(text);
+          else {
+            const fill = h('div', { class: 'rw-fill' });
+            fill.style.setProperty('--stock', `${gp.pct}%`);
+            fill.style.setProperty('--stock-c', '#E0A91B');
+            acts.push(h('div', { class: 'rw-gate' }, text,
+              h('div', { class: 'xp rw-bar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(gp.target), 'aria-valuenow': String(gp.have),
+                'aria-valuetext': gp.aria, 'aria-label': 'ქულა პირობამდე' }, fill),
+              h('div', { class: 'rw-gate-n', 'aria-hidden': 'true' }, gp.text)));
+          }
+        }
         else {
           const go = h('button', { class: 'btn gb gbp', type: 'button', 'data-go': '' }, raffle ? 'მონაწილეობა' : 'აღება');
           go.addEventListener('click', act(go, r, () => supabase.rpc(raffle ? 'enter_reward' : 'claim_reward', { rid: r.id }), (code) => answer(r.kind, code)));
           acts.push(go);
         }
         const mine = flash?.id === r.id ? flash : null;
-        return h('article', { class: 'panel gx rw', 'data-reward': r.id, 'data-kind': r.kind },
-          h('div', { class: 'tags' }, h('span', { class: 'tag accent' }, KIND_NAMES[r.kind] || r.kind), r.sponsor && h('span', { class: 'tag' }, `გვჩუქნის: ${r.sponsor}`)),
+        const tier = tierOf(r);
+        const stock = stockOf(r);
+        const card = h('article', { class: 'panel gx rw', 'data-reward': r.id, 'data-kind': r.kind, 'data-tier': tier.n },
+          h('span', { class: 'rw-tier', 'aria-hidden': 'true' }),
+          h('div', { class: 'tags' },
+            tier.n > 0 && h('span', { class: 'hex rw-hex', 'aria-hidden': 'true' }, String(tier.n)),
+            h('span', { class: 'tag accent' }, KIND_NAMES[r.kind] || r.kind), r.sponsor && h('span', { class: 'tag' }, `გვჩუქნის: ${r.sponsor}`)),
           h('h3', {}, r.title),
           r.description && h('p', {}, r.description),
+          !raffle && h('div', { class: 'rw-stock', 'data-stock': '' },
+            h('div', { class: 'rw-stock-head', 'aria-hidden': 'true' }, h('span', {}, 'დარჩა'), h('span', { class: 'rw-stock-n' }, `${num(left(r))} / ${num(r.quantity)}`)),
+            h('div', { class: 'xp rw-bar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(stock.total), 'aria-valuenow': String(stock.left),
+              'aria-valuetext': stock.aria, 'aria-label': 'მარაგი' }, h('div', { class: 'rw-fill' }))),
           h('dl', { class: 'rw-facts' },
-            ...(raffle ? [...fact('პრიზი', num(r.quantity)), ...fact('ჩაწერილია', num(r.entrants))] : fact('დარჩა', `${num(left(r))} / ${num(r.quantity)}`)),
+            ...(raffle ? [...fact('პრიზი', num(r.quantity)), ...fact('ჩაწერილია', num(r.entrants))] : []),
             ...fact('ვისთვის', requirements(r).join(' · ')),
             ...(r.closes_at ? fact('ვადა', fmtDate(r.closes_at)) : [])),
           h('p', { class: 'small muted' }, KIND_HELP[r.kind], user && !g.why && r.mine !== 'won' ? ' მიღების შემთხვევაში შენი სახელი ამ გვერდზე გამოჩნდება.' : ''),
           !raffle && r.winners.length > 0 && h('p', { class: 'small', 'data-winners': '' }, 'უკვე მიიღეს: ', ...names(r.winners)),
           h('div', { class: 'rw-act' }, ...acts),
           h('p', { class: mine ? `msg ${mine.ok ? 'ok' : 'err'}` : 'msg', role: 'status' }, mine?.text || ''));
+        // ფერები CSSOM-ით (style ატრიბუტი არა): დონის ფერი ბარათს, მარაგის სიგანე და ფერი ზოლს.
+        card.style.setProperty('--tier', tier.color);
+        const fill = card.querySelector('.rw-stock .rw-fill');
+        if (fill) { fill.style.setProperty('--stock', `${stock.pct}%`); fill.style.setProperty('--stock-c', stock.color); }
+        return card;
       }
 
       function pastCard(r) {

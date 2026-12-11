@@ -21,6 +21,9 @@ import { url } from '../lib/url.js';
     <p class="panel gx my-place" data-me hidden></p>
     <p class="muted" data-state role="status">იტვირთება…</p>
 
+    <!-- პირველი სამი თვალისთვის. იგივე წევრები ქვემოთ ცხრილშიცაა, ამიტომ ეკრანის მკითხველი და კლავიატურა ცხრილს იყენებს. -->
+    <div class="podium" data-podium aria-hidden="true" hidden></div>
+
     <div class="panel gx table-scroll" data-table hidden>
       <table>
         <thead>
@@ -61,6 +64,35 @@ import { url } from '../lib/url.js';
   /* ნომერი ფსევდო-ელემენტშია, რომ უჯრის ტექსტი მხოლოდ დონის სახელი დარჩეს. */
   [data-board] :global(.lvl .hex::before) { content: attr(data-n); }
   [data-note] { margin-top: 12px; }
+
+  /* კვარცხლბეკი: სამი სვეტი, პირველი შუაშია და მაღალი; ვიწრო ეკრანზე სტრიქონებად (LeaderboardMobile.dc.html). */
+  .podium { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 12px; margin: 0 0 12px; }
+  .podium[hidden] { display: none; }
+  .podium :global(.pod) { box-sizing: border-box; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center;
+    padding: 20px 16px 22px; background: var(--panel); border: 1px solid var(--pod-line); border-radius: 16px; color: var(--text); text-decoration: none; }
+  .podium :global(.pod[data-rank='1']) { --pod-medal: #f5c542; --pod-line: #4a3f1c; --pod-fg: #f5c542; padding-top: 36px; }
+  .podium :global(.pod[data-rank='2']) { --pod-medal: #c9ccd4; --pod-line: #3a3f4b; --pod-fg: var(--white); padding-top: 24px; }
+  .podium :global(.pod[data-rank='3']) { --pod-medal: #d08a4e; --pod-line: #4a3320; --pod-fg: var(--white); padding-top: 20px; }
+  .podium :global(.pod:hover .pod-name) { text-decoration: underline; }
+  .podium :global(.pod-ava) { position: relative; flex: none; display: inline-flex; }
+  .podium :global(.pod-face) { display: inline-flex; width: 64px; height: 64px; border-radius: 50%; background: #22252e; color: var(--muted); }
+  /* ავატარი ბაზაში არ ინახება: დაფის ზოგადი ადამიანის ნიშანი */
+  .podium :global(.pod-face::before) { content: ''; margin: auto; width: 58%; height: 58%; background: currentColor;
+    -webkit-mask: var(--pod-person) center / contain no-repeat; mask: var(--pod-person) center / contain no-repeat; }
+  .podium { --pod-person: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 20c.6-3.6 3.2-5.5 7-5.5s6.4 1.9 7 5.5'/%3E%3Ccircle cx='12' cy='8.5' r='3.5'/%3E%3C/svg%3E"); }
+  .podium :global(.pod-place) { position: absolute; right: -8px; bottom: -8px; display: inline-flex; align-items: center; justify-content: center;
+    width: 30px; height: 32px; border-radius: 50%; background: var(--pod-medal); color: #0d0e12; font: 700 13px var(--mono, monospace); }
+  .podium :global(.pod-who) { min-width: 0; max-width: 100%; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .podium :global(.pod-name) { font-weight: 700; color: var(--white); overflow-wrap: anywhere; }
+  .podium :global(.pod-lvl) { font-size: .8rem; color: var(--muted); }
+  .podium :global(.pod-pts) { margin-top: 2px; font: 700 2.1rem/1 var(--mono, monospace); letter-spacing: -1px; color: var(--pod-fg); overflow-wrap: anywhere; }
+  @media (max-width: 640px) {
+    .podium { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+    .podium :global(.pod) { grid-area: auto !important; flex-direction: row; gap: 14px; text-align: left; padding: 12px 14px !important; }
+    .podium :global(.pod-face) { width: 44px; height: 44px; }
+    .podium :global(.pod-who) { flex: 1 1 auto; align-items: flex-start; }
+    .podium :global(.pod-pts) { margin: 0 0 0 auto; font-size: 1.4rem; }
+  }
 </style>
 
 <script>
@@ -68,6 +100,7 @@ import { url } from '../lib/url.js';
   import { h } from '../lib/dom.js';
   import { levelFor } from '../lib/levels.js';
   import { num } from '../lib/stats.js';
+  import { podium } from '../lib/podium.js';
 
   const root = document.querySelector('[data-board]');
   if (root) {
@@ -75,6 +108,7 @@ import { url } from '../lib/url.js';
     const state = $('[data-state]');
     const me = $('[data-me]');
     const table = $('[data-table]');
+    const pod = $('[data-podium]');
     const buttons = [...root.querySelectorAll('[data-period]')];
     const PERIODS = ['month', 'all'];
     const say = (text, err = false) => { state.className = err ? 'msg err' : 'muted'; state.textContent = text; state.hidden = !text; };
@@ -89,7 +123,7 @@ import { url } from '../lib/url.js';
       const load = async (period) => {
         const mine = ++turn;
         for (const b of buttons) b.setAttribute('aria-pressed', String(b.dataset.period === period));
-        table.hidden = true; me.hidden = true; $('[data-note]').hidden = true;
+        table.hidden = true; pod.hidden = true; me.hidden = true; $('[data-note]').hidden = true;
         say('იტვირთება…');
         const [list, place] = await Promise.all([
           supabase.rpc('leaderboard', { period, lim: 50 }),
@@ -108,6 +142,17 @@ import { url } from '../lib/url.js';
           !month && h('td', {}, h('span', { class: 'lvl' }, h('span', { class: 'hex', 'aria-hidden': 'true', 'data-n': levelFor(r.points).index }), levelFor(r.points).name)),
           h('td', { class: 'num pts' }, num(r.points)))));
         table.hidden = list.data.length === 0;
+        const top = podium(list.data);
+        pod.replaceChildren(...top.map((r) => {
+          const lvl = !month && levelFor(r.points);
+          return h('a', { class: 'pod gx', 'data-rank': r.place, style: `grid-area: 1 / ${r.column}`, tabindex: '-1', href: `${root.dataset.profileUrl}?u=${encodeURIComponent(r.username)}` },
+            h('span', { class: 'pod-ava' }, h('span', { class: 'pod-face' }), h('span', { class: 'pod-place hex' }, r.place)),
+            h('span', { class: 'pod-who' },
+              h('span', { class: 'pod-name' }, r.display_name || r.username),
+              lvl && h('span', { class: 'pod-lvl' }, `${lvl.name} · დონე ${lvl.index}`)),
+            h('span', { class: 'pod-pts gn' }, num(r.points)));
+        }));
+        pod.hidden = top.length === 0;
         $('[data-note]').hidden = !month || list.data.length === 0;
         say(list.data.length ? '' : month ? 'ამ თვეში ჯერ არავის დაუგროვებია ქულა. იყავი პირველი.' : 'ჯერ არავის აქვს ქულა.');
 

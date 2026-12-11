@@ -187,3 +187,44 @@ test.describe('ლიდერბორდის ბმულები', () => {
     await expect(page).toHaveURL(/\/leaderboard\/$/);
   });
 });
+
+test.describe('ლიდერბორდის კვარცხლბეკი', () => {
+  const pods = (page) => page.locator('[data-podium] .pod').evaluateAll((els) => els.map((el) => [el.dataset.rank, el.innerText.replace(/\s+/g, ' ').trim()]));
+
+  test('პირველი სამი ზემოთ ჩანს და პერიოდის გადართვას მიჰყვება; ცხრილში სამივე რჩება', async ({ page }) => {
+    await mockSupabase(page, { db: db() });
+    await page.goto('/leaderboard/');
+    await expect(page.locator('[data-podium] .pod')).toHaveCount(2);
+    expect(await pods(page)).toEqual([['1', '1 nika 22'], ['2', '2 ტესტერი 7']]); // თვეში დონე არ ჩანს: თვის ქულით დონე არ ითვლება
+    await page.getByRole('button', { name: 'ყველა დროის' }).click();
+    await expect(page.locator('[data-podium] .pod')).toHaveCount(3);
+    expect(await pods(page)).toEqual([['1', '1 გეიმერი ლეგენდა · დონე 7 1 250'], ['2', '2 ტესტერი ვეტერანი · დონე 5 310'], ['3', '3 nika მიმომხილველი · დონე 3 80']]);
+    await expect(page.locator('[data-rows] tr')).toHaveCount(4);
+    await page.locator('[data-podium] .pod').first().click();
+    await expect(page).toHaveURL(/\/profile\/\?u=gamer_one$/);
+  });
+
+  test('ცხრილის დუბლიკატია: ეკრანის მკითხველისა და Tab-ისთვის დამალულია', async ({ page }) => {
+    await mockSupabase(page, { db: db() });
+    await page.goto('/leaderboard/?p=all');
+    await expect(page.locator('[data-podium] .pod')).toHaveCount(3);
+    await expect(page.locator('[data-podium]')).toHaveAttribute('aria-hidden', 'true');
+    for (const a of await page.locator('[data-podium] a').all()) await expect(a).toHaveAttribute('tabindex', '-1');
+  });
+
+  test('ცარიელ სიასა და შეცდომაზე არ ჩანს', async ({ page }) => {
+    await mockSupabase(page, { db: db({ 'rpc/leaderboard': [] }) });
+    await page.goto('/leaderboard/');
+    await expect(page.locator('[data-state]')).toContainText('ჯერ არავის');
+    await expect(page.locator('[data-podium]')).toBeHidden();
+  });
+
+  test('გრძელი სახელი ეკრანს არ სცდება', async ({ page }) => {
+    const long = 'ძალიანგრძელისახელიერთსიტყვადრომელიცარიშლება';
+    await mockSupabase(page, { db: db({ 'rpc/leaderboard': [1, 2, 3].map((n) => row(n, 'a'.repeat(24), 1234567, { display_name: long })) }) });
+    await page.goto('/leaderboard/?p=all');
+    await expect(page.locator('[data-podium] .pod')).toHaveCount(3);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(1);
+  });
+});

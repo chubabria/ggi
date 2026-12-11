@@ -15,6 +15,7 @@ const games = (await allGames()).map((g) => ({ id: g.id, name: g.data.name })).s
     <p class="muted" data-state role="status">იტვირთება…</p>
     <p class="muted" data-guest hidden>პოსტის დასაწერად <a href={url('/login/')}>შედი ანგარიშში</a>. რეგისტრაცია უფასოა.</p>
 
+    <div class="write-grid">
     <form class="panel" data-form hidden>
       <fieldset class="kinds">
         <legend>კატეგორია</legend>
@@ -56,11 +57,43 @@ const games = (await allGames()).map((g) => ({ id: g.id, name: g.data.name })).s
       </div>
       <p class="msg" data-msg role="status"></p>
     </form>
+
+    <aside class="write-side" data-aside hidden aria-label="გამოქვეყნებამდე">
+      <section class="side-box gx" aria-labelledby="checks-head">
+        <h2 id="checks-head">რა აკლია გამოქვეყნებას</h2>
+        <ul class="checks" data-checks></ul>
+      </section>
+      <section class="preview" aria-labelledby="preview-head">
+        <h2 id="preview-head">ასე გამოჩნდება ლენტაში</h2>
+        <div class="preview-card" data-preview aria-live="polite"></div>
+      </section>
+    </aside>
+    </div>
   </div>
 </Base>
 
 <style>
-  .write { max-width: 760px; }
+  .write { max-width: 1120px; }
+  .write > :is(.crumbs, h1, p) { max-width: 760px; }
+  /* ფორმა და გვერდითი ბლოკები: ფართო ეკრანზე გვერდიგვერდ, ვიწროზე ბლოკები ფორმის ქვემოთ (PostNewMobile დაფა). */
+  .write-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .write-grid > form { min-width: 0; max-width: 760px; }
+  .write-side { min-width: 0; display: flex; flex-direction: column; gap: 20px; }
+  .write-side[hidden] { display: none; }
+  @media (min-width: 1000px) {
+    .write-grid { grid-template-columns: minmax(0, 760px) minmax(0, 320px); gap: 40px; align-items: start; }
+  }
+  .write-side h2 { margin: 0; font-size: 1rem; font-weight: 700; color: var(--white); }
+  .preview h2 { margin-bottom: 10px; }
+  .side-box { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; }
+  .checks { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 10px; font-size: .9rem; }
+  .checks :global(li) { display: flex; align-items: flex-start; gap: 10px; }
+  .checks :global(.mark) { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; margin-top: 1px; border-radius: 50%; background: #3a3f4b; color: #0d0e12; font-size: 13px; font-weight: 700; }
+  .checks :global(li[data-ok] .mark) { background: #22c57a; }
+  .checks :global(.label) { display: block; font-weight: 600; color: var(--soft); }
+  .checks :global(li[data-ok] .label) { color: var(--white); }
+  .checks :global(.note) { display: block; font-size: .82rem; color: var(--muted); }
+  .checks :global(.sr) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .write h1 { margin-top: 0; }
   .kinds { border: 0; padding: 0; margin: 0 0 18px; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
   .kinds legend { font-size: .87rem; color: var(--soft); margin-bottom: 8px; padding: 0; }
@@ -80,7 +113,10 @@ const games = (await allGames()).map((g) => ({ id: g.id, name: g.data.name })).s
 <script>
   import { supabase, currentUser } from '../../lib/supabase.js';
   import { capture } from '../../lib/analytics.js';
+  import { h } from '../../lib/dom.js';
   import { LIMITS, isPostId, postArgs, editArgs, readFilters, explain } from '../../lib/posts.js';
+  import { postCard } from '../../lib/post-card.js';
+  import { publishChecks, previewRow, debounce } from '../../lib/post-side.js';
 
   const root = document.querySelector('[data-write]');
   if (root) {
@@ -100,6 +136,37 @@ const games = (await allGames()).map((g) => ({ id: g.id, name: g.data.name })).s
 
     const counter = () => { count.textContent = `${[...el.body.value.trim()].length} / ${LIMITS.body[1]}`; };
     el.body.addEventListener('input', counter);
+
+    // გვერდითი ბლოკები: რა აკლია გამოქვეყნებას და ლენტის ბარათი. ბარათს იგივე postCard ხატავს, რაც ლენტას
+    // (ტექსტი მხოლოდ textContent-ით, არასდროს innerHTML-ით); ბმულები წინასწარ ხედში ტექსტად იქცევა, რომ არსად გადაიყვანოს.
+    const games = Object.fromEntries([...el.game.options].filter((o) => o.value).map((o) => [o.value, o.textContent]));
+    const fields = () => ({ kind: el.kind.value, title: el.title.value, body: el.body.value, game: el.game.value });
+    const cardUrls = { feed: '', view: '', profile: '', games: '' };
+    function renderChecks() {
+      $('[data-checks]').replaceChildren(...publishChecks(fields()).map((c) => h('li', { 'data-check': c.key, 'data-ok': c.ok },
+        h('span', { class: 'mark', 'aria-hidden': 'true' }, c.ok ? '✓' : ''),
+        h('span', {},
+          h('span', { class: 'label' }, c.label, h('span', { class: 'sr' }, c.ok ? ' (მზადაა)' : ' (აკლია)')),
+          h('span', { class: 'note' }, c.note)))));
+    }
+    function renderPreview() {
+      const card = postCard(previewRow(fields()), { urls: cardUrls, games, level: 'h3' });
+      if (!card) return;
+      card.classList.add('gx');
+      for (const a of card.querySelectorAll('a')) a.replaceWith(h('span', { class: a.className || null }, ...a.childNodes));
+      $('[data-preview]').replaceChildren(card);
+    }
+    // სია მაშინვე იცვლება; ბარათი (ხმოვანი რეგიონი) აკრეფის პაუზაზე, რომ ეკრანის წამკითხველმა ყოველ ასოზე არ წაიკითხოს.
+    const later = debounce(renderPreview, 500);
+    const changed = () => { renderChecks(); later(); };
+    form.addEventListener('input', changed);
+    form.addEventListener('change', changed);
+    const showForm = () => {
+      renderChecks();
+      renderPreview();
+      form.hidden = false;
+      $('[data-aside]').hidden = false;
+    };
 
     function fill(p) {
       el.kind.value = p.kind;
@@ -140,7 +207,7 @@ const games = (await allGames()).map((g) => ({ id: g.id, name: g.data.name })).s
         fill(p);
         $('[data-cancel]').href = viewUrl(p.id);
         say(p.status === 'published' ? '' : `ეს პოსტი დამალულია (${p.hidden_reason || 'მიზეზი მითითებული არ არის'}). შესწორება მას არ აბრუნებს: ამას გუნდი წყვეტს.`);
-        form.hidden = false;
+        showForm();
       }
     } else {
       // ლენტიდან მოსულს კატეგორია და თამაში უკვე არჩეული ხვდება: /posts/new/?kind=devlog&game=hellven
@@ -149,7 +216,7 @@ const games = (await allGames()).map((g) => ({ id: g.id, name: g.data.name })).s
       if (pre.game && [...el.game.options].some((o) => o.value === pre.game)) el.game.value = pre.game;
       counter();
       say('');
-      form.hidden = false;
+      showForm();
     }
   }
 </script>

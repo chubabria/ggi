@@ -27,6 +27,11 @@ test.describe('ჯილდოების გვერდი: სტუმა�
     await expect(a).toContainText('ვინც მოასწრებს');
     await expect(a).toContainText('გვჩუქნის: Studio X');
     await expect(a).toContainText('2 / 3');
+    const bar = a.getByRole('progressbar', { name: 'მარაგი' });
+    await expect(bar).toHaveAttribute('aria-valuetext', 'დარჩა 2 / 3');
+    await expect(bar).toHaveAttribute('aria-valuenow', '2');
+    await expect(a).toHaveAttribute('data-tier', '3'); // 75 ქულა = „მიმომხილველი“, მესამე დონე
+    await expect(a.locator('.rw-hex')).toHaveText('3');
     await expect(a).toContainText('დონე „მიმომხილველი“ ან მაღალი (75 ქულა) · ამ თვეში მინიმუმ 10 ქულა');
     await expect(a).toContainText('2030');
     await expect(a.locator('[data-winners]')).toContainText('უკვე მიიღეს: გეიმერი');
@@ -35,6 +40,8 @@ test.describe('ჯილდოების გვერდი: სტუმა�
     await expect(b).toContainText('გათამაშება');
     await expect(b).toContainText('ყველა წევრისთვის');
     await expect(b.locator('dd').nth(1)).toHaveText('12');
+    await expect(b.getByRole('progressbar')).toHaveCount(0); // გათამაშებას მარაგის ზოლი არ აქვს
+    await expect(b.locator('.rw-hex')).toHaveCount(0);
     await expect(page.locator('[data-mine]')).toBeHidden();
     await expect(page.locator('[data-me-line]')).toBeHidden();
     await expect(page.locator('[data-state]')).toBeHidden();
@@ -132,6 +139,12 @@ test.describe('ჯილდოების გვერდი: წევრი',
     await page.goto('/rewards/');
     await expect(card(page, A).locator('[data-gate="points"]')).toHaveText('გაკლია 45 ქულა საჭირო დონემდე.');
     await expect(card(page, B).locator('[data-gate="month"]')).toHaveText('ამ თვეში გაკლია კიდევ 8 ქულა.');
+    // ჩაკეტილის ზოლი: რამდენი ქულა აქვს პირობიდან (30 ქულა, ამ თვეში 12)
+    const lockA = card(page, A).getByRole('progressbar', { name: 'ქულა პირობამდე' });
+    await expect(lockA).toHaveAttribute('aria-valuetext', 'დონემდე 30 / 75 ქულა');
+    await expect(lockA).toHaveAttribute('aria-valuemax', '75');
+    await expect(card(page, A).locator('.rw-gate-n')).toHaveText('30 / 75 ქულა');
+    await expect(card(page, B).getByRole('progressbar', { name: 'ქულა პირობამდე' })).toHaveAttribute('aria-valuetext', 'ამ თვეში 12 / 20 ქულა');
     await expect(page.locator('[data-open-list]').getByRole('button')).toHaveCount(0);
     expect(rpc(calls, 'claim_reward')).toEqual([]);
   });
@@ -356,7 +369,12 @@ test('ჯილდოების გვერდზე გადასასვ
   await page.getByRole('contentinfo').getByRole('link', { name: 'ჯილდოები' }).click();
   await expect(page).toHaveURL(/\/rewards\/$/);
   await expect(page.getByRole('heading', { level: 1, name: 'ჯილდოები' })).toBeVisible();
-  await page.getByRole('main').getByRole('link', { name: 'წესებში' }).click();
+  // გვერდითი სვეტი: ქულის წესები levels.js-იდან
+  const side = page.getByRole('complementary', { name: 'ჯილდოების წესები' });
+  await expect(side).toContainText('+5გამოქვეყნებული რევიუ');
+  await expect(side).toContainText('მაქსიმუმ 6 ქულა');
+  await expect(side.getByRole('link', { name: 'ყველა წესი →' })).toHaveAttribute('href', /\/how-we-work\/#points$/);
+  await page.getByRole('main').getByRole('link', { name: 'წესებში', exact: true }).click();
   await expect(page).toHaveURL(/\/how-we-work\/#rewards$/);
   await expect(page.getByRole('heading', { level: 2, name: 'ჯილდოები' })).toBeInViewport();
   await expect(page.getByRole('main')).toContainText('გათამაშება ერთხელ ტარდება და შედეგს ვერავინ ცვლის, ვერც გუნდი.');

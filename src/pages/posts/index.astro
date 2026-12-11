@@ -3,7 +3,8 @@
 // (supabase/migrations/008_posts.sql); თამაშის სახელი კატალოგიდან მოდის აწყობისას.
 import Base from '../../layouts/Base.astro';
 import { allGames } from '../../lib/content.js';
-import { KINDS } from '../../lib/posts.js';
+import { KINDS, KIND_HINTS, LIMITS } from '../../lib/posts.js';
+import { POINTS } from '../../lib/levels.js';
 import { url } from '../../lib/url.js';
 
 const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.name]));
@@ -17,6 +18,8 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
 
   <div data-feed data-games={JSON.stringify(games)} data-feed-url={url('/posts/')} data-view-url={url('/posts/view/')}
     data-new-url={url('/posts/new/')} data-profile-url={url('/profile/')} data-games-url={url('/games/')}>
+    <div class="feed-grid">
+    <div class="feed-main">
     <div class="feed-bar">
       <nav class="tags" aria-label="კატეგორიები" data-kinds>
         <a class="tag" href={url('/posts/')} data-kind="">ყველა</a>
@@ -29,6 +32,35 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
     <p class="muted" data-state role="status">იტვირთება…</p>
     <div class="post-list" data-list></div>
     <p class="feed-more"><button class="btn ghost gb" type="button" data-more hidden>მეტის ჩვენება</button></p>
+    </div>
+
+    <aside class="feed-side" aria-label="პოსტის დაწერა და წესები">
+      <section class="side-box gx" aria-labelledby="side-write">
+        <h2 id="side-write">რა დავწერო?</h2>
+        <ul class="side-kinds">
+          {Object.entries(KINDS).map(([k, name]) => (
+            <li><a class="side-kind" href={`${url('/posts/new/')}?kind=${k}`} data-side-kind={k}>
+              <span class="dot" data-dot={k} aria-hidden="true"></span>
+              <span><strong>{name}</strong><span class="small muted">{KIND_HINTS[k]}</span></span>
+            </a></li>
+          ))}
+        </ul>
+        <a class="btn gb gbp side-btn" href={url('/posts/new/')} data-side-write>
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>დაწერე პოსტი
+        </a>
+      </section>
+      <section class="side-box gx" aria-labelledby="side-rules">
+        <h2 id="side-rules">მოკლე წესები</h2>
+        <ul class="side-rules">
+          <li>პოსტი და კომენტარი მაშინვე ქვეყნდება.</li>
+          <li>დღეში მაქსიმუმ {LIMITS.perDay} პოსტი და {LIMITS.commentsPerDay} კომენტარი.</li>
+          <li>ყოველი „მომწონს“ ავტორს +{POINTS.like} ქულას აძლევს, ერთ პოსტზე მაქსიმუმ {POINTS.likeCap}.</li>
+          <li>კრიტიკა შეიძლება; შეურაცხყოფა, სპამი და მეკობრული ბმულები არა.</li>
+        </ul>
+        <a class="side-more" href={url('/how-we-work/#posts')}>ყველა წესი →</a>
+      </section>
+    </aside>
+    </div>
   </div>
 </Base>
 
@@ -41,6 +73,35 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
   .feed-filter :global(strong) { color: var(--white); }
   [data-state] { margin: 8px 0 14px; }
   .feed-more { margin: 18px 0 0; }
+
+  /* გვერდითი ბლოკები: ფართო ეკრანზე ლენტის მარჯვნივ, ვიწროზე ლენტის ქვემოთ (PostsMobile დაფა). */
+  .feed-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  .feed-main { min-width: 0; }
+  .feed-side { min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+  @media (min-width: 1000px) {
+    .feed-grid { grid-template-columns: minmax(0, 1fr) 300px; gap: 40px; align-items: start; }
+    .feed-side { margin-top: 24px; }
+  }
+  .side-box { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; }
+  .side-box h2 { margin: 0; font-size: 1rem; font-weight: 700; color: var(--white); }
+  .side-kinds { list-style: none; margin: 6px 0 0; padding: 0; }
+  .side-kind { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; border-bottom: 1px solid #22252e; color: var(--text); }
+  .side-kind:hover { text-decoration: none; }
+  .side-kind:hover strong { color: var(--hot); }
+  .side-kind > span:last-child { display: grid; gap: 2px; min-width: 0; }
+  .side-kind strong { color: var(--white); transition: color .15s; }
+  .dot { flex: none; width: 10px; height: 10px; margin-top: 7px; border-radius: 3px; background: var(--red); }
+  .dot[data-dot='talk'] { background: #3b82f6; }
+  .dot[data-dot='question'] { background: #e0a91b; }
+  .dot[data-dot='devlog'] { background: #22c57a; }
+  .dot[data-dot='team'] { background: #e5202e; }
+  .side-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; box-sizing: border-box; margin-top: 16px; min-height: 48px; }
+  .side-rules { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 10px; font-size: .9rem; color: var(--text); }
+  .side-rules li { position: relative; padding-left: 28px; }
+  .side-rules li::before { content: ""; position: absolute; left: 2px; top: 5px; width: 12px; height: 6px; border-left: 2.4px solid #6fd99a; border-bottom: 2.4px solid #6fd99a; transform: rotate(-45deg); }
+  .side-more { display: inline-flex; align-items: center; min-height: 44px; margin-top: 6px; font-size: .9rem; font-weight: 600; }
+  .side-kind:focus-visible { outline: 2px solid var(--hot); outline-offset: -4px; }
+  @media (prefers-reduced-motion: reduce) { .side-kind strong { transition: none; } }
 </style>
 
 <script>
@@ -70,6 +131,8 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
     }
     // ახალი პოსტი იმავე თამაშზე და კატეგორიაში იწყება, რასაც ვიზიტორი უყურებს.
     $('[data-write]').href = d.newUrl + filterQuery({ kind: filters.kind, game: filters.game });
+    $('[data-side-write]').href = $('[data-write]').href;
+    for (const a of root.querySelectorAll('[data-side-kind]')) a.href = d.newUrl + filterQuery({ kind: a.dataset.sideKind, game: filters.game });
 
     if (filters.game || filters.author) {
       const note = $('[data-filter]');

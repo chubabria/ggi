@@ -256,3 +256,170 @@ test.describe('პროფილი', () => {
     await expect(page.locator('#email')).toBeVisible();
   });
 });
+
+test.describe('პროფილი: ავატარი და ბეჯების ბარათები', () => {
+  const db = {
+    profile_stats: [profile(), profile({ id: 'other-id', username: 'gamer_one', display_name: 'გეიმერი', points: 80, reviews: 10, helpful: 10, bio: null })],
+    user_badges: [{ user_id: USER.id, badge: 'first_review' }, { user_id: USER.id, badge: 'unknown_future_badge' }],
+  };
+
+  test('ავატარი: ზოგადი ნიშანი, რგოლი დონის პროგრესით და დონის ნომერი; სურათი არ იტვირთება', async ({ page }) => {
+    await mockSupabase(page, { signedIn: true, db });
+    await page.goto('/profile/');
+    await expect(page.locator('h1')).toHaveText('ტესტერი');
+    const ava = page.locator('.ava');
+    await expect(ava).toBeVisible();
+    await expect(ava).toHaveAttribute('aria-hidden', 'true');
+    await expect(ava.locator('.ava-lvl')).toHaveAttribute('data-n', '2');
+    // 30 ქულა: მე-2 დონე 25-დან იწყება, მე-3 75-ზე: (30-25)/50 = 10%
+    expect(await ava.locator('[data-level-ring]').evaluate((el) => el.style.getPropertyValue('--p'))).toBe('10%');
+    expect(await page.locator('[data-profile] img').count()).toBe(0);
+  });
+
+  test('ყველა ბეჯი ბარათად: მიღებული წინ, დანარჩენი დაკეტილი, მთვლელით', async ({ page }) => {
+    await mockSupabase(page, { signedIn: true, db });
+    await page.goto('/profile/');
+    const cards = page.locator('[data-badges] .bcard');
+    await expect(cards).toHaveCount(7); // ექვსი ცნობილი + ერთი უცნობი, ბაზიდან მოსული
+    await expect(page.locator('[data-badge-count]')).toHaveText('2 / 7');
+    await expect(page.locator('[data-badges] .bcard.got')).toHaveCount(2);
+    await expect(cards.nth(0)).toContainText('პირველი რევიუ');
+    await expect(cards.nth(0)).toContainText('დაწერა პირველი რევიუ');
+    await expect(cards.nth(1)).toContainText('unknown_future_badge');
+    await expect(cards.nth(2)).toContainText('ჯერ არ არის მიღებული');
+    await expect(page.getByText('ბეჯები ჯერ არ არის.')).toBeHidden();
+  });
+
+  test('ბეჯის გარეშე: წარწერა და ყველა ბარათი დაკეტილი; ეკრანს არ სცდება', async ({ page }) => {
+    await mockSupabase(page, { db });
+    await page.goto('/profile/?u=gamer_one');
+    await expect(page.getByText('ბეჯები ჯერ არ არის.')).toBeVisible();
+    await expect(page.locator('[data-badges] .bcard')).toHaveCount(6);
+    await expect(page.locator('[data-badges] .bcard.got')).toHaveCount(0);
+    await expect(page.locator('[data-badge-count]')).toHaveText('0 / 6');
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(1);
+  });
+});
+
+test.describe('პროფილი: ქულების წყაროები, ჩანართები, თავის ღილაკები', () => {
+  const OWN = {
+    profile_stats: [profile({ points: 100 }), profile({ id: 'other-id', username: 'gamer_one', display_name: 'გეიმერი', points: 80, reviews: 2, helpful: 1, bio: null })],
+    point_awards: [{ user_id: USER.id, points: 10 }, { user_id: 'other-id', points: 5 }],
+    activity: [{ user_id: USER.id, points: 2 }, { user_id: USER.id, points: 1 }],
+    game_claims: [{ user_id: USER.id, game_slug: 'sunrise', status: 'approved' }, { user_id: USER.id, game_slug: 'hellven', status: 'pending' }],
+    'rpc/my_reports': [{ status: 'useful' }, { status: 'new' }],
+    'rpc/my_invites': [{ code: 'abcdefgh', invited: 2, active: 1 }],
+  };
+  const srcRows = (page) => page.locator('[data-sources] li').evaluateAll((els) => els.map((el) => el.innerText.replace(/\s+/g, ' ').trim()));
+
+  test('საკუთარი: ყველა წყარო ცალკე, დარჩენილი პოსტების მოწონებებია', async ({ page }) => {
+    const calls = await mockSupabase(page, { signedIn: true, db: OWN });
+    await page.goto('/profile/');
+    await expect(page.getByRole('heading', { name: 'საიდან მოვიდა ქულები' })).toBeVisible();
+    await expect(page.locator('[data-sources] li')).toHaveCount(8);
+    const rows = await srcRows(page);
+    expect(rows[0]).toBe('მოწონებები პოსტებზე · 17 × 1 +17'); // 100 − (15+15+15+15+10+10+3)
+    expect(rows).toEqual(expect.arrayContaining(['რევიუები · 3 × 5 +15', '„სასარგებლოა“ · 5 × 3 +15', 'თამაშის ფლობა · 1 × 15 +15',
+      'ტესტირება · 1 × 15 +15', 'მოწვევა · 1 × 10 +10', 'გუნდისგან · ხელით დარიცხული +10', 'აქტივობა · ყურება, კითხვა, შემოსვლა +3']));
+    expect(calls.filter((c) => c.table === 'rpc/my_invites')).toHaveLength(1); // ბლოკი და წყაროები ერთ პასუხს იყენებს
+    await expect(page.locator('[data-invite-stats]')).toContainText('ჩაერთო: 1');
+    await page.getByRole('link', { name: 'ქულების წესები →' }).click();
+    await expect(page).toHaveURL(/\/how-we-work\/#points$/);
+  });
+
+  test('სხვისი: მხოლოდ საჯარო წყაროები, დანარჩენი „სხვა“; პირადი ცხრილები არ იკითხება', async ({ page }) => {
+    const calls = await mockSupabase(page, { signedIn: true, db: OWN });
+    await page.goto('/profile/?u=gamer_one');
+    await expect(page.locator('[data-sources] li')).toHaveCount(4);
+    expect(await srcRows(page)).toEqual(['სხვა · პირადი აქტივობა: ჩანს მხოლოდ ჯამი +62', 'რევიუები · 2 × 5 +10', 'გუნდისგან · ხელით დარიცხული +5', '„სასარგებლოა“ · 1 × 3 +3']);
+    expect(calls.filter((c) => ['activity', 'game_claims', 'rpc/my_reports', 'rpc/my_invites'].includes(c.table))).toEqual([]);
+  });
+
+  test('ქულის გარეშე: წარწერა', async ({ page }) => {
+    await mockSupabase(page, { db: { profile_stats: [profile({ username: 'zero', points: 0, reviews: 0, helpful: 0 })] } });
+    await page.goto('/profile/?u=zero');
+    await expect(page.locator('[data-sources]')).toHaveText('ქულები ჯერ არ არის.');
+  });
+
+  test('ჩანართები: რევიუები ჯერ, პოსტებზე გადართვა თაგვით და კლავიატურით', async ({ page }) => {
+    const post = { id: '11111111-1111-4111-8111-111111111111', kind: 'talk', title: 'სათაური', body: 'ტექსტი პოსტისთვის', game_slug: null,
+      username: 'tester', display_name: 'ტესტერი', created_at: '2026-12-01T10:00:00Z', likes: 0, comments: 0, liked: false };
+    await mockSupabase(page, { signedIn: true, db: { ...OWN, review_feed: [review({ user_id: USER.id })], 'rpc/post_feed': [post] } });
+    await page.goto('/profile/');
+    const group = page.getByRole('group', { name: 'აქტივობა' });
+    const rev = group.getByRole('button', { name: /რევიუები/ });
+    const pos = group.getByRole('button', { name: /პოსტები/ });
+    await expect(rev).toHaveAttribute('aria-pressed', 'true');
+    await expect(rev).toContainText('1');
+    await expect(pos).toContainText('1');
+    await expect(page.locator('[data-reviews] .review')).toBeVisible();
+    await expect(page.locator('[data-posts-box]')).toBeHidden();
+    await pos.click();
+    await expect(pos).toHaveAttribute('aria-pressed', 'true');
+    await expect(rev).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.locator('[data-posts-box] .post-card')).toBeVisible();
+    await expect(page.locator('[data-reviews]')).toBeHidden();
+    await rev.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('[data-reviews] .review')).toBeVisible();
+  });
+
+  test('პოსტის გარეშე: პოსტების ჩანართზე წარწერა', async ({ page }) => {
+    await mockSupabase(page, { signedIn: true, db: OWN });
+    await page.goto('/profile/');
+    await page.getByRole('group', { name: 'აქტივობა' }).getByRole('button', { name: /პოსტები/ }).click();
+    await expect(page.getByText('პოსტები ჯერ არ არის.')).toBeVisible();
+    await expect(page.locator('[data-posts-box]')).toBeHidden();
+  });
+
+  test('თავის ღილაკები: რედაქტირება ფორმაზე გადადის; მხოლოდ საკუთარზე ჩანს', async ({ page }) => {
+    await mockSupabase(page, { signedIn: true, db: OWN });
+    await page.goto('/profile/');
+    const head = page.locator('[data-head-own]');
+    await expect(head).toBeVisible();
+    await expect(head.getByRole('button', { name: 'გასვლა' })).toBeVisible();
+    await head.getByRole('link', { name: 'პროფილის რედაქტირება' }).click();
+    await expect(page).toHaveURL(/\/profile\/#edit$/);
+    await expect(page.locator('#edit')).toBeInViewport();
+    await page.goto('/profile/?u=gamer_one');
+    await expect(page.locator('h1')).toHaveText('გეიმერი');
+    await expect(page.locator('[data-head-own]')).toBeHidden();
+  });
+});
+
+test('პროფილი: რევიუს გარეშე და პოსტით პოსტების ჩანართი იხსნება', async ({ page }) => {
+  const post = { id: '11111111-1111-4111-8111-111111111111', kind: 'talk', title: 'სათაური', body: 'ტექსტი', game_slug: null,
+    username: 'tester', display_name: 'ტესტერი', created_at: '2026-12-01T10:00:00Z', likes: 0, comments: 0, liked: false };
+  await mockSupabase(page, { signedIn: true, db: { profile_stats: [profile()], 'rpc/post_feed': [post] } });
+  await page.goto('/profile/');
+  await expect(page.getByRole('group', { name: 'აქტივობა' }).getByRole('button', { name: /პოსტები/ })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('[data-posts-box] .post-card')).toBeVisible();
+});
+
+test.describe('პროფილი: დონის ნიშანი და ციფრების ფილები', () => {
+  const tiles = (page) => page.locator('.stats .panel:visible').evaluateAll((els) => els.map((el) => el.innerText.replace(/\s+/g, ' ').trim()));
+
+  test('საკუთარი: დონის ნიშანი და სამი ფილა, მოწვეულით', async ({ page }) => {
+    await mockSupabase(page, { signedIn: true, db: { profile_stats: [profile()], 'rpc/my_invites': [{ code: 'abcdefgh', invited: 4, active: 1 }] } });
+    await page.goto('/profile/');
+    await expect(page.locator('[data-level-chip]')).toHaveText('დონე 2 · მოთამაშე');
+    await expect(page.locator('[data-invited-tile]')).toBeVisible();
+    expect(await tiles(page)).toEqual(['3 რევიუ', '5 „სასარგებლოა“', '4 მოწვეული']);
+  });
+
+  test('სხვისი: მოწვეულის ფილა არ ჩანს (ბაზა სხვისას არ აჩვენებს)', async ({ page }) => {
+    await mockSupabase(page, { db: { profile_stats: [profile({ username: 'gamer_one', points: 80 })] } });
+    await page.goto('/profile/?u=gamer_one');
+    await expect(page.locator('[data-level-chip]')).toHaveText('დონე 3 · მიმომხილველი');
+    await expect(page.locator('[data-invited-tile]')).toBeHidden();
+    expect(await tiles(page)).toEqual(['3 რევიუ', '5 „სასარგებლოა“']);
+  });
+
+  test('მოწვევის პასუხი ვერ მოვიდა: ფილა არ ჩანს', async ({ page }) => {
+    await mockSupabase(page, { signedIn: true, db: { profile_stats: [profile()] }, fail: { 'rpc/my_invites': { status: 500, message: 'boom' } } });
+    await page.goto('/profile/');
+    await expect(page.locator('[data-edit]')).toBeVisible();
+    await expect(page.locator('[data-invited-tile]')).toBeHidden();
+  });
+});
