@@ -2,6 +2,7 @@
 // ბაზის სტრიქონი → რა ჩანს ბარათზე (ტექსტი და ბმულები). ყველაფერი ტექსტად იწერება (h(), textContent), HTML-ად არასდროს.
 // ბაზის ფუნქციები: src/lib/publishers.js (staff_publishers, decide_publisher, staff_pitches, decide_pitch).
 import { PLATFORMS, STAGES, OFFERS, LIMITS, PUBLISHER_STATUS, labels, stageLabel, placeText, numsText, initials, isAccepting, statusText } from './publishers.js';
+import { canDecideOwn, SELF_OK } from './roles.js';
 
 const len = (s) => [...s].length;
 const text = (v) => String(v ?? '').trim();
@@ -30,7 +31,8 @@ export function criteria(p) {
 export const PUB_CHECK = 'საიტი ცოცხალია, გამოცემული თამაშები ჩანს, მეილი კორპორატიულია.';
 
 // გამომცემლის განაცხადი → ბარათის ხედი (team: label/tags/who/facts/chips/check/parts). me: შესული ადმინის id.
-export function publisherView(p, { me = null } = {}) {
+// me: ვინ ათვალიერებს; rank: მისი საფეხური (სუპერ ადმინი საკუთარსაც წყვეტს: self ცარიელია, selfOk ჩანს).
+export function publisherView(p, { me = null, rank = 0 } = {}) {
   const site = safeUrl(p?.site);
   const nums = numsText(p);
   const phone = text(p?.contact_phone);
@@ -53,7 +55,8 @@ export function publisherView(p, { me = null } = {}) {
       text(p?.budget) && { k: 'ბიუჯეტი', v: text(p.budget) },
     ].filter(Boolean),
     check: { label: 'შესამოწმებელი:', text: PUB_CHECK },
-    self: me && p?.owner_id === me ? 'საკუთარ განაცხადს სხვა ადმინი განიხილავს.' : '',
+    self: me && p?.owner_id === me && !canDecideOwn(rank) ? 'საკუთარ განაცხადს სხვა ადმინი განიხილავს.' : '',
+    selfOk: me && p?.owner_id === me && canDecideOwn(rank) ? SELF_OK : '',
   };
 }
 
@@ -89,7 +92,7 @@ export function excludeArg(x, excluded) {
   return [...out];
 }
 
-// pitch → ბარათის ხედი. o: { gameName, studioName, gamesUrl, profileUrl, me }.
+// pitch → ბარათის ხედი. o: { gameName, studioName, gamesUrl, profileUrl, me, rank }.
 export function pitchView(x, o = {}) {
   const game = (o.gameName || String)(x?.game_slug ?? '');
   const genres = (Array.isArray(x?.genres) ? x.genres : []).join(', ');
@@ -116,7 +119,8 @@ export function pitchView(x, o = {}) {
     parts: text(x?.note) ? [{ k: 'დეველოპერის შენიშვნა', v: text(x.note) }] : [],
     note: text(x?.staff_note) ? `გუნდის წინა შენიშვნა: ${text(x.staff_note)}` : '',
     matchLead: matchLead(n),
-    self: o.me && x?.user_id === o.me ? 'საკუთარ pitch-ს სხვა ადმინი განიხილავს.' : '',
+    self: o.me && x?.user_id === o.me && !canDecideOwn(o.rank) ? 'საკუთარ pitch-ს სხვა ადმინი განიხილავს.' : '',
+    selfOk: o.me && x?.user_id === o.me && canDecideOwn(o.rank) ? SELF_OK : '',
   };
 }
 

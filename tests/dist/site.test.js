@@ -565,7 +565,7 @@ describe('გატესტე თამაში', () => {
 
     const rules = page('how-we-work/index.html');
     expect(rules).toMatch(/<li id="cards"[^>]*><strong>თამაშის ბარათი მოდერაციით\.<\/strong>/);
-    expect(rules).toContain('საკუთარ ბარათს ვერც ადმინი ამტკიცებს');
+    expect(rules).toContain('საკუთარ ბარათს ადმინი ვერ ამტკიცებს');
     expect(rules).toMatch(/<a href="#cards"/);
     expect(page('privacy/index.html')).toContain('თამაშის ბარათის განაცხადებს');
 

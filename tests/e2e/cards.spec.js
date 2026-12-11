@@ -509,6 +509,19 @@ test.describe('გუნდის გვერდი: თამაშის ბ�
     await noOverflow(page);
   });
 
+  test('სუპერ ადმინი საკუთარ ბარათს თვითონ წყვეტს: ღილაკები ჩანს, გვერდით შენიშვნა', async ({ page }) => {
+    const calls = await mockSupabase(page, { signedIn: true, db: adminDb(3, { 'rpc/staff_cards': [staffCard({ id: S3, user_id: USER.id, username: 'tester', display_name: 'ტესტერი', game_slug: 'own-game', card: card({ name: 'ჩემი თამაში' }) })] }) });
+    await page.goto('/admin/#cards');
+    const own = queue(page, 0);
+    await expect(own.locator('[data-self-ok]')).toHaveText('საკუთარი განაცხადია. სუპერ ადმინი თვითონ წყვეტს; ჟურნალში ცალკე აღინიშნება.');
+    await expect(own).not.toContainText('სხვა ადმინი');
+    await own.locator('[data-approve]').click();
+    await expect.poll(() => args(calls, 'decide_card')).toEqual([{ sid: S3, verdict: 'approved', p_reason: '' }]);
+    await page.goto('/admin/#queue');
+    await expect(page.locator(`[data-queue-item="cards:${S3}"] [data-q-self-ok]`)).toHaveText('საკუთარი განაცხადია. სუპერ ადმინი თვითონ წყვეტს; ჟურნალში ცალკე აღინიშნება.');
+    await expect(page.locator(`[data-queue-item="cards:${S3}"] [data-q-self]`)).toHaveCount(0);
+  });
+
   test('დამტკიცებულზე ჩანს, საიტზეა, რიგშია თუ ვერ გადავიდა; გადატანის ხელით გაშვების ბმული', async ({ page }) => {
     const db = adminDb(2, { 'rpc/staff_cards': [] });
     await mockSupabase(page, { signedIn: true, db });
