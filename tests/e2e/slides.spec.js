@@ -219,7 +219,7 @@ test.describe('გუნდის გვერდი: მთავარი გ�
 
   test('ადმინი ხედავს სლაიდებს რიგით; რაც ახლა არ ჩანს, მონიშნულია', async ({ page }) => {
     await mockSupabase(page, { signedIn: true, db: db(2) });
-    await page.goto('/admin/');
+    await page.goto('/admin/#slides');
     await expect(box(page)).toBeVisible();
     await expect(items(page)).toHaveCount(3);
     await expect(items(page).nth(0).locator('.tag').first()).toHaveText('თამაში');
@@ -238,7 +238,7 @@ test.describe('გუნდის გვერდი: მთავარი გ�
 
   test('გადაადგილება და მოხსნა ბაზაში მიდის', async ({ page }) => {
     const calls = await mockSupabase(page, { signedIn: true, db: db(2, { 'rpc/move_slide': null, 'rpc/remove_slide': null }) });
-    await page.goto('/admin/');
+    await page.goto('/admin/#slides');
     await items(page).nth(1).locator('[data-slide-up]').click();
     await expect.poll(() => rpc(calls, 'move_slide')).toEqual([{ sid: S(2), p_up: true }]);
     await items(page).nth(1).locator('[data-slide-down]').click();
@@ -254,7 +254,7 @@ test.describe('გუნდის გვერდი: მთავარი გ�
       'rpc/event_list': [{ id: E1, kind: 'jam', title: 'Winter Jam', organizer: 'GGI', starts_on: day(10), ends_on: null, place: 'თბილისი', open_books: false, report_at: null }],
       'rpc/post_feed': [{ id: P1, kind: 'devlog', title: 'პირველი თამაშის გაკვეთილები', excerpt: '…', username: 'gamer_one', display_name: 'გეიმერი', created_at: '2026-12-01T10:00:00Z' }],
     }) });
-    await page.goto('/admin/');
+    await page.goto('/admin/#slides');
     const form = box(page).locator('[data-slide-form]');
     const kind = form.locator('select[name="kind"]');
     const ref = form.locator('select[name="ref"]');
@@ -295,7 +295,7 @@ test.describe('გუნდის გვერდი: მთავარი გ�
 
   test('ბაზის უარი გასაგებად ჩანს', async ({ page }) => {
     await mockSupabase(page, { signedIn: true, db: db(2), fail: { 'rpc/add_slide': { status: 400, message: 'too many slides' } } });
-    await page.goto('/admin/');
+    await page.goto('/admin/#slides');
     const form = box(page).locator('[data-slide-form]');
     await form.locator('select[name="kind"]').selectOption('game');
     await form.locator('select[name="ref"]').selectOption('hellven');
@@ -307,14 +307,14 @@ test.describe('გუნდის გვერდი: მთავარი გ�
 
   test('სლაიდი ჯერ არ არის: ჩანს ახსნა და დამატების ფორმა', async ({ page }) => {
     await mockSupabase(page, { signedIn: true, db: db(2, { 'rpc/staff_slides': [] }) });
-    await page.goto('/admin/');
+    await page.goto('/admin/#slides');
     await expect(box(page).locator('[data-slide-list]')).toContainText('დამატებითი სლაიდი არ არის');
     await expect(box(page).locator('[data-slide-form]')).toBeVisible();
   });
 
   test('მოდერატორი სლაიდებს ვერ ხედავს და ბაზას არ ეკითხება', async ({ page }) => {
     const calls = await mockSupabase(page, { signedIn: true, db: db(1) });
-    await page.goto('/admin/');
+    await page.goto('/admin/#slides');
     await expect(page.locator('[data-admin] h1')).toBeVisible();
     await page.waitForLoadState('networkidle');
     await expect(box(page)).toBeHidden();

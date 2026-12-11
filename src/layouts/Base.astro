@@ -73,9 +73,44 @@ const analyticsOn = Boolean(import.meta.env.PUBLIC_POSTHOG_KEY);
           <img class="logo-word" src={url('/img/brand/ggi-wordmark.svg')} alt="GGI" width="81" height="28" />
           <span class="logo-text">Georgian<br />Game Industry</span>
         </a>
-        <div class="auth ph-no-capture" data-auth>
+        <div class="auth ph-no-capture" data-auth data-profile-url={url('/profile/')} data-admin-url={url('/admin/')}>
           <a class="btn small" href={url('/login/')}><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c1-4 4-6 8-6s7 2 8 6"/></svg>შესვლა</a>
         </div>
+        {/* შესულ წევრს „შესვლა“ არ უნდა გაუკრთეს, სანამ ბაზა უპასუხებს: გვერდის დახატვამდე ვხატავთ ბოლოს ნანახ სახელსა და ქულას
+            (src/lib/me.js). სესია ბრაუზერშია, შენახული სახელი კი არა (პირველი გვერდი შესვლის შემდეგ): მაშინ ღილაკი ცოტა ხნით იმალება.
+            ნამდვილ მდგომარეობას ქვედა სკრიპტი ადგენს და ამას ასწორებს. ტექსტი მხოლოდ textContent-ით იწერება. */}
+        <script is:inline>
+          (function () {
+            var box = document.currentScript.previousElementSibling;
+            try {
+              var uid = null;
+              for (var i = 0; i < localStorage.length; i++) {
+                var k = localStorage.key(i);
+                if (/^sb-.+-auth-token$/.test(k)) { try { uid = JSON.parse(localStorage.getItem(k)).user.id; } catch (e) { uid = null; } }
+              }
+              if (!uid) { localStorage.removeItem('ggi:me'); return; }
+              var me = null;
+              try { me = JSON.parse(localStorage.getItem('ggi:me')); } catch (e) { me = null; }
+              if (!me || me.id !== uid || typeof me.name !== 'string' || !me.name || typeof me.points !== 'number') {
+                box.setAttribute('data-pending', '');
+                setTimeout(function () { box.removeAttribute('data-pending'); }, 5000); // სკრიპტი ვერ ჩაიტვირთა: ღილაკი ბრუნდება
+                return;
+              }
+              var el = function (tag, cls, text) { var n = document.createElement(tag); n.className = cls; if (text != null) n.textContent = text; return n; };
+              box.firstElementChild.hidden = true;
+              if (me.team === true) {
+                var team = el('a', 'btn small ghost', 'გუნდი');
+                team.href = box.getAttribute('data-admin-url'); team.setAttribute('data-admin-link', ''); team.setAttribute('data-cached', '');
+                box.appendChild(team);
+              }
+              var a = el('a', 'me');
+              a.href = box.getAttribute('data-profile-url'); a.setAttribute('data-cached', '');
+              a.appendChild(el('span', 'me-name', me.name));
+              a.appendChild(el('span', 'me-points', me.points + ' ქულა'));
+              box.appendChild(a);
+            } catch (e) { box.removeAttribute('data-pending'); }
+          })();
+        </script>
         <button class="nav-toggle" type="button" data-nav-toggle aria-expanded="false" aria-controls="main-menu" aria-label="მენიუ">
           <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
         </button>
@@ -185,6 +220,7 @@ const analyticsOn = Boolean(import.meta.env.PUBLIC_POSTHOG_KEY);
       import { h } from '../lib/dom.js';
       import { track } from '../lib/activity.js';
       import { storedRef, clearRef } from '../lib/invite.js';
+      import { readMe, writeMe, clearMe } from '../lib/me.js';
 
       const box = document.querySelector('[data-auth]');
       if (supabase && box) {
@@ -196,19 +232,34 @@ const analyticsOn = Boolean(import.meta.env.PUBLIC_POSTHOG_KEY);
           // ქსელის შეცდომაზე რჩება და შემდეგ გვერდზე ისევ ვცდით.
           const ref = storedRef();
           if (ref) supabase.rpc('accept_invite', { code: ref }).then(({ error }) => { if (!error) clearRef(); });
-          const { data: p } = await supabase
-            .from('profile_stats').select('username, display_name, points').eq('id', user.id).maybeSingle();
-          // გუნდის წევრს (მოდერატორი და ზემოთ) ზედა ზოლში გუნდის გვერდის ბმულიც უჩანს.
-          const { data: rank } = await supabase.rpc('my_rank');
+          // პროფილი და როლი ერთად მოდის: ზოლი ერთი მოლოდინით ივსება და არა ორით.
+          const [{ data: p }, { data: rank }] = await Promise.all([
+            supabase.from('profile_stats').select('username, display_name, points').eq('id', user.id).maybeSingle(),
+            supabase.rpc('my_rank'), // გუნდის წევრს (მოდერატორი და ზემოთ) ზედა ზოლში გუნდის გვერდის ბმულიც უჩანს
+          ]);
           track('visit'); // დღეში ერთხელ ითვლება
+          // ბაზამ პროფილი ვერ დააბრუნა (ქსელი): რაც ბოლოს ვნახეთ იმავე წევრზე, ის რჩება და არ გადაიწერება.
+          const seen = readMe();
+          const last = seen?.id === user.id ? seen : null;
+          const team = rank == null ? Boolean(last?.team) : Number(rank) >= 1;
+          const me = p
+            ? { id: user.id, name: p.display_name || p.username || 'პროფილი', points: p.points ?? 0, team }
+            : { ...(last || { id: user.id, name: 'პროფილი', points: 0 }), team };
+          if (p) writeMe(me);
           // replaceChildren-ს false არ უნდა მიეწოდოს: ტექსტად „false“-ს დაწერს.
           box.replaceChildren(...[
-            Number(rank) >= 1 && h('a', { class: 'btn small ghost', href: url('/admin/'), 'data-admin-link': '' }, 'გუნდი'),
+            me.team && h('a', { class: 'btn small ghost', href: url('/admin/'), 'data-admin-link': '' }, 'გუნდი'),
             h('a', { class: 'me', href: url('/profile/') },
-              h('span', { class: 'me-name' }, p?.display_name || p?.username || 'პროფილი'),
-              h('span', { class: 'me-points' }, `${p?.points ?? 0} ქულა`)),
+              h('span', { class: 'me-name' }, me.name),
+              h('span', { class: 'me-points' }, `${me.points} ქულა`)),
           ].filter(Boolean));
+        } else {
+          // სესია აღარ არის (გასვლა, ვადა): ადრე დახატული სახელი ქრება და „შესვლა“ ბრუნდება.
+          clearMe();
+          for (const n of box.querySelectorAll('[data-cached]')) n.remove();
+          if (box.firstElementChild) box.firstElementChild.hidden = false;
         }
+        box.removeAttribute('data-pending');
       } else setMember(false);
     </script>
   </body>
@@ -256,6 +307,7 @@ const analyticsOn = Boolean(import.meta.env.PUBLIC_POSTHOG_KEY);
   }
   main { flex: 1; padding-block: 0 72px; }
   .wrap { width: min(1180px, 100% - 48px); margin-inline: auto; }
+  .wrap.wide { width: min(1440px, 100% - 48px); } /* გუნდის გვერდები: მენიუს სვეტი და შიგთავსი */
   a { color: var(--link); text-decoration: none; }
   a:hover { text-decoration: underline; }
   h1, h2, h3 { line-height: 1.15; margin: 0 0 .5em; font-weight: 700; color: var(--white); }
@@ -302,6 +354,8 @@ const analyticsOn = Boolean(import.meta.env.PUBLIC_POSTHOG_KEY);
   /* შესვლის ნაწილი მარჯვნივაა და თუ ადგილი არ ჰყოფნის, სახელი მოკლდება (…): მენიუ მეორე ხაზზე არ გადადის. */
   .auth { display: flex; order: 2; flex: 0 1 auto; min-width: 0; align-items: center; gap: 12px; margin-left: auto; }
   .auth .btn { flex: none; }
+  .auth [hidden] { display: none; }
+  .auth[data-pending] { visibility: hidden; } /* სესია არის, სახელი ჯერ არა: „შესვლა“ არ უნდა გაკრთეს */
   .toast { position: fixed; right: 20px; bottom: 20px; z-index: 50; padding: 10px 16px; border-radius: 10px; background: #14261c; border: 1px solid #2c5a3f; color: #6fd99a; font-weight: 700; opacity: 0; transform: translateY(8px); transition: opacity .2s, transform .2s; pointer-events: none; }
   .toast.on { opacity: 1; transform: none; }
   @media (prefers-reduced-motion: reduce) { .toast { transition: none; } }

@@ -292,7 +292,7 @@ const card = (page, id) => page.locator('[data-studio-claims] article').nth(id);
 test.describe('გუნდის გვერდი: დეველოპერები', () => {
   test('მოდერატორი განყოფილებას ვერ ხედავს და არც კატალოგს აგზავნის', async ({ page }) => {
     const calls = await mockSupabase(page, { signedIn: true, db: adminDb(1) });
-    await page.goto('/admin/');
+    await page.goto('/admin/#developers');
     await expect(page.locator('[data-my-role]')).toHaveText('მოდერატორი');
     await expect(page.locator('[data-developers-admin]')).toBeHidden();
     expect(rpc(calls, 'sync_catalog')).toEqual([]);
@@ -301,7 +301,7 @@ test.describe('გუნდის გვერდი: დეველოპე�
 
   test('ადმინის გვერდი გახსნისას ბაზას მთელ კატალოგს უგზავნის და მოთხოვნებს აჩვენებს', async ({ page }) => {
     const calls = await mockSupabase(page, { signedIn: true, db: adminDb(2) });
-    await page.goto('/admin/');
+    await page.goto('/admin/#developers');
     const box = page.locator('[data-developers-admin]');
     await expect(box).toBeVisible();
     await expect(box.locator('[data-claim-group="pending"]')).toHaveText('განსახილველი (2)');
@@ -333,7 +333,7 @@ test.describe('გუნდის გვერდი: დეველოპე�
 
   test('ამტკიცებს: ჯერ კატალოგი მიდის, მერე გადაწყვეტილება', async ({ page }) => {
     const calls = await mockSupabase(page, { signedIn: true, db: adminDb(2) });
-    await page.goto('/admin/');
+    await page.goto('/admin/#developers');
     await card(page, 0).locator('[data-approve]').click();
     await expect.poll(() => args(calls, 'decide_studio_claim')).toEqual([{ cid: C1, verdict: 'approved', p_reason: '' }]);
     const order = calls.filter((c) => ['rpc/sync_catalog', 'rpc/decide_studio_claim'].includes(c.table)).map((c) => c.table);
@@ -343,7 +343,7 @@ test.describe('გუნდის გვერდი: დეველოპე�
 
   test('უარსა და გაუქმებას მიზეზი სჭირდება', async ({ page }) => {
     const calls = await mockSupabase(page, { signedIn: true, db: adminDb(2) });
-    await page.goto('/admin/');
+    await page.goto('/admin/#developers');
     const a = card(page, 0);
     await a.locator('[data-reject]').click();
     await expect(a.locator('.msg.err')).toContainText('ჩაწერე მიზეზი');
@@ -363,7 +363,7 @@ test.describe('გუნდის გვერდი: დეველოპე�
 
   test('კატალოგი ვერ გაიგზავნა: გაფრთხილება ჩანს და დამტკიცება არ სრულდება', async ({ page }) => {
     const calls = await mockSupabase(page, { signedIn: true, db: adminDb(2), fail: { 'rpc/sync_catalog': { status: 400, message: 'bad catalog' } } });
-    await page.goto('/admin/');
+    await page.goto('/admin/#developers');
     await expect(page.locator('[data-catalog-msg]')).toContainText('თამაშების სია ბაზაში ვერ განახლდა');
     const a = card(page, 0);
     await a.locator('[data-approve]').click();
@@ -373,7 +373,7 @@ test.describe('გუნდის გვერდი: დეველოპე�
 
   test('მოთხოვნა არ არის: ცარიელი მდგომარეობა', async ({ page }) => {
     await mockSupabase(page, { signedIn: true, db: adminDb(2, { 'rpc/staff_studio_claims': [] }) });
-    await page.goto('/admin/');
+    await page.goto('/admin/#developers');
     await expect(page.locator('[data-studio-claims]')).toHaveText('მოთხოვნა ჯერ არ არის.');
   });
 });

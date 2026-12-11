@@ -947,7 +947,7 @@ test.describe('გუნდის გვერდი', () => {
 
   test('მოდერატორი ხედავს რიგს: ჯერ შეტყობინებული, მერე დამალული', async ({ page }) => {
     await mockSupabase(page, { signedIn: true, db: adminDb(1) });
-    await page.goto('/admin/');
+    await page.goto('/admin/#posts');
     const items = box(page).locator('[data-content-item]');
     await expect(items).toHaveCount(2);
     const first = items.first();
@@ -970,11 +970,11 @@ test.describe('გუნდის გვერდი', () => {
 
   test('ცარიელი რიგი და შეცდომა', async ({ page }) => {
     await mockSupabase(page, { signedIn: true, db: adminDb(1, { 'rpc/staff_content': [] }) });
-    await page.goto('/admin/');
+    await page.goto('/admin/#posts');
     await expect(box(page)).toContainText('შეტყობინება და დამალული ნაწერი არ არის.');
     await page.unrouteAll();
     await mockSupabase(page, { signedIn: true, db: adminDb(1), fail: { 'rpc/staff_content': { status: 500, message: 'boom' } } });
-    await page.goto('/admin/');
+    await page.reload(); // იგივე მისამართი # ნაწილით თავიდან არ იტვირთება
     await expect(box(page).locator('.msg.err')).toBeVisible();
   });
 
@@ -986,7 +986,7 @@ test.describe('გუნდის გვერდი', () => {
       'rpc/moderate_comment': (body) => { rows = rows.filter((r) => r.comment_id !== body.cid); return null; },
       'rpc/dismiss_flags': () => { rows = rows.filter((r) => r.kind !== 'post'); return 2; },
     }) });
-    await page.goto('/admin/');
+    await page.goto('/admin/#posts');
     const post = box(page).locator(`[data-content-item="${P1}"]`);
     await post.locator('[data-hide]').click();
     await expect(post.locator('.msg')).toContainText('დამალვას მიზეზი სჭირდება');
@@ -1015,7 +1015,7 @@ test.describe('გუნდის გვერდი', () => {
       entry(2, 'comment_hide', { post: P1, comment: C1, reason: 'შეურაცხყოფა' }),
       entry(1, 'post_hide', { post: P1, title: TITLE, reason: 'რეკლამა' }),
     ] }) });
-    await page.goto('/admin/');
+    await page.goto('/admin/#posts');
     const log = page.locator('[data-log]');
     await expect(log).toContainText('დახურა შეტყობინებები: პოსტზე — 2 შეტყობინება, ნაწერი რჩება');
     await expect(log).toContainText('დამალა კომენტარი');

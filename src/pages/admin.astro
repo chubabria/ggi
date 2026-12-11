@@ -1,7 +1,10 @@
 ---
 // გუნდის გვერდი: რევიუებისა და პოსტების მოდერაცია, ქულები და ბეჯები, როლები, ჯილდოები, ტესტირება, მოქმედებების ჟურნალი.
+// ერთი გვერდია რამდენიმე ხედით: მარცხნივ გუნდის მენიუ (TeamNav), მისამართის # ნაწილი ირჩევს, რომელი განყოფილება ჩანს (src/lib/team.js).
 // ვის რა შეუძლია, წყვეტს ბაზა (supabase/migrations/002_roles.sql, 006_rewards.sql, 007_playtests.sql, 008_posts.sql); აქ მხოლოდ ღილაკები ჩანს ან იმალება.
+import '../styles/team.css';
 import Base from '../layouts/Base.astro';
+import TeamNav from '../components/TeamNav.astro';
 import { SLIDE_KINDS, SLIDE_LIMIT } from '../lib/slides.js';
 import { allGames, allStudios } from '../lib/content.js';
 import { GROUPS } from '../lib/agent-settings.js';
@@ -19,14 +22,33 @@ const studios = (await allStudios()).map((s) => ({ slug: s.id, name: s.data.name
 // studio: თამაშის ფაილის studio ველი; ბაზას აქედან ეცნობება, რომელი თამაში რომელ სტუდიას ეკუთვნის (დეველოპერების განყოფილება).
 const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, studio: g.data.studio })).sort((a, b) => a.name.localeCompare(b.name));
 ---
-<Base title="გუნდის გვერდი" path="/admin/" description="GGI-ის გუნდის გვერდი: რევიუების მოდერაცია, ქულები, ბეჯები და როლები. მხოლოდ გუნდის წევრებისთვის." noCapture>
+<Base title="გუნდის გვერდი" path="/admin/" description="GGI-ის გუნდის გვერდი: რევიუების მოდერაცია, ქულები, ბეჯები და როლები. მხოლოდ გუნდის წევრებისთვის." noCapture wide>
   <div data-admin data-login-url={url('/login/')} data-games-url={url('/games/')} data-profile-url={url('/profile/')} data-post-url={url('/posts/view/')} data-event-url={url('/events/view/')} data-news-url={url('/news/')} data-game-names={JSON.stringify(Object.fromEntries(games.map((g) => [g.slug, g.name])))}>
-    <h1>გუნდის გვერდი</h1>
+    {/* გვერდზე ერთი h1-ია. სანამ წვდომა არ დადასტურდება, ის აქ ჩანს მდგომარეობასთან ერთად; მერე სკრიპტს ხედის თავში გადააქვს და ხედის სახელს წერს. */}
+    <h1 data-view-title tabindex="-1">გუნდის გვერდი</h1>
     <p class="muted" data-state role="status">იტვირთება…</p>
 
-    <div data-view hidden>
-      <p class="small muted">შენი როლი: <strong data-my-role></strong>. ყველა მოქმედება ჟურნალში იწერება.</p>
-      <p data-insights-link hidden><a class="btn small ghost" href={url('/admin/analytics/')}>ანალიტიკა: სად ჩერდებიან და რას იყენებენ →</a></p>
+    <div class="team" data-view hidden>
+      <TeamNav current="dashboard" />
+      <div class="team-main">
+      <header data-view-head>
+        <p class="team-kicker" data-view-kicker>/// გუნდის გვერდი</p>
+      </header>
+
+      <section id="dashboard" data-dashboard>
+        <p class="team-lead">შენი როლი: <strong data-my-role></strong>. ყველა მოქმედება ჟურნალში იწერება.</p>
+        <p data-insights-link hidden><a class="btn small ghost" href={url('/admin/analytics/')}>ანალიტიკა: სად ჩერდებიან და რას იყენებენ →</a></p>
+        <div class="waiting" data-waiting>
+          <div class="waiting-head">
+            <div>
+              <h2>ელოდება შენს გადაწყვეტილებას</h2>
+              <p class="waiting-total"><b data-waiting-total>…</b><span class="waiting-oldest" data-waiting-oldest hidden></span></p>
+            </div>
+          </div>
+          <div class="waiting-rows" data-waiting-rows></div>
+          <p class="small muted" data-waiting-none hidden>ყველაფერი განხილულია. ახალი შემოსული აქ თავისით გამოჩნდება.</p>
+        </div>
+      </section>
 
       <section id="reviews">
         <div class="section-head left"><h2>რევიუები</h2><span class="small muted">ბოლო 50</span></div>
@@ -169,13 +191,35 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
         <div class="section-head left"><h2>ჟურნალი</h2><span class="small muted">ბოლო 50 მოქმედება</span></div>
         <div class="list" data-log></div>
       </section>
+      </div>
     </div>
   </div>
 </Base>
 
 <style is:global>
-  [data-admin] section { margin-top: 36px; }
-  [data-admin] .section-head.left { justify-content: flex-start; gap: 12px; }
+  /* ხედები: რაც არჩეულ ხედს არ ეკუთვნის, იმალება (data-off). განყოფილების h2 ხედის სათაურს იმეორებს, ამიტომ არ ჩანს. */
+  [data-admin] section { margin-top: 18px; }
+  [data-admin] section[data-off] { display: none; }
+  [data-admin] .section-head.left { justify-content: flex-start; gap: 12px; margin: 0 0 18px; }
+  [data-admin] .team-main > section:not(#dashboard) > .section-head h2 { display: none; }
+  [data-admin] .team-main > section > .section-head span { font-size: 14px; color: var(--soft); }
+  [data-admin] [data-view-title]:focus { outline: none; }
+  [data-admin] [data-insights-link] { margin: 12px 0 0; }
+  [data-admin] .waiting { box-sizing: border-box; max-width: 720px; margin-top: 24px; padding: 20px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; display: flex; flex-direction: column; gap: 16px; }
+  [data-admin] .waiting h2 { margin: 0; font: 600 14px var(--font); color: var(--soft); }
+  [data-admin] .waiting-total { margin: 4px 0 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
+  [data-admin] .waiting-total b { font: 700 56px/1 var(--mono); letter-spacing: -2px; color: var(--white); }
+  [data-admin] .waiting-oldest { font-size: 14px; font-weight: 600; color: var(--muted); }
+  [data-admin] .waiting-oldest.old { color: var(--warn); }
+  [data-admin] .waiting-rows { display: flex; flex-direction: column; gap: 2px; }
+  [data-admin] .waiting-rows a { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(24px, 1fr) auto; align-items: center; gap: 12px; min-height: 44px; margin: 0 -10px; padding: 0 10px; border-radius: 8px; color: var(--text); font-size: 14px; line-height: 1.3; }
+  [data-admin] .waiting-rows a:hover { background: #181a20; text-decoration: none; }
+  [data-admin] .waiting-bar { display: flex; height: 8px; }
+  [data-admin] .waiting-bar i { display: block; background: #338ced; border-radius: 0 4px 4px 0; }
+  [data-admin] .waiting-n { display: inline-flex; align-items: baseline; gap: 10px; }
+  [data-admin] .waiting-n b { font: 700 15px var(--mono); color: var(--white); }
+  [data-admin] .waiting-n span { min-width: 52px; text-align: right; font-size: 12px; color: var(--muted); }
+  [data-admin] .waiting-n span.old { color: var(--warn); font-weight: 700; }
   [data-admin] .list { display: grid; gap: 12px; }
   [data-admin] [data-slide-form] { margin-top: 12px; }
   [data-admin] .item { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; display: grid; gap: 10px; }
@@ -231,6 +275,7 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
   import { SPEC, clean, fromForm, aliasesText, changes } from '../lib/agent-settings.js';
   import { kindName as eventKind, queueParts as eventParts, dateRange } from '../lib/events.js';
   import { SLIDE_KINDS, slideArgs, explain as explainSlide } from '../lib/slides.js';
+  import { VIEWS, WAITING, viewOf, waitingView, oldest, badgeText } from '../lib/team.js';
 
   const root = document.querySelector('[data-admin]');
   const $ = (s) => root.querySelector(s);
@@ -257,7 +302,53 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
   else if (rank < 1) state.textContent = 'ეს გვერდი მხოლოდ GGI-ის გუნდისთვისაა.';
   else {
     state.hidden = true;
+    $('[data-view-head]').append($('[data-view-title]'));
     $('[data-view]').hidden = false;
+    for (const a of root.querySelectorAll('[data-team-nav] [data-min]')) a.hidden = rank < Number(a.dataset.min);
+
+    // ხედები: მისამართის # ნაწილი ირჩევს, რომელი განყოფილება ჩანს. უცნობი ან ამ როლისთვის დახურული ხედი დეშბორდია.
+    const sections = [...root.querySelectorAll('.team-main > section')];
+    const baseTitle = document.title;
+    function showView(moved = false) {
+      const id = viewOf(location.hash, rank);
+      for (const sec of sections) sec.toggleAttribute('data-off', sec.id !== id);
+      for (const a of root.querySelectorAll('[data-team-nav] [data-nav]')) {
+        if (a.dataset.nav === id) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+      }
+      $('[data-view-kicker]').textContent = VIEWS[id].kicker;
+      $('[data-view-title]').textContent = VIEWS[id].title;
+      document.title = id === 'dashboard' ? baseTitle : `${VIEWS[id].title} · ${baseTitle}`;
+      root.dataset.current = id;
+      // მენიუს ზოლში არჩეული პუნქტი ხედვის არეში რჩება; ხედის შეცვლისას გვერდი თავში ბრუნდება და ფოკუსი სათაურზე გადადის.
+      const nav = $('[data-team-nav]');
+      const cur = nav.querySelector('[aria-current]');
+      if (cur && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = cur.offsetLeft - (nav.clientWidth - cur.offsetWidth) / 2;
+      if (moved) { window.scrollTo(0, 0); $('[data-view-title]').focus({ preventScroll: true }); }
+    }
+    addEventListener('hashchange', () => showView(true));
+    showView();
+
+    // რამდენი რამ ელოდება გადაწყვეტილებას: მენიუს რიცხვები და დეშბორდის ბლოკი. ყოველი სია თავის რიცხვს თვითონ აცხადებს;
+    // null ნიშნავს, რომ სია ვერ ჩაიტვირთა (რიცხვი უცნობია და ნულად არ ჩანს).
+    const waitCount = {};
+    const waitSince = {};
+    function setWaiting(kind, n, dates = []) {
+      waitCount[kind] = n;
+      waitSince[kind] = oldest(dates);
+      for (const b of root.querySelectorAll(`[data-badge="${kind}"]`)) { b.textContent = badgeText(n); b.hidden = !b.textContent; }
+      const v = waitingView(waitCount, waitSince, rank);
+      $('[data-waiting-total]').textContent = v.loaded ? String(v.total) : '…';
+      const old = $('[data-waiting-oldest]');
+      old.hidden = !v.oldest;
+      old.textContent = v.oldest ? `ყველაზე ძველი: ${v.oldest}` : '';
+      old.classList.toggle('old', v.oldestOld);
+      $('[data-waiting-none]').hidden = !(v.loaded && v.total === 0);
+      $('[data-waiting-rows]').replaceChildren(...v.rows.map((r) => h('a', { href: `#${r.view}`, 'data-waiting-row': r.id },
+        h('span', {}, r.name),
+        h('span', { class: 'waiting-bar', 'aria-hidden': 'true' }, h('i', { style: `width:${r.w}%` })),
+        h('span', { class: 'waiting-n' }, h('b', {}, r.known ? String(r.n) : r.failed ? '—' : '…'), h('span', { class: r.old ? 'old' : '' }, r.failed ? 'ვერ ჩაიტვირთა' : r.age)))));
+    }
+    setWaiting(WAITING[0].id, undefined); // პირველი დახატვა: სანამ სიები იტვირთება, რიცხვების ადგილას „…“ ჩანს
     $('[data-my-role]').textContent = ROLE_NAMES[Object.keys(ROLE_RANK).find((r) => ROLE_RANK[r] === rank)];
     $('[data-insights-link]').hidden = rank < 2;
     const names = new Map();
@@ -307,10 +398,11 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
     async function loadContent() {
       const box = $('[data-content]');
       const { data, error } = await supabase.rpc('staff_content');
-      if (error || !Array.isArray(data)) return box.replaceChildren(h('p', { class: 'msg err' }, FAIL));
+      if (error || !Array.isArray(data)) { setWaiting('posts', null); return box.replaceChildren(h('p', { class: 'msg err' }, FAIL)); }
       const again = () => Promise.all([loadContent(), loadLog()]);
       // კომენტარი პოსტის ან ივენთის ქვეშაა: ბმული იქ მიდის, სადაც დაიწერა.
       const { flagged, hidden } = queueParts(data.filter((r) => isPostId(r.post_id) || isPostId(r.event_id)));
+      setWaiting('posts', flagged.length, flagged.map((r) => r.at));
       const place = (r) => `${isPostId(r.post_id) ? `${root.dataset.postUrl}?id=${r.post_id}` : `${root.dataset.eventUrl}?id=${r.event_id}`}${r.kind === 'comment' ? `#c-${r.comment_id}` : ''}`;
       const card = (r) => {
         const isPost = r.kind === 'post';
@@ -440,9 +532,10 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
       const box = $('[data-event-queue]');
       $('[data-events-admin]').hidden = false;
       const { data, error } = await supabase.rpc('staff_events');
-      if (error || !Array.isArray(data)) return box.replaceChildren(h('p', { class: 'msg err' }, FAIL));
+      if (error || !Array.isArray(data)) { setWaiting('events', null); return box.replaceChildren(h('p', { class: 'msg err' }, FAIL)); }
       const again = () => Promise.all([loadEvents(), loadLog()]);
       const { pending, hidden } = eventParts(data);
+      setWaiting('events', pending.length, pending.map((e) => e.created_at));
       const decide = (e, status, reason = null) => supabase.rpc('decide_event', { eid: e.id, p_status: status, reason });
       const card = (e) => {
         const off = e.status === 'hidden';
@@ -487,8 +580,9 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
       const box = $('[data-claims]');
       const { data, error } = await supabase.from('game_claims')
         .select('user_id, game_slug, note, status, created_at').eq('status', 'pending').order('created_at', { ascending: true }).limit(50);
-      if (error) return box.replaceChildren(h('p', { class: 'msg err' }, FAIL));
+      if (error) { setWaiting('claims', null); return box.replaceChildren(h('p', { class: 'msg err' }, FAIL)); }
       await learn(data.map((c) => c.user_id));
+      setWaiting('claims', data.length, data.map((c) => c.created_at));
       box.replaceChildren(...data.map((c) => {
         const self = c.user_id === user.id;
         const msg = h('p', { class: 'msg', role: 'status' });
@@ -655,8 +749,9 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
     async function loadPlaytests() {
       const box = $('[data-playtest-list]');
       const { data, error } = await supabase.rpc('staff_playtests');
-      if (error || !Array.isArray(data)) return box.replaceChildren(h('p', { class: 'msg err' }, FAIL));
+      if (error || !Array.isArray(data)) { setWaiting('playtests', null); return box.replaceChildren(h('p', { class: 'msg err' }, FAIL)); }
       const again = () => { forgetOpenTests(); return Promise.all([loadPlaytests(), loadLog(), loadUsers()]); };
+      setWaiting('playtests', data.reduce((sum, t) => sum + (Number(t.fresh) || 0), 0));
       box.replaceChildren(...data.map((t) => {
         const open = t.status === 'open';
         const total = t.fresh + t.useful + t.rejected;
@@ -745,9 +840,10 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
     async function loadDevelopers() {
       const box = $('[data-studio-claims]');
       const { data, error } = await supabase.rpc('staff_studio_claims');
-      if (error || !Array.isArray(data)) return box.replaceChildren(h('p', { class: 'msg err' }, FAIL));
+      if (error || !Array.isArray(data)) { setWaiting('developers', null); return box.replaceChildren(h('p', { class: 'msg err' }, FAIL)); }
       const again = () => Promise.all([loadDevelopers(), loadLog()]);
       const { pending, approved, closed } = claimGroups(data);
+      setWaiting('developers', pending.length, pending.map((c) => c.created_at));
       const card = (c) => {
         const self = c.user_id === user.id;
         const msg = h('p', { class: 'msg', role: 'status' });
@@ -802,9 +898,10 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
         try { const res = await fetch(cardBox.dataset.importedUrl); if (res.ok) cardImports = importState(await res.json()); } catch { /* ეტაპი შედარებით დადგინდება */ }
       }
       const { data, error } = await supabase.rpc('staff_cards');
-      if (error || !Array.isArray(data)) return box.replaceChildren(h('p', { class: 'msg err' }, FAIL));
+      if (error || !Array.isArray(data)) { setWaiting('cards', null); return box.replaceChildren(h('p', { class: 'msg err' }, FAIL)); }
       const again = () => Promise.all([loadCards(), loadLog()]);
       const { pending, decided } = cardGroups(data);
+      setWaiting('cards', pending.length, pending.map((x) => x.created_at));
       const item = (s) => {
         const self = s.user_id === user.id;
         const msg = h('p', { class: 'msg', role: 'status' });

@@ -178,7 +178,7 @@ test.describe('„მაქვს ეს თამაში“', () => {
         { user_id: USER.id, game_slug: 'they', note: 'ჩემი', status: 'pending', created_at: '2026-12-03T10:00:00Z' },
       ],
     } });
-    await page.goto('/admin/');
+    await page.goto('/admin/#claims');
     await expect(page.locator('[data-claim]')).toHaveCount(3);
     await expect(page.locator('[data-claim="hellven"]')).toContainText('steamcommunity.com/id/gamer');
     expect(await page.evaluate(() => window.__xss)).toBeUndefined();

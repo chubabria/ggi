@@ -2,17 +2,27 @@
 // ანალიტიკა ადმინისთვის: სად ჩერდება ვიზიტორი და წევრი, რას იყენებენ და რას არა.
 // ორი წყარო: ბაზა (staff_stats: ყველა წევრი, ზუსტი რიცხვები) და PostHog (სერვერული ფუნქცია admin-analytics:
 // ვიზიტორები, ვინც ანალიტიკას დათანხმდა). ვის რა ეჩვენება, წყვეტს ბაზა და ფუნქცია; აქ მხოლოდ ხატვაა (src/lib/insights.js).
+import '../../styles/team.css';
 import Base from '../../layouts/Base.astro';
+import TeamNav from '../../components/TeamNav.astro';
 import { url } from '../../lib/url.js';
 import { PERIODS } from '../../lib/insights.js';
 ---
-<Base title="ანალიტიკა" path="/admin/analytics/" description="GGI-ის ანალიტიკა: სად ჩერდება ვიზიტორი, რას იყენებენ წევრები და რას არა. მხოლოდ ადმინისთვის." noCapture>
+<Base title="ანალიტიკა" path="/admin/analytics/" wide description="GGI-ის ანალიტიკა: სად ჩერდება ვიზიტორი, რას იყენებენ წევრები და რას არა. მხოლოდ ადმინისთვის." noCapture>
   <div data-insights data-login-url={url('/login/')}>
-    <p class="back"><a href={url('/admin/')}>← გუნდის გვერდი</a></p>
-    <h1>ანალიტიკა</h1>
-    <p class="muted" data-state role="status">იტვირთება…</p>
+    {/* სანამ წვდომა არ დადასტურდება, მენიუ არ ჩანს: მხოლოდ სათაური, მდგომარეობა და ბმული უკან. გვერდზე ერთი h1-ია: წვდომის შემდეგ სკრიპტს ის ხედის თავში გადააქვს. */}
+    <div data-gate>
+      <p class="back"><a href={url('/admin/')}>← გუნდის გვერდი</a></p>
+      <h1>ანალიტიკა</h1>
+      <p class="muted" data-state role="status">იტვირთება…</p>
+    </div>
 
-    <div data-view hidden>
+    <div class="team" data-view hidden>
+      <TeamNav current="analytics" />
+      <div class="team-main">
+      <header data-view-head>
+        <p class="team-kicker">/// გუნდის გვერდი</p>
+      </header>
       <form class="filters" data-filters>
         <label for="period">ვიზიტების პერიოდი</label>
         <select id="period" name="days">
@@ -38,6 +48,7 @@ import { PERIODS } from '../../lib/insights.js';
         <p class="msg err" data-members-msg role="status"></p>
         <div data-members-body></div>
       </section>
+      </div>
     </div>
   </div>
 </Base>
@@ -277,10 +288,11 @@ import { PERIODS } from '../../lib/insights.js';
   function visitsDown(code) {
     const said = explainVisits(code);
     const box = $('[data-visits-msg]');
-    box.replaceChildren(h('p', {}, said.text), said.setup && h('ol', {},
+    // replaceChildren ყველაფერს ტექსტად აქცევს, undefined-საც: სია მხოლოდ მაშინ ემატება, როცა საჭიროა.
+    box.replaceChildren(h('p', {}, said.text), ...(said.setup ? [h('ol', {},
       h('li', {}, 'PostHog → Settings → Personal API keys: შექმენი გასაღები მხოლოდ „Query: Read“ უფლებით, მხოლოდ GGI-ის პროექტზე.'),
       h('li', {}, 'Supabase → Edge Functions → admin-analytics → Secrets: ჩაწერე POSTHOG_PERSONAL_API_KEY და POSTHOG_PROJECT_ID.'),
-      h('li', {}, 'დააჭირე „განახლებას“. დეტალები README-შია („ანალიტიკა ადმინისთვის“).')));
+      h('li', {}, 'დააჭირე „განახლებას“. დეტალები README-შია („ანალიტიკა ადმინისთვის“).'))] : []));
     box.hidden = false;
     box.dataset.code = code;
   }
@@ -328,8 +340,10 @@ import { PERIODS } from '../../lib/insights.js';
   else if (!user) location.replace(root.dataset.loginUrl);
   else if (rank < 2) state.textContent = 'ეს გვერდი მხოლოდ ადმინისთვისაა.';
   else {
-    state.hidden = true;
+    $('[data-view-head]').append($('[data-gate] h1'));
+    $('[data-gate]').remove();
     $('[data-view]').hidden = false;
+    for (const a of root.querySelectorAll('[data-team-nav] [data-min]')) a.hidden = false; // ამ გვერდს მხოლოდ ადმინი ხედავს
     $('[data-filters]').addEventListener('submit', (e) => { e.preventDefault(); loadVisits(true); });
     $('#period').addEventListener('change', () => loadVisits());
     await Promise.all([loadMembers(), loadVisits()]);

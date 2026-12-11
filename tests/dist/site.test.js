@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import YAML from 'yaml';
 import { estimate, span, usd } from '../../src/lib/revenue.js';
 import { typeOf, showsSomething } from '../../src/lib/studio-catalog.js';
+import { NAV, VIEWS } from '../../src/lib/team.js';
 import { GENRES, PLATFORMS, STATUS, AI, PRICE, LIMITS as CARD_LIMITS, cardOf } from '../../src/lib/cards.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -465,6 +466,28 @@ describe('გატესტე თამაში', () => {
     expect(attrs(html.match(/<select[^>]*id="period"[\s\S]*?<\/select>/)[0], /<option value="([^"]+)"/g)).toEqual(['7', '30', '90']);
     expect(html).toMatch(/<option value="30"[^>]*selected/);
     expect(html).not.toMatch(/phx_|POSTHOG_PERSONAL_API_KEY=|eu\.posthog\.com\/api/);
+  });
+
+  it('გუნდის მენიუ: ორივე გუნდის გვერდზე ერთი და იგივეა, ადმინის პუნქტები თავიდან დამალულია, ყოველ ხედს თავისი განყოფილება აქვს', () => {
+    const items = NAV.filter((i) => i.id);
+    const menu = (rel) => page(rel).match(/<nav[^>]*aria-label="გუნდის მენიუ"[\s\S]*?<\/nav>/)[0];
+    for (const [rel, current] of [['admin/index.html', 'dashboard'], ['admin/analytics/index.html', 'analytics']]) {
+      const nav = menu(rel);
+      const links = [...nav.matchAll(/<a ([^>]*)>/g)].map((m) => m[1]);
+      expect(links.map((a) => a.match(/data-nav="([^"]+)"/)[1]), rel).toEqual(items.map((i) => i.id));
+      expect(links.map((a) => a.match(/href="([^"]+)"/)[1]), rel).toEqual(items.map((i) => (i.href ? `${BASE}admin/analytics/` : `${BASE}admin/#${i.id}`)));
+      expect(links.filter((a) => /\shidden(\s|=|$)/.test(a)).map((a) => a.match(/data-nav="([^"]+)"/)[1]), rel).toEqual(items.filter((i) => i.min > 1).map((i) => i.id));
+      expect(links.filter((a) => a.includes('aria-current="page"')).map((a) => a.match(/data-nav="([^"]+)"/)[1]), rel).toEqual([current]);
+      expect([...nav.matchAll(/data-badge="([^"]+)"/g)].map((m) => m[1]), rel).toEqual(items.filter((i) => i.wait).map((i) => i.wait));
+      // მენიუ იმ ბლოკშია, რომელიც წვდომის დადასტურებამდე დამალულია, და მთავარი ზოლი ამ გვერდებზე არ არის.
+      expect(page(rel), rel).toMatch(/<div class="team"[^>]*data-view[^>]*\shidden[^>]*>\s*<nav/);
+      expect(page(rel), rel).not.toContain('class="navstrip"');
+    }
+    const admin = page('admin/index.html');
+    const sections = [...admin.matchAll(/<section id="([a-z]+)"/g)].map((m) => m[1]);
+    expect([...sections].sort()).toEqual(Object.keys(VIEWS).sort());
+    expect(admin).toMatch(/<h1[^>]*data-view-title[^>]*>გუნდის გვერდი<\/h1>/); // ხედის სახელს სკრიპტი წერს წვდომის შემდეგ
+    expect(admin).toMatch(/<h2>ელოდება შენს გადაწყვეტილებას<\/h2>/);
   });
 
   it('გუნდის გვერდზე ტესტის ფორმაში ყველა თამაშია', () => {

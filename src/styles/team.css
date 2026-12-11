@@ -1,0 +1,14 @@
+/* გუნდის გვერდების ჩარჩო (/admin/, /admin/analytics/): მარცხნივ გუნდის მენიუ, მარჯვნივ შიგთავსი თავისი სათაურით.
+   კლასები გლობალურია; ფაილს მხოლოდ ეს გვერდები ტვირთავს. მენიუს სტილი: src/components/TeamNav.astro. */
+.team { display: flex; align-items: flex-start; }
+.team[hidden] { display: none; }
+.team-main { flex: 1 1 0; min-width: 0; box-sizing: border-box; min-height: 70vh; padding: 28px 0 72px 32px; border-left: 1px solid #22252e; }
+.team-kicker { margin: 0; font: 700 12px var(--mono); letter-spacing: 2px; color: var(--hot); }
+.team-main > header h1, .team-title { margin: 4px 0 0; font-size: 38px; line-height: 1.15; letter-spacing: -0.6px; }
+.team-lead { margin: 6px 0 0; font-size: 14px; color: var(--soft); }
+
+@media (max-width: 960px) {
+  .team { display: block; }
+  .team-main { min-height: 0; padding: 20px 0 48px; border-left: 0; }
+  .team-main > header h1, .team-title { font-size: 30px; }
+}

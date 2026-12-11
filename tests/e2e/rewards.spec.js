@@ -230,7 +230,7 @@ const fill = async (page, over = {}) => {
 test.describe('გუნდის გვერდი: ჯილდოები', () => {
   test('მოდერატორს განყოფილება არ უჩანს და სია არ იკითხება', async ({ page }) => {
     const calls = await mockSupabase(page, { signedIn: true, db: adminDb(1) });
-    await page.goto('/admin/');
+    await page.goto('/admin/#rewards');
     await expect(page.locator('[data-my-role]')).toHaveText('მოდერატორი');
     await expect(page.locator('[data-rewards-admin]')).toBeHidden();
     expect(calls.filter((c) => c.table === 'rpc/staff_rewards')).toEqual([]);
@@ -238,7 +238,7 @@ test.describe('გუნდის გვერდი: ჯილდოები',
 
   test('ადმინი ხედავს ჯილდოებს; დასრულებულზე ღილაკები აღარ არის', async ({ page }) => {
     await mockSupabase(page, { signedIn: true, db: adminDb(2) });
-    await page.goto('/admin/');
+    await page.goto('/admin/#rewards');
     await expect(row(page, A)).toContainText('ვინც მოასწრებს');
     await expect(row(page, A)).toContainText('გაცემულია 1 / 3');
     await expect(row(page, A)).toContainText('თავისუფალი გასაღები: 1');
@@ -253,7 +253,7 @@ test.describe('გუნდის გვერდი: ჯილდოები',
 
   test('ახალი ჯილდოს დამატება აგზავნის სწორ მონაცემებს', async ({ page }) => {
     const calls = await mockSupabase(page, { signedIn: true, db: adminDb(2, { 'rpc/create_reward': D }) });
-    await page.goto('/admin/');
+    await page.goto('/admin/#rewards');
     const form = await fill(page);
     await expect(page.locator('[data-kind-help]')).toContainText('მსურველები ეწერებიან');
     await form.getByRole('button', { name: 'ჯილდოს დამატება' }).click();
@@ -266,7 +266,7 @@ test.describe('გუნდის გვერდი: ჯილდოები',
 
   test('არასწორი ფორმა არ იგზავნება; ბაზის უარი გასაგებად ჩანს', async ({ page }) => {
     const calls = await mockSupabase(page, { signedIn: true, db: adminDb(2), fail: { 'rpc/create_reward': { status: 400, message: 'bad reward' } } });
-    await page.goto('/admin/');
+    await page.goto('/admin/#rewards');
     const form = await fill(page, { closes: '2020-01-01' });
     await form.getByRole('button', { name: 'ჯილდოს დამატება' }).click();
     await expect(page.locator('[data-reward-msg]')).toHaveText('ვადა მომავალში უნდა იყოს.');
@@ -280,7 +280,7 @@ test.describe('გუნდის გვერდი: ჯილდოები',
 
   test('გასაღებების დამატება: თითო ხაზზე ერთი, გამეორების გარეშე; ზედმეტი არ იგზავნება', async ({ page }) => {
     const calls = await mockSupabase(page, { signedIn: true, db: adminDb(2, { 'rpc/add_reward_codes': 1 }) });
-    await page.goto('/admin/');
+    await page.goto('/admin/#rewards');
     const area = row(page, A).locator('textarea');
     await area.fill('AAAA-1\nBBBB-2\n');
     await row(page, A).getByRole('button', { name: 'გასაღებების დამატება' }).click();
@@ -295,7 +295,7 @@ test.describe('გუნდის გვერდი: ჯილდოები',
 
   test('გათამაშებას ორი დაჭერა სჭირდება', async ({ page }) => {
     const calls = await mockSupabase(page, { signedIn: true, db: adminDb(2, { 'rpc/draw_reward': 1 }) });
-    await page.goto('/admin/');
+    await page.goto('/admin/#rewards');
     const draw = row(page, B).locator('[data-draw]');
     await draw.click();
     await expect(row(page, B).locator('.msg')).toContainText('გათამაშება ერთხელ ტარდება და შედეგი აღარ იცვლება (მონაწილე: 4)');
@@ -307,7 +307,7 @@ test.describe('გუნდის გვერდი: ჯილდოები',
 
   test('მონაწილეების გარეშე გათამაშების ღილაკი გამორთულია; ბაზის უარი ჩანს', async ({ page }) => {
     await mockSupabase(page, { signedIn: true, db: adminDb(2, { 'rpc/staff_rewards': [staffReward({ id: B, kind: 'raffle', entrants: 0 }), staffReward({ id: D, kind: 'raffle', entrants: 2 })] }), fail: { 'rpc/draw_reward': { status: 400, message: 'no entrants' } } });
-    await page.goto('/admin/');
+    await page.goto('/admin/#rewards');
     await expect(row(page, B).locator('[data-draw]')).toBeDisabled();
     await row(page, D).locator('[data-draw]').click();
     await row(page, D).locator('[data-draw]').click();
@@ -316,7 +316,7 @@ test.describe('გუნდის გვერდი: ჯილდოები',
 
   test('დახურვასაც ორი დაჭერა სჭირდება', async ({ page }) => {
     const calls = await mockSupabase(page, { signedIn: true, db: adminDb(2, { 'rpc/end_reward': 'done' }) });
-    await page.goto('/admin/');
+    await page.goto('/admin/#rewards');
     const end = row(page, A).locator('[data-end]');
     await end.click();
     await expect(row(page, A).locator('.msg')).toContainText('დახურვის შემდეგ დარჩენილი აღარ გაიცემა');
@@ -332,7 +332,7 @@ test.describe('გუნდის გვერდი: ჯილდოები',
       { id: 2, actor_id: USER.id, action: 'reward_codes', target_user: null, detail: { reward: 'Hellven-ის Steam გასაღები', added: 3 }, created_at: '2026-12-05T10:00:00Z' },
       { id: 1, actor_id: USER.id, action: 'reward_create', target_user: null, detail: { reward: 'Hellven-ის Steam გასაღები', kind: 'claim', quantity: 3 }, created_at: '2026-12-04T10:00:00Z' },
     ] }) });
-    await page.goto('/admin/');
+    await page.goto('/admin/#rewards');
     const rows = page.locator('[data-log] [data-log-row]');
     await expect(rows).toHaveCount(4);
     await expect(rows.nth(0)).toContainText('ტესტერი — დახურა ჯილდო: ბეტა-ტესტი — გაუქმდა');

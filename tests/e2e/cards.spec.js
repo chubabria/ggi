@@ -444,7 +444,7 @@ test.describe('კაბინეტი: გადატანის ჩან�
 test.describe('გუნდის გვერდი: თამაშის ბარათები', () => {
   test('მოდერატორი განყოფილებას ვერ ხედავს', async ({ page }) => {
     const calls = await mockSupabase(page, { signedIn: true, db: adminDb(1) });
-    await page.goto('/admin/');
+    await page.goto('/admin/#cards');
     await expect(page.locator('[data-my-role]')).toHaveText('მოდერატორი');
     await expect(page.locator('[data-cards-admin]')).toBeHidden();
     expect(rpc(calls, 'staff_cards')).toEqual([]);
@@ -453,7 +453,7 @@ test.describe('გუნდის გვერდი: თამაშის ბ�
   test('ადმინი ხედავს რიგს: ახალზე ყველა ველი და ყდა, შესწორებაზე მხოლოდ ცვლილება; საკუთარს ვერ წყვეტს', async ({ page }) => {
     const db = adminDb(2, { 'rpc/staff_cards': [] });
     await mockSupabase(page, { signedIn: true, db });
-    await page.goto('/admin/');
+    await page.goto('/admin/#cards');
     await expect(page.locator('[data-card-queue]')).toHaveText('განაცხადი ჯერ არ არის.');
     const hellven = await liveCard(page, 'hellven');
     db['rpc/staff_cards'] = [
@@ -513,7 +513,7 @@ test.describe('გუნდის გვერდი: თამაშის ბ�
     const db = adminDb(2, { 'rpc/staff_cards': [] });
     await mockSupabase(page, { signedIn: true, db });
     await imported(page, { done: [S2], skipped: { [S3]: 'სტუდია კატალოგში არ არის: ghost-studio' } });
-    await page.goto('/admin/');
+    await page.goto('/admin/#cards');
     const hellven = await liveCard(page, 'hellven');
     db['rpc/staff_cards'] = [
       staffCard({ id: S1, status: 'approved', decided_at: '2026-12-09T12:00:00Z' }),
@@ -539,7 +539,7 @@ test.describe('გუნდის გვერდი: თამაშის ბ�
 
   test('ამტკიცებს: ჯერ კატალოგი მიდის, მერე გადაწყვეტილება', async ({ page }) => {
     const calls = await mockSupabase(page, { signedIn: true, db: adminDb(2) });
-    await page.goto('/admin/');
+    await page.goto('/admin/#cards');
     await queue(page, 0).locator('[data-approve]').click();
     await expect.poll(() => args(calls, 'decide_card')).toEqual([{ sid: S1, verdict: 'approved', p_reason: '' }]);
     const order = calls.filter((c) => c.table === 'rpc/sync_catalog' || c.table === 'rpc/decide_card').map((c) => c.table);
@@ -551,7 +551,7 @@ test.describe('გუნდის გვერდი: თამაშის ბ�
     const db = adminDb(2);
     const fail = {};
     const calls = await mockSupabase(page, { signedIn: true, db, fail });
-    await page.goto('/admin/');
+    await page.goto('/admin/#cards');
     const a = queue(page, 0);
     await a.locator('[data-reject]').click();
     await expect(a.locator('.msg')).toHaveText(/ჩაწერე მიზეზი/);
@@ -570,9 +570,12 @@ test.describe('გუნდის გვერდი: თამაშის ბ�
 
   test('რიგი ვერ ჩაიტვირთა: შეტყობინება ჩანს, დანარჩენი გვერდი მუშაობს', async ({ page }) => {
     await mockSupabase(page, { signedIn: true, db: adminDb(2), fail: { 'rpc/staff_cards': { status: 500, message: 'boom' } } });
-    await page.goto('/admin/');
+    await page.goto('/admin/#cards');
     await expect(page.locator('[data-card-queue] .msg.err')).toHaveText('ვერ მოხერხდა. სცადე ცოტა ხანში.');
+    const nav = page.getByRole('navigation', { name: 'გუნდის მენიუ' });
+    await nav.getByRole('link', { name: 'დეველოპერები' }).click();
     await expect(page.locator('[data-developers-admin]')).toBeVisible();
+    await nav.getByRole('link', { name: 'ჟურნალი' }).click();
     await expect(page.locator('[data-log-row="card_approve"]')).toBeVisible();
   });
 });

@@ -703,7 +703,7 @@ test.describe('ივენთები გუნდის გვერდზე
 
   test('ადმინი ხედავს რიგს და აქვეყნებს, უარყოფს მიზეზით, აბრუნებს დამალულს', async ({ page }) => {
     const calls = await mockSupabase(page, { signedIn: true, db: adminDb(2) });
-    await page.goto('/admin/');
+    await page.goto('/admin/#events');
     const items = box(page).locator('[data-event-item]');
     await expect(items).toHaveCount(2);
     const first = items.first();
@@ -733,14 +733,15 @@ test.describe('ივენთები გუნდის გვერდზე
 
   test('მოდერატორს ივენთების რიგი არ უჩანს; ცარიელი რიგი ადმინთან', async ({ page }) => {
     const calls = await mockSupabase(page, { signedIn: true, db: adminDb(1) });
-    await page.goto('/admin/');
-    await expect(page.locator('#posts')).toBeVisible();
+    await page.goto('/admin/#events');
+    await expect(page.locator('#dashboard')).toBeVisible(); // ადმინის ხედი მოდერატორს დეშბორდზე აბრუნებს
     await expect(box(page)).toBeHidden();
+    await expect(page.getByRole('navigation', { name: 'გუნდის მენიუ' }).getByRole('link', { name: 'ივენთები' })).toHaveCount(0);
     expect(rpc(calls, 'staff_events')).toHaveLength(0);
 
     await page.unrouteAll();
     await mockSupabase(page, { signedIn: true, db: adminDb(2, { 'rpc/staff_events': [] }) });
-    await page.goto('/admin/');
+    await page.reload(); // იგივე მისამართი # ნაწილით თავიდან არ იტვირთება
     await expect(box(page)).toContainText('გადასაწყვეტი და დამალული ივენთი არ არის.');
   });
 
@@ -754,11 +755,13 @@ test.describe('ივენთები გუნდის გვერდზე
         { id: 2, actor_id: '11111111-1111-4111-8111-111111111111', action: 'doc_remove', target_user: null, target_review: null, detail: { event: E1, title: TITLE, label: 'ბანკის ამონაწერი', reason: 'ბარათის ნომერი ჩანდა' }, created_at: '2026-10-07T10:00:00Z' },
       ],
     }) });
-    await page.goto('/admin/');
+    await page.goto('/admin/#posts');
     const item = page.locator('#posts [data-content-item]');
     await expect(item).toHaveCount(1);
     await expect(item.getByRole('link', { name: TITLE })).toHaveAttribute('href', new RegExp(`/events/view/\\?id=${E1}#c-${C1}$`));
+    await page.getByRole('navigation', { name: 'გუნდის მენიუ' }).getByRole('link', { name: 'ჟურნალი' }).click();
     const log = page.locator('#log');
+    await expect(log).toBeVisible();
     await expect(log).toContainText('უარყო ივენთი');
     await expect(log).toContainText(TITLE);
     await expect(log).toContainText('გეიმინგ ივენთი არ არის');

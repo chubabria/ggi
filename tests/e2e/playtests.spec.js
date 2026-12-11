@@ -539,7 +539,7 @@ const args = (calls, name) => rpc(calls, name).filter((b) => b && Object.keys(b)
 test.describe('გუნდის გვერდი: ტესტირება', () => {
   test('მოდერატორი ხედავს ტესტებს და ანგარიშებს, მაგრამ ვერ ხსნის და ვერ ხურავს', async ({ page }) => {
     const calls = await mockSupabase(page, { signedIn: true, db: adminDb(1) });
-    await page.goto('/admin/');
+    await page.goto('/admin/#playtests');
     await expect(page.locator('[data-my-role]')).toHaveText('მოდერატორი');
     await expect(page.locator('[data-playtest-form]')).toBeHidden();
     const a = row(page, 'hellven');
@@ -564,7 +564,7 @@ test.describe('გუნდის გვერდი: ტესტირებ�
 
   test('საკუთარ ანგარიშს ვერ აფასებს; შეფასებულის შეცვლა შეიძლება', async ({ page }) => {
     await mockSupabase(page, { signedIn: true, db: adminDb(2) });
-    await page.goto('/admin/');
+    await page.goto('/admin/#playtests');
     await row(page, 'hellven').locator('[data-show-reports]').click();
     const own = row(page, 'hellven').locator('[data-report="tester"]');
     await expect(own).toContainText('საკუთარ ანგარიშს გუნდის სხვა წევრი აფასებს.');
@@ -576,7 +576,7 @@ test.describe('გუნდის გვერდი: ტესტირებ�
 
   test('უკვე სასარგებლო ანგარიშზე რჩება მხოლოდ უარყოფა; ცარიელი სია', async ({ page }) => {
     await mockSupabase(page, { signedIn: true, db: adminDb(2, { 'rpc/staff_reports': (body) => (body.pid === T1 ? [staffReport({ status: 'useful' })] : []) }) });
-    await page.goto('/admin/');
+    await page.goto('/admin/#playtests');
     await row(page, 'hellven').locator('[data-show-reports]').click();
     const r = row(page, 'hellven').locator('[data-report="gamer_one"]');
     await expect(r.locator('[data-verdict="rejected"]')).toBeVisible();
@@ -590,7 +590,7 @@ test.describe('გუნდის გვერდი: ტესტირებ�
     test.skip(browserName !== 'chromium');
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await mockSupabase(page, { signedIn: true, db: adminDb(2, { 'rpc/staff_reports': [staffReport({ problems: 'კარი არ იღება' }), staffReport({ id: R2, username: 'spam', display_name: null, status: 'rejected', problems: 'aaaa' })] }) });
-    await page.goto('/admin/');
+    await page.goto('/admin/#playtests');
     await row(page, 'hellven').locator('[data-show-reports]').click();
     await row(page, 'hellven').locator('[data-digest]').click();
     await expect(row(page, 'hellven').locator('[data-reports] .msg.ok')).toContainText('შეჯამება დაკოპირდა');
@@ -601,7 +601,7 @@ test.describe('გუნდის გვერდი: ტესტირებ�
 
   test('ადმინი ხსნის ტესტს: ფორმა აგზავნის სწორ მონაცემებს', async ({ page }) => {
     const calls = await mockSupabase(page, { signedIn: true, db: adminDb(2, { 'rpc/open_playtest': T3 }) });
-    await page.goto('/admin/');
+    await page.goto('/admin/#playtests');
     const form = page.locator('[data-playtest-form]');
     await expect(form).toBeVisible();
     await form.locator('[name="game"]').selectOption({ label: 'They' });
@@ -619,7 +619,7 @@ test.describe('გუნდის გვერდი: ტესტირებ�
 
   test('ფორმა აჩერებს წარსულ ვადას; ბაზის უარი გასაგებად ჩანს', async ({ page }) => {
     const calls = await mockSupabase(page, { signedIn: true, db: adminDb(2), fail: { 'rpc/open_playtest': { status: 400, message: 'already open' } } });
-    await page.goto('/admin/');
+    await page.goto('/admin/#playtests');
     const form = page.locator('[data-playtest-form]');
     await form.locator('[name="game"]').selectOption('hellven');
     await form.locator('[name="url"]').fill('https://antigaming.itch.io/hellven-2');
@@ -636,7 +636,7 @@ test.describe('გუნდის გვერდი: ტესტირებ�
 
   test('ადმინი ასწორებს ღია ტესტს და ხურავს ორი დაჭერით', async ({ page }) => {
     const calls = await mockSupabase(page, { signedIn: true, db: adminDb(2) });
-    await page.goto('/admin/');
+    await page.goto('/admin/#playtests');
     const a = row(page, 'hellven');
     await expect(row(page, 'sunrise').locator('[data-edit], [data-close]')).toHaveCount(0);
     const ef = a.locator('[data-edit-form]');
@@ -661,14 +661,14 @@ test.describe('გუნდის გვერდი: ტესტირებ�
 
   test('ჟურნალში ტესტის მოქმედებები თამაშის სახელით ჩანს', async ({ page }) => {
     await mockSupabase(page, { signedIn: true, db: adminDb(2) });
-    await page.goto('/admin/');
+    await page.goto('/admin/#playtests');
     await expect(page.locator('[data-log-row="playtest_open"]')).toContainText('ტესტერი — გახსნა ტესტი: Hellven');
     await expect(page.locator('[data-log-row="report_useful"]')).toContainText('ტესტერი — ჩათვალა სასარგებლოდ ანგარიში: გეიმერი — hellven');
   });
 
   test('ტესტი ჯერ არ არის', async ({ page }) => {
     await mockSupabase(page, { signedIn: true, db: adminDb(2, { 'rpc/staff_playtests': [] }) });
-    await page.goto('/admin/');
+    await page.goto('/admin/#playtests');
     await expect(page.locator('[data-playtest-list]')).toHaveText('ტესტი ჯერ არ გახსნილა.');
   });
 });

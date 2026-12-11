@@ -1,0 +1,40 @@
+---
+// გუნდის მენიუ: კომპიუტერზე გვერდითი სვეტი, ტელეფონზე ზოლი (მთავარი ზოლის ნაცვლად). პუნქტები: src/lib/team.js.
+// ადმინის პუნქტები თავიდან დამალულია; როლს სკრიპტი ამოწმებს და აჩენს (data-min). რიცხვებს გვერდი ავსებს (data-badge).
+import { NAV } from '../lib/team.js';
+import { url } from '../lib/url.js';
+
+const { current = '' } = Astro.props;
+---
+<nav class="tnav" aria-label="გუნდის მენიუ" data-team-nav>
+  {NAV.map((item) => item.group
+    ? <p class="tnav-group">{item.group}</p>
+    : (
+      <a href={item.href ? url(item.href) : `${url('/admin/')}#${item.id}`} data-nav={item.id} data-min={item.min}
+        aria-current={current === item.id ? 'page' : undefined} hidden={item.min > 1}>
+        <span>{item.label}</span>
+        {item.wait && <span class="tnav-n" data-badge={item.wait} hidden></span>}
+      </a>
+    ))}
+</nav>
+
+<style>
+  .tnav { flex: 0 0 240px; box-sizing: border-box; position: sticky; top: 72px; max-height: calc(100vh - 72px); overflow-y: auto; padding: 20px 12px 32px 0; display: flex; flex-direction: column; gap: 2px; font-size: 14px; font-weight: 600; }
+  .tnav a { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; box-sizing: border-box; padding: 5px 12px; line-height: 1.3; border: 1px solid transparent; border-radius: 8px; color: var(--soft); transition: background .15s; }
+  .tnav a[hidden] { display: none; }
+  .tnav a:hover { background: #181a20; color: var(--white); text-decoration: none; }
+  .tnav a[aria-current] { border-color: #2c303a; background: #1c1e25; color: var(--white); }
+  .tnav a:focus-visible { outline: 2px solid var(--hot); outline-offset: 1px; }
+  .tnav-group { margin: 18px 12px 6px; font-size: 11px; font-weight: 700; letter-spacing: 1.5px; color: var(--muted); }
+  .tnav-n { flex: none; min-width: 22px; height: 22px; box-sizing: border-box; padding: 0 6px; border-radius: 999px; background: #2a2410; color: var(--warn); font-size: 12px; font-weight: 700; line-height: 22px; text-align: center; }
+  .tnav-n[hidden] { display: none; }
+
+  /* ვიწრო ეკრანზე მენიუ ზოლად წვება და გვერდზე ცურდება; ჯგუფის სათაურები აქ არ ეტევა. */
+  @media (max-width: 960px) {
+    .tnav { position: static; max-height: none; flex-direction: row; gap: 4px; margin: 0 -24px; padding: 6px 10px; border-bottom: 1px solid #22252e; background: #101116; overflow-x: auto; overflow-y: hidden; font-size: 13px; scrollbar-width: none; }
+    .tnav::-webkit-scrollbar { display: none; }
+    .tnav a { flex: none; justify-content: flex-start; gap: 6px; height: 44px; padding: 0 12px; white-space: nowrap; }
+    .tnav-group { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { .tnav a { transition: none; } }
+</style>

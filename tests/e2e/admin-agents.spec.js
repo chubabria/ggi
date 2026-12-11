@@ -18,7 +18,7 @@ const section = (page) => page.locator('[data-agents-admin]');
 test.describe('აგენტები: წვდომა', () => {
   test('მოდერატორს განყოფილება არ უჩანს და ბაზას არ ეკითხება', async ({ page }) => {
     const calls = await mockSupabase(page, { signedIn: true, db: db(1) });
-    await page.goto('/admin/');
+    await page.goto('/admin/#agents');
     await expect(page.locator('[data-my-role]')).toHaveText('მოდერატორი');
     await expect(section(page)).toBeHidden();
     expect(calls.filter((c) => c.table === 'rpc/agent_settings_info')).toHaveLength(0);
@@ -26,7 +26,7 @@ test.describe('აგენტები: წვდომა', () => {
 
   test('ადმინი ხედავს; სანამ არავის შეუნახავს, ჩანს კოდის პარამეტრები', async ({ page }) => {
     await mockSupabase(page, { signedIn: true, db: db(2) });
-    await page.goto('/admin/');
+    await page.goto('/admin/#agents');
     const box = section(page);
     await expect(box).toBeVisible();
     await expect(box.locator('[data-agents-saved]')).toContainText('ჯერ არავის შეუცვლია');
@@ -41,7 +41,7 @@ test.describe('აგენტები: ადმინი', () => {
   test('ბაზაში შენახული ჩანს, ვინ და როდის შეინახა; სახელი კოდად არ სრულდება', async ({ page }) => {
     const info = { settings: stored((s) => { s.jobs.enabled = false; s.watch.newsDays = 14; s.watch.developerAliases = { 'happy-bat-games': ['DIG Games'] }; }), updated_at: '2026-12-08T10:00:00Z', updated_by: `ბოსი ${XSS}` };
     await mockSupabase(page, { signedIn: true, db: db(2, info) });
-    await page.goto('/admin/');
+    await page.goto('/admin/#agents');
     const box = section(page);
     await expect(box.locator('[data-agents-saved]')).toContainText('ბოლოს შეინახა ბოსი <img');
     await expect(box.locator('[name="jobs.enabled"]')).not.toBeChecked();
@@ -53,7 +53,7 @@ test.describe('აგენტები: ადმინი', () => {
 
   test('ცვლის ჩამრთველს, რიცხვს და სახელებს: ბაზაში მიდის მთელი, შემოწმებული ობიექტი', async ({ page }) => {
     const calls = await mockSupabase(page, { signedIn: true, db: db(2, { settings: stored(), updated_at: '2026-12-08T10:00:00Z', updated_by: 'ტესტერი' }) });
-    await page.goto('/admin/');
+    await page.goto('/admin/#agents');
     const box = section(page);
     await box.locator('[name="studios.sources.itch"]').uncheck();
     await box.locator('[name="studios.maxPerRun"]').fill('3');
@@ -66,7 +66,7 @@ test.describe('აგენტები: ადმინი', () => {
 
   test('უცვლელ ფორმას არ აგზავნის; „გაუქმება“ აბრუნებს შენახულს', async ({ page }) => {
     const calls = await mockSupabase(page, { signedIn: true, db: db(2, { settings: stored(), updated_at: '2026-12-08T10:00:00Z', updated_by: 'ტესტერი' }) });
-    await page.goto('/admin/');
+    await page.goto('/admin/#agents');
     const box = section(page);
     await box.getByRole('button', { name: 'პარამეტრების შენახვა' }).click();
     await expect(box.locator('[data-agents-msg]')).toHaveText('არაფერი შეცვლილა.');
@@ -80,7 +80,7 @@ test.describe('აგენტები: ადმინი', () => {
 
   test('არასწორ სახელების სიას არ აგზავნის და ამბობს, რა არის არასწორი', async ({ page }) => {
     const calls = await mockSupabase(page, { signedIn: true, db: db(2) });
-    await page.goto('/admin/');
+    await page.goto('/admin/#agents');
     const box = section(page);
     await box.locator('[name="aliases"]').fill('ასეთი-სტუდია-არ-არის: X');
     await box.getByRole('button', { name: 'პარამეტრების შენახვა' }).click();
@@ -93,7 +93,7 @@ test.describe('აგენტები: ადმინი', () => {
 
   test('ბაზის უარი ჩანს გასაგებ ტექსტად', async ({ page }) => {
     await mockSupabase(page, { signedIn: true, db: db(2), fail: { 'rpc/set_agent_settings': { message: 'forbidden' } } });
-    await page.goto('/admin/');
+    await page.goto('/admin/#agents');
     const box = section(page);
     await box.getByRole('button', { name: 'პარამეტრების შენახვა' }).click();
     await expect(box.locator('[data-agents-msg]')).toHaveText('ამის უფლება არ გაქვს.');
@@ -102,7 +102,7 @@ test.describe('აგენტები: ადმინი', () => {
   test('ჟურნალში ჩანს, რა შეიცვალა', async ({ page }) => {
     const mod_log = [{ id: 5, actor_id: USER.id, action: 'agents_settings', target_user: null, detail: { first: false, changed: { 'studios.sources.itch': false } }, created_at: '2026-12-08T10:00:00Z' }];
     await mockSupabase(page, { signedIn: true, db: db(2, null, { mod_log }) });
-    await page.goto('/admin/');
+    await page.goto('/admin/#agents');
     await expect(page.locator('[data-log-row="agents_settings"]')).toContainText('ტესტერი — შეცვალა პარამეტრები: აგენტები — სად ეძებს სტუდიებს, „itch.io“: გამორთო');
   });
 });

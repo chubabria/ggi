@@ -263,7 +263,7 @@ test.describe('ანალიტიკა: როცა რამე არ მ
   test('PostHog დატვირთულია: მოკლე შეტყობინება ინსტრუქციის გარეშე', async ({ page }) => {
     await mockSupabase(page, { signedIn: true, db: db(2), fail: { 'fn/admin-analytics': { status: 502, error: 'posthog busy' } } });
     await page.goto('/admin/analytics/');
-    await expect(page.locator('[data-visits-msg]')).toContainText('PostHog-ი ახლა დატვირთულია');
+    await expect(page.locator('[data-visits-msg]')).toHaveText('PostHog-ი ახლა დატვირთულია. სცადე რამდენიმე წუთში.'); // ზედმეტი „undefined“-ის გარეშე
     await expect(page.locator('[data-visits-msg] ol')).toHaveCount(0);
   });
 
@@ -294,7 +294,7 @@ test.describe('ანალიტიკა: როცა რამე არ მ
     let down = true;
     await mockSupabase(page, { signedIn: true, db: db(2, { 'fn/admin-analytics': () => (down ? { error: 'posthog failed' } : visits()) }) });
     await page.goto('/admin/analytics/');
-    await expect(page.locator('[data-visits-msg]')).toContainText('ვიზიტების მონაცემი ვერ ჩაიტვირთა');
+    await expect(page.locator('[data-visits-msg]')).toHaveText('ვიზიტების მონაცემი ვერ ჩაიტვირთა. სცადე ცოტა ხანში.');
     down = false;
     await page.locator('[data-refresh]').click();
     await expect(page.locator('[data-visit-tiles] [data-tile]')).toHaveCount(5);
