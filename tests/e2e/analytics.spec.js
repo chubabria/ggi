@@ -506,7 +506,9 @@ test.describe('რას ვხედავთ: მოვლენები', ()
     await expect.poll(() => names(ph).filter((n) => n === 'event_report'), T).toHaveLength(1);
     await page.waitForTimeout(3500);
     const all = sent(ph);
-    for (const secret of ['საიდუმლო', '7777', USER.id]) expect(all).not.toContain(secret);
+    for (const secret of ['საიდუმლო', USER.id]) expect(all).not.toContain(secret);
+    // თანხა (7777.77) ნებისმიერი ჩაწერით; მხოლოდ „7777“ PostHog-ის შემთხვევით uuid-შიც გვხვდება და ტესტს ტყუილად აგდებდა.
+    expect(all).not.toMatch(/7[\s,]?777[.,]7/);
   });
 
   test('სიახლის წაკითხვა ითვლება სტუმარზეც, ერთხელ', async ({ page }) => {

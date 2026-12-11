@@ -87,6 +87,15 @@ const analyticsOn = Boolean(import.meta.env.PUBLIC_POSTHOG_KEY);
         </nav>
       </div>
     </header>
+    {/* ტელეფონზე: გვერდების ზოლი ზედა ნაწილის ქვეშ (დიზაინის ტელეფონის დაფები). გვერდზე ცურდება, გვერდთან ერთად
+        ადის ზემოთ (მიმაგრებული მხოლოდ ლოგოს ხაზია). გუნდის გვერდებს საკუთარი მენიუ აქვს, ამიტომ იქ არ ჩანს. */}
+    {!here.startsWith('/admin/') && (
+      <nav class="navstrip" aria-label="მთავარი ნავიგაცია" data-nav-strip>
+        {menu.map((n) => (
+          <a href={url(n.href)} aria-current={here.startsWith(n.href) ? 'page' : undefined}><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" set:html={ICONS[n.icon] || ''} />{n.label}</a>
+        ))}
+      </nav>
+    )}
 
     <main id="main" class:list={['wrap', { wide, 'ph-no-capture': noCapture }]}>
       <slot />
@@ -152,6 +161,11 @@ const analyticsOn = Boolean(import.meta.env.PUBLIC_POSTHOG_KEY);
         menuNav.classList.remove('open');
         menuBtn.focus();
       });
+
+      // ტელეფონის ზოლი: მიმდინარე გვერდის ღილაკი ხილულ ნაწილში უნდა იყოს (მაგ. „მხარდაჭერა“ ბოლოშია).
+      const strip = document.querySelector('[data-nav-strip]');
+      const cur = strip?.querySelector('[aria-current]');
+      if (cur && strip.scrollWidth > strip.clientWidth) strip.scrollLeft = cur.offsetLeft - (strip.clientWidth - cur.offsetWidth) / 2;
     </script>
 
     <script>
@@ -281,6 +295,7 @@ const analyticsOn = Boolean(import.meta.env.PUBLIC_POSTHOG_KEY);
   .top nav a:hover { color: var(--white); background: #181a20; text-decoration: none; }
   .top nav a[aria-current] { color: var(--white); background: #1c1e25; border-color: #2c303a; }
   .top nav a[aria-current] svg { color: var(--hot); }
+  .navstrip { display: none; }
   .nav-toggle { display: none; order: 3; flex: none; width: 44px; height: 44px; align-items: center; justify-content: center; background: none; border: 0; border-radius: 8px; color: var(--white); cursor: pointer; }
   .auth .btn { background: transparent; border: 1px solid var(--line2); border-radius: 8px; min-height: 44px; padding: 0 16px; font-weight: 600; font-size: 14px; }
   .auth .btn:hover { background: var(--panel2); }
@@ -317,6 +332,14 @@ const analyticsOn = Boolean(import.meta.env.PUBLIC_POSTHOG_KEY);
     .auth { gap: 8px; }
     .auth .btn { border-color: transparent; padding: 0 10px; }
     .auth .btn svg { display: none; }
+    .navstrip { position: relative; display: flex; gap: 2px; overflow-x: auto; padding: 6px 10px; border-bottom: 1px solid #22252e; background: #101116; scrollbar-width: none; overscroll-behavior-x: contain; }
+    .navstrip::-webkit-scrollbar { display: none; }
+    .navstrip a { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 44px; box-sizing: border-box; padding: 0 10px; border: 1px solid transparent; border-radius: 8px; color: var(--soft); font-size: 13px; font-weight: 600; white-space: nowrap; }
+    .navstrip a svg { flex: none; }
+    .navstrip a:hover { color: var(--white); background: #181a20; text-decoration: none; }
+    .navstrip a[aria-current] { color: var(--white); background: #1c1e25; border-color: #2c303a; }
+    .navstrip a[aria-current] svg { color: var(--hot); }
+    .navstrip a:focus-visible { outline: 2px solid var(--hot); outline-offset: -2px; }
   }
   @media (max-width: 480px) { .logo-text { display: none; } }
 

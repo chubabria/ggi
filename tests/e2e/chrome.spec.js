@@ -128,6 +128,43 @@ test.describe('მთავარი მენიუ', () => {
     await expect(page.locator('#main-menu')).toBeHidden();
   });
 
+  test('ტელეფონი: გვერდების ზოლი ზედა ნაწილის ქვეშაა, მიმდინარე გვერდი ჩანს და ბმული გვერდს ხსნის', async ({ page }) => {
+    await mockSupabase(page);
+    await page.goto('/support/');
+    const strip = page.getByRole('navigation', { name: 'მთავარი ნავიგაცია' });
+    if (page.viewportSize().width > 720) {
+      // ფართო ეკრანზე ზოლი არ არის: იქ მენიუ ან მენიუს ღილაკია.
+      await expect(page.locator('[data-nav-strip]')).toBeHidden();
+      return;
+    }
+    await expect(strip).toBeVisible();
+    // იგივე გვერდები, რაც მენიუში, იმავე რიგით.
+    const names = await strip.getByRole('link').allTextContents();
+    expect(names.map((t) => t.trim())).toEqual((await page.locator('#main-menu a').allTextContents()).map((t) => t.trim()));
+    expect(names.length).toBeGreaterThanOrEqual(7);
+    // ზედა ნაწილის პირდაპირ ქვეშ; გვერდი გვერდზე არ ცურდება, ცურდება მხოლოდ ზოლი.
+    const [head, box] = [await page.locator('header.top').boundingBox(), await strip.boundingBox()];
+    expect(Math.abs(box.y - (head.y + head.height))).toBeLessThanOrEqual(1);
+    await noOverflow(page);
+    expect(await strip.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+    // ბოლო ღილაკი („მხარდაჭერა“) მიმდინარეა და მთლიანად ეკრანზეა, თუმცა სიის ბოლოშია.
+    const cur = strip.locator('[aria-current="page"]');
+    await expect(cur).toHaveCount(1);
+    await expect(cur).toHaveText('მხარდაჭერა');
+    await expect(cur).toBeInViewport({ ratio: 1 });
+    for (const a of await strip.getByRole('link').all()) expect((await a.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    // დაჭერა გვერდს ხსნის; იქ უკვე ის ღილაკია მონიშნული.
+    await strip.evaluate((el) => { el.scrollLeft = 0; });
+    await strip.getByRole('link', { name: 'თამაშები', exact: true }).click();
+    await expect(page).toHaveURL(/\/games\/$/);
+    await expect(page.getByRole('navigation', { name: 'მთავარი ნავიგაცია' }).locator('[aria-current="page"]')).toHaveText('თამაშები');
+    // მენიუს ღილაკი ისევ მუშაობს (ახალი გვერდის სკრიპტი ჩატვირთვის შემდეგ ებმება).
+    await page.waitForLoadState('load');
+    await button(page).click();
+    await expect(page.locator('#main-menu')).toBeVisible();
+    await noOverflow(page);
+  });
+
   test('ვიწრო ეკრანი: Escape მენიუს ხურავს და ფოკუსს ღილაკზე აბრუნებს; ბმული გვერდს ცვლის', async ({ page }) => {
     await mockSupabase(page);
     await page.goto('/');

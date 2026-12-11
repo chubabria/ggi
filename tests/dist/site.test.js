@@ -963,6 +963,27 @@ describe('ახალი ჩარჩო და სტუდიების კ
     expect(html('login/index.html')).not.toMatch(/<nav id="main-menu"[\s\S]*?aria-current[\s\S]*?<\/nav>/);
   });
 
+  it('ტელეფონის გვერდების ზოლი: იგივე ბმულები, რაც მენიუში; გუნდის გვერდებზე არ არის', () => {
+    const linksOf = (nav) => nav.match(/<a [\s\S]*?<\/a>/g);
+    let seen = 0;
+    for (const p of pages) {
+      const strips = p.html.match(/<nav class="navstrip" aria-label="მთავარი ნავიგაცია" data-nav-strip>[\s\S]*?<\/nav>/g) || [];
+      if (p.rel.startsWith('admin/')) { expect(strips, p.rel).toHaveLength(0); continue; }
+      expect(strips, p.rel).toHaveLength(1);
+      seen++;
+      // ზოლი ზედა ნაწილის შემდეგაა და ბმულები (მიმდინარე გვერდის ნიშნით) მენიუს ზუსტად იმეორებს.
+      expect(p.html.indexOf(strips[0]), p.rel).toBeGreaterThan(p.html.indexOf('</header>'));
+      expect(p.html.indexOf(strips[0]), p.rel).toBeLessThan(p.html.indexOf('<main id="main"'));
+      const menu = p.html.match(/<nav id="main-menu"[^>]*>[\s\S]*?<\/nav>/)[0];
+      expect(linksOf(strips[0]), p.rel).toEqual(linksOf(menu));
+    }
+    expect(seen).toBeGreaterThan(50);
+    expect(pages.some((p) => p.rel.startsWith('admin/'))).toBe(true);
+    const strip = html('support/index.html').match(/<nav class="navstrip"[\s\S]*?<\/nav>/)[0];
+    expect(strip.match(/aria-current="page"/g)).toHaveLength(1);
+    expect(strip).toMatch(new RegExp(`<a href="${BASE}support/" aria-current="page">`));
+  });
+
   it('შესვლის ღილაკს ხატულა აქვს', () => {
     expect(html('index.html')).toMatch(new RegExp(`<a class="btn small" href="${BASE}login/"><svg aria-hidden="true"[\\s\\S]*?</svg>შესვლა</a>`));
   });
