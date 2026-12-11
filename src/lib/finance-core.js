@@ -25,4 +25,57 @@ export function computeGoalProgress(ledger, goal, now = new Date()) {
   return { raised, pct };
 }
 
+// ფინანსების გვერდის ჯამები: ვალუტების მიხედვით შემოსული, დახარჯული და ნაშთი; რამდენი ჩანაწერია შემოწირულობა
+// (შემოსავალი, რომელიც მიზანს ეკუთვნის; რეკლამის თანხას მიზანი არ აქვს) და რამდენს ახლავს დოკუმენტი.
+const CURRENCY_ORDER = ['GEL', 'USD', 'EUR'];
+export function computeSummary(ledger) {
+  const cents = {};
+  for (const e of ledger) {
+    const c = (cents[e.currency] ||= { income: 0, expense: 0 });
+    c[e.type === 'income' ? 'income' : 'expense'] += Math.round(e.amount * 100);
+  }
+  const rank = (cur) => (CURRENCY_ORDER.indexOf(cur) + 1) || CURRENCY_ORDER.length + 1;
+  const currencies = Object.keys(cents)
+    .sort((a, b) => rank(a) - rank(b) || (a < b ? -1 : 1))
+    .map((currency) => ({ currency, income: cents[currency].income / 100, expense: cents[currency].expense / 100, balance: (cents[currency].income - cents[currency].expense) / 100 }));
+  return {
+    currencies,
+    entries: ledger.length,
+    donations: ledger.filter((e) => e.type === 'income' && e.goal).length,
+    withDoc: ledger.filter((e) => e.doc).length,
+  };
+}
+
+// ფილები გვერდისთვის. fmt(amount, currency) თანხას ტექსტად აქცევს (donation.js-ის shortMoney).
+const CURRENCY_NAMES = { GEL: 'ლარი', USD: 'დოლარი', EUR: 'ევრო' };
+export function sumTiles(summary, fmt) {
+  if (!summary.entries) return [{ key: 'balance', tone: 'plain', label: 'ნაშთი', value: fmt(0, 'GEL'), sub: 'ჩანაწერი ჯერ არ არის' }];
+  const signed = (n, cur) => (n < 0 ? `−${fmt(-n, cur)}` : fmt(n, cur));
+  return [
+    ...summary.currencies.map((c) => ({
+      key: c.currency, tone: c.balance < 0 ? 'bad' : 'good',
+      label: `ნაშთი, ${CURRENCY_NAMES[c.currency] || c.currency}`,
+      value: signed(c.balance, c.currency),
+      sub: `შემოვიდა ${fmt(c.income, c.currency)} · დაიხარჯა ${fmt(c.expense, c.currency)}`,
+    })),
+    { key: 'donations', tone: 'plain', label: 'შემოწირულობა', value: String(summary.donations), sub: 'ჩანაწერი ჟურნალში' },
+    { key: 'docs', tone: 'plain', label: 'დოკუმენტი', value: `${summary.withDoc} / ${summary.entries}`, sub: 'ჩანაწერს ახლავს დოკუმენტი' },
+  ];
+}
+
+// ჟურნალის რიგები გვერდისთვის: თანხა ნიშნით („+$5“, „−35 ₾“), მიზნის სახელი და შენიშვნები.
+// entries უკვე დალაგებულია (sortEntries). goalTitles: { id: სახელი }; უცნობ მიზანზე id ჩანს, რომ ჩანაწერი არ დაიმალოს.
+export function journalRows(entries, goalTitles, fmt) {
+  return entries.map((e) => {
+    const income = e.type === 'income';
+    return {
+      id: e.id, date: e.date, party: e.party, purpose: e.purpose,
+      corrects: e.corrects || null, note: e.note || null,
+      goal: e.goal ? goalTitles[e.goal] || e.goal : null,
+      income, amount: `${income ? '+' : '−'}${fmt(e.amount, e.currency)}`,
+      doc: e.doc || null,
+    };
+  });
+}
+
 export const openGoals = (goals) => goals.filter((g) => !g.closed);

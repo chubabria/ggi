@@ -1,48 +1,141 @@
 ---
+// მხარდაჭერა და რეკლამა: მიზნების ვრცელი ბარათები, როგორ მუშაობს, სარეკლამო ადგილები და მათი წესები.
+import '../styles/page-head.css';
 import Base from '../layouts/Base.astro';
 import GoalCard from '../components/GoalCard.astro';
 import { activeGoals } from '../lib/finance.js';
 import { site } from '../config.js';
 import { url } from '../lib/url.js';
 
-const slots = [
-  { name: 'ზედა ბანერი', where: 'მთავარი გვერდი, სათაურის ქვეშ' },
-  { name: 'გვერდითი ბლოკი', where: 'მთავარი გვერდი, მიზნის ქვეშ' },
-  { name: 'ბლოკი ლენტაში', where: 'სიახლეებს შორის და მასალის ბოლოს' },
+const steps = [
+  { title: 'ირჩევ მიზანს', text: 'ყოველ მიზანს აქვს თანხა და ვადა.' },
+  { title: 'თანხა ჩნდება ჟურნალში', text: 'სახელი ქვეყნდება მხოლოდ შენი თანხმობით.' },
+  { title: 'ხარჯი ქვეყნდება დოკუმენტით', text: 'ჩეკი, ინვოისი ან ამონაწერი.' },
 ];
+// key: რომელი პატარა ნახაზი ჩანს ბარათზე (სად დგას რეკლამა გვერდზე).
+const slots = [
+  { key: 'top', name: 'ზედა ბანერი', where: 'მთავარი გვერდი, სათაურის ქვეშ' },
+  { key: 'side', name: 'გვერდითი ბლოკი', where: 'მთავარი გვერდი, მიზნის ქვეშ' },
+  { key: 'feed', name: 'ბლოკი ლენტაში', where: 'სიახლეებს შორის და მასალის ბოლოს' },
+];
+const rules = [
+  'რეკლამა ყოველთვის მონიშნულია წარწერით „რეკლამა“.',
+  'არ მოქმედებს რევიუებზე, რეიტინგზე, კატალოგსა და სიახლეებზე.',
+  'თანხა, რომელსაც რეკლამის განმთავსებელი იხდის, საჯარო ჟურნალში ჩანს.',
+  'სანამ ადგილი თავისუფალია, მას ქართული თამაში იკავებს.',
+];
+const check = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 ---
 <Base title="მხარდაჭერა და რეკლამა" path="/support/" description="მხარი დაუჭირე GGI-ს კონკრეტულ მიზანს ან განათავსე რეკლამა. ყველა თანხა საჯაროა.">
-  <h1>მხარდაჭერა</h1>
-  <p class="muted prose">
-    GGI-ს ყოველ მიზანს აქვს კონკრეტული თანხა და ახსნა, რაზე დაიხარჯება. ყველა შემოწირულობა ჩნდება
-    <a href={url('/finances/')}>საჯარო ჟურნალში</a>, ხარჯი კი დოკუმენტებით ქვეყნდება.
-  </p>
+  <section class="ghead">
+    <div class="ghead-text">
+      <p class="gkicker">/// მხარდაჭერა</p>
+      <h1>მხარი დაუჭირე GGI-ს</h1>
+      <p class="gintro">
+        GGI-ს ყოველ მიზანს აქვს კონკრეტული თანხა და ახსნა, რაზე დაიხარჯება. ყველა შემოწირულობა ჩნდება{' '}
+        <a href={url('/finances/')}>საჯარო ჟურნალში</a>, ხარჯი კი დოკუმენტებით ქვეყნდება.
+      </p>
+    </div>
+  </section>
 
-  <div class="grid goals">
+  <div class="goals">
     {activeGoals.map((goal) => <GoalCard goal={goal} full />)}
   </div>
 
-  <div class="section-head" id="ads"><h2>რეკლამა</h2></div>
-  <div class="prose">
-    <p>
-      სარეკლამო ადგილები ცოტაა და ყოველთვის მონიშნულია წარწერით „რეკლამა“. რეკლამა არ მოქმედებს რევიუებზე,
-      რეიტინგზე, კატალოგსა და სიახლეებზე. თანხა, რომელსაც რეკლამის განმთავსებელი იხდის, საჯარო ჟურნალში ჩანს.
-    </p>
-    <div class="panel table-scroll">
-      <table>
-        <thead><tr><th>ადგილი</th><th>სად ჩანს</th><th>ფასი</th></tr></thead>
-        <tbody>
-          {slots.map((s) => <tr><td>{s.name}</td><td>{s.where}</td><td>მოთხოვნით</td></tr>)}
-        </tbody>
-      </table>
+  <section class="steps" aria-label="როგორ მუშაობს">
+    <ol>
+      {steps.map((s, i) => (
+        <li>
+          <span class="step-n" aria-hidden="true">{i + 1}</span>
+          <span><b>{s.title}</b>{s.text}</span>
+        </li>
+      ))}
+    </ol>
+  </section>
+
+  <div class="phead ads-head" id="ads">
+    <div>
+      <h2>რეკლამა</h2>
+      <p>სარეკლამო ადგილები ცოტაა და ყოველთვის მონიშნულია წარწერით „რეკლამა“.</p>
     </div>
-    <p class="small muted">სანამ ადგილი თავისუფალია, მას ქართული თამაში იკავებს.</p>
-    {site.contactEmail
-      ? <p>დაგვიკავშირდი: <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a></p>
-      : <p class="muted">საკონტაქტო მისამართი მალე დაემატება.</p>}
+  </div>
+  <div class="slots" data-slots>
+    {slots.map((s) => (
+      <div class="slot" data-slot={s.key}>
+        <span class:list={['wire', s.key]} aria-hidden="true">
+          {s.key === 'top' && <><i class="bar"></i><i class="ad"></i><span class="cols"><i></i><i></i></span></>}
+          {s.key === 'side' && <><i class="bar"></i><span class="cols"><i></i><span class="stack"><i></i><i class="ad"></i></span></span></>}
+          {s.key === 'feed' && <span class="feed"><i></i><i></i><i class="ad"></i><i></i><i></i><i></i></span>}
+        </span>
+        <div>
+          <h3>{s.name}</h3>
+          <p>{s.where}</p>
+        </div>
+        <div class="price"><span>ფასი</span><b>მოთხოვნით</b></div>
+      </div>
+    ))}
+  </div>
+
+  <div class="adrow">
+    <section class="rules" aria-labelledby="ad-rules">
+      <h3 id="ad-rules">წესები, რომლებიც არ იცვლება</h3>
+      <ul>
+        {rules.map((r) => <li><Fragment set:html={check} /><span>{r}</span></li>)}
+      </ul>
+    </section>
+    <section class="contact" aria-labelledby="ad-contact" data-contact>
+      <h3 id="ad-contact">გინდა რეკლამის განთავსება?</h3>
+      <p>მოგვწერე, რომელი ადგილი და რა ვადით გჭირდება.</p>
+      {site.contactEmail
+        ? <><a class="cta" href={`mailto:${site.contactEmail}`}>დაგვიკავშირდი</a><p class="fine">{site.contactEmail}</p></>
+        : <><button class="cta" type="button" disabled>დაგვიკავშირდი</button><p class="fine">საკონტაქტო მისამართი მალე დაემატება.</p></>}
+    </section>
   </div>
 </Base>
 
 <style>
-  .goals { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  .goals { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr)); gap: 16px; }
+
+  .steps { box-sizing: border-box; margin-top: 16px; padding: 20px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; }
+  .steps ol { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 18px 28px; }
+  .steps li { display: flex; gap: 14px; align-items: flex-start; font-size: 14px; color: var(--muted); }
+  .steps b { display: block; font-size: 16px; color: var(--white); }
+  .step-n { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; box-sizing: border-box; border: 1px solid #2c303a; border-radius: 10px; font: 700 16px var(--mono); color: var(--hot); }
+
+  .ads-head { margin-top: 72px; scroll-margin-top: 96px; }
+  .slots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 16px; margin-top: 16px; }
+  .slot { box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; padding: 20px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; }
+  .slot h3 { margin: 0; font: 700 16px var(--font); color: var(--white); }
+  .slot p { margin: 0; font-size: 14px; color: var(--muted); }
+  .price { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; padding-top: 12px; border-top: 1px solid #22252e; font-size: 13px; color: var(--muted); }
+  .price b { color: var(--white); }
+  /* პატარა ნახაზი: გვერდის ჩონჩხი, წითელი ზოლი რეკლამის ადგილია. */
+  .wire { display: flex; flex-direction: column; gap: 6px; height: 108px; box-sizing: border-box; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+  .wire i { display: block; border-radius: 3px; background: #1c1e25; }
+  .wire .bar { height: 22px; background: #22252e; }
+  .wire .ad { background: var(--red); }
+  .wire.top .ad { height: 14px; }
+  .wire .cols { flex: 1 1 auto; display: grid; grid-template-columns: 2fr 1fr; gap: 6px; }
+  .wire .stack { display: flex; flex-direction: column; gap: 6px; }
+  .wire .stack i { flex: 1 1 0; }
+  .wire .feed { flex: 1 1 auto; display: flex; flex-direction: column; gap: 6px; padding: 0 22%; }
+  .wire .feed i { height: 6px; border-radius: 2px; background: #2c303a; }
+  .wire .feed .ad { height: 16px; border-radius: 3px; background: var(--red); }
+
+  .adrow { display: flex; flex-wrap: wrap; align-items: stretch; gap: 16px; margin-top: 16px; }
+  .rules { flex: 999 1 440px; min-width: 0; box-sizing: border-box; padding: 20px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; }
+  .adrow h3 { margin: 0; font: 700 16px var(--font); color: var(--white); }
+  .rules ul { margin: 12px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; font-size: 15px; color: var(--text); }
+  .rules li { display: flex; gap: 10px; }
+  .rules li :global(svg) { flex: none; margin-top: 2px; color: var(--good); }
+  .contact { flex: 1 1 300px; min-width: 0; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; padding: 20px; background: #1e1013; border: 1px solid #43191f; border-radius: 16px; }
+  .contact p { margin: 0; font-size: 14px; color: #d9b9bc; }
+  .cta { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; box-sizing: border-box; margin-top: auto; padding: 0 22px; border: 0; border-radius: 10px; background: var(--red); color: var(--white); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+  a.cta:hover { text-decoration: none; filter: brightness(1.08); }
+  .cta[disabled] { opacity: .5; cursor: not-allowed; }
+  .contact .fine { font-size: 12px; color: #c9a3a6; text-align: center; overflow-wrap: anywhere; }
+
+  @media (max-width: 640px) {
+    .ads-head { margin-top: 48px; }
+  }
 </style>

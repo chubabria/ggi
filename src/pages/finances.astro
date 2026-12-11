@@ -1,79 +1,147 @@
 ---
+// საჯარო ფინანსები: ჯამების ფილები, მიზნები, ჟურნალი (src/data/ledger.json) და ივენთების ანგარიშების ბმული.
+import '../styles/page-head.css';
 import Base from '../layouts/Base.astro';
 import GoalCard from '../components/GoalCard.astro';
-import { entries, balances, activeGoals, goals } from '../lib/finance.js';
-import { money, fmtDate } from '../config.js';
+import { entries, summary, activeGoals, goals } from '../lib/finance.js';
+import { sumTiles, journalRows } from '../lib/finance-core.js';
+import { shortMoney } from '../lib/donation.js';
+import { fmtDate } from '../config.js';
 import { url } from '../lib/url.js';
 
-const bal = Object.entries(balances());
-const goalTitle = Object.fromEntries(goals.map((g) => [g.id, g.title]));
+const tiles = sumTiles(summary(), shortMoney);
+const rows = journalRows(entries, Object.fromEntries(goals.map((g) => [g.id, g.title])), shortMoney);
+const arrow = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>';
 ---
 <Base title="საჯარო ფინანსები" path="/finances/" description="GGI-ს ყველა შემოსავალი და ხარჯი: თარიღი, თანხა, მიზანი და დოკუმენტი.">
-  <h1>საჯარო ფინანსები</h1>
-  <p class="muted prose">
-    აქ ჩანს ყველა თანხა, რომელიც GGI-ში შემოვიდა და დაიხარჯა. ჩანაწერი არ იშლება: შეცდომა სწორდება ახალი
-    ჩანაწერით. <a href={url('/how-we-work/#money')}>წესები</a>
-  </p>
+  <section class="ghead">
+    <div class="ghead-text">
+      <p class="gkicker">/// გამჭვირვალობა</p>
+      <h1>საჯარო ფინანსები</h1>
+      <p class="gintro">
+        აქ ჩანს ყველა თანხა, რომელიც GGI-ში შემოვიდა და დაიხარჯა. ჩანაწერი არ იშლება: შეცდომა სწორდება ახალი
+        ჩანაწერით. <a class="nowrap" href={url('/how-we-work/#money')}>წესები →</a>
+      </p>
+    </div>
+  </section>
 
-  <div class="section-head"><h2>ნაშთი</h2></div>
-  <div class="grid bal">
-    {bal.map(([cur, sum]) => (
-      <div class="panel"><span class="muted small">{cur}</span><strong>{money(sum, cur)}</strong></div>
+  <section class="sums" aria-label="ნაშთი და ჯამები" data-sums>
+    {tiles.map((t) => (
+      <div class:list={['sum', t.tone]} data-sum={t.key}>
+        <span class="sum-label">{t.label}</span>
+        <span class="sum-value">{t.value}</span>
+        <span class="sum-sub">{t.sub}</span>
+      </div>
     ))}
-    {!bal.length && <div class="panel"><span class="muted small">ნაშთი</span><strong>{money(0, 'GEL')}</strong></div>}
-  </div>
+  </section>
 
-  <div class="section-head"><h2>მიზნები</h2><a class="small" href={url('/support/')}>მხარი დაუჭირე →</a></div>
-  <div class="grid goals">
+  <div class="phead">
+    <h2>მიზნები</h2>
+    <a href={url('/support/')}>მხარი დაუჭირე →</a>
+  </div>
+  <div class="goals">
     {activeGoals.map((goal) => <GoalCard goal={goal} />)}
   </div>
 
-  <div class="section-head"><h2>ჟურნალი</h2><span class="small muted">{entries.length} ჩანაწერი</span></div>
-  <div class="panel table-scroll">
-    {entries.length ? (
+  <div class="phead">
+    <div>
+      <h2 id="journal">ჟურნალი</h2>
+      <p data-journal-n>{rows.length ? `${rows.length} ჩანაწერი, ჯერ ახალი` : '0 ჩანაწერი'}</p>
+    </div>
+  </div>
+  {rows.length ? (
+    <div class="journal" data-journal role="region" aria-labelledby="journal" tabindex="0">
       <table>
         <thead>
-          <tr><th>თარიღი</th><th>ვისგან / ვისთვის</th><th>დანიშნულება</th><th>მიზანი</th><th class="num">თანხა</th><th>დოკუმენტი</th></tr>
+          <tr>
+            <th scope="col" class="c-date">თარიღი</th>
+            <th scope="col" class="c-party">ვისგან / ვისთვის</th>
+            <th scope="col" class="c-purpose">დანიშნულება</th>
+            <th scope="col" class="c-goal">მიზანი</th>
+            <th scope="col" class="c-amount num">თანხა</th>
+            <th scope="col" class="c-doc">დოკუმენტი</th>
+          </tr>
         </thead>
         <tbody>
-          {entries.map((e) => (
-            <tr id={e.id}>
-              <td><time datetime={e.date}>{fmtDate(e.date)}</time></td>
-              <td>{e.party}</td>
+          {rows.map((r) => (
+            <tr id={r.id}>
+              <td class="soft nowrap"><time datetime={r.date}>{fmtDate(r.date)}</time></td>
+              <td>{r.party}</td>
               <td>
-                {e.purpose}
-                {e.corrects && <span class="small muted"> · ასწორებს ჩანაწერს <a href={`#${e.corrects}`}>{e.corrects}</a></span>}
-                {e.note && <span class="small muted"> · {e.note}</span>}
+                {r.purpose}
+                {r.corrects && <span class="note">ასწორებს ჩანაწერს <a href={`#${r.corrects}`}>{r.corrects}</a></span>}
+                {r.note && <span class="note">{r.note}</span>}
               </td>
-              <td>{e.goal ? goalTitle[e.goal] || e.goal : '—'}</td>
-              <td class:list={['num', e.type === 'income' ? 'in' : 'out']}>
-                {e.type === 'income' ? '+' : '−'}{money(e.amount, e.currency)}
-              </td>
-              <td>{e.doc ? <a href={url(e.doc)} target="_blank" rel="noopener">ნახვა</a> : '—'}</td>
+              <td class="soft">{r.goal || '—'}</td>
+              <td class:list={['num', 'amount', r.income && 'in']}>{r.amount}</td>
+              <td>{r.doc ? <a class="doc" href={url(r.doc)} target="_blank" rel="noopener" aria-label={`ნახვა: ${r.purpose}, ${fmtDate(r.date)}`}>ნახვა</a> : <span class="none">—</span>}</td>
             </tr>
           ))}
         </tbody>
       </table>
-    ) : (
-      <p class="muted empty">ჯერ არც ერთი თანხა არ შემოსულა და არ დახარჯულა. პირველი ჩანაწერი აქ გამოჩნდება.</p>
-    )}
-  </div>
+    </div>
+  ) : (
+    <div class="jempty" data-journal-empty>
+      <strong>ჯერ არც ერთი თანხა არ შემოსულა და არ დახარჯულა</strong>
+      <span>პირველი ჩანაწერი აქ გამოჩნდება.</span>
+    </div>
+  )}
 
-  <div class="section-head"><h2>ივენთების ანგარიშები</h2></div>
-  <p class="muted prose">
-    ნებისმიერი ქართული გეიმინგ ივენთის ორგანიზატორს შეუძლია დადოს თავისი ივენთის ანგარიში ჩეკებით, ინვოისებით და
-    ამონაწერებით: რა შემოვიდა, რაზე დაიხარჯა და რა დარჩა. ანგარიშები ივენთების გვერდზეა.
-  </p>
-  <p><a class="btn ghost" href={url('/events/')}>ივენთები და ანგარიშები</a></p>
+  <section class="reports" aria-labelledby="reports">
+    <div>
+      <h2 id="reports">ივენთების ანგარიშები</h2>
+      <p>
+        ნებისმიერი ქართული გეიმინგ ივენთის ორგანიზატორს შეუძლია დადოს თავისი ივენთის ანგარიში ჩეკებით, ინვოისებით და
+        ამონაწერებით: რა შემოვიდა, რაზე დაიხარჯა და რა დარჩა.
+      </p>
+    </div>
+    <a href={url('/events/')}>ივენთები და ანგარიშები<Fragment set:html={arrow} /></a>
+  </section>
 </Base>
 
 <style>
-  .bal { grid-template-columns: repeat(auto-fit, minmax(180px, 240px)); }
-  .bal .panel { display: flex; flex-direction: column; }
-  .bal strong { font-size: 1.6rem; font-variant-numeric: tabular-nums; }
-  .goals { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
-  .in { color: var(--good); }
-  .out { color: var(--bad); }
-  .empty { margin: 0; }
-  tr:target { background: var(--panel2); }
+  /* ჯამების ფილები: ფერი ფილის ტონს მიჰყვება (ნეიტრალური, დადებითი ნაშთი, უარყოფითი ნაშთი). */
+  .sums { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 12px; }
+  .sum { --bg: #16181e; --ln: #2c303a; --fg: #f3f1ec; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 18px 20px; background: var(--bg); border: 1px solid var(--ln); border-radius: 16px; }
+  .sum.good { --bg: #0e1c16; --ln: #1b3d2c; --fg: #6fe3a8; }
+  .sum.bad { --bg: #1e1013; --ln: #43191f; --fg: #ff8a90; }
+  .sum-label { font-size: 14px; font-weight: 700; color: var(--fg); }
+  .sum-value { font: 700 40px/1 var(--mono); letter-spacing: -1px; color: var(--white); overflow-wrap: anywhere; }
+  .sum-sub { font-size: 13px; color: var(--muted); }
+
+  .goals { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 16px; margin-top: 14px; }
+
+  .journal { box-sizing: border-box; margin-top: 14px; padding: 6px 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; overflow-x: auto; }
+  .journal:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
+  table { min-width: 760px; border-collapse: separate; border-spacing: 0; font-size: 14px; }
+  th, td { padding: 12px; }
+  thead th { font-size: 12px; }
+  tbody tr:last-child td { border-bottom: 0; }
+  .c-date { width: 17%; } .c-party { width: 19%; } .c-purpose { width: 28%; } .c-goal { width: 15%; } .c-amount { width: 11%; } .c-doc { width: 10%; }
+  .num { text-align: right; }
+  .soft { color: var(--soft); }
+  .amount { white-space: nowrap; font-weight: 700; color: var(--white); }
+  .amount.in { color: var(--good); }
+  .note { display: block; font-size: 12px; color: var(--muted); }
+  .note a, .doc { color: var(--hot); font-weight: 600; }
+  .none { color: var(--muted); }
+  tr:target td { background: var(--panel2); }
+  .jempty { margin-top: 14px; padding: 36px 20px; border: 1px dashed #343844; border-radius: 16px; text-align: center; }
+  .jempty strong { display: block; color: var(--white); }
+  .jempty span { display: block; margin-top: 4px; font-size: 14px; color: var(--muted); }
+
+  .reports { box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; margin-top: 56px; padding: 28px 32px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; }
+  .reports > div { flex: 1 1 420px; min-width: 0; }
+  .reports h2 { margin: 0; font-size: 22px; }
+  .reports p { margin: 8px 0 0; font-size: 15px; color: var(--soft); }
+  .reports > a { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; box-sizing: border-box; padding: 0 22px; border: 1px solid var(--line2); border-radius: 10px; font-size: 15px; font-weight: 700; color: var(--white); }
+  .reports > a:hover { background: var(--panel2); text-decoration: none; }
+
+  @media (max-width: 640px) {
+    .sums { grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: 10px; }
+    .sum { padding: 14px; }
+    .sum-label { font-size: 12px; }
+    .sum-value { font-size: 26px; }
+    .reports { margin-top: 40px; padding: 20px; }
+  }
 </style>

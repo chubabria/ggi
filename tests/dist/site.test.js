@@ -226,6 +226,57 @@ describe('შიგთავსი', () => {
     const ledger = JSON.parse(fs.readFileSync(path.join(root, 'src/data/ledger.json'), 'utf8'));
     const html = pages.find((p) => p.rel === 'finances/index.html').html;
     for (const e of ledger) expect(html).toContain(`id="${e.id}"`);
+    // რიგების რაოდენობა ჟურნალს ემთხვევა; ცარიელ ჟურნალზე ცხრილის ნაცვლად ახსნაა.
+    const rows = (html.match(/<tr id="/g) || []).length;
+    expect(rows).toBe(ledger.length);
+    expect(html).toMatch(new RegExp(`data-journal-n[^>]*>${ledger.length ? `${ledger.length} ჩანაწერი, ჯერ ახალი` : '0 ჩანაწერი'}<`));
+    expect(/data-journal-empty/.test(html)).toBe(ledger.length === 0);
+    expect(/<table/.test(html)).toBe(ledger.length > 0);
+    if (ledger.length) expect((html.match(/<th scope="col"/g) || []).length).toBe(6);
+  });
+
+  it('ფინანსების ფილები ჟურნალიდან ითვლება', () => {
+    const ledger = JSON.parse(fs.readFileSync(path.join(root, 'src/data/ledger.json'), 'utf8'));
+    const html = pages.find((p) => p.rel === 'finances/index.html').html;
+    const keys = [...html.matchAll(/data-sum="([^"]+)"/g)].map((m) => m[1]);
+    const currencies = [...new Set(ledger.map((e) => e.currency))];
+    if (!ledger.length) {
+      expect(keys).toEqual(['balance']);
+      expect(html).toContain('ჩანაწერი ჯერ არ არის');
+    } else {
+      expect(keys.slice(-2)).toEqual(['donations', 'docs']);
+      expect(keys.slice(0, -2).sort()).toEqual([...currencies].sort());
+      expect(html).toMatch(new RegExp(`class="sum-value"[^>]*>${ledger.filter((e) => e.doc).length} / ${ledger.length}<`));
+    }
+    // მიზნების ბარათები: იმდენი, რამდენი ღია მიზანია; მოკლე ვარიანტი მხარდაჭერის გვერდზე მიდის.
+    const goals = JSON.parse(fs.readFileSync(path.join(root, 'src/data/goals.json'), 'utf8')).filter((g) => !g.closed);
+    expect((html.match(/<section[^>]*\sdata-goal[\s>]/g) || []).length).toBe(goals.length);
+    expect((html.match(new RegExp(`<a[^>]*class="go"[^>]*href="${BASE}support/"`, 'g')) || []).length).toBe(goals.length);
+  });
+
+  it('მხარდაჭერის გვერდი: ვრცელი ბარათები, სამი სარეკლამო ადგილი, წესები და კონტაქტი', () => {
+    const html = pages.find((p) => p.rel === 'support/index.html').html;
+    const goals = JSON.parse(fs.readFileSync(path.join(root, 'src/data/goals.json'), 'utf8')).filter((g) => !g.closed);
+    const cards = [...html.matchAll(/<section[^>]*\sdata-goal[\s>][\s\S]*?<\/section>/g)].map((m) => m[0]);
+    expect(cards).toHaveLength(goals.length);
+    cards.forEach((card, i) => {
+      const g = goals[i];
+      expect(card, g.id).toContain(g.title);
+      for (const b of g.breakdown) expect(card, g.id).toMatch(new RegExp(`<li[^>]*>${b.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}</li>`));
+      expect(card, g.id).toContain(g.ifUnmet);
+      expect(card, g.id).toContain(g.surplus);
+      // გადახდის ბმული ან ნამდვილია, ან ღილაკი გამორთულია: href="#" არსად არის.
+      expect(card, g.id).toMatch(/<a[^>]*class="give"[^>]*href="https:\/\/[^"]+"|<button[^>]*class="give"[^>]*\sdisabled/);
+      expect(card, g.id).not.toMatch(/href="#"/);
+    });
+    expect([...html.matchAll(/data-slot="([a-z]+)"/g)].map((m) => m[1])).toEqual(['top', 'side', 'feed']);
+    expect((html.match(/<div class="price"/g) || []).length).toBe(3);
+    expect(html).toMatch(/<div class="phead ads-head"[^>]*id="ads"/);
+    const rules = html.match(/<section class="rules"[\s\S]*?<\/section>/)[0];
+    expect((rules.match(/<li/g) || []).length).toBe(4);
+    const contact = html.match(/<section class="contact"[\s\S]*?<\/section>/)[0];
+    expect(contact).toMatch(/<a[^>]*class="cta"[^>]*href="mailto:[^"]+@[^"]+"|<button[^>]*class="cta"[^>]*\sdisabled/);
+    expect(html).toMatch(new RegExp(`<a href="${BASE}finances/"[^>]*>საჯარო ჟურნალში</a>`));
   });
 
   it('რეკლამა ყოველთვის მონიშნულია', () => {
@@ -797,7 +848,7 @@ describe('ივენთები', () => {
 
   it('ფინანსების გვერდი ივენთებზე მიუთითებს; გუნდის გვერდზე არის ივენთების რიგი', () => {
     const fin = page('finances/index.html');
-    expect(fin).toMatch(new RegExp(`<a[^>]*href="${BASE}events/"[^>]*>ივენთები და ანგარიშები</a>`));
+    expect(fin).toMatch(new RegExp(`<a[^>]*href="${BASE}events/"[^>]*>ივენთები და ანგარიშები<svg`));
     expect(fin).not.toContain('მალე: ნებისმიერი');
     const admin = page('admin/index.html');
     expect(admin).toContain(`data-event-url="${BASE}events/view/"`);

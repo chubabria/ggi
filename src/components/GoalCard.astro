@@ -11,7 +11,7 @@ const v = donationView(goal, goalProgress(goal));
 const arrow = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>';
 ---
 {v && (
-  <section class:list={['goal', v.zone]} data-goal data-recurring={v.recurring ? '' : undefined} data-deadline={v.deadline || undefined} data-done={v.done ? '' : undefined}>
+  <section class:list={['goal', v.zone, full && 'full']} data-goal data-recurring={v.recurring ? '' : undefined} data-deadline={v.deadline || undefined} data-done={v.done ? '' : undefined}>
     <div class="goal-head">
       <h3>{goal.title}</h3>
       <span class="pills">
@@ -33,20 +33,21 @@ const arrow = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24
       <b>{v.status}</b>
       <span data-goal-when>· {goalWhen(v.deadline ? { until: v.until, left: v.left } : null, v.done)}</span>
     </div>
-    {full && (
+    {full && (<>
+      <div class="spend">
+        <h4>რაზე იხარჯება</h4>
+        <ul>{goal.breakdown.map((b) => <li>{b}</li>)}</ul>
+      </div>
       <dl>
-        <dt>რაზე იხარჯება</dt>
-        <dd>{goal.breakdown.join(' · ')}</dd>
-        <dt>თუ მიზანი ვერ შეივსო</dt>
-        <dd>{goal.ifUnmet}</dd>
-        <dt>ზედმეტი თანხა</dt>
-        <dd>{goal.surplus}</dd>
+        <div><dt>თუ მიზანი ვერ შეივსო</dt><dd>{goal.ifUnmet}</dd></div>
+        <div><dt>ზედმეტი თანხა</dt><dd>{goal.surplus}</dd></div>
       </dl>
-    )}
+    </>)}
+    {/* სანამ გადახდა ჩართული არ არის, ღილაკი ჩანს, მაგრამ გამორთულია: მკვდარ ბმულს არ ვაჩვენებთ. */}
     {full
       ? site.donateUrl
-        ? <a class="btn" href={site.donateUrl} target="_blank" rel="noopener">მხარი დაუჭირე</a>
-        : <p class="soon">ონლაინ გადახდა მალე ჩაირთვება.</p>
+        ? <a class="give" href={site.donateUrl} target="_blank" rel="noopener" data-give>მხარი დაუჭირე</a>
+        : <><button class="give" type="button" disabled data-give>მხარი დაუჭირე</button><p class="soon">ონლაინ გადახდა მალე ჩაირთვება.</p></>
       : <a class="go" href={url('/support/')}>მხარი დაუჭირე<Fragment set:html={arrow} /></a>}
   </section>
 )}
@@ -81,11 +82,17 @@ const arrow = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24
   .goal-status { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 13px; color: var(--muted); }
   .goal-status b { font-weight: 600; color: var(--text); }
   .dot { flex: none; width: 8px; height: 8px; border-radius: 2px; background: var(--c); }
-  dl { margin: 0; font-size: 14px; line-height: 1.55; }
-  dt { margin-top: 8px; color: var(--muted); }
-  dt:first-child { margin-top: 0; }
-  dd { margin: 0; color: var(--text); }
+  .goal.full h3 { font-size: 20px; }
+  .goal.full .goal-nums b { font-size: 34px; }
+  .spend { padding-top: 12px; border-top: 1px solid #22252e; }
+  h4, dt { margin: 0; font: 600 13px var(--font); color: var(--muted); }
+  .spend ul { margin: 8px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
+  .spend li { padding: 4px 12px; border: 1px solid #2c303a; border-radius: 999px; background: #101116; font-size: 13px; color: var(--text); }
+  dl { margin: 0; display: flex; flex-direction: column; gap: 10px; font-size: 14px; }
+  dd { margin: 2px 0 0; color: var(--text); }
   .go { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-top: auto; font-size: 14px; font-weight: 700; color: var(--hot); }
-  .btn { align-self: flex-start; }
-  .soon { margin: 0; font-size: 13px; color: var(--muted); }
+  .give { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; box-sizing: border-box; margin-top: auto; padding: 0 22px; border: 0; border-radius: 10px; background: var(--red); color: var(--white); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+  a.give:hover { text-decoration: none; filter: brightness(1.08); }
+  .give[disabled] { opacity: .5; cursor: not-allowed; }
+  .soon { margin: -4px 0 0; font-size: 12px; color: var(--muted); text-align: center; }
 </style>

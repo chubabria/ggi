@@ -1,0 +1,25 @@
+/* გვერდის თავი და სექციის სათაური ახალი დიზაინით: თამაშები, ვაკანსიები, ფინანსები, მხარდაჭერა.
+   კლასები გლობალურია; ფაილს მხოლოდ ეს გვერდები ტვირთავს. */
+.ghead { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 32px; padding: 44px 0 24px; }
+.ghead-text { flex: 1 1 520px; min-width: 0; }
+.gkicker { margin: 0; font: 700 12px var(--mono); letter-spacing: 2px; color: var(--hot); }
+.ghead h1 { margin: 8px 0 0; font-size: 48px; line-height: 1.08; letter-spacing: -1px; }
+.gintro { margin: 12px 0 0; max-width: 660px; font-size: 16px; color: var(--soft); }
+.gintro a { color: var(--hot); font-weight: 600; }
+.nowrap { white-space: nowrap; }
+.gadd { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 22px; border-radius: 10px; background: var(--red); color: var(--white); font-weight: 700; }
+.gadd:hover { text-decoration: none; filter: brightness(1.08); }
+
+/* სექციის სათაური: h2, სურვილისამებრ ქვეწარწერა და ბმული მარჯვნივ. */
+.phead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; margin-top: 56px; }
+.phead > div { min-width: 0; }
+.phead h2 { margin: 0; font-size: 26px; line-height: 1.2; letter-spacing: -0.4px; }
+.phead p { margin: 2px 0 0; font-size: 14px; color: var(--muted); }
+.phead > a { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; font-weight: 600; color: var(--hot); }
+
+@media (max-width: 640px) {
+  .ghead { padding: 24px 0 18px; }
+  .ghead h1 { font-size: 32px; }
+  .gintro { font-size: 14px; }
+  .phead { margin-top: 40px; }
+}

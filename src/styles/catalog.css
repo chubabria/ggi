@@ -1,16 +1,6 @@
 /* კატალოგის გვერდების საერთო სტილი: თამაშები (/games/) და ვაკანსიები (/jobs/).
-   სათაური, ფილები (სწრაფი ფილტრი), ძებნა და სიები, ჩართული ფილტრების ჩიპები, ცარიელი შედეგი, „მეტის ჩვენება“.
-   ფაილს მხოლოდ ეს ორი გვერდი ტვირთავს; კლასები გლობალურია, რადგან ჩიპებს სკრიპტი ქმნის. */
-.ghead { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 32px; padding: 44px 0 24px; }
-.ghead-text { flex: 1 1 520px; min-width: 0; }
-.gkicker { margin: 0; font: 700 12px var(--mono); letter-spacing: 2px; color: var(--hot); }
-.ghead h1 { margin: 8px 0 0; font-size: 48px; line-height: 1.08; letter-spacing: -1px; }
-.gintro { margin: 12px 0 0; max-width: 660px; font-size: 16px; color: var(--soft); }
-.gintro a { color: var(--hot); font-weight: 600; }
-.nowrap { white-space: nowrap; }
-.gadd { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 22px; border-radius: 10px; background: var(--red); color: var(--white); font-weight: 700; }
-.gadd:hover { text-decoration: none; filter: brightness(1.08); }
-
+   ფილები (სწრაფი ფილტრი), ძებნა და სიები, ჩართული ფილტრების ჩიპები, ცარიელი შედეგი, „მეტის ჩვენება“.
+   გვერდის თავი ცალკეა: page-head.css. ფაილს მხოლოდ ეს ორი გვერდი ტვირთავს; კლასები გლობალურია, რადგან ჩიპებს სკრიპტი ქმნის. */
 /* ფილები: bg, კონტური, სახელის ფერი, ქვეწარწერის ფერი, აქცენტი (წერტილი და ჩართული კონტური). */
 .gtiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
 .tile { --bg: #16181e; --ln: #2c303a; --fg: #f3f1ec; --sub: #a9afba; --ac: #ecedf0;
@@ -68,9 +58,6 @@
 .gmore[hidden] { display: none; }
 
 @media (max-width: 640px) {
-  .ghead { padding: 24px 0 18px; }
-  .ghead h1 { font-size: 32px; }
-  .gintro { font-size: 14px; }
   /* ფილები ერთ რიგად, გვერდზე ცურდება; ქვეწარწერა აქ არ ეტევა. */
   .gtiles { display: flex; gap: 8px; overflow-x: auto; margin: 0 -24px; padding: 2px 24px; scrollbar-width: none; }
   .gtiles::-webkit-scrollbar { display: none; }

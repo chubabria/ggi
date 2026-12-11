@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { sortEntries, computeBalances, computeGoalProgress, openGoals } from '../../src/lib/finance-core.js';
+import { sortEntries, computeBalances, computeGoalProgress, computeSummary, sumTiles, journalRows, openGoals } from '../../src/lib/finance-core.js';
+import { shortMoney } from '../../src/lib/donation.js';
 
 const e = (o) => ({ id: 'x', date: '2026-12-10', type: 'income', amount: 10, currency: 'GEL', ...o });
 
@@ -78,5 +79,85 @@ describe('სია', () => {
   });
   it('დახურული მიზანი აქტიურებში არ ჩანს', () => {
     expect(openGoals([{ id: 'a' }, { id: 'b', closed: true }]).map((g) => g.id)).toEqual(['a']);
+  });
+});
+
+describe('ფინანსების გვერდის ჯამები', () => {
+  // იგივე ნიმუში, რაც დიზაინის დაფაზეა: 700 ₾ შემოვიდა, 35 ₾ დაიხარჯა, $9 შემოვიდა.
+  const ledger = [
+    e({ id: 'r1', amount: 100, purpose: 'რეკლამა', doc: '/docs/r1.pdf' }),
+    e({ id: 'r2', amount: 50, goal: 'event' }),
+    e({ id: 'r3', amount: 550, goal: 'event', corrects: 'r2', doc: '/docs/r3.pdf' }),
+    e({ id: 'r4', amount: 4, currency: 'USD', goal: 'upkeep', doc: '/docs/r4.pdf' }),
+    e({ id: 'r5', type: 'expense', amount: 35, goal: 'upkeep', doc: '/docs/r5.pdf' }),
+    e({ id: 'r6', amount: 5, currency: 'USD', goal: 'upkeep', doc: '/docs/r6.pdf' }),
+  ];
+
+  it('ცარიელი ჟურნალი', () => {
+    expect(computeSummary([])).toEqual({ currencies: [], entries: 0, donations: 0, withDoc: 0 });
+    expect(sumTiles(computeSummary([]), shortMoney)).toEqual([{ key: 'balance', tone: 'plain', label: 'ნაშთი', value: '0 ₾', sub: 'ჩანაწერი ჯერ არ არის' }]);
+  });
+
+  it('ვალუტების მიხედვით: შემოვიდა, დაიხარჯა, ნაშთი; ლარი პირველია', () => {
+    const s = computeSummary([...ledger].reverse());
+    expect(s.currencies).toEqual([
+      { currency: 'GEL', income: 700, expense: 35, balance: 665 },
+      { currency: 'USD', income: 9, expense: 0, balance: 9 },
+    ]);
+    expect(s.entries).toBe(6);
+    expect(s.withDoc).toBe(5);
+  });
+
+  it('შემოწირულობა არის შემოსავალი, რომელიც მიზანს ეკუთვნის: რეკლამა და ხარჯი არ ითვლება', () => {
+    expect(computeSummary(ledger).donations).toBe(4);
+    expect(computeSummary([e({ purpose: 'რეკლამა' }), e({ type: 'expense', goal: 'event' })]).donations).toBe(0);
+  });
+
+  it('ნაშთი ყოველთვის უდრის computeBalances-ს; თეთრები არ იკარგება', () => {
+    const odd = [...ledger, e({ amount: 0.1 }), e({ amount: 0.2 }), e({ currency: 'EUR', type: 'expense', amount: 12.34 })];
+    const s = computeSummary(odd);
+    expect(Object.fromEntries(s.currencies.map((c) => [c.currency, c.balance]))).toEqual(computeBalances(odd));
+    expect(s.currencies.map((c) => c.currency)).toEqual(['GEL', 'USD', 'EUR']);
+    expect(s.currencies[0].income).toBe(700.3);
+  });
+
+  it('უცნობი ვალუტა ბოლოშია, ანბანით', () => {
+    const s = computeSummary([e({ currency: 'ZAR' }), e({ currency: 'CHF' }), e({ currency: 'EUR' })]);
+    expect(s.currencies.map((c) => c.currency)).toEqual(['EUR', 'CHF', 'ZAR']);
+  });
+
+  it('ფილები: ნაშთი ყოველ ვალუტაზე, მერე შემოწირულობა და დოკუმენტი', () => {
+    expect(sumTiles(computeSummary(ledger), shortMoney)).toEqual([
+      { key: 'GEL', tone: 'good', label: 'ნაშთი, ლარი', value: '665 ₾', sub: 'შემოვიდა 700 ₾ · დაიხარჯა 35 ₾' },
+      { key: 'USD', tone: 'good', label: 'ნაშთი, დოლარი', value: '$9', sub: 'შემოვიდა $9 · დაიხარჯა $0' },
+      { key: 'donations', tone: 'plain', label: 'შემოწირულობა', value: '4', sub: 'ჩანაწერი ჟურნალში' },
+      { key: 'docs', tone: 'plain', label: 'დოკუმენტი', value: '5 / 6', sub: 'ჩანაწერს ახლავს დოკუმენტი' },
+    ]);
+  });
+
+  it('უარყოფითი ნაშთი წითელია და მინუსი ნიშნის წინ დგას', () => {
+    const tiles = sumTiles(computeSummary([e({ currency: 'USD', amount: 20 }), e({ currency: 'USD', type: 'expense', amount: 25.5 }), e({ currency: 'CHF', type: 'expense', amount: 3 })]), shortMoney);
+    expect(tiles[0]).toMatchObject({ key: 'USD', tone: 'bad', value: '−$5.5', sub: 'შემოვიდა $20 · დაიხარჯა $25.5' });
+    expect(tiles[1]).toMatchObject({ key: 'CHF', tone: 'bad', label: 'ნაშთი, CHF', value: '−3 CHF' });
+  });
+});
+
+describe('ჟურნალის რიგები', () => {
+  const titles = { event: 'კვარტლური ივენთი' };
+  it('თანხას ნიშანი აქვს; მიზანი სახელით ჩანს', () => {
+    const rows = journalRows([
+      e({ id: 'a', amount: 5, currency: 'USD', goal: 'event', doc: '/docs/a.pdf' }),
+      e({ id: 'b', type: 'expense', amount: 35.5, party: 'მომწოდებელი', purpose: 'დომენი' }),
+    ], titles, shortMoney);
+    expect(rows[0]).toEqual({ id: 'a', date: '2026-12-10', party: undefined, purpose: undefined, corrects: null, note: null, goal: 'კვარტლური ივენთი', income: true, amount: '+$5', doc: '/docs/a.pdf' });
+    expect(rows[1]).toMatchObject({ id: 'b', party: 'მომწოდებელი', purpose: 'დომენი', goal: null, income: false, amount: '−35.5 ₾', doc: null });
+  });
+  it('შესწორება და შენიშვნა რიგს მიჰყვება; უცნობი მიზანი id-ით ჩანს', () => {
+    const [r] = journalRows([e({ id: 'c', corrects: 'a', note: 'თანხა შეცდომით ჩაიწერა', goal: 'gone' })], titles, shortMoney);
+    expect(r).toMatchObject({ corrects: 'a', note: 'თანხა შეცდომით ჩაიწერა', goal: 'gone' });
+  });
+  it('რიგის თანმიმდევრობას არ ცვლის და ცარიელ ჟურნალზე ცარიელია', () => {
+    expect(journalRows([e({ id: 'x' }), e({ id: 'y' })], {}, shortMoney).map((r) => r.id)).toEqual(['x', 'y']);
+    expect(journalRows([], {}, shortMoney)).toEqual([]);
   });
 });
