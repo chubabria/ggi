@@ -1,0 +1,87 @@
+{
+  "name": "POSTRED",
+  "found": "2026-12-10",
+  "fields": {
+    "origin": "georgian",
+    "kind": "company",
+    "city": "თბილისი",
+    "founded": 2015,
+    "focus": [
+      "აუდიო"
+    ],
+    "website": "https://postredaudio.com/",
+    "summary": "აუდიო სტუდია, რომელიც ხმას და მუსიკას ქმნის ფილმებისთვის, ვიდეოთამაშებისთვის და რეკლამისთვის; სტუდიები აქვს თბილისსა და ლოს-ანჯელესში."
+  },
+  "evidence": [
+    {
+      "supports": [
+        "georgia",
+        "games",
+        "city",
+        "focus"
+      ],
+      "url": "https://postredaudio.com/",
+      "quote": "POSTRED is a creative audio studio working across film & television, video games, and advertising. With studios in Tbilisi and Los Angeles, we collaborate with sound artists and production teams around the world."
+    },
+    {
+      "supports": [
+        "georgia",
+        "city",
+        "founded"
+      ],
+      "url": "https://filmneweurope.com/news/georgia-news/item/123281-fne-film-meets-games-q-a-with-georgia-s-sound-artist-and-postred-founder-beso-kacharava",
+      "quote": "I founded POSTRED in Tbilisi in 2015."
+    },
+    {
+      "supports": [
+        "kind"
+      ],
+      "url": "https://filmneweurope.com/news/georgia-news/item/123281-fne-film-meets-games-q-a-with-georgia-s-sound-artist-and-postred-founder-beso-kacharava",
+      "quote": "From the very beginning, the main goal of POSTRED was to create one of the world's leading audio post-production companies, which would provide services for projects of any budget and need."
+    },
+    {
+      "supports": [
+        "games",
+        "focus"
+      ],
+      "url": "https://filmneweurope.com/news/georgia-news/item/123281-fne-film-meets-games-q-a-with-georgia-s-sound-artist-and-postred-founder-beso-kacharava",
+      "quote": "The team creates sound and music for films, commercials, video games, and other television or interactive media."
+    }
+  ],
+  "checked": "2026-12-10",
+  "review": {
+    "sha": "ddec462c5d5c67ea",
+    "verdict": "ok",
+    "answers": {
+      "located": {
+        "ok": true,
+        "why": "ორი სხვადასხვა საიტი: საკუთარ საიტზე „With studios in Tbilisi and Los Angeles“ (სტუდიის ოფისი, არა თამაშის ადგილი), filmneweurope.com-ის ინტერვიუში დამფუძნებელი ამბობს „I founded POSTRED in Tbilisi in 2015“ (კომპანია დაარსდა თბილისში, არა დამფუძნებლის დაბადების ადგილი). სტატია იწყება „TBILISI:“ და სათაურშია „Georgia's Sound Artist“; ქვეყანაა, არა აშშ-ის შტატი."
+      },
+      "games": {
+        "ok": true,
+        "why": "„creative audio studio working across film & television, video games, and advertising“ და „The team creates sound and music for films, commercials, video games“: აუდიო თამაშებისთვის, რაც წესებით ითვლება; კაზინო ან ფსონები არსად არ არის. იმავე ინტერვიუში წერია Riot Games-თან და 2K Games-თან თანამშრომლობაც."
+      },
+      "sameStudio": {
+        "ok": true,
+        "why": "ორივე გვერდზე სახელი ზუსტად POSTRED-ია, ორივეზე აუდიო სტუდია ფილმებისთვის და თამაშებისთვის, ორივეზე თბილისი. aliases არ არის; ერთადერთი ბმული (website) იგივე postredaudio.com-ია, საიდანაც პირველი ციტატაა."
+      },
+      "fields": {
+        "ok": true,
+        "why": "kind=company: „audio post-production companies“; city=თბილისი და founded=2015: „I founded POSTRED in Tbilisi in 2015“; focus=აუდიო: „creative audio studio“, „creates sound and music“; origin=georgian: თბილისში დაარსდა. hqCountry, size და platforms კანდიდატში არ არის."
+      },
+      "summary": {
+        "ok": true,
+        "why": "„აუდიო სტუდია“, „ფილმებისთვის, ვიდეოთამაშებისთვის და რეკლამისთვის“ და „თბილისსა და ლოს-ანჯელესში“ საკუთარი საიტის ციტატიდანაა, „ხმას და მუსიკას ქმნის“ ინტერვიუს ციტატიდან („creates sound and music“). შეფასება ან რეკლამა არ არის."
+      },
+      "active": {
+        "ok": true,
+        "why": "ინტერვიუ დათარიღებულია 05-05-2022 (ხუთი წლის ფარგლებშია) და აწმყო დროში აღწერს მუშაობას თამაშებზე; საკუთარი საიტი დღეს იხსნება და მიმდინარე საქმიანობას აღწერს. უფრო ახალი დათარიღებული წყარო კანდიდატში არ არის."
+      },
+      "notDuplicate": {
+        "ok": true,
+        "why": "known-ის სიაში (onSite, pending) POSTRED ან მსგავსი სახელი არ არის; src/content/studios-ში და agents/studios-ის სიებში ძებნამ „postred“, „kacharava“, „კაჭარავა“ არაფერი იპოვა."
+      }
+    },
+    "date": "2026-12-10"
+  }
+}

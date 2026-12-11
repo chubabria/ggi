@@ -1,0 +1,11 @@
+{
+  "sha": "172d3c3b0c6043a4",
+  "verdict": "no",
+  "reason": "მეორე წინადადებაში წერია „ეპიდემიის მიზეზს არკვევს“, წყაროში კი „discover the truth about the outbreak“ (სიმართლე, არა მიზეზი): ეს ვარაუდია.",
+  "answers": {
+    "faithful": { "ok": false, "why": "პირველი წინადადება ემთხვევა („deck-building RPG set during a zombie apocalypse“). მეორეში „ეპიდემიის მიზეზს არკვევს“ წყაროს „discover the truth about the outbreak“-ს ავიწროებს: წყარო მიზეზზე არაფერს ამბობს." },
+    "neutral": { "ok": true, "why": "შეფასება და ძახილი არ არის, ქართული გამართულია." },
+    "relevant": { "ok": true, "why": "თამაშის აღწერაა." }
+  },
+  "date": "2026-12-10"
+}
