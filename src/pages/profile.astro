@@ -104,7 +104,14 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
         <form class="panel gx edit" id="edit" data-edit>
           <div class="field">
             <label for="display_name">საჩვენებელი სახელი</label>
-            <input id="display_name" name="display_name" maxlength="40" />
+            <div class="name-row">
+              <input id="display_name" name="display_name" maxlength="40" />
+              <button class="btn ghost gb" type="button" data-roll title="შემთხვევითი სახელი" aria-label="შემთხვევითი სახელი">
+                <span aria-hidden="true">🎲</span>
+              </button>
+            </div>
+            <p class="small muted">ჩანს ყველასთვის. 🎲 ახალ შემთხვევით სახელს გთავაზობს; შეინახება მხოლოდ „შენახვა“-ზე.</p>
+            <p class="msg" data-roll-msg role="status"></p>
           </div>
           <div class="field">
             <label for="username">მომხმარებლის სახელი</label>
@@ -187,6 +194,9 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
   .invite { max-width: 720px; display: flex; flex-direction: column; gap: 10px; }
   .invite p { margin: 0; }
   .invite-row { display: flex; flex-wrap: wrap; gap: 10px; }
+  .name-row { display: flex; gap: 10px; align-items: stretch; }
+  .name-row input { flex: 1 1 auto; min-width: 0; }
+  .name-row .btn { flex: 0 0 auto; font-size: 1.15rem; line-height: 1; padding-inline: 14px; }
   .invite-row input { flex: 1 1 260px; min-width: 0; font-family: var(--mono, monospace); font-size: .87rem; }
   .invite .msg:empty { display: none; }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -209,6 +219,7 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
   import { feedArgs, filterQuery } from '../lib/posts.js';
   import { postCard } from '../lib/post-card.js';
   import { authError } from '../lib/auth-errors.js';
+  import { rollName } from '../lib/random-name.js';
 
   // ბეჯის ნიშანი: მიღებულზე ტიკი, დაკეტილზე ბოქლომი (დაფის ხატულები).
   const SVG = 'http://www.w3.org/2000/svg';
@@ -379,6 +390,24 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
         });
         $('[data-invite]').hidden = false;
       }
+
+      // 🎲: ბაზა გვთავაზობს ახალ სახელს (დეველოპერს დეველოპერის სიტყვით). ველში ჩაჯდება; შენახვა ჩვეულებრივია.
+      const roll = $('[data-roll]');
+      const rollMsg = $('[data-roll-msg]');
+      roll.addEventListener('click', async () => {
+        roll.disabled = true;
+        rollMsg.textContent = '';
+        rollMsg.className = 'msg';
+        const r = await rollName(supabase);
+        roll.disabled = false;
+        if (r.name) {
+          form.display_name.value = r.name;
+          form.display_name.focus();
+        } else {
+          rollMsg.className = 'msg err';
+          rollMsg.textContent = 'ახალი სახელი ვერ მივიღეთ. სცადე თავიდან.';
+        }
+      });
 
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
