@@ -17,7 +17,7 @@ import { url } from '../lib/url.js';
       GGI-ს წევრის მოწვევით მოხვედი. როცა პირველ რევიუს დაწერ ან თამაშის ფლობას დაგიდასტურებენ, მას ქულა დაერიცხება.
     </p>
 
-    <div class="panel" data-login>
+    <div class="panel gx" data-login>
       <p class="muted" data-off hidden>რეგისტრაცია მალე ჩაირთვება.</p>
       <div data-on hidden>
         <div class="providers" data-providers></div>
@@ -28,7 +28,7 @@ import { url } from '../lib/url.js';
             <input id="email" class="ph-no-capture" name="email" type="email" autocomplete="email" required />
           </div>
           <div class="captcha" data-captcha hidden></div>
-          <button class="btn" type="submit">გამომიგზავნე ბმული</button>
+          <button class="btn gb gbp" type="submit">გამომიგზავნე ბმული</button>
           <p class="msg" data-msg role="status"></p>
         </form>
       </div>
@@ -83,7 +83,7 @@ import { url } from '../lib/url.js';
     box.querySelector('[data-providers]').append(
       ...providers.map((p) =>
         h('button', {
-          class: 'btn ghost', type: 'button',
+          class: 'btn ghost gb', type: 'button',
           onclick: () => supabase.auth.signInWithOAuth({ provider: p, options: { redirectTo: back } }),
         }, `შესვლა ${names[p] || p}-ით`)),
     );

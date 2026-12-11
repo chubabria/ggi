@@ -50,7 +50,7 @@ const chevron = '<svg class="gchev" aria-hidden="true" width="14" height="14" vi
         {' · '}<a class="nowrap" href={url('/playtests/')}>გატესტე თამაში →</a>
       </p>
     </div>
-    <a class="gadd" href={url('/how-we-work/#catalog')} data-add-game>
+    <a class="gadd gb gbp" href={url('/how-we-work/#catalog')} data-add-game>
       <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>დაამატე თამაში
     </a>
   </section>
@@ -58,9 +58,9 @@ const chevron = '<svg class="gchev" aria-hidden="true" width="14" height="14" vi
   <div data-catalog data-options={JSON.stringify(Object.fromEntries(lists.map((l) => [l.key, l.options])))}>
     <div class="gtiles" role="group" aria-label="სწრაფი ფილტრი" data-tiles>
       {tiles.map((t) => (
-        <button type="button" class={`tile ${t.tone}`} aria-pressed={t.key === 'all' ? 'true' : 'false'} data-key={t.key} data-value={t.value}>
+        <button type="button" class={`tile ${t.tone} gx`} aria-pressed={t.key === 'all' ? 'true' : 'false'} data-key={t.key} data-value={t.value}>
           <span class="tile-top">{t.label}<i aria-hidden="true"></i></span>
-          <span class="tile-n">{t.n}</span>
+          <span class="tile-n gn">{t.n}</span>
           <span class="tile-sub">{t.sub}</span>
         </button>
       ))}
@@ -71,10 +71,10 @@ const chevron = '<svg class="gchev" aria-hidden="true" width="14" height="14" vi
         <svg class="gglass" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
         <input type="search" data-q maxlength="60" autocomplete="off" spellcheck="false" aria-label="მოძებნე თამაში ან დეველოპერი" placeholder="მოძებნე თამაში ან დეველოპერი…" />
       </span>
-      <button type="button" class="gtoggle" data-filters-toggle aria-expanded="false" aria-controls="gfilters">
+      <button type="button" class="gtoggle gb" data-filters-toggle aria-expanded="false" aria-controls="gfilters">
         <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>ფილტრები<span class="gbadge" data-filters-n hidden></span>
       </button>
-      <div class="gfilters" id="gfilters" data-filters>
+      <div class="gfilters gx gs" id="gfilters" data-filters>
         {lists.map((l) => (
           <span class={`gfield g-${l.key}`}>
             <select data-select={l.key} aria-label={l.label}>
@@ -105,11 +105,11 @@ const chevron = '<svg class="gchev" aria-hidden="true" width="14" height="14" vi
       ))}
     </div>
 
-    <div class="gempty" data-empty hidden>
+    <div class="gempty gx" data-empty hidden>
       <strong>ამ ფილტრებით ვერაფერი მოიძებნა</strong>
-      <button type="button" data-clear>ფილტრების მოხსნა</button>
+      <button type="button" class="gb" data-clear>ფილტრების მოხსნა</button>
     </div>
-    <button type="button" class="gmore" data-more hidden={games.length <= PAGE}>მეტის ჩვენება (<span data-more-n>{Math.max(0, games.length - PAGE)}</span>)</button>
+    <button type="button" class="gmore gx gs" data-more hidden={games.length <= PAGE}>მეტის ჩვენება (<span data-more-n>{Math.max(0, games.length - PAGE)}</span>)</button>
   </div>
   {/* სკრიპტის გარეშე ფილტრი არ მუშაობს, ამიტომ ყველა ბარათი ჩანს და მართვის ნაწილი იმალება. */}
   <noscript><style is:inline>#games .cell[hidden] { display: grid !important; } [data-more], .gsearch, .gtiles { display: none !important; }</style></noscript>

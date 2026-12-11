@@ -19,7 +19,7 @@ const games = (await allGames()).map((g) => ({ id: g.id, name: g.data.name })).s
       <fieldset class="kinds">
         <legend>კატეგორია</legend>
         {Object.entries(KINDS).map(([k, name], i) => (
-          <label class="kind">
+          <label class="kind gx gs">
             <input type="radio" name="kind" value={k} required checked={i === 0} />
             <span><strong>{name}</strong><span class="small muted">{KIND_HINTS[k]}</span></span>
           </label>
@@ -51,8 +51,8 @@ const games = (await allGames()).map((g) => ({ id: g.id, name: g.data.name })).s
         <a href={url('/how-we-work/#posts')}>წესები</a>
       </p>
       <div class="acts">
-        <button class="btn" type="submit" data-submit>გამოქვეყნება</button>
-        <a class="btn ghost" href={url('/posts/')} data-cancel>გაუქმება</a>
+        <button class="btn gb gbp" type="submit" data-submit>გამოქვეყნება</button>
+        <a class="btn ghost gb" href={url('/posts/')} data-cancel>გაუქმება</a>
       </div>
       <p class="msg" data-msg role="status"></p>
     </form>

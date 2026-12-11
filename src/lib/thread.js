@@ -79,9 +79,9 @@ export function dotsMenu(items) {
 export function askReason(slot, { label, button, check, run, said = explain }) {
   const input = h('input', { maxlength: '300', required: true, 'aria-label': label, placeholder: label });
   const note = h('p', { class: 'msg', role: 'status' });
-  const send = h('button', { class: 'btn small', type: 'submit' }, button);
+  const send = h('button', { class: 'btn small gb gbp', type: 'submit' }, button);
   const form = h('form', { class: 'reason-form ph-no-capture', 'data-reason-form': '' }, input, send,
-    h('button', { class: 'btn small ghost', type: 'button', onclick: () => slot.replaceChildren() }, 'გაუქმება'), note);
+    h('button', { class: 'btn small ghost gb', type: 'button', onclick: () => slot.replaceChildren() }, 'გაუქმება'), note);
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const res = check(input.value);
@@ -96,7 +96,7 @@ export function askReason(slot, { label, button, check, run, said = explain }) {
 }
 
 // „შეატყობინე“ ღილაკი პოსტზე ან კომენტარზე. target = { post } ან { comment }.
-export function flagButton(target, already, slot, note, cls = 'btn ghost small') {
+export function flagButton(target, already, slot, note, cls = 'btn ghost small gb') {
   const btn = h('button', { class: cls, type: 'button', 'data-flag': '', disabled: already }, already ? 'შეტყობინებულია' : 'შეატყობინე');
   btn.addEventListener('click', () => {
     closeMenu();
@@ -118,7 +118,7 @@ export function flagButton(target, already, slot, note, cls = 'btn ghost small')
 }
 
 // გუნდის ღილაკი: დამალვა მიზეზით ან დაბრუნება. fn = 'moderate_post' | 'moderate_comment'.
-export function modButton(fn, key, row, slot, note, after, cls = 'btn ghost small') {
+export function modButton(fn, key, row, slot, note, after, cls = 'btn ghost small gb') {
   if (row.status === 'published') {
     return h('button', { class: cls, type: 'button', 'data-hide': '', onclick: () => {
       closeMenu();
@@ -184,11 +184,11 @@ export function composer(area, { media = false } = {}) {
     ...EMOJI.map((g) => h('div', { class: 'emoji-group' },
       h('p', { class: 'small muted' }, g.name),
       h('div', { class: 'emoji-grid' }, ...g.list.map((e) => h('button', { class: 'emoji', type: 'button', 'data-emoji': e, onclick: () => put(e) }, e))))));
-  const smile = h('button', { class: 'tool', type: 'button', 'data-emoji-open': '', 'aria-label': 'ემოჯი', title: 'ემოჯი', 'aria-expanded': 'false' }, '😊');
+  const smile = h('button', { class: 'tool gb', type: 'button', 'data-emoji-open': '', 'aria-label': 'ემოჯი', title: 'ემოჯი', 'aria-expanded': 'false' }, '😊');
 
   const preview = h('div', { class: 'media-preview', 'data-media-preview': '', hidden: true });
   const input = !media ? null : h('input', { type: 'file', accept: Object.keys(MEDIA_TYPES).join(','), hidden: true, 'data-media-input': '', 'aria-label': 'სურათი ან გიფი' });
-  const pick = !media ? null : h('button', { class: 'tool', type: 'button', 'data-media-pick': '', title: 'სურათი ან გიფი (მაქსიმუმ ერთი)', onclick: () => input.click() }, '🖼️ ', h('span', {}, 'სურათი / GIF'));
+  const pick = !media ? null : h('button', { class: 'tool gb', type: 'button', 'data-media-pick': '', title: 'სურათი ან გიფი (მაქსიმუმ ერთი)', onclick: () => input.click() }, '🖼️ ', h('span', {}, 'სურათი / GIF'));
   const optional = !area.required;
 
   function clear() {
@@ -213,7 +213,7 @@ export function composer(area, { media = false } = {}) {
     area.required = false;
     preview.replaceChildren(
       h('img', { src: shown, alt: 'არჩეული სურათი' }),
-      h('button', { class: 'btn small ghost', type: 'button', 'data-media-clear': '', onclick: clear }, 'სურათის მოხსნა'));
+      h('button', { class: 'btn small ghost gb', type: 'button', 'data-media-clear': '', onclick: clear }, 'სურათის მოხსნა'));
     preview.hidden = false;
   });
 
@@ -296,9 +296,9 @@ export function mountThread(root, opts) {
     area.value = value;
     const comp = composer(area, { media });
     const note = h('p', { class: 'msg', role: 'status' });
-    const go = h('button', { class: 'btn small', type: 'submit' }, button);
+    const go = h('button', { class: 'btn small gb gbp', type: 'submit' }, button);
     const el = h('form', { class: 'reply-form ph-no-capture', [attr]: '' }, area, comp.el,
-      h('div', { class: 'acts' }, go, h('button', { class: 'btn small ghost', type: 'button', onclick: () => slot.replaceChildren() }, 'გაუქმება')), note);
+      h('div', { class: 'acts' }, go, h('button', { class: 'btn small ghost gb', type: 'button', onclick: () => slot.replaceChildren() }, 'გაუქმება')), note);
     el.addEventListener('submit', async (e) => {
       e.preventDefault();
       go.disabled = true;

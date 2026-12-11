@@ -6,12 +6,12 @@ const { slug } = Astro.props;
 <section class="game-posts" id="posts" data-game-posts data-slug={slug} hidden
   data-feed-url={url('/posts/')} data-view-url={url('/posts/view/')} data-profile-url={url('/profile/')} data-games-url={url('/games/')}>
   <div class="gp-head">
-    <h2>პოსტები ამ თამაშზე</h2>
+    <h2 class="gh">პოსტები ამ თამაშზე</h2>
     <a href={`${url('/posts/')}?game=${slug}`} data-all hidden>ყველა პოსტი →</a>
   </div>
   <div class="post-list" data-list></div>
   <p class="muted" data-empty hidden>ამ თამაშზე პოსტი ჯერ არ არის: დევლოგი, კითხვა ან შთაბეჭდილება პირველი შენ დაწერე.</p>
-  <p class="gp-act"><a class="btn ghost small" href={`${url('/posts/new/')}?game=${slug}`} data-write>დაწერე პოსტი ამ თამაშზე</a></p>
+  <p class="gp-act"><a class="btn ghost small gb" href={`${url('/posts/new/')}?game=${slug}`} data-write>დაწერე პოსტი ამ თამაშზე</a></p>
 </section>
 
 <style>

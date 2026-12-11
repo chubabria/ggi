@@ -39,13 +39,13 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
       <section id="dashboard" data-dashboard>
         <p class="team-lead">შენი როლი: <strong data-my-role></strong>. ყველა მოქმედება ჟურნალში იწერება.</p>
         <p data-insights-link hidden><a class="btn small ghost" href={url('/admin/analytics/')}>ანალიტიკა: სად ჩერდებიან და რას იყენებენ →</a></p>
-        <div class="waiting" data-waiting>
+        <div class="waiting gx" data-waiting>
           <div class="waiting-head">
             <div>
-              <h2>ელოდება შენს გადაწყვეტილებას</h2>
-              <p class="waiting-total"><b data-waiting-total>…</b><span class="waiting-oldest" data-waiting-oldest hidden></span></p>
+              <h2 class="gh">ელოდება შენს გადაწყვეტილებას</h2>
+              <p class="waiting-total"><b class="gn" data-waiting-total>…</b><span class="waiting-oldest" data-waiting-oldest hidden></span></p>
             </div>
-            <a class="waiting-open" href="#queue" data-open-queue>რიგის გახსნა <span aria-hidden="true">→</span></a>
+            <a class="waiting-open gb gbp" href="#queue" data-open-queue>რიგის გახსნა <span aria-hidden="true">→</span></a>
           </div>
           <div class="waiting-rows" data-waiting-rows></div>
           <p class="small muted" data-waiting-none hidden>ყველაფერი განხილულია. ახალი შემოსული გვერდის განახლების შემდეგ გამოჩნდება.</p>
@@ -57,14 +57,14 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
       <section id="queue" data-queue>
         <div class="queue-head">
           <p class="team-lead"><b data-queue-left>…</b> ელოდება გადაწყვეტილებას · ჯერ ყველაზე ძველი</p>
-          <a class="queue-hidden" href="#posts" data-queue-hidden>დამალული ნაწერები</a>
+          <a class="queue-hidden gb" href="#posts" data-queue-hidden>დამალული ნაწერები</a>
         </div>
         <div class="queue-kinds" role="group" aria-label="ტიპი" data-queue-kinds></div>
         <div class="queue-cols">
           <div class="queue-list" data-queue-list></div>
           <aside class="queue-side">
-            <h2>ბოლო მოქმედებები</h2>
-            <div class="queue-recent" data-queue-recent></div>
+            <h2 class="gh">ბოლო მოქმედებები</h2>
+            <div class="queue-recent gx" data-queue-recent></div>
             <a href="#log">მთელი ჟურნალი <span aria-hidden="true">→</span></a>
           </aside>
         </div>
@@ -126,7 +126,7 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
             <textarea name="note" required minlength="3" maxlength="400" rows="2" placeholder="მაგ. გასაღები გააქტიურე Steam-ში: Games → Activate a Product"></textarea>
           </label>
           <p class="small muted wide" data-kind-help></p>
-          <div class="row wide"><button class="btn" type="submit">ჯილდოს დამატება</button></div>
+          <div class="row wide"><button class="btn gb gbp" type="submit">ჯილდოს დამატება</button></div>
           <p class="msg wide" data-reward-msg role="status"></p>
         </form>
         <div class="list" data-reward-list></div>
@@ -148,7 +148,7 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
           <label>პლატფორმა (არასავალდებულო) <input name="platforms" maxlength={LIMITS.platforms} placeholder="მაგ. Windows, Android" /></label>
           <label>ვადა (არასავალდებულო) <input name="closes" type="date" /></label>
           <p class="small muted wide">ტესტი საჯაროდ ჩანს თამაშის გვერდზე და /playtests/ გვერდზე; ბმულს მხოლოდ შესული წევრები ხედავენ. ერთ თამაშს ერთდროულად ერთი ღია ტესტი აქვს.</p>
-          <div class="row wide"><button class="btn" type="submit">ტესტის გახსნა</button></div>
+          <div class="row wide"><button class="btn gb gbp" type="submit">ტესტის გახსნა</button></div>
           <p class="msg wide" data-playtest-msg role="status"></p>
         </form>
         <div class="list" data-playtest-list></div>
@@ -178,8 +178,8 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
           <p class="small muted">აგენტები კვირაში ერთხელ ეშვება და ნაპოვნს PR-ად ხსნის; საიტზე არაფერი ხვდება, სანამ PR-ს არ დაამერჯებ. აქ შენახული პარამეტრი შემდეგ გაშვებაზე ამოქმედდება. მტკიცებულების წესები (ორი დამოუკიდებელი წყარო, ციტატა გვერდზე, გადამმოწმებლის თანხმობა) აქედან არ იცვლება.</p>
           <p class="small" data-agents-saved></p>
           {GROUPS.map((g) => (
-            <fieldset class="item" data-agents-group={g.id}>
-              <legend>{g.title}</legend>
+            <fieldset class="item gx" data-agents-group={g.id}>
+              <legend class="gh">{g.title}</legend>
               <p class="small muted">{g.about}</p>
               <div class="agents-fields">
                 {g.fields.map((f) => f.kind === 'b' ? (
@@ -190,14 +190,14 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
               </div>
             </fieldset>
           ))}
-          <fieldset class="item" data-agents-group="aliases">
-            <legend>დეველოპერის სახელები მაღაზიაში</legend>
+          <fieldset class="item gx" data-agents-group="aliases">
+            <legend class="gh">დეველოპერის სახელები მაღაზიაში</legend>
             <p class="small muted">მეთვალყურე ახალ თამაშს სტუდიას მხოლოდ მაშინ აბამს, თუ დეველოპერის სახელი სტუდიის სახელს ჰგავს. თუ სტუდია Steam-ზე სხვა სახელით წერია, ჩაწერე აქ: თითო სტრიქონზე სტუდიის მისამართი, ორწერტილი და სახელები მძიმით. დასადასტურებელ სახელებს აგენტების PR-ის აღწერაში ნახავ.</p>
             <label class="wide">
               <textarea name="aliases" rows="5" spellcheck="false" placeholder="abelix-games: Giorgi Abelashvili, Elene Abelashvili" aria-label="დეველოპერის სახელები"></textarea>
             </label>
           </fieldset>
-          <div class="row"><button class="btn" type="submit">პარამეტრების შენახვა</button><button class="btn ghost" type="button" data-agents-reset>ცვლილებების გაუქმება</button></div>
+          <div class="row"><button class="btn gb gbp" type="submit">პარამეტრების შენახვა</button><button class="btn ghost gb" type="button" data-agents-reset>ცვლილებების გაუქმება</button></div>
           <p class="msg" data-agents-msg role="status"></p>
         </form>
       </section>
@@ -439,7 +439,7 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
     }
     const linked = (x, attrs = {}) => (x.href ? h('a', { href: x.href, ...attrs }, x.text) : h('b', attrs, x.text));
     function doneRow(i) {
-      return h('div', { class: 'q-done', role: 'status', 'data-queue-done': i.key, 'data-kind': i.kind },
+      return h('div', { class: 'q-done gx gs', role: 'status', 'data-queue-done': i.key, 'data-kind': i.kind },
         h('span', {}, h('b', {}, i.result), ` · ${i.label}: ${i.where}`), h('small', {}, 'ჩაიწერა ჟურნალში'));
     }
     function queueCard(it) {
@@ -460,8 +460,8 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
         await it.after();
       };
       const idle = () => {
-        const ok = h('button', { class: 'btn', type: 'button', 'data-q-ok': '' }, it.ok.label);
-        const no = h('button', { class: 'btn ghost', type: 'button', 'data-q-no': '' }, it.no.label);
+        const ok = h('button', { class: 'btn gb gbp', type: 'button', 'data-q-ok': '' }, it.ok.label);
+        const no = h('button', { class: 'btn ghost gb', type: 'button', 'data-q-no': '' }, it.no.label);
         ok.addEventListener('click', () => finish(ok, it.ok.run, it.ok.done));
         no.addEventListener('click', () => (it.no.reason ? asking() : finish(no, () => it.no.run(null), it.no.done)));
         actions.replaceChildren(...[ok, no,
@@ -471,8 +471,8 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
       const asking = () => {
         const id = `why-${it.key}`;
         const input = h('input', { id, maxlength: String(it.no.reason.max), placeholder: 'ჩაწერე მიზეზი (3 სიმბოლოდან)', autocomplete: 'off' });
-        const yes = h('button', { class: 'btn', type: 'submit', 'data-q-confirm': '' }, it.no.label);
-        const cancel = h('button', { class: 'btn ghost', type: 'button', 'data-q-cancel': '' }, 'გაუქმება');
+        const yes = h('button', { class: 'btn gb gbp', type: 'submit', 'data-q-confirm': '' }, it.no.label);
+        const cancel = h('button', { class: 'btn ghost gb', type: 'button', 'data-q-cancel': '' }, 'გაუქმება');
         const form = h('form', { class: 'q-ask' }, h('label', { for: id }, it.no.reason.label), h('div', { class: 'q-ask-row' }, input, yes, cancel));
         form.addEventListener('submit', (e) => {
           e.preventDefault();
@@ -485,7 +485,7 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
         input.focus();
       };
       if (!v.self) idle();
-      return h('article', { class: 'q-card', 'data-queue-item': it.key, 'data-kind': it.kind },
+      return h('article', { class: 'q-card gx', 'data-queue-item': it.key, 'data-kind': it.kind },
         h('div', { class: 'q-top' },
           h('div', { class: 'q-tags' },
             h('span', { class: 'q-kind' }, h('i', { 'aria-hidden': 'true', style: `--c:${WAITING.find((k) => k.id === it.kind)?.color || ''}` }), v.label),
@@ -834,13 +834,13 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
         if (rank >= 2 && !self) {
           const pts = h('input', { type: 'number', min: '-500', max: '500', step: '1', required: true, 'aria-label': 'ქულა', placeholder: 'ქულა' });
           const why = h('input', { required: true, minlength: '3', maxlength: '200', 'aria-label': 'ქულის მიზეზი', placeholder: 'რისთვის' });
-          const give = h('button', { class: 'btn ghost', type: 'submit' }, 'ქულის დარიცხვა');
+          const give = h('button', { class: 'btn ghost gb', type: 'submit' }, 'ქულის დარიცხვა');
           const pf = h('form', { class: 'row', 'data-points-form': '' }, pts, why, give);
           pf.addEventListener('submit', act(give, msg, () => supabase.rpc('award_points', { target: u.id, pts: Number(pts.value), why: why.value }), again));
 
           const badge = h('select', { 'aria-label': 'ბეჯი' }, ...Object.entries(BADGES).map(([k, b]) => h('option', { value: k }, b.name)));
-          const bGive = h('button', { class: 'btn ghost', type: 'button' }, 'ბეჯის მიცემა');
-          const bTake = h('button', { class: 'btn ghost', type: 'button' }, 'ბეჯის წართმევა');
+          const bGive = h('button', { class: 'btn ghost gb', type: 'button' }, 'ბეჯის მიცემა');
+          const bTake = h('button', { class: 'btn ghost gb', type: 'button' }, 'ბეჯის წართმევა');
           bGive.addEventListener('click', act(bGive, msg, () => supabase.rpc('set_badge', { target: u.id, b: badge.value, give: true }), again));
           bTake.addEventListener('click', act(bTake, msg, () => supabase.rpc('set_badge', { target: u.id, b: badge.value, give: false }), again));
           parts.push(pf, h('div', { class: 'row', 'data-badge-row': '' }, badge, bGive, bTake));
@@ -848,13 +848,13 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
           const roles = assignableRoles(rank, u.role);
           if (roles.length) {
             const sel = h('select', { 'aria-label': 'როლი' }, ...roles.map((r) => h('option', { value: r, selected: r === u.role }, ROLE_NAMES[r])));
-            const save = h('button', { class: 'btn ghost', type: 'submit' }, 'როლის შეცვლა');
+            const save = h('button', { class: 'btn ghost gb', type: 'submit' }, 'როლის შეცვლა');
             const rf = h('form', { class: 'row', 'data-role-form': '' }, sel, save);
             rf.addEventListener('submit', act(save, msg, () => supabase.rpc('set_role', { target: u.id, new_role: sel.value }), again));
             parts.push(rf);
           }
         }
-        return h('article', { class: 'item', 'data-user': u.username }, ...parts, msg);
+        return h('article', { class: 'item gx', 'data-user': u.username }, ...parts, msg);
       }));
       if (!data.length) box.replaceChildren(h('p', { class: 'muted' }, 'ვერავინ მოიძებნა.'));
     }
@@ -883,7 +883,7 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
           h('p', { class: 'small muted' }, `გამარჯვებული ხედავს: ${r.winner_note || '—'}`, r.closes_at && ` · ვადა: ${fmtDate(r.closes_at)}`)];
         if (r.status === 'open') {
           const area = h('textarea', { rows: '3', 'aria-label': 'გასაღებები, თითო ხაზზე ერთი', placeholder: 'გასაღებები, თითო ხაზზე ერთი' });
-          const add = h('button', { class: 'btn ghost', type: 'submit' }, 'გასაღებების დამატება');
+          const add = h('button', { class: 'btn ghost gb', type: 'submit' }, 'გასაღებების დამატება');
           const cf = h('form', { class: 'codes', 'data-codes-form': '' }, area, h('div', { class: 'row' }, add));
           cf.addEventListener('submit', (e) => {
             e.preventDefault();
@@ -892,19 +892,19 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
             if (bad) { msg.className = 'msg err'; msg.textContent = bad; return; }
             act(add, msg, () => supabase.rpc('add_reward_codes', { rid: r.id, codes }), again)();
           });
-          const end = h('button', { class: 'btn ghost', type: 'button', 'data-end': '' }, 'დახურვა');
+          const end = h('button', { class: 'btn ghost gb', type: 'button', 'data-end': '' }, 'დახურვა');
           twice(end, msg, r.taken ? 'დახურვის შემდეგ დარჩენილი აღარ გაიცემა. დააჭირე კიდევ ერთხელ.' : 'ჯილდო გაუქმდება და გაუცემელი გასაღებები წაიშლება. დააჭირე კიდევ ერთხელ.',
             act(end, msg, () => supabase.rpc('end_reward', { rid: r.id }), again));
           const buttons = [end];
           if (raffle) {
-            const draw = h('button', { class: 'btn', type: 'button', 'data-draw': '', disabled: r.entrants === 0 }, 'გათამაშება');
+            const draw = h('button', { class: 'btn gb gbp', type: 'button', 'data-draw': '', disabled: r.entrants === 0 }, 'გათამაშება');
             twice(draw, msg, `გათამაშება ერთხელ ტარდება და შედეგი აღარ იცვლება (მონაწილე: ${r.entrants}). დააჭირე კიდევ ერთხელ.`,
               act(draw, msg, () => supabase.rpc('draw_reward', { rid: r.id }), again));
             buttons.unshift(draw);
           }
           parts.push(cf, h('div', { class: 'row' }, ...buttons));
         }
-        return h('article', { class: 'item', 'data-reward': r.id }, ...parts, msg);
+        return h('article', { class: 'item gx', 'data-reward': r.id }, ...parts, msg);
       }));
       if (!data.length) box.replaceChildren(h('p', { class: 'muted' }, 'ჯილდოები ჯერ არ დამატებულა.'));
     }
@@ -938,7 +938,7 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
       const { data, error } = await supabase.rpc('staff_reports', { pid: t.id });
       if (error || !Array.isArray(data)) return holder.replaceChildren(h('p', { class: 'msg err' }, FAIL));
       const cmsg = h('p', { class: 'msg', role: 'status' });
-      const copy = h('button', { class: 'btn ghost', type: 'button', 'data-digest': '' }, 'დეველოპერისთვის კოპირება');
+      const copy = h('button', { class: 'btn ghost gb', type: 'button', 'data-digest': '' }, 'დეველოპერისთვის კოპირება');
       copy.addEventListener('click', async () => {
         let ok = true;
         try { await navigator.clipboard.writeText(digest(t, data, gameName(t.game_slug))); } catch { ok = false; }
@@ -954,7 +954,7 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
           return btn;
         };
         const part = (k, v) => v && [h('dt', {}, k), h('dd', {}, v)];
-        return h('article', { class: 'report', 'data-report': r.username },
+        return h('article', { class: 'report gx gs', 'data-report': r.username },
           h('p', { class: 'small muted' },
             h('a', { class: 'who', href: `${root.dataset.profileUrl}?u=${encodeURIComponent(r.username)}` }, r.display_name || r.username), ` @${r.username}`,
             ` · ${r.device}`, r.minutes && ` · ${minutesText(r.minutes)}`, ` · ${fmtDate(r.created_at)} · `,
@@ -962,8 +962,8 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
           h('dl', {}, ...[part('რა გაფუჭდა ან გაუგებარი იყო', r.problems), part('რა მოეწონა', r.liked), part('რას შეცვლიდა', r.ideas)].filter(Boolean).flat()),
           self ? h('p', { class: 'small muted' }, 'საკუთარ ანგარიშს გუნდის სხვა წევრი აფასებს.')
             : h('div', { class: 'row' },
-              r.status !== 'useful' && decide('useful', `სასარგებლოა (+${POINTS.test})`, 'btn'),
-              r.status !== 'rejected' && decide('rejected', 'არ ითვლება', 'btn ghost')),
+              r.status !== 'useful' && decide('useful', `სასარგებლოა (+${POINTS.test})`, 'btn gb gbp'),
+              r.status !== 'rejected' && decide('rejected', 'არ ითვლება', 'btn ghost gb')),
           msg);
       }), data.length ? h('div', { class: 'row' }, copy) : h('p', { class: 'muted' }, 'ანგარიში ჯერ არ არის.'), cmsg);
     }
@@ -977,7 +977,7 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
         const total = t.fresh + t.useful + t.rejected;
         const msg = h('p', { class: 'msg', role: 'status' });
         const holder = h('div', { class: 'reports', 'data-reports': '', hidden: !openReports.has(t.id) });
-        const show = h('button', { class: t.fresh ? 'btn' : 'btn ghost', type: 'button', 'data-show-reports': '', 'aria-expanded': String(openReports.has(t.id)) }, `ანგარიშები (${total})`);
+        const show = h('button', { class: t.fresh ? 'btn gb gbp' : 'btn ghost gb', type: 'button', 'data-show-reports': '', 'aria-expanded': String(openReports.has(t.id)) }, `ანგარიშები (${total})`);
         show.addEventListener('click', async () => {
           const on = !openReports.has(t.id);
           if (on) openReports.add(t.id); else openReports.delete(t.id);
@@ -1001,7 +1001,7 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
           const fFocus = h('textarea', { name: 'focus', required: true, rows: '3', maxlength: '600' }, t.focus);
           const fPlat = h('input', { name: 'platforms', maxlength: '80', value: t.platforms || '' });
           const fDay = h('input', { name: 'closes', type: 'date', value: dayOf(t.closes_at) });
-          const save = h('button', { class: 'btn', type: 'submit' }, 'შენახვა');
+          const save = h('button', { class: 'btn gb gbp', type: 'submit' }, 'შენახვა');
           const ef = h('form', { class: 'reward-form', 'data-edit-form': '', hidden: true },
             field('სატესტო ვერსიის ბმული (https)', fUrl), field('პლატფორმა', fPlat),
             h('label', { class: 'wide' }, 'რა უნდა შემოწმდეს ', fFocus), field('ვადა', fDay), h('div', { class: 'row wide' }, save));
@@ -1011,15 +1011,15 @@ const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, st
             if (res.error) { msg.className = 'msg err'; msg.textContent = res.error; return; }
             act(save, msg, () => supabase.rpc('edit_playtest', res.args), again)();
           });
-          const edit = h('button', { class: 'btn ghost', type: 'button', 'data-edit': '', 'aria-expanded': 'false' }, 'შესწორება');
+          const edit = h('button', { class: 'btn ghost gb', type: 'button', 'data-edit': '', 'aria-expanded': 'false' }, 'შესწორება');
           edit.addEventListener('click', () => { ef.hidden = !ef.hidden; edit.setAttribute('aria-expanded', String(!ef.hidden)); });
-          const end = h('button', { class: 'btn ghost', type: 'button', 'data-close': '' }, 'დახურვა');
+          const end = h('button', { class: 'btn ghost gb', type: 'button', 'data-close': '' }, 'დახურვა');
           twice(end, msg, 'დახურვის შემდეგ ახალი ანგარიში აღარ მიიღება; გაგზავნილები რჩება. დააჭირე კიდევ ერთხელ.',
             act(end, msg, () => supabase.rpc('close_playtest', { pid: t.id }), again));
           buttons.push(edit, end);
           parts.push(ef);
         }
-        const item = h('article', { class: 'item', 'data-playtest': t.game_slug }, ...parts.slice(0, 3), h('div', { class: 'row' }, ...buttons), ...parts.slice(3), holder, msg);
+        const item = h('article', { class: 'item gx', 'data-playtest': t.game_slug }, ...parts.slice(0, 3), h('div', { class: 'row' }, ...buttons), ...parts.slice(3), holder, msg);
         if (openReports.has(t.id)) reportsBox(t, holder, again);
         return item;
       }));

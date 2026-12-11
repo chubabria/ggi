@@ -27,16 +27,16 @@ const arrow = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24
 
   <section class="sums" aria-label="ნაშთი და ჯამები" data-sums>
     {tiles.map((t) => (
-      <div class:list={['sum', t.tone]} data-sum={t.key}>
+      <div class:list={['sum', 'gx', t.tone]} data-sum={t.key}>
         <span class="sum-label">{t.label}</span>
-        <span class="sum-value">{t.value}</span>
+        <span class="sum-value gn">{t.value}</span>
         <span class="sum-sub">{t.sub}</span>
       </div>
     ))}
   </section>
 
   <div class="phead">
-    <h2>მიზნები</h2>
+    <h2 class="gh">მიზნები</h2>
     <a href={url('/support/')}>მხარი დაუჭირე →</a>
   </div>
   <div class="goals">
@@ -45,12 +45,12 @@ const arrow = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24
 
   <div class="phead">
     <div>
-      <h2 id="journal">ჟურნალი</h2>
+      <h2 class="gh" id="journal">ჟურნალი</h2>
       <p data-journal-n>{rows.length ? `${rows.length} ჩანაწერი, ჯერ ახალი` : '0 ჩანაწერი'}</p>
     </div>
   </div>
   {rows.length ? (
-    <div class="journal" data-journal role="region" aria-labelledby="journal" tabindex="0">
+    <div class="journal gx" data-journal role="region" aria-labelledby="journal" tabindex="0">
       <table>
         <thead>
           <tr>
@@ -87,15 +87,15 @@ const arrow = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24
     </div>
   )}
 
-  <section class="reports" aria-labelledby="reports">
+  <section class="reports gx" aria-labelledby="reports">
     <div>
-      <h2 id="reports">ივენთების ანგარიშები</h2>
+      <h2 class="gh" id="reports">ივენთების ანგარიშები</h2>
       <p>
         ნებისმიერი ქართული გეიმინგ ივენთის ორგანიზატორს შეუძლია დადოს თავისი ივენთის ანგარიში ჩეკებით, ინვოისებით და
         ამონაწერებით: რა შემოვიდა, რაზე დაიხარჯა და რა დარჩა.
       </p>
     </div>
-    <a href={url('/events/')}>ივენთები და ანგარიშები<Fragment set:html={arrow} /></a>
+    <a class="gb" href={url('/events/')}>ივენთები და ანგარიშები<Fragment set:html={arrow} /></a>
   </section>
 </Base>
 
@@ -112,7 +112,7 @@ const arrow = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24
   .goals { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 16px; margin-top: 14px; }
 
   .journal { box-sizing: border-box; margin-top: 14px; padding: 6px 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; overflow-x: auto; }
-  .journal:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
+  .journal:focus-visible { outline: 2px solid var(--hot); outline-offset: -4px; } /* clip-path (gx) ჭრის გარე კონტურს */
   table { min-width: 760px; border-collapse: separate; border-spacing: 0; font-size: 14px; }
   th, td { padding: 12px; }
   thead th { font-size: 12px; }
@@ -132,7 +132,7 @@ const arrow = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24
 
   .reports { box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; margin-top: 56px; padding: 28px 32px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; }
   .reports > div { flex: 1 1 420px; min-width: 0; }
-  .reports h2 { margin: 0; font-size: 22px; }
+  .reports h2 { display: flex; align-items: center; margin: 0; font-size: 22px; }
   .reports p { margin: 8px 0 0; font-size: 15px; color: var(--soft); }
   .reports > a { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; box-sizing: border-box; padding: 0 22px; border: 1px solid var(--line2); border-radius: 10px; font-size: 15px; font-weight: 700; color: var(--white); }
   .reports > a:hover { background: var(--panel2); text-decoration: none; }

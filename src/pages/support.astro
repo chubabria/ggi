@@ -42,7 +42,7 @@ const check = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24
     {activeGoals.map((goal) => <GoalCard goal={goal} full />)}
   </div>
 
-  <section class="steps" aria-label="როგორ მუშაობს">
+  <section class="steps gx" aria-label="როგორ მუშაობს">
     <ol>
       {steps.map((s, i) => (
         <li>
@@ -55,13 +55,13 @@ const check = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24
 
   <div class="phead ads-head" id="ads">
     <div>
-      <h2>რეკლამა</h2>
+      <h2 class="gh">რეკლამა</h2>
       <p>სარეკლამო ადგილები ცოტაა და ყოველთვის მონიშნულია წარწერით „რეკლამა“.</p>
     </div>
   </div>
   <div class="slots" data-slots>
     {slots.map((s) => (
-      <div class="slot" data-slot={s.key}>
+      <div class="slot gx" data-slot={s.key}>
         <span class:list={['wire', s.key]} aria-hidden="true">
           {s.key === 'top' && <><i class="bar"></i><i class="ad"></i><span class="cols"><i></i><i></i></span></>}
           {s.key === 'side' && <><i class="bar"></i><span class="cols"><i></i><span class="stack"><i></i><i class="ad"></i></span></span></>}
@@ -77,18 +77,18 @@ const check = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24
   </div>
 
   <div class="adrow">
-    <section class="rules" aria-labelledby="ad-rules">
+    <section class="rules gx" aria-labelledby="ad-rules">
       <h3 id="ad-rules">წესები, რომლებიც არ იცვლება</h3>
       <ul>
         {rules.map((r) => <li><Fragment set:html={check} /><span>{r}</span></li>)}
       </ul>
     </section>
-    <section class="contact" aria-labelledby="ad-contact" data-contact>
+    <section class="contact gx" aria-labelledby="ad-contact" data-contact>
       <h3 id="ad-contact">გინდა რეკლამის განთავსება?</h3>
       <p>მოგვწერე, რომელი ადგილი და რა ვადით გჭირდება.</p>
       {site.contactEmail
-        ? <><a class="cta" href={`mailto:${site.contactEmail}`}>დაგვიკავშირდი</a><p class="fine">{site.contactEmail}</p></>
-        : <><button class="cta" type="button" disabled>დაგვიკავშირდი</button><p class="fine">საკონტაქტო მისამართი მალე დაემატება.</p></>}
+        ? <><a class="cta gb gbp" href={`mailto:${site.contactEmail}`}>დაგვიკავშირდი</a><p class="fine">{site.contactEmail}</p></>
+        : <><button class="cta gb gbp" type="button" disabled>დაგვიკავშირდი</button><p class="fine">საკონტაქტო მისამართი მალე დაემატება.</p></>}
     </section>
   </div>
 </Base>

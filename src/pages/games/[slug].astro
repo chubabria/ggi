@@ -91,22 +91,22 @@ const info = [
       <p class="summary">{g.summary}</p>
       {g.ai === 'used' && g.aiNote && <p class="small muted">AI: {g.aiNote}</p>}
 
-      <div class="buy">
+      <div class="buy gx">
         <div class="buy-row">
           {priceKnown && (
             <div>
               <div class="label">ფასი</div>
-              <div class="price display">{isFree ? 'უფასო' : st?.price || 'ფასიანი'}</div>
+              <div class="price display gn">{isFree ? 'უფასო' : st?.price || 'ფასიანი'}</div>
             </div>
           )}
-          <a class="btn big cta" href={g.storeUrl} target="_blank" rel="noopener" data-store-link={game.id}>
+          <a class="btn big cta gb gbp" href={g.storeUrl} target="_blank" rel="noopener" data-store-link={game.id}>
             <StoreIcon store={storeKey} size={22} />{cta}
             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h7v7M13 3 4 12"></path></svg>
           </a>
         </div>
         {steamTest && (
           <div class="steam-test" data-steam-playtest={steamTest}>
-            <a class="btn ghost demo-cta" href={g.storeUrl} target="_blank" rel="noopener" data-steam-playtest-link={game.id} data-from="game">
+            <a class="btn ghost demo-cta gb" href={g.storeUrl} target="_blank" rel="noopener" data-steam-playtest-link={game.id} data-from="game">
               <StoreIcon store="steam" size={20} />შეუერთდი Playtest-ს
               <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h7v7M13 3 4 12"></path></svg>
             </a>
@@ -118,7 +118,7 @@ const info = [
           </div>
         )}
         {demo && (
-          <a class="btn ghost demo-cta" href={demo} target="_blank" rel="noopener" data-demo-link={game.id} data-demo-from="game">
+          <a class="btn ghost demo-cta gb" href={demo} target="_blank" rel="noopener" data-demo-link={game.id} data-demo-from="game">
             <StoreIcon store="steam" size={20} />ითამაშე უფასო დემო
             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h7v7M13 3 4 12"></path></svg>
           </a>
@@ -141,16 +141,16 @@ const info = [
   <section class="second-row">
     <div class="main-col">
       <Playtest slug={game.id} />
-      <h2>რევიუები</h2>
+      <h2 class="gh">რევიუები</h2>
       {sum && (
-        <div id="store-reviews" class:list={['store-box', st.store]}>
+        <div id="store-reviews" class:list={['store-box', 'gx', st.store]}>
           <div class="store-head">
             <div class="store-title"><StoreIcon store={st.store} size={26} />{STORE[st.store]}-ის მომხმარებლების რევიუები</div>
             <a href={g.storeUrl} target="_blank" rel="noopener">ნახე {STORE[st.store]}-ზე →</a>
           </div>
           <div class="store-body">
             <div class="store-big">
-              <span class="display">{sum.big}</span>
+              <span class="display gn">{sum.big}</span>
               <span class="small muted">{sum.bigNote}</span>
             </div>
             <div class="store-bar">
@@ -171,8 +171,8 @@ const info = [
     </div>
 
     <div class="aside-col">
-    <aside class="info">
-      <h2>ინფორმაცია</h2>
+    <aside class="info gx">
+      <h2 class="gh">ინფორმაცია</h2>
       <dl>
         <div><dt>დეველოპერი</dt><dd>{studio ? <a href={url(`/studios/${studio.id}/`)}>{g.developer}</a> : g.developer}</dd></div>
         {info.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}
@@ -181,8 +181,8 @@ const info = [
       <p class="small muted">ინფორმაცია აღებულია მაღაზიის გვერდიდან და დეველოპერისგან.</p>
     </aside>
     {est && (
-      <aside class="info" id="sales" data-estimate>
-        <h2>გაყიდვების შეფასება</h2>
+      <aside class="info gx" id="sales" data-estimate>
+        <h2 class="gh">გაყიდვების შეფასება</h2>
         <dl>
           <div><dt>გაყიდული ასლები</dt><dd data-est="copies">≈ {span(est.copies)}</dd></div>
           <div><dt>მყიდველებმა გადაიხადეს</dt><dd data-est="gross">≈ {span(est.gross, usd)}</dd></div>
@@ -198,7 +198,7 @@ const info = [
 
   {related.length > 0 && (
     <section>
-      <div class="section-head"><h2>სხვა ქართული თამაშები</h2><a href={url('/games/')}>ყველა თამაში →</a></div>
+      <div class="section-head"><h2 class="gh">სხვა ქართული თამაშები</h2><a href={url('/games/')}>ყველა თამაში →</a></div>
       <div class="grid related">{related.map((r) => <GameCard game={r} />)}</div>
     </section>
   )}

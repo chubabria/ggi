@@ -6,9 +6,9 @@
 const { slug, name, solo = false } = Astro.props;
 const whose = solo ? 'დეველოპერის' : 'სტუდიის';
 ---
-<section id="subscribe" class="panel sub" data-subscribe data-slug={slug}>
+<section id="subscribe" class="panel sub gx" data-subscribe data-slug={slug}>
   <div class="sub-text">
-    <h2>გამოიწერე {whose} სიახლეები</h2>
+    <h2 class="gh">გამოიწერე {whose} სიახლეები</h2>
     <p class="muted">მეილზე მოგწერთ, როცა {name}-ზე რამე ახალი გამოჩნდება: თამაში, ვაკანსია, ინტერვიუ ან რევიუ.</p>
   </div>
   <div class="sub-act">
@@ -17,13 +17,13 @@ const whose = solo ? 'დეველოპერის' : 'სტუდიი�
       <label for="sub-email">ელფოსტა</label>
       <div class="sub-row">
         <input id="sub-email" class="ph-no-capture" name="email" type="email" autocomplete="email" placeholder="name@example.com" required />
-        <button class="btn" type="submit">გამოწერა</button>
+        <button class="btn gb gbp" type="submit">გამოწერა</button>
       </div>
       <div class="captcha" data-captcha hidden></div>
     </form>
     <div data-member hidden>
       <p class="sub-state" data-state></p>
-      <button class="btn" type="button" data-toggle></button>
+      <button class="btn gb gbp" type="button" data-toggle></button>
     </div>
     <p class="msg" data-msg role="status"></p>
     <p class="small muted">მხოლოდ ამ {whose} სიახლეები. გაუქმება ნებისმიერ დროს შეგიძლია.</p>
@@ -33,7 +33,7 @@ const whose = solo ? 'დეველოპერის' : 'სტუდიი�
 <style>
   .sub { display: flex; flex-wrap: wrap; gap: 20px 40px; align-items: flex-start; margin-top: 40px; padding: 28px; }
   .sub-text { flex: 1 1 320px; }
-  .sub-text h2 { margin: 0 0 8px; }
+  .sub-text h2 { display: flex; align-items: center; margin: 0 0 8px; }
   .sub-text p { margin: 0; max-width: 520px; }
   .sub-act { flex: 1 1 320px; display: flex; flex-direction: column; gap: 8px; }
   .sub-act p { margin: 0; }
@@ -99,7 +99,7 @@ const whose = solo ? 'დეველოპერის' : 'სტუდიი�
         const paint = () => {
           state.textContent = on ? 'გამოწერილია. სიახლეებს მეილზე მიიღებ.' : `მეილი მოვა მისამართზე ${user.email || 'შენი ანგარიშის ელფოსტა'}.`;
           btn.textContent = on ? 'გამოწერის გაუქმება' : 'გამოწერა';
-          btn.className = on ? 'btn ghost' : 'btn';
+          btn.className = on ? 'btn ghost gb' : 'btn gb gbp';
           btn.setAttribute('aria-pressed', String(on));
         };
         const subscribe = async () => {

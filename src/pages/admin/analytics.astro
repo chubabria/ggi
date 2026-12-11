@@ -28,23 +28,23 @@ import { PERIODS } from '../../lib/insights.js';
         <select id="period" name="days">
           {PERIODS.map((d) => <option value={d} selected={d === 30}>ბოლო {d} დღე</option>)}
         </select>
-        <button class="btn small ghost" type="submit" data-refresh>განახლება</button>
+        <button class="btn small ghost gb" type="submit" data-refresh>განახლება</button>
         <span class="small muted" data-at role="status"></span>
       </form>
 
       <section data-highlights hidden>
-        <div class="section-head left"><h2>ერთი შეხედვით</h2></div>
+        <div class="section-head left"><h2 class="gh">ერთი შეხედვით</h2></div>
         <ul class="highlights" data-highlight-list></ul>
       </section>
 
       <section id="visits">
-        <div class="section-head left"><h2>ვიზიტები</h2><span>PostHog: მხოლოდ ვინც ანალიტიკას დათანხმდა, სტუმრების ჩათვლით</span></div>
+        <div class="section-head left"><h2 class="gh">ვიზიტები</h2><span>PostHog: მხოლოდ ვინც ანალიტიკას დათანხმდა, სტუმრების ჩათვლით</span></div>
         <div class="notice" data-visits-msg role="status" hidden></div>
         <div data-visits-body></div>
       </section>
 
       <section id="members">
-        <div class="section-head left"><h2>წევრები</h2><span>ბაზიდან: ყველა წევრი, ზუსტი რიცხვები (პერიოდზე არ არის დამოკიდებული)</span></div>
+        <div class="section-head left"><h2 class="gh">წევრები</h2><span>ბაზიდან: ყველა წევრი, ზუსტი რიცხვები (პერიოდზე არ არის დამოკიდებული)</span></div>
         <p class="msg err" data-members-msg role="status"></p>
         <div data-members-body></div>
       </section>
@@ -145,8 +145,8 @@ import { PERIODS } from '../../lib/insights.js';
   const when = (iso) => kaDateTime(iso);
 
   // ── ნაწილები ──────────────────────────────────────────────────────────────
-  const tile = (label, value, note) => h('div', { class: 'tile', 'data-tile': '' },
-    h('p', { class: 'tile-label' }, label), h('p', { class: 'tile-value' }, value), note && h('p', { class: 'tile-note' }, note));
+  const tile = (label, value, note) => h('div', { class: 'tile gx gs', 'data-tile': '' },
+    h('p', { class: 'tile-label' }, label), h('p', { class: 'tile-value gn' }, value), note && h('p', { class: 'tile-note' }, note));
   const meter = (n, max) => h('div', { class: 'meter', 'aria-hidden': 'true' }, h('span', { style: `width:${barWidth(n, max)}%` }));
   const table = (cls, caption, heads, rows) => h('div', { class: 'table-scroll' },
     h('table', { class: cls }, caption && h('caption', {}, caption),
@@ -159,7 +159,7 @@ import { PERIODS } from '../../lib/insights.js';
     const cols = h('div', { class: `cols${rows.length > 45 ? ' dense' : ''}` }, ...rows.map((r) =>
       h('div', { class: 'col', tabindex: '0', role: 'img', 'aria-label': `${r.tip}: ${int(r.n)} ${unit}`, 'data-tip': `${r.tip}: ${int(r.n)}` },
         h('span', { class: 'bar', style: `height:${r.n > 0 ? Math.max(2, (r.n / top) * 100) : 0}%` }))));
-    return h('figure', { class: 'chart', 'data-chart': '' },
+    return h('figure', { class: 'chart gx', 'data-chart': '' },
       h('figcaption', {}, title),
       h('div', { class: 'plot' },
         h('div', { class: 'ticks', 'aria-hidden': 'true' }, h('span', {}, int(top)), h('span', {}, int(top / 2)), h('span', {}, '0')),
@@ -178,7 +178,7 @@ import { PERIODS } from '../../lib/insights.js';
           `${v.worst === i && v.rows.length > 2 ? '▼ ყველაზე მეტი აქ იკარგება: ' : '↓ '}${int(r.lost)} არ გადავიდა (გადავიდა ${r.ofPrev}%)`),
         h('div', { class: 'step-top' }, h('span', {}, `${i + 1}. ${r.name}`), h('span', { class: 'n' }, `${int(r.n)}${i ? ` · ${r.ofFirst}%` : ''}`)),
         meter(r.n, v.start))));
-    return h('div', { class: 'funnel', 'data-funnel': v.key },
+    return h('div', { class: 'funnel gx', 'data-funnel': v.key },
       h('h4', {}, v.name),
       h('p', { class: 'sum' }, v.start ? `${int(v.start)}-დან ბოლომდე მივიდა ${int(v.done)} (${pctText(v.done, v.start)})` : ''),
       body);
@@ -282,7 +282,7 @@ import { PERIODS } from '../../lib/insights.js';
   function drawHighlights() {
     const list = highlights({ stats, visits });
     $('[data-highlights]').hidden = !list.length;
-    $('[data-highlight-list]').replaceChildren(...list.map((x) => h('li', { 'data-highlight': x.kind }, x.text)));
+    $('[data-highlight-list]').replaceChildren(...list.map((x) => h('li', { class: 'gx gs', 'data-highlight': x.kind }, x.text)));
   }
 
   function visitsDown(code) {

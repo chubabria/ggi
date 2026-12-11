@@ -33,13 +33,13 @@ const freeCount = all.filter((g) => gameFacets(g.data, statsOf(g.id)).price.incl
     <p class="muted" data-state role="status">იტვირთება…</p>
 
     <section data-open hidden>
-      <div class="section-head"><h2>ახლა ღიაა</h2></div>
+      <div class="section-head"><h2 class="gh">ახლა ღიაა</h2></div>
       <div class="pt-list" data-open-list></div>
     </section>
 
     {steamTests.length > 0 && (
       <section id="steam-playtests" data-steam-playtests>
-        <div class="section-head"><h2>Steam-ზე ღია ტესტები</h2><span data-steam-count>{steamTests.length} თამაში</span></div>
+        <div class="section-head"><h2 class="gh">Steam-ზე ღია ტესტები</h2><span data-steam-count>{steamTests.length} თამაში</span></div>
         <p class="muted demo-lead">
           ეს თამაშები ჯერ არ გამოსულა და დეველოპერი Steam-ზე ტესტერებს იღებს (Steam Playtest). შეერთება უფასოა და თამაშის Steam-გვერდზე ხდება.
           სია თავისით ახლდება დღეში ერთხელ. აქ ქულა არ ირიცხება: ქულა GGI-ის ტესტის ანგარიშზეა.
@@ -53,7 +53,7 @@ const freeCount = all.filter((g) => gameFacets(g.data, statsOf(g.id)).price.incl
               <h3><a href={url(`/games/${game.id}/`)}>{game.data.name}</a></h3>
               <span class="small muted">{game.data.developer} · {game.data.genre}</span>
               <span class="tags"><span class:list={['tag', 'dot', { good: mode === 'open' }]}>{PLAYTEST_MODE[mode]}</span></span>
-              <a class="btn small ghost" href={game.data.storeUrl} target="_blank" rel="noopener" data-steam-playtest-link={game.id} data-from="playtests" aria-label={`შეუერთდი ტესტს Steam-ზე: ${game.data.name}`}>
+              <a class="btn small ghost gb" href={game.data.storeUrl} target="_blank" rel="noopener" data-steam-playtest-link={game.id} data-from="playtests" aria-label={`შეუერთდი ტესტს Steam-ზე: ${game.data.name}`}>
                 <StoreIcon store="steam" size={16} />შეუერთდი Steam-ზე
               </a>
             </article>
@@ -64,7 +64,7 @@ const freeCount = all.filter((g) => gameFacets(g.data, statsOf(g.id)).price.incl
 
     {demos.length > 0 && (
       <section id="demos" data-demos>
-        <div class="section-head"><h2>ითამაშე ახლავე: დემოები</h2><span>{demos.length} თამაში</span></div>
+        <div class="section-head"><h2 class="gh">ითამაშე ახლავე: დემოები</h2><span>{demos.length} თამაში</span></div>
         <p class="muted demo-lead">
           უფასო დემოები Steam-ზე. სია თავისით ახლდება დღეში ერთხელ: როგორც კი კატალოგის თამაშს დემო გამოუჩნდება, აქ დაემატება.
           თუ დემო მოგეწონა, დაამატე თამაში Wishlist-ში: გამოუსვლელ თამაშს ეს ყველაზე მეტად ეხმარება.
@@ -78,7 +78,7 @@ const freeCount = all.filter((g) => gameFacets(g.data, statsOf(g.id)).price.incl
               <h3><a href={url(`/games/${game.id}/`)}>{game.data.name}</a></h3>
               <span class="small muted">{game.data.developer} · {game.data.genre}</span>
               <span class="tags"><span class:list={['tag', 'dot', { good: game.data.status === 'released' }]}>{statusLabels[game.data.status]}</span></span>
-              <a class="btn small ghost" href={demo} target="_blank" rel="noopener" data-demo-link={game.id} data-demo-from="playtests" aria-label={`ითამაშე დემო: ${game.data.name}`}>
+              <a class="btn small ghost gb" href={demo} target="_blank" rel="noopener" data-demo-link={game.id} data-demo-from="playtests" aria-label={`ითამაშე დემო: ${game.data.name}`}>
                 <StoreIcon store="steam" size={16} />ითამაშე დემო
               </a>
             </article>
@@ -93,14 +93,14 @@ const freeCount = all.filter((g) => gameFacets(g.data, statsOf(g.id)).price.incl
     )}
 
     <section data-past hidden>
-      <div class="section-head"><h2>დასრულებული</h2><span>ბოლო ნახევარი წელი</span></div>
+      <div class="section-head"><h2 class="gh">დასრულებული</h2><span>ბოლო ნახევარი წელი</span></div>
       <div class="pt-list" data-past-list></div>
     </section>
   </div>
 
   <p class="panel dev">
     <strong>დეველოპერი ხარ?</strong> თუ ქართულ თამაშს აკეთებ და გინდა, გამოსვლამდე ნამდვილმა მოთამაშეებმა ნახონ, დაადასტურე სტუდია და ტესტი თვითონ გახსენი. უფასოა.{' '}
-    <a class="btn small" href={url('/dev/')} data-dev-link>დეველოპერის კაბინეტი</a>{' '}
+    <a class="btn small gb gbp" href={url('/dev/')} data-dev-link>დეველოპერის კაბინეტი</a>{' '}
     <a href={url('/how-we-work/#developers')}>როგორ მუშაობს</a>
   </p>
 </Base>
@@ -168,7 +168,7 @@ const freeCount = all.filter((g) => gameFacets(g.data, statsOf(g.id)).price.incl
         t.closes_at && ['ვადა', fmtDate(t.closes_at)],
         ['ანგარიშები', num(Number(t.reports) || 0)],
       ].filter(Boolean);
-      return h('article', { class: 'panel pt-card', 'data-test': t.game_slug },
+      return h('article', { class: 'panel gx pt-card', 'data-test': t.game_slug },
         h('img', { src: g.image, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer', width: '480', height: '270' }),
         h('div', { class: 'pt-body' },
           h('h3', {}, h('a', { href: link(t.game_slug) }, g.name)),
@@ -176,14 +176,14 @@ const freeCount = all.filter((g) => gameFacets(g.data, statsOf(g.id)).price.incl
           h('p', { class: 'pt-focus' }, t.focus),
           h('dl', { class: 'pt-facts' }, ...facts.flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, v)])),
           h('div', { class: 'pt-act' },
-            h('a', { class: 'btn', href: link(t.game_slug) }, t.mine ? 'ნახე ტესტი' : 'გატესტე და დაწერე ანგარიში'),
+            h('a', { class: 'btn gb gbp', href: link(t.game_slug) }, t.mine ? 'ნახე ტესტი' : 'გატესტე და დაწერე ანგარიში'),
             mineTag(t))));
     }
 
     function pastCard(t) {
       const g = games[t.game_slug];
       const ended = t.closed_at || t.closes_at;
-      return h('article', { class: 'panel pt-past', 'data-test': t.game_slug },
+      return h('article', { class: 'panel gx gs pt-past', 'data-test': t.game_slug },
         h('a', { href: link(t.game_slug) }, g.name),
         h('span', { class: 'small muted' }, [ended && `დასრულდა ${fmtDate(ended)}`, `ანგარიშები: ${num(Number(t.reports) || 0)}`].filter(Boolean).join(' · ')),
         mineTag(t));

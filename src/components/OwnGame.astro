@@ -9,12 +9,12 @@ const { slug } = Astro.props;
     იყიდე ან ჩამოტვირთე? <a href={url('/login/')}>შედი ანგარიშში</a>, მონიშნე და მიიღე +{POINTS.claim} ქულა.
   </p>
   <div data-none hidden>
-    <button class="btn ghost" type="button" data-open aria-expanded="false">მაქვს ეს თამაში (+{POINTS.claim} ქულა)</button>
+    <button class="btn ghost gb" type="button" data-open aria-expanded="false">მაქვს ეს თამაში (+{POINTS.claim} ქულა)</button>
     <form data-form hidden>
       <label for="own-note">მტკიცებულება</label>
       <input id="own-note" name="note" maxlength="300" required placeholder="მაგ. შენი Steam-ის პროფილის ბმული" />
       <p class="small muted">მოდერატორი შეამოწმებს და ქულა დადასტურების შემდეგ დაგერიცხება. ამ ჩანაწერს მხოლოდ შენ და გუნდი ხედავთ.</p>
-      <button class="btn" type="submit">გაგზავნა</button>
+      <button class="btn gb gbp" type="submit">გაგზავნა</button>
     </form>
   </div>
   <p class="small" data-pending hidden>

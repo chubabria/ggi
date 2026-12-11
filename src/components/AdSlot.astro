@@ -21,7 +21,7 @@ const rating = game ? (ratingLabel(statsOf(game.id)) || '').split(' · ')[0] : '
 ---
 {shape === 'row' ? (
   (ad || game) && (
-    <a class="adrow" data-adbox={ad ? 'ad' : 'house'} href={ad ? ad.href : url(`/games/${game.id}/`)} {...(ad ? { target: '_blank', rel: 'sponsored noopener' } : {})}>
+    <a class="adrow gx" data-adbox={ad ? 'ad' : 'house'} href={ad ? ad.href : url(`/games/${game.id}/`)} {...(ad ? { target: '_blank', rel: 'sponsored noopener' } : {})}>
       {ad
         ? ad.image && <img src={url(ad.image)} alt="" loading="lazy" width="320" height="180" />
         : <img src={asset(game.data.image)} referrerpolicy="no-referrer" alt="" loading="lazy" width="320" height="180" onerror="this.remove()" />}
@@ -35,7 +35,7 @@ const rating = game ? (ratingLabel(statsOf(game.id)) || '').split(' · ')[0] : '
   )
 ) : shape ? (
   (ad || game) && (
-    <div class:list={['adbox', { solid: shape === 'card' }]} data-adbox={ad ? 'ad' : 'house'}>
+    <div class:list={['adbox', { solid: shape === 'card', gx: shape === 'card' }]} data-adbox={ad ? 'ad' : 'house'}>
       <div class="adbox-label">{ad ? `რეკლამა · ${ad.sponsor}` : 'ქართული თამაში'}</div>
       {ad ? (
         <a class="adbox-link" href={ad.href} target="_blank" rel="sponsored noopener">

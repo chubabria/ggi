@@ -22,13 +22,13 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
         <a class="tag" href={url('/posts/')} data-kind="">ყველა</a>
         {Object.entries(KINDS).map(([k, name]) => <a class="tag" href={`${url('/posts/')}?kind=${k}`} data-kind={k}>{name}</a>)}
       </nav>
-      <a class="btn" href={url('/posts/new/')} data-write>დაწერე პოსტი</a>
+      <a class="btn gb gbp" href={url('/posts/new/')} data-write>დაწერე პოსტი</a>
     </div>
 
     <p class="panel feed-filter" data-filter hidden></p>
     <p class="muted" data-state role="status">იტვირთება…</p>
     <div class="post-list" data-list></div>
-    <p class="feed-more"><button class="btn ghost" type="button" data-more hidden>მეტის ჩვენება</button></p>
+    <p class="feed-more"><button class="btn ghost gb" type="button" data-more hidden>მეტის ჩვენება</button></p>
   </div>
 </Base>
 
@@ -87,7 +87,7 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
       const { data, error } = await supabase.rpc('post_feed', feedArgs(filters, last));
       more.disabled = false;
       if (error || !Array.isArray(data)) { say('პოსტები ვერ ჩაიტვირთა. სცადე გვერდის განახლება.', true); return; }
-      list.append(...data.map((p) => postCard(p, { urls, games })).filter(Boolean));
+      list.append(...data.map((p) => postCard(p, { urls, games })).filter(Boolean).map((c) => { c.classList.add('gx'); return c; }));
       if (data.length) last = data[data.length - 1].created_at;
       more.hidden = data.length < PAGE;
       if (list.children.length) say('');

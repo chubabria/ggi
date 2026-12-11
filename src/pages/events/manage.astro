@@ -18,7 +18,7 @@ import { url } from '../../lib/url.js';
       <p class="notice" data-phase></p>
 
       <section>
-        <div class="section-head"><h2>შემოსავალი და ხარჯი</h2><span data-line-count></span></div>
+        <div class="section-head"><h2 class="gh">შემოსავალი და ხარჯი</h2><span data-line-count></span></div>
         <div class="totals" data-totals></div>
         <p class="muted" data-no-lines hidden>სტრიქონი ჯერ არ არის. დაამატე პირველი ქვემოთ.</p>
         <div class="table-scroll" data-lines-wrap hidden>
@@ -30,7 +30,7 @@ import { url } from '../../lib/url.js';
         <div data-line-slot></div>
         <p class="msg" data-line-msg role="status"></p>
 
-        <form class="panel" data-line-form>
+        <form class="panel gx" data-line-form>
           <h3>ახალი სტრიქონი</h3>
           <div class="row">
             <div class="field">
@@ -63,13 +63,13 @@ import { url } from '../../lib/url.js';
             <label for="line-purpose">რისთვის</label>
             <input id="line-purpose" name="purpose" minlength={LIMITS.purpose[0]} maxlength={LIMITS.purpose[1]} required autocomplete="off" placeholder="მაგ. დარბაზის ქირა, პრიზები, სპონსორის შენატანი" />
           </div>
-          <button class="btn small" type="submit">დამატება</button>
+          <button class="btn small gb gbp" type="submit">დამატება</button>
           <p class="msg" data-line-form-msg role="status"></p>
         </form>
       </section>
 
       <section>
-        <div class="section-head"><h2>დოკუმენტები</h2><span data-doc-count></span></div>
+        <div class="section-head"><h2 class="gh">დოკუმენტები</h2><span data-doc-count></span></div>
         <p class="notice">
           <strong>ატვირთვამდე დაფარე პირადი მონაცემები:</strong> ანგარიშისა და ბარათის ნომრები, პირადი ნომრები, მისამართები, ტელეფონები
           და სხვა ადამიანების გადარიცხვები ამონაწერზე. ფაილი საჯაროა: ბმულით ნებისმიერი ხსნის. გუნდს შეუძლია მოხსნას ფაილი, რომელზეც
@@ -79,7 +79,7 @@ import { url } from '../../lib/url.js';
         <ul class="docs" data-docs></ul>
         <p class="msg" data-doc-msg role="status"></p>
 
-        <form class="panel" data-doc-form>
+        <form class="panel gx" data-doc-form>
           <h3>ახალი დოკუმენტი</h3>
           <div class="field">
             <label for="doc-file">ფაილი (ფოტო ან PDF, მაქსიმუმ {LIMITS.fileBytes / 1048576} MB)</label>
@@ -99,20 +99,20 @@ import { url } from '../../lib/url.js';
             <input type="checkbox" name="redacted" required />
             <span>პირადი მონაცემები ფაილზე დაფარულია</span>
           </label>
-          <button class="btn small" type="submit">ატვირთვა</button>
+          <button class="btn small gb gbp" type="submit">ატვირთვა</button>
           <p class="msg" data-doc-form-msg role="status"></p>
         </form>
       </section>
 
       <section>
-        <div class="section-head"><h2 data-publish-heading>გამოქვეყნება</h2></div>
-        <form class="panel" data-publish-form>
+        <div class="section-head"><h2 class="gh" data-publish-heading>გამოქვეყნება</h2></div>
+        <form class="panel gx" data-publish-form>
           <div class="field">
             <label for="report-note">შენიშვნა (არასავალდებულო): მაგ. სად წავიდა ნაშთი</label>
             <textarea id="report-note" name="note" maxlength={LIMITS.note}></textarea>
           </div>
           <p class="small muted" data-publish-hint></p>
-          <button class="btn" type="button" data-publish>ანგარიშის გამოქვეყნება</button>
+          <button class="btn gb gbp" type="button" data-publish>ანგარიშის გამოქვეყნება</button>
           <p class="msg" data-publish-msg role="status"></p>
         </form>
       </section>
@@ -193,7 +193,7 @@ import { url } from '../../lib/url.js';
         : `მონახაზი: სანამ არ გამოაქვეყნებ, ანგარიშს მხოლოდ შენ და გუნდი ხედავთ. ${st === 'overdue' ? `ვადა ${fmtDay(reportDeadline(e))}-ს გავიდა: ივენთზე ჩანს „ანგარიში მოლოდინში“.` : st === 'none' ? '' : `ვადა: ${fmtDay(reportDeadline(e))}.`}`.trim();
       $('[data-phase]').dataset.phase = live ? 'published' : 'draft';
 
-      $('[data-totals]').replaceChildren(...totals(lines).map((t) => h('div', { class: 'panel total', 'data-total': t.currency },
+      $('[data-totals]').replaceChildren(...totals(lines).map((t) => h('div', { class: 'panel gx gs total', 'data-total': t.currency },
         h('div', { class: 'total-row' }, h('span', { class: 'muted' }, 'შემოვიდა'), h('span', { 'data-income': '' }, money(t.income, t.currency))),
         h('div', { class: 'total-row' }, h('span', { class: 'muted' }, 'დაიხარჯა'), h('span', { 'data-expense': '' }, money(t.expense, t.currency))),
         h('div', { class: 'total-row sum' }, h('span', {}, 'ნაშთი'), h('span', { 'data-balance': '' }, money(t.balance, t.currency))))));

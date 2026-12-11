@@ -7,7 +7,7 @@ import { LIMITS } from '../lib/playtests.js';
 import { url } from '../lib/url.js';
 const { slug } = Astro.props;
 ---
-<section class="panel pt ph-no-capture" id="playtest" data-playtest data-slug={slug} hidden>
+<section class="panel gx pt ph-no-capture" id="playtest" data-playtest data-slug={slug} hidden>
   <div class="pt-head">
     <h2>გატესტე თამაში</h2>
     <span class="tag" data-pt-status></span>
@@ -17,11 +17,11 @@ const { slug } = Astro.props;
 
   <div class="pt-box" data-pt-guest hidden>
     <p>სატესტო ვერსიის ბმულს მხოლოდ GGI-ს წევრები ხედავენ. სასარგებლო ანგარიშზე +{POINTS.test} ქულა და ბეჯი „{BADGES.tester.name}“.</p>
-    <a class="btn" href={url('/login/')}>შედი ანგარიშში</a>
+    <a class="btn gb gbp" href={url('/login/')}>შედი ანგარიშში</a>
   </div>
 
   <div class="pt-box" data-pt-member hidden>
-    <a class="btn" data-pt-build target="_blank" rel="noopener noreferrer">სატესტო ვერსია
+    <a class="btn gb gbp" data-pt-build target="_blank" rel="noopener noreferrer">სატესტო ვერსია
       <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h7v7M13 3 4 12"></path></svg>
     </a>
     <p class="small muted" data-pt-build-note>ბმული დეველოპერისაა და სხვა საიტზე გადაგიყვანს. ითამაშე, მერე დაბრუნდი და დაწერე, რა ნახე.</p>
@@ -59,8 +59,8 @@ const { slug } = Astro.props;
       <a href={url('/how-we-work/#playtests')}>წესები</a>
     </p>
     <div class="pt-act">
-      <button class="btn" type="submit" data-pt-send>ანგარიშის გაგზავნა</button>
-      <button class="btn ghost" type="button" data-pt-withdraw hidden>ანგარიშის გაუქმება</button>
+      <button class="btn gb gbp" type="submit" data-pt-send>ანგარიშის გაგზავნა</button>
+      <button class="btn ghost gb" type="button" data-pt-withdraw hidden>ანგარიშის გაუქმება</button>
     </div>
   </form>
   <p class="msg" data-pt-msg role="status"></p>

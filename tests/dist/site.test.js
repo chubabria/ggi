@@ -141,7 +141,7 @@ describe('შიგთავსი', () => {
       const own = pages.find((p) => p.rel === `studios/${s.slug}/index.html`).html;
       const src = `src="${BASE}img/studios/${s.slug}.webp"`;
       if (s.data.logo) {
-        expect(list, s.slug).toMatch(new RegExp(`<img[^>]*class="scard-logo"[^>]*${src} alt="" width="52" height="52" loading="lazy"`));
+        expect(list, s.slug).toMatch(new RegExp(`<img[^>]*class="scard-logo[^"]*"[^>]*${src} alt="" width="52" height="52" loading="lazy"`));
         expect(own, s.slug).toMatch(new RegExp(`<img[^>]*class="logo-box"[^>]*${src}|<img[^>]*${src}[^>]*class="logo-box"`));
         expect(fs.existsSync(path.join(dist, 'img/studios', `${s.slug}.webp`)), s.slug).toBe(true);
       } else {
@@ -149,9 +149,9 @@ describe('შიგთავსი', () => {
         expect(own, s.slug).toMatch(/<div[^>]*class="logo-box display"[^>]*>[\p{L}\p{N}]{1,2}<\/div>/u);
       }
     }
-    expect(list.match(/<span[^>]*class="scard-logo"[^>]*>/g) || []).toHaveLength(studios.length - withLogo.length);
+    expect(list.match(/<span[^>]*class="scard-logo[^"]*"[^>]*>/g) || []).toHaveLength(studios.length - withLogo.length);
     // სახელის სიმბოლოები („(OGD) one guy development“) ასოებად არ ითვლება.
-    expect(list).toMatch(/<span[^>]*class="scard-logo"[^>]*>OG<\/span>/);
+    expect(list).toMatch(/<span[^>]*class="scard-logo[^"]*"[^>]*>OG<\/span>/);
   });
 
   it('ყველა გამოქვეყნებულ სიახლეს, თამაშს და სტუდიას თავისი გვერდი აქვს', () => {
@@ -204,11 +204,11 @@ describe('შიგთავსი', () => {
     const html = pages.find((p) => p.rel === 'games/index.html').html;
     expect([...html.matchAll(/data-facets=/g)]).toHaveLength(games.length);
     // ფილები: ყველა, სტატუსი ×2, უფასო, სცადე; სიები: პლატფორმა, ჟანრი, დეველოპერი; დალაგება.
-    expect([...html.matchAll(/<button type="button" class="tile [a-z]+"[^>]*data-key="([a-z]+)"/g)].map((m) => m[1])).toEqual(['all', 'status', 'status', 'price', 'try']);
+    expect([...html.matchAll(/<button type="button" class="tile [^"]*"[^>]*data-key="([a-z]+)"/g)].map((m) => m[1])).toEqual(['all', 'status', 'status', 'price', 'try']);
     for (const key of ['platform', 'genre', 'developer']) expect(html).toContain(`data-select="${key}"`);
     expect(html).toMatch(/<select[^>]*data-sort[^>]*>(<option value="(def|pop|az)"[^>]*>[^<]+<\/option>){3}<\/select>/);
     // ფილის რიცხვი = კატალოგის ფაილები.
-    const tile = (cls) => Number(html.match(new RegExp(`class="tile ${cls}"[\\s\\S]*?<span class="tile-n"[^>]*>(\\d+)<`))[1]);
+    const tile = (cls) => Number(html.match(new RegExp(`class="tile[^"]*\\b${cls}\\b[^"]*"[\\s\\S]*?<span class="tile-n[^"]*"[^>]*>(\\d+)<`))[1]);
     expect(tile('all')).toBe(games.length);
     expect(tile('rel')).toBe(games.filter((g) => g.data.status === 'released').length);
     expect(tile('dev')).toBe(games.filter((g) => g.data.status !== 'released').length);
@@ -247,7 +247,7 @@ describe('შიგთავსი', () => {
     } else {
       expect(keys.slice(-2)).toEqual(['donations', 'docs']);
       expect(keys.slice(0, -2).sort()).toEqual([...currencies].sort());
-      expect(html).toMatch(new RegExp(`class="sum-value"[^>]*>${ledger.filter((e) => e.doc).length} / ${ledger.length}<`));
+      expect(html).toMatch(new RegExp(`class="sum-value[^"]*"[^>]*>${ledger.filter((e) => e.doc).length} / ${ledger.length}<`));
     }
     // მიზნების ბარათები: იმდენი, რამდენი ღია მიზანია; მოკლე ვარიანტი მხარდაჭერის გვერდზე მიდის.
     const goals = JSON.parse(fs.readFileSync(path.join(root, 'src/data/goals.json'), 'utf8')).filter((g) => !g.closed);
@@ -267,16 +267,16 @@ describe('შიგთავსი', () => {
       expect(card, g.id).toContain(g.ifUnmet);
       expect(card, g.id).toContain(g.surplus);
       // გადახდის ბმული ან ნამდვილია, ან ღილაკი გამორთულია: href="#" არსად არის.
-      expect(card, g.id).toMatch(/<a[^>]*class="give"[^>]*href="https:\/\/[^"]+"|<button[^>]*class="give"[^>]*\sdisabled/);
+      expect(card, g.id).toMatch(/<a[^>]*class="give[^"]*"[^>]*href="https:\/\/[^"]+"|<button[^>]*class="give[^"]*"[^>]*\sdisabled/);
       expect(card, g.id).not.toMatch(/href="#"/);
     });
     expect([...html.matchAll(/data-slot="([a-z]+)"/g)].map((m) => m[1])).toEqual(['top', 'side', 'feed']);
     expect((html.match(/<div class="price"/g) || []).length).toBe(3);
     expect(html).toMatch(/<div class="phead ads-head"[^>]*id="ads"/);
-    const rules = html.match(/<section class="rules"[\s\S]*?<\/section>/)[0];
+    const rules = html.match(/<section class="rules[^"]*"[\s\S]*?<\/section>/)[0];
     expect((rules.match(/<li/g) || []).length).toBe(4);
-    const contact = html.match(/<section class="contact"[\s\S]*?<\/section>/)[0];
-    expect(contact).toMatch(/<a[^>]*class="cta"[^>]*href="mailto:[^"]+@[^"]+"|<button[^>]*class="cta"[^>]*\sdisabled/);
+    const contact = html.match(/<section class="contact[^"]*"[\s\S]*?<\/section>/)[0];
+    expect(contact).toMatch(/<a[^>]*class="cta[^"]*"[^>]*href="mailto:[^"]+@[^"]+"|<button[^>]*class="cta[^"]*"[^>]*\sdisabled/);
     expect(html).toMatch(new RegExp(`<a href="${BASE}finances/"[^>]*>საჯარო ჟურნალში</a>`));
   });
 
@@ -402,7 +402,7 @@ describe('გატესტე თამაში', () => {
     }
     expect(tagged).toBe(withDemo.length);
     // „სცადე უფასოდ“ ფილა ორივეს ითვლის: დემო ან Steam Playtest.
-    const tryTile = Number(catalog.match(/class="tile try"[\s\S]*?<span class="tile-n"[^>]*>(\d+)</)[1]);
+    const tryTile = Number(catalog.match(/class="tile[^"]*\btry\b[^"]*"[\s\S]*?<span class="tile-n[^"]*"[^>]*>(\d+)</)[1]);
     expect(tryTile).toBe(cells.filter(([, facets]) => JSON.parse(unescape(facets)).try.length > 0).length);
     expect(tryTile).toBeGreaterThanOrEqual(withDemo.length);
   });
@@ -452,7 +452,7 @@ describe('გატესტე თამაში', () => {
     }
     expect(tagged).toBe(withTest.length);
     // „სცადე უფასოდ“ ფილა ორივეს ითვლის: დემო ან Steam Playtest.
-    const tryTile = Number(catalog.match(/class="tile try"[\s\S]*?<span class="tile-n"[^>]*>(\d+)</)[1]);
+    const tryTile = Number(catalog.match(/class="tile[^"]*\btry\b[^"]*"[\s\S]*?<span class="tile-n[^"]*"[^>]*>(\d+)</)[1]);
     expect(tryTile).toBe(cells.filter(([, facets]) => JSON.parse(unescape(facets)).try.length > 0).length);
     expect(tryTile).toBeGreaterThanOrEqual(withTest.length);
     expect(catalog).not.toContain('data-key="playtest"'); // ბაზის (GGI) ტესტები ფილტრში არ არის: ისინი ცალკე გვერდზეა
@@ -487,7 +487,7 @@ describe('გატესტე თამაში', () => {
     const sections = [...admin.matchAll(/<section id="([a-z]+)"/g)].map((m) => m[1]);
     expect([...sections].sort()).toEqual(Object.keys(VIEWS).sort());
     expect(admin).toMatch(/<h1[^>]*data-view-title[^>]*>გუნდის გვერდი<\/h1>/); // ხედის სახელს სკრიპტი წერს წვდომის შემდეგ
-    expect(admin).toMatch(/<h2>ელოდება შენს გადაწყვეტილებას<\/h2>/);
+    expect(admin).toMatch(/<h2[^>]*>ელოდება შენს გადაწყვეტილებას<\/h2>/);
   });
 
   it('გუნდის გვერდზე ტესტის ფორმაში ყველა თამაშია', () => {
@@ -901,7 +901,7 @@ describe('ივენთის გვერდი და მთავარი 
     expect(view).toMatch(/<ul class="ev-facts"[^>]*data-facts[^>]*><\/ul>/);
     expect(view).toMatch(/<section[^>]*data-photos-wrap[^>]*\shidden[\s>]/);
     expect(view).toMatch(/<ul class="ev-gallery"[^>]*data-photos[^>]*><\/ul>/);
-    expect(view).toMatch(/<div class="panel ev-ticket"[^>]*data-ticket[^>]*\shidden[^>]*><\/div>/);
+    expect(view).toMatch(/<div class="panel[^"]*\bev-ticket\b[^"]*"[^>]*data-ticket[^>]*\shidden[^>]*><\/div>/);
     expect(view).toMatch(/<div[^>]*data-links-wrap[^>]*\shidden[\s>]/);
     expect(view).toMatch(/<div[^>]*data-cal[^>]*\shidden[\s>]/);
     expect(view).toMatch(/<a[^>]*data-ics[^>]*download="event\.ics"[^>]*>დაამატე კალენდარში<\/a>/);
@@ -931,14 +931,14 @@ describe('ივენთის გვერდი და მთავარი 
     expect(slides.match(/<div class="slide[ "]/g)).toHaveLength(1);
     expect(slides).toMatch(/<div class="slide is-on"[^>]*data-slide="home"/);
     expect(slides).toMatch(/<h1[^>]*>Built in <em[^>]*>Georgia<\/em>\./);
-    expect(slides).toMatch(new RegExp(`<a class="btn"[^>]*href="${BASE}login/"`));
+    expect(slides).toMatch(new RegExp(`<a class="btn[^"]*"[^>]*href="${BASE}login/"`));
     expect(home).toMatch(/<div class="wrap slider-nav"[^>]*data-slider-nav[^>]*\shidden[^>]*><\/div>/);
     expect(home.match(/<h1[\s>]/g)).toHaveLength(1);
   });
 
   it('მთავარი გვერდი: ციფრები აწყობილ გვერდებს ემთხვევა, ამბები ყველაზე ახალია, თამაშები Steam-რევიუებით დალაგებული', () => {
     const home = html('index.html');
-    const stat = Object.fromEntries([...home.matchAll(/<a class="stat"[^>]*href="([^"]+)"[^>]*><b[^>]*>(\d+)<\/b>/g)].map((m) => [m[1], Number(m[2])]));
+    const stat = Object.fromEntries([...home.matchAll(/<a class="stat[^"]*"[^>]*href="([^"]+)"[^>]*><b[^>]*>(\d+)<\/b>/g)].map((m) => [m[1], Number(m[2])]));
     const built = (dir) => pages.filter((p) => new RegExp(`^${dir}/[^/]+/index\.html$`).test(p.rel)).length;
     expect(stat[`${BASE}games/`]).toBe(built('games'));
     expect(stat[`${BASE}studios/`]).toBe(built('studios'));
@@ -947,7 +947,7 @@ describe('ივენთის გვერდი და მთავარი 
 
     const rows = [...home.matchAll(/<a class="hrow"[^>]*href="([^"]+)"[\s\S]*?<\/a>/g)];
     expect(rows).toHaveLength(5);
-    const lead = html('news/index.html').match(/<a class="nlead"[^>]*href="([^"]+)"/)[1];
+    const lead = html('news/index.html').match(/<a class="nlead[^"]*"[^>]*href="([^"]+)"/)[1];
     expect(rows[0][1]).toBe(lead);
     for (const r of rows) {
       // დრო HTML-ში სრული თარიღითაა ან საათით; ბრაუზერი მას დღევანდელ დღეს არგებს.
@@ -957,13 +957,13 @@ describe('ივენთის გვერდი და მთავარი 
     const totals = [...home.matchAll(/data-store-rating[^>]*>(?:<i[^>]*><\/i>)?Steam: \d+% დადებითი · ([\d ]+) რევიუ/g)].map((m) => Number(m[1].replace(/ /g, '')));
     expect(totals).toHaveLength(4);
     expect(totals).toEqual([...totals].sort((a, b) => b - a));
-    expect(home).toMatch(/<section class="join"[^>]*data-home-join/);
+    expect(home).toMatch(/<section class="join[^"]*"[^>]*data-home-join/);
     expect(home).not.toContain('class="news-meta');
   });
 
   it('თამაშის ბარათი: სტატუსი, ფასი და პლატფორმები ბარათზეა', () => {
     const catalog = html('games/index.html');
-    const cards = [...catalog.matchAll(/<a class="game"[\s\S]*?<\/a>/g)].map((m) => m[0]);
+    const cards = [...catalog.matchAll(/<a class="game(?: [^"]*)?"[\s\S]*?<\/a>/g)].map((m) => m[0]);
     expect(cards.length).toBe(pages.filter((p) => /^games\/[^/]+\/index\.html$/.test(p.rel)).length);
     for (const c of cards) {
       expect(c).toMatch(/<span class="pill status (released|in-development|prototype)"/);
@@ -1084,7 +1084,7 @@ describe('ახალი ჩარჩო და სტუდიების კ
   it('ვაკანსიების გვერდი: ყველა ვაკანსია სტუდიის ჯგუფშია, ფილების რიცხვები ემთხვევა', () => {
     const jobs = JSON.parse(fs.readFileSync(path.join(root, 'src/data/jobs.json'), 'utf8'));
     const page = html('jobs/index.html');
-    const groups = [...page.matchAll(/<section class="jgroup"[^>]*data-group="([^"]+)"[^>]*>([\s\S]*?)<\/section>/g)].map((m) => ({ studio: m[1], body: m[2] }));
+    const groups = [...page.matchAll(/<section class="jgroup[^"]*"[^>]*data-group="([^"]+)"[^>]*>([\s\S]*?)<\/section>/g)].map((m) => ({ studio: m[1], body: m[2] }));
     const rows = groups.flatMap((g) => [...g.body.matchAll(/<a class="jrow"[^>]*>/g)].map((m) => ({ studio: g.studio, tag: m[0] })));
     // სტუდიის გარეშე დარჩენილი ვაკანსია არ ჩანს; დანარჩენი ყველა ჩანს, თავის სტუდიაში.
     const known = jobs.filter((j) => pages.some((p) => p.rel === `studios/${j.studio}/index.html`));
@@ -1104,7 +1104,7 @@ describe('ახალი ჩარჩო და სტუდიების კ
       expect(g.body, g.studio).toMatch(/<span class="jorigin (georgian|foreign)"[^>]*>(ქართული|უცხოური, საქართველოში)</);
     });
     if (!known.length) return;
-    const tile = (cls) => Number(page.match(new RegExp(`class="tile ${cls}"[\\s\\S]*?<span class="tile-n"[^>]*>(\\d+)<`))[1]);
+    const tile = (cls) => Number(page.match(new RegExp(`class="tile[^"]*\\b${cls}\\b[^"]*"[\\s\\S]*?<span class="tile-n[^"]*"[^>]*>(\\d+)<`))[1]);
     expect(tile('all')).toBe(known.length);
     expect(tile('geo') + tile('foreign')).toBe(known.length);
     expect(tile('geo')).toBe(groups.filter((g) => /class="jorigin georgian"/.test(g.body)).reduce((n, g) => n + (g.body.match(/<a class="jrow"/g) || []).length, 0));
@@ -1120,7 +1120,7 @@ describe('ახალი ჩარჩო და სტუდიების კ
 
   it('კატალოგი: ყველა სტუდია ერთხელ, სწორი ტიპით და თავის გვერდზე ბმულით', () => {
     const page = html('studios/index.html');
-    const cards = page.match(/<a class="scard (studio|solo|early)"[^>]*>/g);
+    const cards = page.match(/<a class="scard[^"]*\b(studio|solo|early)\b[^"]*"[^>]*>/g);
     expect(cards).toHaveLength(studios.length);
     // „გუნდი“ (early): ვისაც არც თამაში აქვს კატალოგში, არც საიტი, არც მაღაზიის გვერდი. მთავარ სიაში არ ითვლება.
     const games = frontmatter('games');
@@ -1134,8 +1134,8 @@ describe('ახალი ჩარჩო და სტუდიების კ
     }
     expect(n.solo).toBeGreaterThan(0); expect(n.studio).toBeGreaterThan(0);
     const main = n.studio + n.solo;
-    expect(page).toContain(`<b data-n="studio">${n.studio}</b>`);
-    expect(page).toContain(`<b data-n="solo">${n.solo}</b>`);
+    expect(page).toContain(`<b class="gn" data-n="studio">${n.studio}</b>`);
+    expect(page).toContain(`<b class="gn" data-n="solo">${n.solo}</b>`);
     expect(page).toContain(`<b data-shown>${main}</b> ნაჩვენებია`);
     // ტიპის ღილაკებზე იგივე რიცხვებია.
     expect(page).toMatch(new RegExp(`data-type="all" aria-pressed="true">.*?ყველა<span>${main}</span>`));
@@ -1167,15 +1167,15 @@ describe('ახალი ჩარჩო და სტუდიების კ
     expect(count(page, new RegExp(`href="${BASE}how-we-work/#studios"`, 'g'))).toBe(2);
     expect(html('how-we-work/index.html')).toContain('id="studios"');
     expect(page).toContain('აქ არ ხარ?');
-    expect(page).toMatch(/<div class="cat-none" role="status" data-none hidden>/);
+    expect(page).toMatch(/<div class="cat-none[^"]*" role="status" data-none hidden>/);
   });
 
   it('ახალი გუნდები და ღია როლები: ვაკანსიები სტუდიის გვერდიდან, განცხადება პოსტად იწერება', () => {
     const page = html('studios/index.html');
     expect(page).toContain(`href="${BASE}posts/new/?kind=team"`);
     expect(attrs(page, /<button type="button" data-role="([^"]*)"/g)).toEqual(['all', 'dev', 'art', 'design', 'audio', 'qa']);
-    const total = Number(page.match(/<b data-n="roles">(\d+)<\/b>/)[1]);
-    const jobs = page.match(/<article class="fpost studio" data-fpost="job"[\s\S]*?<\/article>/g) || [];
+    const total = Number(page.match(/<b[^>]*data-n="roles"[^>]*>(\d+)<\/b>/)[1]);
+    const jobs = page.match(/<article class="fpost studio[^"]*" data-fpost="job"[\s\S]*?<\/article>/g) || [];
     // ყველა ვაკანსია გვერდზეა (როლის ფილტრმა მეცხრეც უნდა იპოვოს), მაგრამ თავიდან მხოლოდ რვა ჩანს.
     expect(jobs).toHaveLength(total);
     const extra = jobs.filter((j) => /^<article[^>]* data-extra/.test(j));
@@ -1187,7 +1187,7 @@ describe('ახალი ჩარჩო და სტუდიების კ
     }
     expect(page).toContain(`<a href="${BASE}jobs/">ყველა ვაკანსია →</a>`);
     expect(page).toContain(`<a href="${BASE}posts/?kind=team">`);
-    expect(page).toContain('<b data-n="team" data-team-count>0</b>'); // პოსტები ბრაუზერში იტვირთება
+    expect(page).toContain('<b class="gn" data-n="team" data-team-count>0</b>'); // პოსტები ბრაუზერში იტვირთება
   });
 });
 
@@ -1329,10 +1329,10 @@ describe('სიახლეები: თარიღი საქართვ�
     const firstRow = html.match(/<a class="nrow"[^>]*>/)[0];
     expect(firstRow).toContain('data-lead-row');
     expect(html.match(/data-lead-row/g)).toHaveLength(1);
-    expect(html).toMatch(/<a class="nlead"[^>]*data-lead="[^"]+"/);
+    expect(html).toMatch(/<a class="nlead[^"]*"[^>]*data-lead="[^"]+"/);
     // გამოსვლების ჩანართი აღარ არის; გვერდითი ბლოკი Steam-ის გვერდებზე მიდის და კალენდარზე ბმული აქვს.
     expect(html).not.toContain('data-tab="release"');
-    const rel = [...html.matchAll(/<a class="nrel-item"[^>]*>/g)].map((m) => m[0]);
+    const rel = [...html.matchAll(/<a class="nrel-item[^"]*"[^>]*>/g)].map((m) => m[0]);
     expect(rel.length).toBeGreaterThan(0);
     expect(rel.length).toBeLessThanOrEqual(6);
     for (const a of rel) {
