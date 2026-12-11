@@ -34,7 +34,7 @@ test.describe('კაბინეტი: წვდომა', () => {
     await page.goto('/dev/');
     await expect(page.getByRole('heading', { name: 'დეველოპერის კაბინეტი', level: 1 })).toBeVisible();
     await expect(page.locator('[data-dev] [data-state]')).toHaveText('კაბინეტი ანგარიშით მუშაობს.');
-    await expect(page.locator('[data-guest] a')).toHaveAttribute('href', /\/login\/$/);
+    await expect(page.locator('[data-guest] a')).toHaveAttribute('href', '/login/?next=%2Fdev%2F');
     await expect(page.locator('[data-view]')).toBeHidden();
     expect(rpc(calls, 'my_studios')).toEqual([]);
     await noOverflow(page);

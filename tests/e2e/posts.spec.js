@@ -200,7 +200,7 @@ test.describe('პოსტის გვერდი: სტუმარი', ()
     await expect(first.locator('[data-reply]')).toHaveCount(0);
     await expect((await openMenu(first)).locator('[role="menuitem"]')).toHaveText(['ბმულის კოპირება']);
     await expect(page.locator('[data-guest]')).toContainText('კომენტარის დასაწერად');
-    await expect(page.locator('[data-guest] a')).toHaveAttribute('href', /\/login\/$/);
+    await expect(page.locator('[data-guest] a')).toHaveAttribute('href', /\/login\/\?next=%2Fposts%2Fview%2F%3Fid%3D/);
     await expect(page.locator('[data-comment-form]')).toBeHidden();
     expect(rpc(calls, 'post_get')).toEqual([{ pid: P1 }]);
     expect(rpc(calls, 'comment_list')).toEqual([{ pid: P1 }]);
@@ -848,7 +848,7 @@ test.describe('დაწერის ფორმა', () => {
     const calls = await mockSupabase(page);
     await page.goto('/posts/new/');
     await expect(page.locator('[data-write] [data-guest]')).toContainText('პოსტის დასაწერად');
-    await expect(page.locator('[data-write] [data-guest] a')).toHaveAttribute('href', /\/login\/$/);
+    await expect(page.locator('[data-write] [data-guest] a')).toHaveAttribute('href', '/login/?next=%2Fposts%2Fnew%2F');
     await expect(form(page)).toBeHidden();
     expect(writes(calls)).toEqual([]);
   });

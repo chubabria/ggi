@@ -39,7 +39,7 @@ test.describe('ლიდერბორდი: სტუმარი', () => {
     // წინადადება ერთ ხაზად იკითხება: ბმული ტექსტის შუაშია და არა ცალკე სტრიქონზე.
     expect(await page.locator('[data-me]').evaluate((el) => [getComputedStyle(el).display, getComputedStyle(el.querySelector('a')).display])).toEqual(['block', 'inline']);
     await page.locator('[data-me]').getByRole('link', { name: 'შედი ანგარიშში' }).click();
-    await expect(page).toHaveURL(/\/login\/$/);
+    await expect(page).toHaveURL(/\/login\/\?next=%2Fleaderboard%2F$/);
   });
 
   test('„ყველა დროის“: სხვა სია, დონის სვეტი, მისამართი იცვლება და ბმულით იხსნება', async ({ page }) => {

@@ -49,7 +49,9 @@ test.describe('კაბინეტი: წვდომა', () => {
     await page.goto('/publishers/cabinet/');
     await expect(page.getByRole('heading', { level: 1, name: 'გამომცემლის კაბინეტი' })).toBeVisible();
     await expect(page.locator('[data-gate]')).toContainText('კაბინეტის სანახავად შედი ანგარიშში.');
-    await expect(page.locator('[data-gate] a')).toHaveAttribute('href', /\/login\/$/);
+    // მოგვიანებით დახატული ბმული: გვერდი მას შეხებისას (ფოკუსი, დაჭერა) ემატება, რომ შესვლის შემდეგ კაბინეტში დაბრუნდეს.
+    await page.locator('[data-gate] a').focus();
+    await expect(page.locator('[data-gate] a')).toHaveAttribute('href', '/login/?next=%2Fpublishers%2Fcabinet%2F');
     await expect(page.locator('[data-deliveries]')).toBeHidden();
     await expect(page.locator('[data-side]')).toBeHidden();
     expect(rpc(calls, 'my_publisher')).toEqual([]);

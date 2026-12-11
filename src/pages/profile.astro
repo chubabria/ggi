@@ -208,7 +208,7 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
   import { inviteLink } from '../lib/invite.js';
   import { feedArgs, filterQuery } from '../lib/posts.js';
   import { postCard } from '../lib/post-card.js';
-  import { authError } from '../lib/auth-errors.js';
+  import { authErrorKind } from '../lib/auth-errors.js';
 
   // ბეჯის ნიშანი: მიღებულზე ტიკი, დაკეტილზე ბოქლომი (დაფის ხატულები).
   const SVG = 'http://www.w3.org/2000/svg';
@@ -274,7 +274,7 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
     if (!supabase) { state.textContent = 'პროფილები რეგისტრაციის ჩართვის შემდეგ გამოჩნდება.'; return; }
     const user = await currentUser();
     // შესვლის ბმული ვერ გამოდგა (ვადაგასული ან უკვე გამოყენებული): შესვლის გვერდი ამას ეტყვის.
-    if (!wanted && !user) { location.replace(root.dataset.loginUrl + (authError(location) ? '?e=link' : '')); return; }
+    if (!wanted && !user) { const e = authErrorKind(location); location.replace(root.dataset.loginUrl + (e ? `?e=${e}` : '')); return; }
 
     const q = supabase.from('profile_stats').select('*');
     const { data: p, error: loadError } = await (wanted ? q.eq('username', wanted) : q.eq('id', user.id)).maybeSingle();

@@ -29,7 +29,7 @@ export default defineConfig({
     env: {
       PUBLIC_SUPABASE_URL: FAKE_SUPABASE,
       PUBLIC_SUPABASE_ANON_KEY: 'test-anon-key',
-      PUBLIC_AUTH_PROVIDERS: 'google',
+      PUBLIC_AUTH_PROVIDERS: 'google,discord',
       PUBLIC_TURNSTILE_SITE_KEY: 'test-site-key', // Cloudflare-ის კოდს ტესტი თვითონ პასუხობს (mock.js)
       PUBLIC_POSTHOG_KEY: 'phc_test_key', // PostHog-ის მოთხოვნებსაც ტესტი იჭერს (analytics.spec.js)
       PUBLIC_POSTHOG_HOST: FAKE_POSTHOG,
