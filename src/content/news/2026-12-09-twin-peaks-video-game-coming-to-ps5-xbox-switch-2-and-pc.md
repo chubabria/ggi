@@ -7,7 +7,6 @@ topic: "world"
 ai: true
 sourceName: "Insider Gaming"
 sourceUrl: "https://insider-gaming.com/twin-peaks-video-game-coming-to-ps5-xbox-switch-2-and-pc/"
-image: "https://insider-gaming.com/wp-content/uploads/2026/12/Twin-Peaks-The-Game-Revealed-at-Day-of-the-Devs.png"
 draft: false
 ---
 
