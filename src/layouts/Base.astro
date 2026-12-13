@@ -4,6 +4,7 @@ import '@fontsource-variable/jetbrains-mono';
 import '@fontsource-variable/noto-sans-georgian';
 import { site, nav } from '../config.js';
 import { url, base } from '../lib/url.js';
+import { translator, pick, inlineJson, LOCALES, LOCALE_META, DEFAULT_LOCALE, hasVersion, localePath, linkTo, splitPath } from '../i18n/index.js';
 import { shareMeta } from '../lib/share.js';
 import { allVideos } from '../lib/videos.js';
 import DonationBar from '../components/DonationBar.astro';
@@ -11,14 +12,36 @@ import '../styles/ggi-fx.css';
 
 // noCapture: პირადი გვერდები (პროფილი, გუნდი, შესვლა). ანალიტიკა იქ მხოლოდ გვერდის ნახვას ითვლის, დაჭერებს არა.
 // image: გაზიარების სურათი (საიტის ფაილი ან გარე https მისამართი); მის გარეშე საერთო სურათია.
-const { title, description = site.description, path = '/', wide = false, noCapture = false, image } = Astro.props;
-const fullTitle = title ? `${title} — ${site.name}` : `${site.name} — ${site.tagline}`;
-const canonical = site.origin + path;
-const share = shareMeta({ origin: site.deployOrigin, base, path, image });
+// lang: გვერდის ენა ('ka' | 'en'); path: გვერდის მისამართი ენის წინსართის გარეშე ('/games/').
+// i18n: ლექსიკონის წინსართები, რომლებიც გვერდის ბრაუზერის სკრიპტებს სჭირდება (ზედა ზოლისას Base თვითონ ამატებს).
+const routed = splitPath(Astro.url.pathname, base);
+const { lang = routed.lang, title, path = routed.path, wide = false, noCapture = false, image, i18n = [] } = Astro.props;
+const tr = translator(lang);
+const description = Astro.props.description ?? tr('site.description');
+const fullTitle = title ? `${title} — ${site.name}` : `${site.name} — ${tr('site.tagline')}`;
+const canonical = site.origin + localePath(lang, path);
+const share = shareMeta({ origin: site.deployOrigin, base, path: localePath(lang, path), image });
 const year = new Date().getFullYear();
+// ენის ვერსიები: hreflang მხოლოდ მაშინ, როცა გვერდი ერთზე მეტ ენაზეა (x-default = ქართული).
+const versions = LOCALES.filter((l) => hasVersion(l, path));
+// გადამრთველი: სხვა ენაზე იგივე გვერდი; თუ ის ჯერ არ არის, იმ ენის მთავარი გვერდი (title ამას ამბობს).
+// 404-ს საკუთარი მისამართი არ აქვს (ნებისმიერ არარსებულ მისამართზე ჩანს): იქ გადამრთველი მთავარ გვერდებზე მიდის.
+const notFound = /\/404(\.html)?\/?$/.test(Astro.url.pathname);
+const switcher = LOCALES.map((l) => ({ code: l, ...LOCALE_META[l], current: l === lang, missing: !hasVersion(l, path), href: url(localePath(l, hasVersion(l, path) && !notFound ? path : '/')) }));
+// „This page is available in English“: მხოლოდ ქართულ გვერდზე, რომელსაც ინგლისური ვერსია აქვს (ჩანს თუ არა, ბრაუზერი წყვეტს).
+const barLang = lang === DEFAULT_LOCALE ? versions.find((l) => l !== lang) : null;
+// ბმული ამ ენის გვერდიდან: თუ იქ ვერსია არ არის, ქართულზე მიდის და hreflang="ka" ემატება.
+const link = (p) => { const l = linkTo(lang, p); return { href: url(l.href), hreflang: l.fallback || undefined, title: l.fallback ? tr('chrome.fallbackLink') : undefined }; };
 // „ვიდეოები“ მენიუში ჩნდება მხოლოდ მაშინ, როცა ერთი ვიდეო მაინც არსებობს.
-const menu = (await allVideos()).length ? [...nav.slice(0, 1), { href: '/videos/', label: 'ვიდეოები', icon: 'videos' }, ...nav.slice(1)] : nav;
-const here = Astro.url.pathname.replace(base, '') || '/';
+const menu = ((await allVideos()).length ? [...nav.slice(0, 1), { href: '/videos/', icon: 'videos' }, ...nav.slice(1)] : nav)
+  .map((n) => ({ ...n, path: n.href, label: tr(`nav.${n.icon}`), ...link(n.href) }));
+const here = routed.path;
+const footLinks = [
+  ['/leaderboard/', 'foot.leaderboard'], ['/rewards/', 'foot.rewards'], ['/playtests/', 'foot.playtests'], ['/dev/', 'foot.dev'],
+  ['/events/', 'foot.events'], ['/how-we-work/', 'foot.howWeWork'], ['/finances/', 'foot.finances'], ['/support/', 'foot.support'], ['/privacy/', 'foot.privacy'],
+].map(([p, key]) => ({ label: tr(key), ...link(p) }));
+// ბრაუზერის სკრიპტების ტექსტი: ზედა ზოლი, მხარდაჭერის ზოლი და გვერდის საკუთარი ნაწილი.
+const clientDict = inlineJson(pick(lang, ['chrome.', 'don.', 'goal.', ...i18n]));
 // ზედა მენიუს ხატულები: 24×24, მხოლოდ კონტური. ტექსტი აქ ხელით წერია, მომხმარებლის მონაცემი არ ხვდება.
 const ICONS = {
   news: '<path d="M4 5h12v14H6a2 2 0 0 1-2-2V5z"/><path d="M16 9h4v8a2 2 0 0 1-2 2h-2"/><path d="M8 9h4M8 13h4"/>',
@@ -35,19 +58,24 @@ const ICONS = {
 const analyticsOn = Boolean(import.meta.env.PUBLIC_POSTHOG_KEY);
 ---
 <!doctype html>
-<html lang="ka">
+<html lang={LOCALE_META[lang].html}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
+    {versions.length > 1 && versions.map((l) => <link rel="alternate" hreflang={LOCALE_META[l].html} href={site.origin + localePath(l, path)} />)}
+    {versions.length > 1 && <link rel="alternate" hreflang="x-default" href={site.origin + localePath(DEFAULT_LOCALE, path)} />}
+    {/* ბრაუზერის სკრიპტების ტექსტი ამ ენაზე (src/i18n/client.js); ზედა ზოლის ჩაშენებული სკრიპტიც აქედან კითხულობს. */}
+    <script is:inline type="application/json" data-i18n set:html={clientDict}></script>
     <link rel="icon" type="image/svg+xml" href={url('/favicon.svg')} />
     <link rel="sitemap" href={url('/sitemap-index.xml')} />
     <meta name="theme-color" content="#101114" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content={site.name} />
-    <meta property="og:locale" content="ka_GE" />
+    <meta property="og:locale" content={LOCALE_META[lang].og} />
+    {versions.filter((l) => l !== lang).map((l) => <meta property="og:locale:alternate" content={LOCALE_META[l].og} />)}
     <meta property="og:url" content={share.url} />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
@@ -66,17 +94,46 @@ const analyticsOn = Boolean(import.meta.env.PUBLIC_POSTHOG_KEY);
     </script>
   </head>
   <body class="fx">
-    <a class="skip" href="#main">გადადი შიგთავსზე</a>
-    <DonationBar place="header" />
+    <a class="skip" href="#main">{tr('chrome.skip')}</a>
+    {/* ენის ზოლი: ქართულ გვერდზე, თუ ბრაუზერის ენებში ქართული არ არის და ამ გვერდს ინგლისური ვერსია აქვს. ტექსტი
+        ინგლისურადაა (იმ ენაზე, რომელსაც სთავაზობს). ერთხელ იხურება და ახსოვს; თავისით არასოდეს გადაიყვანს. */}
+    {barLang && (
+      <aside class="langbar" data-langbar hidden lang={LOCALE_META[barLang].html} aria-label={translator(barLang)('langbar.label')}>
+        <div class="wrap langbar-in">
+          <p>{translator(barLang)('langbar.text')}</p>
+          <a class="btn small" href={url(localePath(barLang, path))} hreflang={LOCALE_META[barLang].html} data-lang-link={barLang} data-langbar-go>{translator(barLang)('langbar.go')}</a>
+          <button class="langbar-x" type="button" data-langbar-close aria-label={translator(barLang)('langbar.close')}>
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </div>
+      </aside>
+      <script is:inline>
+        (function () {
+          var bar = document.currentScript.previousElementSibling;
+          try {
+            var langs = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || '']);
+            var knowsKa = false;
+            for (var i = 0; i < langs.length; i++) if (/^ka(-|$)/i.test(String(langs[i]))) knowsKa = true;
+            if (knowsKa || localStorage.getItem('ggi-lang') === 'ka' || localStorage.getItem('ggi-lang-bar') === '1') return;
+            bar.hidden = false;
+            bar.querySelector('[data-langbar-close]').addEventListener('click', function () {
+              bar.hidden = true;
+              try { localStorage.setItem('ggi-lang-bar', '1'); } catch (e) { /* private mode */ }
+            });
+          } catch (e) { bar.hidden = true; }
+        })();
+      </script>
+    )}
+    <DonationBar place="header" lang={lang} />
     <header class="top" data-tabs={menu.length}>
       <div class="wrap top-in">
-        <a class="logo" href={url('/')} aria-label={`${site.name} — მთავარი`}>
+        <a class="logo" href={url(localePath(lang, '/'))} aria-label={tr('site.home', { name: site.name })}>
           <img class="logo-cube" src={url('/img/brand/ggi-mark.svg')} alt="" width="43" height="40" />
           <img class="logo-word" src={url('/img/brand/ggi-wordmark.svg')} alt="GGI" width="81" height="28" />
           <span class="logo-text">Georgian<br />Game Industry</span>
         </a>
         <div class="auth ph-no-capture" data-auth data-profile-url={url('/profile/')} data-admin-url={url('/admin/')}>
-          <a class="btn small" href={url('/login/')}><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c1-4 4-6 8-6s7 2 8 6"/></svg>შესვლა</a>
+          <a class="btn small" {...link('/login/')}><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c1-4 4-6 8-6s7 2 8 6"/></svg>{tr('chrome.signIn')}</a>
         </div>
         {/* შესულ წევრს „შესვლა“ არ უნდა გაუკრთეს, სანამ ბაზა უპასუხებს: გვერდის დახატვამდე ვხატავთ ბოლოს ნანახ სახელსა და ქულას
             (src/lib/me.js). სესია ბრაუზერშია, შენახული სახელი კი არა (პირველი გვერდი შესვლის შემდეგ): მაშინ ღილაკი ცოტა ხნით იმალება.
@@ -95,31 +152,45 @@ const analyticsOn = Boolean(import.meta.env.PUBLIC_POSTHOG_KEY);
               try { me = JSON.parse(localStorage.getItem('ggi:me')); } catch (e) { me = null; }
               if (!me || me.id !== uid || typeof me.name !== 'string' || !me.name || typeof me.points !== 'number') {
                 box.setAttribute('data-pending', '');
-                setTimeout(function () { box.removeAttribute('data-pending'); }, 5000); // სკრიპტი ვერ ჩაიტვირთა: ღილაკი ბრუნდება
+                setTimeout(function () { box.removeAttribute('data-pending'); }, 5000); // the module script failed: bring the button back
                 return;
               }
               var el = function (tag, cls, text) { var n = document.createElement(tag); n.className = cls; if (text != null) n.textContent = text; return n; };
+              // Texts in the page language from the <head> data-i18n block (same shape as src/i18n/client.js).
+              var d = {};
+              try { d = JSON.parse(document.querySelector('script[data-i18n]').textContent) || {}; } catch (e) { d = {}; }
+              var pts = d['chrome.points'] || '{n}';
+              if (typeof pts === 'object') { var form = 'other'; try { form = new Intl.PluralRules(document.documentElement.lang).select(me.points); } catch (e) { form = me.points === 1 ? 'one' : 'other'; } pts = pts[form] || pts.other; }
               box.firstElementChild.hidden = true;
               if (me.team === true) {
-                var team = el('a', 'btn small ghost', 'გუნდი');
+                var team = el('a', 'btn small ghost', d['chrome.team'] || 'Team');
                 team.href = box.getAttribute('data-admin-url'); team.setAttribute('data-admin-link', ''); team.setAttribute('data-cached', '');
                 box.appendChild(team);
               }
               var a = el('a', 'me');
               a.href = box.getAttribute('data-profile-url'); a.setAttribute('data-cached', '');
               a.appendChild(el('span', 'me-name', me.name));
-              a.appendChild(el('span', 'me-points', me.points + ' ქულა'));
+              a.appendChild(el('span', 'me-points', String(pts).replace('{n}', me.points)));
               box.appendChild(a);
             } catch (e) { box.removeAttribute('data-pending'); }
           })();
         </script>
-        <button class="nav-toggle" type="button" data-nav-toggle aria-expanded="false" aria-controls="main-menu" aria-label="მენიუ">
+        {/* <nav> არა: .top nav-ის წესები მთავარ მენიუსაა (ვიწრო ეკრანზე იმალება); role=navigation იგივე ორიენტირია.
+            ენის გადამრთველი: ნამდვილი ბმულები იმავე გვერდზე სხვა ენაზე (თუ ის ჯერ არ არის, იმ ენის მთავარზე).
+            დაჭერისას არჩევანი ბრაუზერში ინახება (ggi-lang): ინგლისური ზოლი ამის შემდეგ აღარ ჩანს. */}
+        <div class="langs" role="navigation" aria-label={tr('lang.switch')} data-lang-switch>
+          {switcher.map((s) => (
+            <a href={s.href} lang={s.html} hreflang={s.html} aria-label={s.name} aria-current={s.current ? 'page' : undefined}
+              title={s.current ? undefined : s.missing ? tr('lang.missing') : s.name} data-lang-link={s.code}>{s.short}</a>
+          ))}
+        </div>
+        <button class="nav-toggle" type="button" data-nav-toggle aria-expanded="false" aria-controls="main-menu" aria-label={tr('chrome.menu')}>
           <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
         </button>
         {/* მენიუ ბოლოსაა: კლავიატურით რიგი ისეთივეა, როგორიც ეკრანზე (ლოგო, შესვლა, ღილაკი, ბმულები). */}
-        <nav id="main-menu" aria-label="მთავარი მენიუ" data-main-menu>
+        <nav id="main-menu" aria-label={tr('chrome.mainMenu')} data-main-menu>
           {menu.map((n) => (
-            <a href={url(n.href)} aria-current={here.startsWith(n.href) ? 'page' : undefined}><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" set:html={ICONS[n.icon] || ''} />{n.label}</a>
+            <a href={n.href} hreflang={n.hreflang} title={n.title} aria-current={here.startsWith(n.path) ? 'page' : undefined}><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" set:html={ICONS[n.icon] || ''} />{n.label}</a>
           ))}
         </nav>
       </div>
@@ -127,9 +198,9 @@ const analyticsOn = Boolean(import.meta.env.PUBLIC_POSTHOG_KEY);
     {/* ტელეფონზე: გვერდების ზოლი ზედა ნაწილის ქვეშ (დიზაინის ტელეფონის დაფები). გვერდზე ცურდება, გვერდთან ერთად
         ადის ზემოთ (მიმაგრებული მხოლოდ ლოგოს ხაზია). გუნდის გვერდებს საკუთარი მენიუ აქვს, ამიტომ იქ არ ჩანს. */}
     {!here.startsWith('/admin/') && (
-      <nav class="navstrip" aria-label="მთავარი ნავიგაცია" data-nav-strip>
+      <nav class="navstrip" aria-label={tr('chrome.mainNav')} data-nav-strip>
         {menu.map((n) => (
-          <a href={url(n.href)} aria-current={here.startsWith(n.href) ? 'page' : undefined}><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" set:html={ICONS[n.icon] || ''} />{n.label}</a>
+          <a href={n.href} hreflang={n.hreflang} title={n.title} aria-current={here.startsWith(n.path) ? 'page' : undefined}><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" set:html={ICONS[n.icon] || ''} />{n.label}</a>
         ))}
       </nav>
     )}
@@ -139,39 +210,30 @@ const analyticsOn = Boolean(import.meta.env.PUBLIC_POSTHOG_KEY);
     </main>
 
     <footer class="foot">
-      <DonationBar place="footer" />
+      <DonationBar place="footer" lang={lang} />
       <div class="wrap foot-in">
         <div>
           <strong>{site.name}</strong> · {site.full}
           <p class="slogan">Built in <b>Georgia</b>. Played everywhere.</p>
-          <p class="muted">შექმნილი საქართველოში. ნათამაშები ყველგან.</p>
+          <p class="muted">{tr('foot.motto')}</p>
         </div>
         <ul>
-          <li><a href={url('/leaderboard/')}>ლიდერბორდი</a></li>
-          <li><a href={url('/rewards/')}>ჯილდოები</a></li>
-          <li><a href={url('/playtests/')}>გატესტე თამაში</a></li>
-          <li><a href={url('/dev/')}>დეველოპერებისთვის</a></li>
-          <li><a href={url('/events/')}>ივენთები</a></li>
-          <li><a href={url('/how-we-work/')}>როგორ ვმუშაობთ</a></li>
-          <li><a href={url('/finances/')}>საჯარო ფინანსები</a></li>
-          <li><a href={url('/support/')}>მხარდაჭერა და რეკლამა</a></li>
-          <li><a href={url('/privacy/')}>კონფიდენციალურობა</a></li>
-          {site.fbGroupUrl && <li><a href={site.fbGroupUrl} rel="noopener">Facebook ჯგუფი</a></li>}
+          {footLinks.map((l) => <li><a href={l.href} hreflang={l.hreflang} title={l.title}>{l.label}</a></li>)}
+          {site.fbGroupUrl && <li><a href={site.fbGroupUrl} rel="noopener">{tr('foot.facebook')}</a></li>}
         </ul>
         <p class="copy">© {year} Georgian Game Industry</p>
       </div>
     </footer>
 
     {analyticsOn && (
-      <section class="consent" data-consent hidden aria-label="ვიზიტების ანალიტიკა">
+      <section class="consent" data-consent hidden aria-label={tr('consent.label')}>
         <p>
-          გვინდა ვიცოდეთ, რა გამოგადგა საიტზე. თუ დაგვთანხმდები, ჩავრთავთ ვიზიტების ანალიტიკას: რომელ გვერდებს ხსნი, საიდან მოხვედი და რას აჭერ.
-          რეკლამისთვის არ გამოიყენება; უარზე არაფერი იგზავნება. <a href={url('/privacy/#analytics')}>დაწვრილებით</a>
+          {tr('consent.text')} <a {...link('/privacy/#analytics')}>{tr('consent.more')}</a>
         </p>
         <div class="consent-act">
           {/* ორივე ღილაკი ერთნაირია: უარი ისეთივე ადვილი უნდა იყოს, როგორც თანხმობა */}
-          <button class="btn small ghost" type="button" data-consent-yes>თანახმა ვარ</button>
-          <button class="btn small ghost" type="button" data-consent-no>არა</button>
+          <button class="btn small ghost" type="button" data-consent-yes>{tr('consent.yes')}</button>
+          <button class="btn small ghost" type="button" data-consent-no>{tr('consent.no')}</button>
         </div>
       </section>
     )}
@@ -200,6 +262,13 @@ const analyticsOn = Boolean(import.meta.env.PUBLIC_POSTHOG_KEY);
       });
 
       // ტელეფონის ზოლი: მიმდინარე გვერდის ღილაკი ხილულ ნაწილში უნდა იყოს (მაგ. „მხარდაჭერა“ ბოლოშია).
+      // ენის არჩევანი: გადამრთველზე ან ენის ზოლზე დაჭერა ბრაუზერში ინახება (src/i18n/routes.js: LANG_KEY).
+      // მხოლოდ ინახება: საიტი არავის გადაამისამართებს თავისით.
+      document.addEventListener('click', (e) => {
+        const a = e.target instanceof Element ? e.target.closest('a[data-lang-link]') : null;
+        if (a) try { localStorage.setItem('ggi-lang', a.dataset.langLink); } catch { /* პირადი რეჟიმი */ }
+      });
+
       const strip = document.querySelector('[data-nav-strip]');
       const cur = strip?.querySelector('[aria-current]');
       if (cur && strip.scrollWidth > strip.clientWidth) strip.scrollLeft = cur.offsetLeft - (strip.clientWidth - cur.offsetWidth) / 2;
@@ -240,6 +309,8 @@ const analyticsOn = Boolean(import.meta.env.PUBLIC_POSTHOG_KEY);
       import { storedRef, clearRef } from '../lib/invite.js';
       import { readMe, writeMe, clearMe } from '../lib/me.js';
       import { unreadCount, badgeText, badgeLabel, UNREAD_EVENT } from '../lib/notify-badge.js';
+      import { pageLocale } from '../i18n/client.js';
+      const loc = pageLocale();
 
       function bellIcon() {
         const ns = 'http://www.w3.org/2000/svg';
@@ -272,22 +343,22 @@ const analyticsOn = Boolean(import.meta.env.PUBLIC_POSTHOG_KEY);
           const last = seen?.id === user.id ? seen : null;
           const team = rank == null ? Boolean(last?.team) : Number(rank) >= 1;
           const me = p
-            ? { id: user.id, name: p.display_name || p.username || 'პროფილი', points: p.points ?? 0, team }
-            : { ...(last || { id: user.id, name: 'პროფილი', points: 0 }), team };
+            ? { id: user.id, name: p.display_name || p.username || loc.t('chrome.profile'), points: p.points ?? 0, team }
+            : { ...(last || { id: user.id, name: loc.t('chrome.profile'), points: 0 }), team };
           if (p) writeMe(me);
           // replaceChildren-ს false არ უნდა მიეწოდოს: ტექსტად „false“-ს დაწერს.
           // შეტყობინებების ზარი: წაუკითხავების რაოდენობა ბაზიდან; /notifications/ წაკითხვისას ggi:unread-ით ახლდება.
           const bellN = h('span', { class: 'bell-n', hidden: true });
-          const bell = h('a', { class: 'bell', href: url('/notifications/'), 'aria-label': badgeLabel(0), 'data-bell': '' }, bellIcon(), bellN);
-          const paint = (n) => { bellN.textContent = badgeText(n); bellN.hidden = !n; bell.setAttribute('aria-label', badgeLabel(n)); };
+          const bell = h('a', { class: 'bell', href: url('/notifications/'), 'aria-label': badgeLabel(0, loc), 'data-bell': '' }, bellIcon(), bellN);
+          const paint = (n) => { bellN.textContent = badgeText(n); bellN.hidden = !n; bell.setAttribute('aria-label', badgeLabel(n, loc)); };
           unreadCount(supabase).then(paint);
           window.addEventListener(UNREAD_EVENT, (e) => paint(e.detail));
           box.replaceChildren(...[
-            me.team && h('a', { class: 'btn small ghost', href: url('/admin/'), 'data-admin-link': '' }, 'გუნდი'),
+            me.team && h('a', { class: 'btn small ghost', href: url('/admin/'), 'data-admin-link': '' }, loc.t('chrome.team')),
             bell,
             h('a', { class: 'me', href: url('/profile/') },
               h('span', { class: 'me-name' }, me.name),
-              h('span', { class: 'me-points' }, `${me.points} ქულა`)),
+              h('span', { class: 'me-points' }, loc.t('chrome.points', { n: me.points }))),
           ].filter(Boolean));
         } else {
           // სესია აღარ არის (გასვლა, ვადა): ადრე დახატული სახელი ქრება და „შესვლა“ ბრუნდება.
@@ -399,6 +470,29 @@ const analyticsOn = Boolean(import.meta.env.PUBLIC_POSTHOG_KEY);
   /* შესვლის ნაწილი მარჯვნივაა და თუ ადგილი არ ჰყოფნის, სახელი მოკლდება (…): მენიუ მეორე ხაზზე არ გადადის. */
   .auth { display: flex; order: 2; flex: 0 1 auto; min-width: 0; align-items: center; gap: 12px; margin-left: auto; }
   .auth .btn { flex: none; }
+  /* ენის გადამრთველი: შესვლის მარჯვნივ, მენიუს ღილაკამდე. მიმდინარე ენა ისევეა მონიშნული, როგორც მენიუს მიმდინარე გვერდი. */
+  .langs { display: flex; order: 2; flex: none; gap: 2px; }
+  .langs a { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; min-height: 44px; padding: 0 6px; border: 1px solid transparent; border-radius: 8px; font: 700 12px/1 var(--mono); letter-spacing: 1px; color: var(--muted); }
+  .langs a:hover { color: var(--white); background: #181a20; text-decoration: none; }
+  .langs a[aria-current] { color: var(--white); background: #1c1e25; border-color: #2c303a; }
+  .langs a:focus-visible { outline: 2px solid var(--hot); outline-offset: -4px; }
+  /* ფართო ეკრანზე მენიუ (9 ღილაკამდე), შესვლა და გადამრთველი ერთ ხაზზე უნდა დაეტიოს: შუალედები ოდნავ მჭიდროა
+     და ჩანს მხოლოდ მეორე ენის ბმული (მიმდინარე ენა ისედაც ჩანს გვერდზე). ვიწრო ეკრანზე ორივე ჩანს. */
+  @media (min-width: 1200px) {
+    .top-in { column-gap: 14px; }
+    .top[data-tabs="8"] nav a { padding: 0 6px; }
+    .top[data-tabs="9"] nav a { padding: 0 5px; }
+    .auth { gap: 8px; }
+    .langs a[aria-current] { display: none; }
+  }
+  /* „This page is available in English“: ერთი ხაზი ზედა ზოლის ზემოთ; დახურვის შემდეგ აღარ ჩანს. */
+  .langbar { background: var(--panel2); border-bottom: 1px solid var(--line2); color: var(--text); font-size: 14px; }
+  .langbar-in { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; min-height: 52px; padding-block: 4px; }
+  .langbar p { margin: 0; flex: 1 1 auto; min-width: 0; }
+  .langbar .btn { flex: none; }
+  .langbar-x { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-right: -10px; padding: 0; background: none; border: 0; border-radius: 8px; color: var(--soft); cursor: pointer; }
+  .langbar-x:hover { color: var(--white); background: #232732; }
+  .langbar-x:focus-visible { outline: 2px solid var(--hot); outline-offset: -4px; }
   .auth [hidden] { display: none; }
   .auth[data-pending] { visibility: hidden; } /* სესია არის, სახელი ჯერ არა: „შესვლა“ არ უნდა გაკრთეს */
   .toast { position: fixed; right: 20px; bottom: 20px; z-index: 50; padding: 10px 16px; border-radius: 10px; background: #14261c; border: 1px solid #2c5a3f; color: #6fd99a; font-weight: 700; opacity: 0; transform: translateY(8px); transition: opacity .2s, transform .2s; pointer-events: none; }
@@ -431,6 +525,8 @@ const analyticsOn = Boolean(import.meta.env.PUBLIC_POSTHOG_KEY);
     .auth { gap: 8px; }
     .auth .btn { border-color: transparent; padding: 0 10px; }
     .auth .btn svg { display: none; }
+    .langs { gap: 0; }
+    .langs a { min-width: 32px; padding: 0 4px; }
     .navstrip { position: relative; display: flex; gap: 2px; overflow-x: auto; padding: 6px 10px; border-bottom: 1px solid #22252e; background: #101116; scrollbar-width: none; overscroll-behavior-x: contain; }
     .navstrip::-webkit-scrollbar { display: none; }
     .navstrip a { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 44px; box-sizing: border-box; padding: 0 10px; border: 1px solid transparent; border-radius: 8px; color: var(--soft); font-size: 13px; font-weight: 600; white-space: nowrap; }

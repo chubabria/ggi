@@ -4,17 +4,22 @@
 import { activeGoals, goalProgress } from '../lib/finance.js';
 import { donationView, ZONE_MARKS } from '../lib/donation.js';
 import { url } from '../lib/url.js';
+import { locale, linkTo } from '../i18n/index.js';
 
-const { place = 'header' } = Astro.props;
+// lang: გვერდის ენა (Base გადასცემს). ბრაუზერის სკრიპტის ტექსტი გვერდის data-i18n ბლოკიდანაა (don.*).
+const { place = 'header', lang = 'ka' } = Astro.props;
+const loc = locale(lang);
+const t = loc.t;
 const goal = activeGoals[0];
-const v = goal ? donationView(goal, goalProgress(goal)) : null;
+const v = goal ? donationView(goal, goalProgress(goal), undefined, loc) : null;
+const to = linkTo(lang, '/support/');
 ---
 {v && (
-  <a class:list={['don', v.zone, place]} href={url('/support/')} aria-label={v.aria} data-aria={v.ariaBase} data-donation data-recurring={v.recurring ? '' : undefined} data-deadline={v.deadline || undefined} data-done={v.done ? '' : undefined}>
+  <a class:list={['don', v.zone, place]} href={url(to.href)} hreflang={to.fallback || undefined} aria-label={v.aria} data-aria={v.ariaBase} data-donation data-recurring={v.recurring ? '' : undefined} data-deadline={v.deadline || undefined} data-done={v.done ? '' : undefined}>
     {place === 'footer' && <span class="don-line" aria-hidden="true"><span style={`width:${v.pct}%`}></span></span>}
     <span class="don-in">
-      <span class="don-label"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24"><path fill="currentColor" d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.4.7-1.3 2.2-2.4 4.3-2.4 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg><span>მხარდაჭერა</span></span>
-      <span class="don-goal"><span class="don-pre">მიზანი: </span><b data-don-title>{v.title}</b></span>
+      <span class="don-label"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24"><path fill="currentColor" d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.4.7-1.3 2.2-2.4 4.3-2.4 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg><span>{t('don.label')}</span></span>
+      <span class="don-goal"><span class="don-pre">{t('don.goalPrefix')} </span><b data-don-title>{v.title}</b></span>
       <span class="don-track" aria-hidden="true">
         <span class="don-fill" style={`width:${v.pct}%`}></span>
         {ZONE_MARKS.map((m) => <i style={`left:${m}%`}></i>)}
@@ -26,7 +31,7 @@ const v = goal ? donationView(goal, goalProgress(goal)) : null;
         <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
         <b data-don-until>{v.until}</b><span data-don-left>{v.left && `· ${v.left}`}</span>
       </span>
-      <span class="don-btn">შემოწირე</span>
+      <span class="don-btn">{t('don.cta')}</span>
     </span>
     {place !== 'footer' && <span class="don-line" aria-hidden="true"><span style={`width:${v.pct}%`}></span></span>}
   </a>
@@ -35,13 +40,15 @@ const v = goal ? donationView(goal, goalProgress(goal)) : null;
 <script>
   // „დარჩა N დღე“ ბრაუზერში თავიდან ითვლება: გვერდი შეიძლება რამდენიმე დღის წინ იყოს აწყობილი.
   import { deadlineOf, tbilisiDay, ariaOf } from '../lib/donation.js';
+  import { pageLocale } from '../i18n/client.js';
+  const loc = pageLocale();
   for (const bar of document.querySelectorAll('[data-donation]')) {
     if (bar.hasAttribute('data-done')) continue;
     const recurring = bar.hasAttribute('data-recurring');
-    const when = deadlineOf(recurring ? { type: 'recurring' } : { deadline: bar.dataset.deadline }, tbilisiDay());
+    const when = deadlineOf(recurring ? { type: 'recurring' } : { deadline: bar.dataset.deadline }, tbilisiDay(), loc);
     const date = bar.querySelector('.don-date');
     date.hidden = !when;
-    bar.setAttribute('aria-label', ariaOf(bar.dataset.aria, when));
+    bar.setAttribute('aria-label', ariaOf(bar.dataset.aria, when, loc));
     if (!when) continue;
     bar.querySelector('[data-don-until]').textContent = when.until;
     bar.querySelector('[data-don-left]').textContent = `· ${when.left}`;
