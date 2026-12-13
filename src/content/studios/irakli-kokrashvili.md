@@ -11,7 +11,7 @@ links:
   "Facebook": "https://www.facebook.com/gaming/VRKemono"
   "YouTube": "https://www.youtube.com/@VRKemono"
 logo: "/img/studios/irakli-kokrashvili.webp"
-summary: "VRKemono, MB"
-source: "GGC-ის საჯარო ბაზა (myggc.ge)"
+summary: "ირაკლი კოკრაშვილის სტუდია VRKemono, რომელიც PC-სა და VR-ისთვის ქმნის თამაშებს. Steam-ზე აქვს Realms of Eternity (ადრეული წვდომა, 2020) და Retro Coder 2000 (2026), რომელიც 90-იანების კომპიუტერზე პროგრამირების სიმულატორია და დესკტოპზეც და VR-შიც თამაშდება; სურვაივალ თამაში AB AETERNO ჯერ მზადდება."
+source: "GGC-ის საჯარო ბაზა (myggc.ge); დამატებით საჯარო წყაროები: store.steampowered.com, vrkemono.com"
 added: 2026-12-08
 ---

@@ -16,7 +16,7 @@ links:
   "Discord": "https://discord.gg/WTa8Y5gTeq"
   "TikTok": "https://www.tiktok.com/@madmoastudio"
 logo: "/img/studios/madmoa.webp"
-summary: "თამაშების დეველოპერული და აუთსორს კომპანია."
-source: "GGC-ის საჯარო ბაზა (myggc.ge)"
+summary: "სტუდია, რომელიც თამაშებს ქმნის და აუთსორს მომსახურებას სთავაზობს. Steam-ზე 2027 წლის იანვარში გამოდის მისი 2D მეტროიდვანია Dumbriel: Magnificent Adventure in Hell, რომლის დეველოპერიც და გამომცემელიც MadMoa-ა."
+source: "GGC-ის საჯარო ბაზა (myggc.ge); დამატებით საჯარო წყაროები: store.steampowered.com"
 added: 2026-12-08
 ---

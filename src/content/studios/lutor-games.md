@@ -3,6 +3,7 @@ name: "Lutor Games"
 origin: "georgian"
 kind: "company"
 city: "თბილისი"
+founded: 2024
 size: "1-5"
 focus: ["დეველოპმენტი","აუთსორსი","არტი","თანადეველოპმენტი","PC თამაშები"]
 platforms: ["Windows"]
@@ -19,7 +20,7 @@ links:
   "App Store": "https://apps.apple.com/kz/developer/tornike-khvedelidze/id1807950973"
   "Google Play": "https://play.google.com/store/apps/dev?id=7804188497148664673"
 logo: "/img/studios/lutor-games.webp"
-summary: "ქართული ინდი სტუდია"
-source: "GGC-ის საჯარო ბაზა (myggc.ge)"
+summary: "თბილისური ინდი სტუდია, დაარსებული 2024 წელს. Google Play-ზე აქვს მობილური თამაშები (მაგ. Train Wreck: Rail Rage), ამჟამად კი PC-სთვის ქმნის 1–4 მოთამაშის კოოპერატიულ თამაშს Mountain Rescue: Caucasus. ასევე ამზადებს ასეტებს სხვა დეველოპერებისთვის."
+source: "GGC-ის საჯარო ბაზა (myggc.ge); დამატებით საჯარო წყაროები: lutorgames.com, store.steampowered.com"
 added: 2026-12-08
 ---
