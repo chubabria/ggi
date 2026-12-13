@@ -12,18 +12,22 @@ export function mountSlider(root, views, { interval = SLIDE_MS } = {}) {
   if (!track || !nav || !Array.isArray(views) || !views.length) return null;
 
   for (const v of views) {
-    // ტექსტი მარცხნივ, სურათი (თუ არის) მარჯვნივ; ვიწრო ეკრანზე სურათი ტექსტის ქვემოთ ჩამოდის.
+    // აგებულება იგივეა, რაც პირველ სლაიდზე (index.astro): წარწერა, სათაური, ქვესათაური, ტექსტი, ღილაკები და მარჯვნივ
+    // (ვიწრო ეკრანზე ქვემოთ) ერთი ზომის ხილული ბლოკი. ყველა ნაწილი ყოველთვის არის, ცარიელიც, რომ თავის ადგილზე იდგეს.
     track.append(h('div', { class: `slide${v.image ? ' has-shot' : ''}`, 'data-slide': v.kind, 'data-ref': v.ref },
-      h('div', { class: 'wrap hero-in' },
+      h('div', { class: 'hero-in' },
         h('div', { class: 'hero-text' },
-          h('p', { class: 'hero-kicker' }, h('b', {}, v.name), v.meta ? ` · ${v.meta}` : ''),
+          h('p', { class: 'hero-kicker' }, h('b', {}, v.name)),
           h('h2', { class: 'slide-title' }, v.title),
-          v.text && h('p', { class: 'lead' }, v.text),
+          h('p', { class: 'slide-sub' }, v.meta || ''),
+          h('p', { class: 'lead' }, v.text || ''),
           h('div', { class: 'hero-cta' }, ...v.buttons.map((b, i) => h('a', {
             class: i ? 'btn ghost gb' : 'btn gb gbp', href: b.href, 'data-slide-link': '',
             ...(b.out ? { target: '_blank', rel: 'nofollow ugc noopener noreferrer' } : {}),
           }, b.label)))),
-        v.image && h('div', { class: 'shot' }, h('img', { src: v.image, alt: '', decoding: 'async' })))));
+        v.image
+          ? h('div', { class: 'hero-visual shot' }, h('img', { src: v.image, alt: '', decoding: 'async' }))
+          : h('div', { class: 'hero-visual shot is-blank', 'aria-hidden': 'true' }, h('span', {}, v.name)))));
   }
 
   const slides = [...track.children];

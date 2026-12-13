@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { mockSupabase, review, profile, USER, XSS } from './mock.js';
+import { mockSupabase, review, profile, USER, XSS, ROLLED } from './mock.js';
 
 test.describe('შესვლა', () => {
   test('ელფოსტით: იგზავნება ბმული და ჩანს დასტური', async ({ page }) => {
@@ -173,6 +173,33 @@ test.describe('პროფილი', () => {
     const patch = calls.find((c) => c.table === 'profiles' && c.method === 'PATCH');
     expect(patch.body).toEqual({ display_name: 'ახალი სახელი', username: 'new_name', bio: null });
     expect(patch.query.id).toBe(`eq.${USER.id}`);
+  });
+
+  test('🎲 სახელს ველში სვამს, ყოველ დაჭერაზე ახალს; ინახება მხოლოდ „შენახვა“-ზე', async ({ page }) => {
+    const calls = await mockSupabase(page, { signedIn: true, db });
+    await page.goto('/profile/');
+    const input = page.locator('#display_name');
+    await expect(input).toHaveValue('ტესტერი');
+    const dice = page.getByRole('button', { name: 'შემთხვევითი სახელი' });
+    await dice.click();
+    await expect(input).toHaveValue(ROLLED[0]);
+    await dice.click();
+    await expect(input).toHaveValue(ROLLED[1]);
+    expect(calls.filter((c) => c.table === 'rpc/roll_name')).toHaveLength(2);
+    expect(calls.find((c) => c.table === 'profiles')).toBeUndefined(); // ჯერ არაფერი შენახულა
+    await page.getByRole('button', { name: 'შენახვა' }).click();
+    await expect(page.getByText('შენახულია.')).toBeVisible();
+    const patch = calls.find((c) => c.table === 'profiles' && c.method === 'PATCH');
+    expect(patch.body.display_name).toBe(ROLLED[1]);
+  });
+
+  test('🎲 შეცდომაზე სახელი არ იცვლება და ჩანს ახსნა', async ({ page }) => {
+    await mockSupabase(page, { signedIn: true, db, fail: { 'rpc/roll_name': { status: 400, message: 'failed' } } });
+    await page.goto('/profile/');
+    await expect(page.locator('#display_name')).toHaveValue('ტესტერი');
+    await page.getByRole('button', { name: 'შემთხვევითი სახელი' }).click();
+    await expect(page.getByText('ახალი სახელი ვერ მივიღეთ. სცადე თავიდან.')).toBeVisible();
+    await expect(page.locator('#display_name')).toHaveValue('ტესტერი');
   });
 
   test('დაკავებული სახელი: გასაგები შეცდომა', async ({ page }) => {

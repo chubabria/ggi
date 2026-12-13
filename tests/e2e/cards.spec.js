@@ -448,6 +448,24 @@ test.describe('გუნდის გვერდი: თამაშის ბ�
     await expect(page.locator('[data-my-role]')).toHaveText('მოდერატორი');
     await expect(page.locator('[data-cards-admin]')).toBeHidden();
     expect(rpc(calls, 'staff_cards')).toEqual([]);
+    expect(rpc(calls, 'transfer_status')).toEqual([]);
+  });
+
+  // QA 4.1: ბაზა დამტკიცებისთანავე უშვებს გადატანას; ხაზი აჩვენებს, ჩართულია თუ არა და როდის გაეშვა ბოლოს. ხელით გაშვების ბმული რჩება.
+  test('დამტკიცებისთანავე გადატანის ხაზი: ჩართული, გამორთული, ფუნქცია ჯერ არ არის', async ({ page }) => {
+    const db = adminDb(2, { 'rpc/staff_cards': [], 'rpc/transfer_status': [{ enabled: true, last_dispatch_at: new Date(Date.now() - 5 * 60000).toISOString(), code: 204 }] });
+    await mockSupabase(page, { signedIn: true, db });
+    await page.goto('/admin/#cards');
+    const line = page.locator('[data-transfer-status]');
+    await expect(line).toHaveText('დამტკიცებისთანავე გაშვება ჩართულია. ბოლო ავტომატური გაშვება: 5 წუთის წინ (GitHub-მა მიიღო).');
+    await expect(page.locator('[data-run-import]')).toHaveAttribute('href', /\/actions\/workflows\/cards\.yml$/);
+    db['rpc/transfer_status'] = [{ enabled: false, last_dispatch_at: null, code: null }];
+    await page.reload();
+    await expect(line).toContainText('გამორთულია');
+    delete db['rpc/transfer_status'];
+    await page.reload();
+    await expect(page.locator('[data-card-queue]')).toHaveText('განაცხადი ჯერ არ არის.');
+    await expect(line).toBeHidden();
   });
 
   test('ადმინი ხედავს რიგს: ახალზე ყველა ველი და ყდა, შესწორებაზე მხოლოდ ცვლილება; საკუთარს ვერ წყვეტს', async ({ page }) => {
@@ -507,6 +525,19 @@ test.describe('გუნდის გვერდი: თამაშის ბ�
     await expect(log.locator('[data-log-row="card_reject"]')).toContainText('უარყო თამაშის ბარათი: გეიმერი — Hellven (შესწორება) — მიზეზი: აღწერა რეკლამაა');
     await noXss(page);
     await noOverflow(page);
+  });
+
+  test('სუპერ ადმინი საკუთარ ბარათს თვითონ წყვეტს: ღილაკები ჩანს, გვერდით შენიშვნა', async ({ page }) => {
+    const calls = await mockSupabase(page, { signedIn: true, db: adminDb(3, { 'rpc/staff_cards': [staffCard({ id: S3, user_id: USER.id, username: 'tester', display_name: 'ტესტერი', game_slug: 'own-game', card: card({ name: 'ჩემი თამაში' }) })] }) });
+    await page.goto('/admin/#cards');
+    const own = queue(page, 0);
+    await expect(own.locator('[data-self-ok]')).toHaveText('საკუთარი განაცხადია. სუპერ ადმინი თვითონ წყვეტს; ჟურნალში ცალკე აღინიშნება.');
+    await expect(own).not.toContainText('სხვა ადმინი');
+    await own.locator('[data-approve]').click();
+    await expect.poll(() => args(calls, 'decide_card')).toEqual([{ sid: S3, verdict: 'approved', p_reason: '' }]);
+    await page.goto('/admin/#queue');
+    await expect(page.locator(`[data-queue-item="cards:${S3}"] [data-q-self-ok]`)).toHaveText('საკუთარი განაცხადია. სუპერ ადმინი თვითონ წყვეტს; ჟურნალში ცალკე აღინიშნება.');
+    await expect(page.locator(`[data-queue-item="cards:${S3}"] [data-q-self]`)).toHaveCount(0);
   });
 
   test('დამტკიცებულზე ჩანს, საიტზეა, რიგშია თუ ვერ გადავიდა; გადატანის ხელით გაშვების ბმული', async ({ page }) => {

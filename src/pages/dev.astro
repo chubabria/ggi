@@ -7,6 +7,7 @@ import { allGames, allStudios } from '../lib/content.js';
 import { LIMITS } from '../lib/playtests.js';
 import { NOTE } from '../lib/dev.js';
 import { GENRES, PLATFORMS, STATUS, AI, PRICE, LIMITS as CARD } from '../lib/cards.js';
+import { genreLabel, sortGenres } from '../lib/genres.js';
 import { url } from '../lib/url.js';
 import { kaCompare } from '../lib/ka.js';
 import { SOON } from '../lib/cards.js';
@@ -89,7 +90,7 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
       <label>ჟანრი
         <select name="genre" required>
           <option value="">აირჩიე</option>
-          {GENRES.map((g) => <option value={g}>{g}</option>)}
+          {sortGenres(GENRES).map((g) => <option value={g}>{genreLabel(g)}</option>)}
         </select>
       </label>
       <label>ეტაპი

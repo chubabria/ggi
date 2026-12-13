@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { authError, otpErrorText, otpMessage } from '../../src/lib/auth-errors.js';
+import { authError, authErrorKind, otpErrorText, otpMessage } from '../../src/lib/auth-errors.js';
 
 describe('authError', () => {
   it('Supabase-ის შეცდომა # ან ? ნაწილში', () => {
@@ -15,6 +15,24 @@ describe('authError', () => {
     for (const loc of [{ hash: '', search: '' }, { hash: '#slides', search: '?u=tester' }, { hash: '#access_token=abc&type=magiclink', search: '' }, {}, null, undefined]) {
       expect(authError(loc)).toBe(false);
     }
+  });
+});
+
+describe('authErrorKind', () => {
+  it('მეილის ბმული: link', () => {
+    expect(authErrorKind({ hash: '#error=access_denied&error_code=otp_expired', search: '' })).toBe('link');
+    expect(authErrorKind({ hash: '#error=access_denied', search: '' })).toBe('link');
+    expect(authErrorKind({ hash: '', search: '?e=link' })).toBe('link');
+  });
+  it('Google/Discord-ის შეცდომა: provider (მაგ. Discord-ის დაუდასტურებელი ელფოსტა)', () => {
+    expect(authErrorKind({ hash: '', search: '?error=server_error&error_code=unexpected_failure&error_description=Error+getting+user+email+from+external+provider' })).toBe('provider');
+    expect(authErrorKind({ hash: '#error=access_denied&error_code=provider_email_needs_verification', search: '' })).toBe('provider');
+    expect(authErrorKind({ hash: '', search: '?error=server_error' })).toBe('provider');
+    expect(authErrorKind({ hash: '', search: '?e=provider' })).toBe('provider');
+  });
+  it('შეცდომის გარეშე: null', () => {
+    expect(authErrorKind({ hash: '', search: '?next=%2Fdev%2F' })).toBeNull();
+    expect(authErrorKind(null)).toBeNull();
   });
 });
 

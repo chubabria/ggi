@@ -75,10 +75,10 @@ describe('ვის მიუვა', () => {
   const m = (over = {}) => ({ publisher_id: 'p1', slug: 'demo-quietfox', name: 'Demo Quietfox Publishing', country: 'PL', is_demo: false, delivery: 'account',
     genre_hits: ['Puzzle'], platform_hits: ['pc', 'mobile'], offer_hits: ['marketing'], already_sent: false, will_receive: true, ...over });
   it('სტრიქონი: ინიციალები, რატომ, რას სთავაზობს, დემო და გაგზავნილი', () => {
-    expect(matchRow(m(), 'demo')).toEqual({ id: 'p1', name: 'Demo Quietfox Publishing', initials: 'QP', why: 'Puzzle · PC, Mobile · დემო',
+    expect(matchRow(m(), 'demo')).toEqual({ id: 'p1', name: 'Demo Quietfox Publishing', initials: 'QP', why: 'თავსატეხი · PC, Mobile · დემო',
       offers: 'გთავაზობს: მარკეტინგი', demo: false, sent: false, willReceive: true });
     expect(matchRow(m({ offer_hits: [], is_demo: true, will_receive: false }), 'demo')).toMatchObject({ offers: '', demo: true, willReceive: false });
-    expect(matchRow(m({ already_sent: true, will_receive: false }), '')).toMatchObject({ sent: true, why: 'Puzzle · PC, Mobile' });
+    expect(matchRow(m({ already_sent: true, will_receive: false }), '')).toMatchObject({ sent: true, why: 'თავსატეხი · PC, Mobile' });
   });
   it('ზედა ტექსტი: რამდენს ემთხვევა და რამდენი მიიღებს', () => {
     expect(matchSummary([], 'Hellven')).toEqual({ text: '„Hellven“ ჯერ არავის კრიტერიუმებს არ ემთხვევა. pitch-ი შეინახება და პირველივე დამთხვევაზე გაიგზავნება.', warn: true });

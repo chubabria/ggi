@@ -11,7 +11,8 @@ import StoreIcon from '../../components/StoreIcon.astro';
 import { allGames } from '../../lib/content.js';
 import { statusLabels, fmtDate } from '../../config.js';
 import { url, asset } from '../../lib/url.js';
-import { aiLabels } from '../../lib/facets.js';
+import { aiLabels, priceText } from '../../lib/facets.js';
+import { genreLabel } from '../../lib/genres.js';
 import { statsOf, storeSummary, relatedGames, demoUrl, steamPlaytest, PLAYTEST_MODE, STORE, num, releasedLabel } from '../../lib/stats.js';
 import { estimate, span, usd } from '../../lib/revenue.js';
 import { getEntry } from 'astro:content';
@@ -45,7 +46,7 @@ const shots = [{ thumb: asset(g.image), full: asset(g.image), label: 'ყდა'
 const info = [
   ['გამომცემელი', st?.publisher],
   ['გამოშვების თარიღი', st?.released && releasedLabel(st.released)],
-  ['ჟანრი', g.genre],
+  ['ჟანრი', genreLabel(g.genre)],
   ['პლატფორმა', platforms.join(', ')],
   ['სტატუსი', statusLabels[g.status]],
   ['AI', g.ai && aiLabels[g.ai]],
@@ -55,7 +56,7 @@ const info = [
 <Base title={g.name} description={`${g.name} (${g.developer}). ${g.summary}`} path={`/games/${game.id}/`} image={g.image}>
   <nav class="crumbs" aria-label="ნავიგაციის ბილიკი">
     <a href={url('/games/')}>თამაშები</a><span aria-hidden="true">/</span>
-    <a href={`${url('/games/')}?genre=${encodeURIComponent(g.genre)}`}>{g.genre}</a><span aria-hidden="true">/</span>
+    <a href={`${url('/games/')}?genre=${encodeURIComponent(g.genre)}`}>{genreLabel(g.genre)}</a><span aria-hidden="true">/</span>
     <span aria-current="page">{g.name}</span>
   </nav>
 
@@ -76,7 +77,7 @@ const info = [
     <div class="side">
       <div class="tags">
         <span class:list={['tag', 'dot', { good: released }]}>{statusLabels[g.status]}</span>
-        <span class="tag">{g.genre}</span>
+        <span class="tag">{genreLabel(g.genre)}</span>
         {platforms.map((p) => <span class="tag">{p}</span>)}
         <a class="tag accent" href="#playtest" data-playtest-here hidden>ტესტირება ღიაა</a>
         {isFree && <span class="tag good">უფასო</span>}
@@ -96,7 +97,7 @@ const info = [
           {priceKnown && (
             <div>
               <div class="label">ფასი</div>
-              <div class="price display gn">{isFree ? 'უფასო' : st?.price || 'ფასიანი'}</div>
+              <div class="price display gn">{priceText({ free: isFree, price: st?.price, released })}</div>
             </div>
           )}
           <a class="btn big cta gb gbp" href={g.storeUrl} target="_blank" rel="noopener" data-store-link={game.id}>

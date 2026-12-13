@@ -39,6 +39,19 @@ const SUPABASE_STUB = `
   alter table storage.objects enable row level security;
   grant usage on schema storage to anon, authenticated, service_role;
   grant all on storage.objects, storage.buckets to anon, authenticated, service_role;
+  -- Supabase Vault (საიდუმლოებები): ნამდვილზე დაშიფრულია, ტესტში ჩვეულებრივი ცხრილია. სტუმარს და წევრს წვდომა არ აქვთ.
+  create schema vault;
+  create table vault.secrets (id uuid primary key default gen_random_uuid(), name text unique, secret text, description text not null default '');
+  create view vault.decrypted_secrets as select id, name, description, secret, secret as decrypted_secret from vault.secrets;
+  -- pg_net: ნამდვილი გაფართოება HTTP მოთხოვნას რიგში წერს და ტრანზაქციის შემდეგ გზავნის. ტესტში მხოლოდ ვიწერთ,
+  -- რა გაიგზავნებოდა (net.sent), და პასუხს თვითონ ვდებთ net._http_response-ში.
+  create schema net;
+  create table net.sent (id bigserial primary key, url text, body jsonb, headers jsonb, timeout_milliseconds int);
+  create table net._http_response (id bigint, status_code integer, content text, created timestamptz default now());
+  create function net.http_post(url text, body jsonb default '{}', params jsonb default '{}',
+                                headers jsonb default '{"Content-Type": "application/json"}', timeout_milliseconds integer default 5000)
+    returns bigint language sql as
+    $$ insert into net.sent (url, body, headers, timeout_milliseconds) values (url, body, headers, timeout_milliseconds) returning id $$;
 `;
 
 // as(SERVICE, …) = სერვერის გასაღებით (service_role), როგორც მეილის სკრიპტი.
@@ -74,12 +87,26 @@ export async function createDb({ upTo = null, before = null } = {}) {
   // ადმინი (Supabase-ის პანელი): RLS-ს გვერდს უვლის.
   const admin = (sql, params = []) => db.query(sql, params);
 
-  async function signUp(meta = {}, email = null) {
+  // ნამდვილი რეგისტრაცია: პროფილს ბაზის ტრიგერი ქმნის (019-დან შემთხვევითი სახელით).
+  async function signUpRaw(meta = {}, email = null) {
     const { rows } = await admin('insert into auth.users (raw_user_meta_data, email) values ($1, $2) returning id', [JSON.stringify(meta), email]);
     return rows[0].id;
   }
 
-  return { db, as, admin, signUp };
+  // ტესტების უმეტესობისთვის: სახელი ზუსტად ცნობილი უნდა იყოს. meta-ში name/full_name = სახელი, თითქოს წევრმა თვითონ
+  // ჩაწერა; მის გარეშე სახელი ცარიელია (null). შემთხვევითი სახელის ტესტები signUpRaw-ს იყენებს.
+  let hasFlag = null;
+  async function signUp(meta = {}, email = null) {
+    const id = await signUpRaw(meta, email);
+    const name = meta.full_name ?? meta.name ?? null;
+    const value = name == null ? null : String(name).slice(0, 40);
+    // ძველ ვერსიაზე (upTo, 019-მდე) name_auto სვეტი ჯერ არ არსებობს.
+    hasFlag ??= (await admin(`select 1 from information_schema.columns where table_schema = 'public' and table_name = 'profiles' and column_name = 'name_auto'`)).rows.length > 0;
+    await admin(`update public.profiles set display_name = $2${hasFlag ? ', name_auto = false' : ''} where id = $1`, [id, value]);
+    return id;
+  }
+
+  return { db, as, admin, signUp, signUpRaw };
 }
 
 export const LONG = 'ეს არის საკმარისად გრძელი რევიუ, მინიმუმ ოცდაათი სიმბოლო.';

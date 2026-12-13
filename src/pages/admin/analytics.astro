@@ -130,6 +130,8 @@ import { PERIODS } from '../../lib/insights.js';
 
 <script>
   import { supabase, currentUser } from '../../lib/supabase.js';
+  import { loginHref } from '../../lib/return-to.js';
+  import { base as siteBase } from '../../lib/url.js';
   import { kaDateTime } from '../../lib/ka.js';
   import { h } from '../../lib/dom.js';
   import {
@@ -337,7 +339,7 @@ import { PERIODS } from '../../lib/insights.js';
   if (user) rank = Number((await supabase.rpc('my_rank')).data) || 0;
 
   if (!supabase) state.textContent = 'ანგარიშები ჯერ ჩართული არ არის.';
-  else if (!user) location.replace(root.dataset.loginUrl);
+  else if (!user) location.replace(loginHref(root.dataset.loginUrl, location, siteBase)); // შესვლის შემდეგ აქვე ბრუნდება
   else if (rank < 2) state.textContent = 'ეს გვერდი მხოლოდ ადმინისთვისაა.';
   else {
     $('[data-view-head]').append($('[data-gate] h1'));

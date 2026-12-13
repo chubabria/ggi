@@ -30,7 +30,7 @@ test.describe('pitch: წვდომა', () => {
     await page.goto('/dev/pitch/');
     await expect(page.getByRole('heading', { name: 'გამომცემელს ვეძებ', level: 1 })).toBeVisible();
     await expect(page.locator('[data-pitch] [data-state]')).toHaveText('pitch-ის გასაგზავნად შედი ანგარიშში.');
-    await expect(page.locator('[data-guest] a')).toHaveAttribute('href', /\/login\/$/);
+    await expect(page.locator('[data-guest] a')).toHaveAttribute('href', '/login/?next=%2Fdev%2Fpitch%2F');
     await expect(page.locator('[data-form]')).toBeHidden();
     expect(rpc(calls, 'my_pitchable_games')).toEqual([]);
     await expect(page.locator('.crumbs a')).toHaveAttribute('href', /\/dev\/$/);

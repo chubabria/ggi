@@ -29,7 +29,7 @@ test.describe('პასუხები: წვდომა და ცარი�
     await page.goto('/dev/replies/');
     await expect(page.getByRole('heading', { name: 'პასუხები', level: 1 })).toBeVisible();
     await expect(page.locator('[data-replies] [data-state]')).toHaveText('პასუხების სანახავად შედი ანგარიშში.');
-    await expect(page.locator('[data-guest] a')).toHaveAttribute('href', /\/login\/$/);
+    await expect(page.locator('[data-guest] a')).toHaveAttribute('href', '/login/?next=%2Fdev%2Freplies%2F');
     await expect(page.locator('[data-view]')).toBeHidden();
     expect(rpc(calls, 'my_pitches')).toEqual([]);
   });

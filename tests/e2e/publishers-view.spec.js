@@ -21,7 +21,7 @@ test.describe('გამომცემლის გვერდი', () => {
     await expect(page.locator('[data-about]')).toContainText('small, distinctive PC');
     await expect(page.locator('[data-site-link]')).toHaveText('realfox.example');
     await expect(page.locator('[data-site-link]')).toHaveAttribute('rel', /noopener/);
-    await expect(page.locator('[data-genres] .pub-chip')).toHaveText(['Indie', 'Simulation', 'Strategy']);
+    await expect(page.locator('[data-genres] .pub-chip')).toHaveText(['Indie', 'სიმულაცია', 'Strategy']);
     await expect(page.locator('[data-platforms]')).toHaveText('PC · Console');
     await expect(page.locator('[data-stages]')).toHaveText('დემო / Vertical slice');
     await expect(page.locator('[data-budget]')).toHaveText('$20k–$150k');

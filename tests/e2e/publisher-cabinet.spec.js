@@ -49,7 +49,9 @@ test.describe('კაბინეტი: წვდომა', () => {
     await page.goto('/publishers/cabinet/');
     await expect(page.getByRole('heading', { level: 1, name: 'გამომცემლის კაბინეტი' })).toBeVisible();
     await expect(page.locator('[data-gate]')).toContainText('კაბინეტის სანახავად შედი ანგარიშში.');
-    await expect(page.locator('[data-gate] a')).toHaveAttribute('href', /\/login\/$/);
+    // მოგვიანებით დახატული ბმული: გვერდი მას შეხებისას (ფოკუსი, დაჭერა) ემატება, რომ შესვლის შემდეგ კაბინეტში დაბრუნდეს.
+    await page.locator('[data-gate] a').focus();
+    await expect(page.locator('[data-gate] a')).toHaveAttribute('href', '/login/?next=%2Fpublishers%2Fcabinet%2F');
     await expect(page.locator('[data-deliveries]')).toBeHidden();
     await expect(page.locator('[data-side]')).toBeHidden();
     expect(rpc(calls, 'my_publisher')).toEqual([]);
@@ -220,7 +222,7 @@ test.describe('კაბინეტი: პარამეტრები', () 
     await expect(page.getByLabel('ქვეყანა', { exact: true })).toBeDisabled();
     await expect(page.getByLabel('ქვეყანა', { exact: true })).toHaveValue('პოლონეთი');
     const genres = page.getByRole('group', { name: 'ჟანრები' });
-    await genres.getByLabel('Puzzle', { exact: true }).check();
+    await genres.getByLabel('თავსატეხი', { exact: true }).check();
     await genres.getByLabel('Action', { exact: true }).uncheck();
     await page.getByRole('group', { name: 'პლატფორმები' }).getByLabel('Mobile').check();
     await page.getByLabel('ბიუჯეტი').fill('$50k-მდე');
@@ -238,7 +240,7 @@ test.describe('კაბინეტი: პარამეტრები', () 
     expect(sent.p).not.toHaveProperty('contact_email');
     expect(sent.p).not.toHaveProperty('name');
     expect(sent.p).not.toHaveProperty('country');
-    await expect(page.locator('[data-criteria] li')).toContainText(['Puzzle', 'Mobile', 'თითქმის მზა', '$50k-მდე']);
+    await expect(page.locator('[data-criteria] li')).toContainText(['თავსატეხი', 'Mobile', 'თითქმის მზა', '$50k-მდე']);
     await expect(page.locator('#pc-edit')).toHaveCount(0);
   });
 

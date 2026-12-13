@@ -18,18 +18,21 @@ beforeEach(async () => {
 });
 
 describe('პროფილი', () => {
-  it('რეგისტრაციაზე თავისით იქმნება, სწორი username-ით და არა ადმინად', async () => {
-    const { rows } = await t.admin('select * from public.profiles where id = $1', [alice]);
+  it('რეგისტრაციაზე თავისით იქმნება, სწორი username-ით, შემთხვევითი სახელით (არა Google-ის) და არა ადმინად', async () => {
+    const id = await t.signUpRaw({ full_name: 'Alice Smith' });
+    const { rows } = await t.admin('select * from public.profiles where id = $1', [id]);
     expect(rows).toHaveLength(1);
     expect(rows[0].username).toMatch(/^user_[a-z0-9]{10}$/);
-    expect(rows[0].display_name).toBe('Alice');
+    expect(rows[0].display_name).toMatch(/^[\u10D0-\u10FA]+ [\u10D0-\u10FA]+$/); // 019: „მამაცი მოთამაშე“
+    expect(rows[0].name_auto).toBe(true);
     expect(rows[0].role).toBe('user');
   });
 
-  it('ძალიან გრძელი სახელი 40 სიმბოლოზე იჭრება და რეგისტრაციას არ ტეხს', async () => {
-    const id = await t.signUp({ name: 'x'.repeat(200) });
+  it('ძალიან გრძელი სერვისის სახელი რეგისტრაციას არ ტეხს', async () => {
+    const id = await t.signUpRaw({ name: 'x'.repeat(200) });
     const { rows } = await t.admin('select display_name from public.profiles where id = $1', [id]);
-    expect(rows[0].display_name).toHaveLength(40);
+    expect(rows[0].display_name).not.toContain('x');
+    expect([...rows[0].display_name].length).toBeLessThanOrEqual(40);
   });
 
   it('სტუმარი კითხულობს, მაგრამ ვერ ცვლის', async () => {

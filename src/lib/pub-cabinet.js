@@ -6,6 +6,7 @@ import {
   applyArgs, deliveryTab, isAccepting, labels, stageLabel, todayTbilisi,
 } from './publishers.js';
 import { MONTHS } from './ka.js';
+import { genreLabel, genreLabels, sortGenres } from './genres.js';
 
 const pick = (entry, lang) => (entry ? (lang === 'en' ? entry.en || entry.ka : entry.ka) : '');
 
@@ -176,9 +177,9 @@ export function doneText(answer, result, lang = 'ka') {
   return { ok: false, text: pick(DONE.invalid, lang) };
 }
 
-// „Puzzle, Simulation · PC, Mobile · დემო“ (+ სტუდია თავში, თუ ცნობილია).
+// „თავსატეხი, სიმულაცია · PC, Mobile · დემო“ (ინგლისურზე „Puzzle, Simulation · …“; + სტუდია თავში, თუ ცნობილია).
 export function deliveryMeta(d, { studio = '', lang = 'ka' } = {}) {
-  return [studio, (d?.genres || []).join(', '), labels(d?.platforms, PLATFORMS, lang).join(', '), d?.stage ? stageLabel(d.stage, lang) : '']
+  return [studio, genreLabels(d?.genres, lang).join(', '), labels(d?.platforms, PLATFORMS, lang).join(', '), d?.stage ? stageLabel(d.stage, lang) : '']
     .filter(Boolean).join(' · ');
 }
 export const needLabels = (d, lang = 'ka') => labels(d?.needs, OFFERS, lang);
@@ -209,12 +210,12 @@ export function dayText(ts, now = Date.now(), lang = 'ka') {
 // შეჯამება: ჟანრები, პლატფორმები, სტადიები, შეთავაზებები, ბიუჯეტი (ცარიელი არ ჩანს).
 export function criteriaChips(pub, lang = 'ka') {
   if (!pub) return [];
-  return [...(pub.genres || []), ...labels(pub.platforms, PLATFORMS, lang), ...labels(pub.stages, STAGES, lang),
+  return [...genreLabels(pub.genres, lang), ...labels(pub.platforms, PLATFORMS, lang), ...labels(pub.stages, STAGES, lang),
     ...labels(pub.offers, OFFERS, lang), String(pub.budget ?? '').trim()].filter(Boolean);
 }
 // ფორმის არჩევანი: [{ value, label }].
 export const choices = (lang = 'ka') => ({
-  genres: GENRE_CODES.map((g) => ({ value: g, label: g })),
+  genres: sortGenres(GENRE_CODES, lang).map((g) => ({ value: g, label: genreLabel(g, lang) })),
   platforms: Object.keys(PLATFORMS).map((k) => ({ value: k, label: pick(PLATFORMS[k], lang) })),
   stages: Object.keys(STAGES).map((k) => ({ value: k, label: pick(STAGES[k], lang) })),
   offers: Object.keys(OFFERS).map((k) => ({ value: k, label: pick(OFFERS[k], lang) })),

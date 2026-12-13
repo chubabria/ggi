@@ -2,7 +2,7 @@
 import { url } from '../lib/url.js';
 const { slug } = Astro.props;
 ---
-<section class="reviews" data-reviews data-slug={slug}>
+<section class="reviews" id="reviews" data-reviews data-slug={slug}>
   <div class="ggi-head"><h3>GGI-ის რევიუები</h3><span class="small muted" data-count></span></div>
   <p class="small muted rating" data-rating hidden></p>
 

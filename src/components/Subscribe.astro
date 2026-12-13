@@ -3,6 +3,7 @@
 // სტუმარი წერს მისამართს → მისდის დასადასტურებელი ბმული → ბმულით დაბრუნებისას გამოწერა ირთვება.
 // შესული წევრი ერთი დაჭერით იწერს და აუქმებს. Supabase-ის გარეშე ფორმა გამორთულია და ამას პირდაპირ ამბობს.
 // solo: სოლო დეველოპერის გვერდი („სტუდიის“ ნაცვლად „დეველოპერის“ ვწერთ).
+import { url } from '../lib/url.js';
 const { slug, name, solo = false } = Astro.props;
 const whose = solo ? 'დეველოპერის' : 'სტუდიის';
 ---
@@ -20,6 +21,7 @@ const whose = solo ? 'დეველოპერის' : 'სტუდიი�
         <button class="btn gb gbp" type="submit">გამოწერა</button>
       </div>
       <div class="captcha" data-captcha hidden></div>
+      <p class="small muted sub-acc" data-account-note>მისამართის დადასტურებით GGI-ზე ანგარიშიც შეიქმნება (თუ ჯერ არ გაქვს): <a href={url('/privacy/#subscriptions')}>რას ვინახავთ</a>.</p>
     </form>
     <div data-member hidden>
       <p class="sub-state" data-state></p>
@@ -41,6 +43,7 @@ const whose = solo ? 'დეველოპერის' : 'სტუდიი�
   .sub-row { display: flex; flex-wrap: wrap; gap: 10px; }
   .sub-row input { flex: 1 1 200px; min-width: 0; }
   .captcha { margin-top: 10px; }
+  .sub-act .sub-acc { margin-top: 10px; }
   .sub-state { color: var(--white); font-weight: 600; }
   .msg:empty { display: none; }
   @media (max-width: 520px) { .sub { padding: 20px; } }

@@ -43,7 +43,7 @@ test.describe('ანალიტიკა: წვდომა', () => {
   test('სტუმარი გადადის შესვლაზე და არაფერი იტვირთება', async ({ page }) => {
     const calls = await mockSupabase(page, { db: db(0) });
     await page.goto('/admin/analytics/');
-    await expect(page).toHaveURL(/\/login\/$/);
+    await expect(page).toHaveURL(/\/login\/\?next=%2Fadmin%2Fanalytics%2F$/);
     expect(sent(calls)).toEqual([]);
   });
 

@@ -1,16 +1,28 @@
 ---
 import Base from '../layouts/Base.astro';
 import { url } from '../lib/url.js';
+import { parseProviders, providerName, providerList } from '../lib/providers.js';
+
+// ღილაკები აწყობისას იხატება: რომელი სერვისია ჩართული, PUBLIC_AUTH_PROVIDERS წყვეტს (მაგ. "google,discord").
+const providers = parseProviders(import.meta.env.PUBLIC_AUTH_PROVIDERS);
+const via = providerList(providers);
+// Discord-ის ლოგო (Simple Icons, CC0). ღილაკის სახელი მის ტექსტშია, ამიტომ სურათი ეკრანის მკითხველისთვის დამალულია.
+const DISCORD = 'M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.865-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.74 19.74 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.1 13.1 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 0 1 .078-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.009c.12.099.246.198.373.292a.077.077 0 0 1-.006.127 12.3 12.3 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.363 1.225 1.993a.076.076 0 0 0 .084.028 19.84 19.84 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z';
 ---
 <Base title="შესვლა" path="/login/" description="შედი ან დარეგისტრირდი GGI-ზე: დაწერე რევიუები და დააგროვე ქულები." noCapture>
   <div class="login">
     <h1>შესვლა და რეგისტრაცია</h1>
     <p class="muted">
-      პაროლი არ გჭირდება: ელფოსტაზე მოგივა ბმული. თუ ანგარიში არ გაქვს, პირველივე შესვლაზე შეიქმნება.
+      პაროლი არ გჭირდება: ელფოსტაზე მოგივა ბმული{via && <>, ან შედი {via}</>}. თუ ანგარიში არ გაქვს, პირველივე შესვლაზე შეიქმნება.
     </p>
 
     <p class="panel notice-box" data-link-error role="alert" hidden>
       შესვლის ბმული ვადაგასულია ან უკვე გამოყენებულია. გამოითხოვე ახალი: ჩაწერე ელფოსტა ქვემოთ.
+    </p>
+    {/* Google/Discord-მა შესვლა ვერ დაასრულა: მაგ. ნებართვაზე უარი, ან Discord-ის ანგარიშს ელფოსტა დადასტურებული არ აქვს. */}
+    <p class="panel notice-box" data-provider-error role="alert" hidden>
+      გარე სერვისით შესვლა ვერ დასრულდა. თუ Discord-ით შედიოდი, შეამოწმე, რომ Discord-ში ელფოსტა დადასტურებული გაქვს
+      (User Settings → My Account), და სცადე თავიდან. შეგიძლია ელფოსტით შესვლაც: ჩაწერე ის ქვემოთ.
     </p>
 
     <p class="panel invited" data-invited hidden>
@@ -20,8 +32,15 @@ import { url } from '../lib/url.js';
     <div class="panel gx" data-login>
       <p class="muted" data-off hidden>რეგისტრაცია მალე ჩაირთვება.</p>
       <div data-on hidden>
-        <div class="providers" data-providers></div>
-        <p class="or" data-or hidden>ან ელფოსტით</p>
+        <div class="providers" data-providers hidden={providers.length === 0}>
+          {providers.map((p) => (
+            <button class={`btn ghost gb prov prov-${p}`} type="button" data-provider={p}>
+              {p === 'discord' && <svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d={DISCORD} /></svg>}
+              <span>შესვლა {providerName(p)}-ით</span>
+            </button>
+          ))}
+        </div>
+        <p class="or" data-or hidden={providers.length === 0}>ან ელფოსტით</p>
         <form data-form>
           <div class="field">
             <label for="email">ელფოსტა</label>
@@ -44,7 +63,10 @@ import { url } from '../lib/url.js';
 <style>
   .login { max-width: 460px; }
   .providers { display: grid; gap: 10px; margin-bottom: 16px; }
-  .providers:empty { display: none; }
+  .providers[hidden] { display: none; }
+  .prov { width: 100%; }
+  .prov svg { flex: none; }
+  .prov-discord svg { color: #5865f2; } /* Discord-ის ფერი; ტექსტი საიტის ფერია, კონტრასტისთვის */
   .or { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; color: var(--muted); font-size: .875rem; }
   .or::before, .or::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
   .captcha { margin-bottom: 14px; }
@@ -53,41 +75,39 @@ import { url } from '../lib/url.js';
 </style>
 
 <script>
-  import { supabase, providers, currentUser } from '../lib/supabase.js';
-  import { h } from '../lib/dom.js';
-  import { url } from '../lib/url.js';
+  import { supabase, currentUser } from '../lib/supabase.js';
+  import { base } from '../lib/url.js';
+  import { nextFrom, afterLogin, authRedirect, PARAM } from '../lib/return-to.js';
   import { captcha, CAPTCHA_FAIL } from '../lib/captcha.js';
   import { refFromSearch, storedRef, withRef } from '../lib/invite.js';
-  import { authError, otpMessage } from '../lib/auth-errors.js';
+  import { authErrorKind, otpMessage } from '../lib/auth-errors.js';
 
   const box = document.querySelector('[data-login]');
   const msg = box.querySelector('[data-msg]');
   // მომწვევის კოდი დასაბრუნებელ მისამართსაც მიჰყვება: მეილის ბმული სხვა ბრაუზერში რომ გაიხსნას, არ დაიკარგოს.
   const ref = storedRef() || refFromSearch(location.search); // პირველი მომწვევი რჩება, როგორც captureRef-ში
-  const back = withRef(location.origin + url('/profile/'), ref);
-  const names = { google: 'Google', discord: 'Discord' };
+  // საიდან მოვიდა (?next=, მხოლოდ საიტის გვერდი): მეილის და Google/Discord-ის ბმული შესვლის გვერდზე ამ next-ით ბრუნდება,
+  // აქედან კი სესიის აღმოჩენისთანავე იქ გადადის. next-ის გარეშე პროფილზე, როგორც აქამდე.
+  const next = nextFrom(location.search, base);
+  const back = withRef(authRedirect(location.origin, base, next), ref);
 
   if (!supabase) {
     box.querySelector('[data-off]').hidden = false;
   } else if (await currentUser()) {
-    location.replace(url('/profile/'));
+    location.replace(afterLogin(location.search, base));
   } else {
     box.querySelector('[data-on]').hidden = false;
     // მეილის ბმული ვადაგასულია ან მეორედ გაიხსნა: Supabase შეცდომით აბრუნებს (#error_code=otp_expired) და პროფილის
     // გვერდი აქ ?e=link-ით გადმოამისამართებს. მისამართი სუფთავდება, რომ განახლებაზე შეტყობინება არ დარჩეს.
-    if (authError(location)) {
-      document.querySelector('[data-link-error]').hidden = false;
-      history.replaceState(null, '', location.pathname);
+    const failed = authErrorKind(location);
+    if (failed) {
+      document.querySelector(failed === 'provider' ? '[data-provider-error]' : '[data-link-error]').hidden = false;
+      history.replaceState(null, '', location.pathname + (next ? `?${PARAM}=${encodeURIComponent(next)}` : ''));
     }
     document.querySelector('[data-invited]').hidden = !ref;
-    box.querySelector('[data-providers]').append(
-      ...providers.map((p) =>
-        h('button', {
-          class: 'btn ghost gb', type: 'button',
-          onclick: () => supabase.auth.signInWithOAuth({ provider: p, options: { redirectTo: back } }),
-        }, `შესვლა ${names[p] || p}-ით`)),
-    );
-    box.querySelector('[data-or]').hidden = providers.length === 0;
+    for (const btn of box.querySelectorAll('[data-provider]')) {
+      btn.addEventListener('click', () => supabase.auth.signInWithOAuth({ provider: btn.dataset.provider, options: { redirectTo: back } }));
+    }
     const form = box.querySelector('[data-form]');
     const guard = captcha(box.querySelector('[data-captcha]'), form);
     form.addEventListener('submit', async (e) => {

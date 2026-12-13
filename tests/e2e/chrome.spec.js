@@ -262,6 +262,6 @@ test.describe('მთავარი მენიუ', () => {
     await page.goto('/studios/');
     const login = page.locator('[data-auth]').getByRole('link', { name: 'შესვლა' });
     await expect(login).toBeVisible();
-    await expect(login).toHaveAttribute('href', /\/login\/$/);
+    await expect(login).toHaveAttribute('href', '/login/?next=%2Fstudios%2F'); // შესვლის შემდეგ აქვე ბრუნდება
   });
 });

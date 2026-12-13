@@ -5,6 +5,7 @@ import Base from '../../layouts/Base.astro';
 import releases from '../../data/releases.json';
 import { MONTHS, MONTHS_SHORT } from '../../lib/ka.js';
 import { url } from '../../lib/url.js';
+import { genreLabels } from '../../lib/genres.js';
 
 const dayLabel = (e) => (e.precision === 'month' ? MONTHS[Number(e.date.slice(5, 7)) - 1] : `${Number(e.date.slice(8, 10))} ${MONTHS_SHORT[Number(e.date.slice(5, 7)) - 1]}`);
 const recent = releases.filter((e) => e.released).sort((a, b) => b.date.localeCompare(a.date));
@@ -47,7 +48,7 @@ months.sort((a, b) => a.key.localeCompare(b.key));
             </span>
             <span class="rbody">
               <strong>{e.name}</strong>
-              <span class="rmeta small muted">{[e.genres.slice(0, 2).join(', '), e.developer].filter(Boolean).join(' · ')}</span>
+              <span class="rmeta small muted">{[genreLabels(e.genres.slice(0, 2)).join(', '), e.developer].filter(Boolean).join(' · ')}</span>
               <span class="rfoot small"><span class="muted">{e.platforms.join(' · ')}</span>{e.price && <b>{e.price}</b>}</span>
             </span>
           </a>
@@ -68,7 +69,7 @@ months.sort((a, b) => a.key.localeCompare(b.key));
             </span>
             <span class="rbody">
               <strong>{e.name}</strong>
-              <span class="rmeta small muted">{[e.genres.slice(0, 2).join(', '), e.developer].filter(Boolean).join(' · ')}</span>
+              <span class="rmeta small muted">{[genreLabels(e.genres.slice(0, 2)).join(', '), e.developer].filter(Boolean).join(' · ')}</span>
               <span class="rfoot small"><span class="muted">{e.platforms.join(' · ')}</span>{e.price && <b>{e.price}</b>}</span>
             </span>
           </a>

@@ -5,6 +5,7 @@ import {
   GENRE_CODES, PLATFORMS, STAGES, OFFERS, TABS, ANSWERS, DELIVERY_MODES, LANGS,
   isAccepting, isGeorgian, labels, placeText, originText, budgetText, statusText, numsText, initials, todayTbilisi,
 } from './publishers.js';
+import { genreLabel, genreLabels } from './genres.js';
 
 // ── კატალოგის ფილტრები და მისამართი ─────────────────────────────────────────
 export const EMPTY = { tab: 'all', q: '', genre: '', platform: '', stage: '', offer: '' };
@@ -34,7 +35,7 @@ export function filterSearch(f) {
   const s = sp.toString();
   return s ? `?${s}` : '';
 }
-export const filterLabel = (key, value, lang = 'ka') => (key === 'genre' ? String(value) : labels([value], VOCAB[key], lang)[0]);
+export const filterLabel = (key, value, lang = 'ka') => (key === 'genre' ? genreLabel(value, lang) : labels([value], VOCAB[key], lang)[0]);
 // ჩართული ფილტრების „ჩიპები“ მოხსნის ღილაკისთვის.
 export function filterChips(f) {
   return Object.keys(FILTER_NAMES).filter((k) => f?.[k]).map((k) => {
@@ -76,7 +77,7 @@ export function cardView(p, lang = 'ka', today = todayTbilisi()) {
     geo: isGeorgian(p),
     geoTag: originText(p, lang),
     offers: labels(p?.offers, OFFERS, lang),
-    genres: (Array.isArray(p?.genres) ? p.genres : []).join(', '),
+    genres: genreLabels(p?.genres, lang).join(', '),
     platforms: labels(p?.platforms, PLATFORMS, lang).join(' · '),
     stages: labels(p?.stages, STAGES, lang).join(' / '),
     hasBudget: Boolean(String(p?.budget ?? '').trim()),

@@ -269,6 +269,7 @@ const contentTiles = [
           თუ მალე გინდა, <a href={`${site.repoUrl}/actions/workflows/cards.yml`} target="_blank" rel="noopener noreferrer" data-run-import>გაუშვი ხელით</a> (ღილაკი „Run workflow“).
           დამტკიცებამდე გახსენი ბმული და შეამოწმე:
           თამაში ნამდვილად ამ სტუდიისაა, აღწერა სიმართლეს შეესაბამება და რეკლამა არ არის, ყდა ამ თამაშის სურათია.</p>
+        <p class="small muted" data-transfer-status role="status" hidden></p>
         <div class="list" data-card-queue></div>
       </section>
 
@@ -567,15 +568,17 @@ const contentTiles = [
 
 <script>
   import { supabase, supabaseUrl, currentUser } from '../lib/supabase.js';
+  import { loginHref } from '../lib/return-to.js';
+  import { base as siteBase } from '../lib/url.js';
   import { h, fmtDate } from '../lib/dom.js';
   import { BADGES, POINTS } from '../lib/levels.js';
-  import { ROLE_NAMES, ROLE_RANK, assignableRoles, ACTION_NAMES, describeLog, logSubject } from '../lib/roles.js';
+  import { ROLE_NAMES, ROLE_RANK, assignableRoles, ACTION_NAMES, describeLog, logSubject, canDecideOwn, SELF_OK } from '../lib/roles.js';
   import { KIND_NAMES, KIND_HELP, LEVEL_OPTIONS, rewardArgs, parseCodes, codesError } from '../lib/rewards.js';
   import { REPORT_STATUS, isBuildUrl, minutesText, dayOf, openArgs, editArgs, digest } from '../lib/playtests.js';
   import { CLAIM_STATUS, claimGroups, reasonArg } from '../lib/dev.js';
-  import { KIND as CARD_KIND, CARD_STATUS, PHASE_TEXT, reviewRows, cardGroups, coverUrl, isCardUrl, storeName, cardPhase, importState, failReason } from '../lib/cards.js';
+  import { KIND as CARD_KIND, CARD_STATUS, PHASE_TEXT, reviewRows, cardGroups, coverUrl, isCardUrl, storeName, cardPhase, importState, failReason, transferLine } from '../lib/cards.js';
   import { forgetOpenTests } from '../lib/playtest-tags.js';
-  import { isPostId, queueParts, reasonText } from '../lib/posts.js';
+  import { isPostId, queueParts, reasonText, ago } from '../lib/posts.js';
   import { SPEC, clean, fromForm, aliasesText, changes } from '../lib/agent-settings.js';
   import { kindName as eventKind, queueParts as eventParts, dateRange } from '../lib/events.js';
   import { SLIDE_KINDS, slideArgs, explain as explainSlide } from '../lib/slides.js';
@@ -608,7 +611,7 @@ const contentTiles = [
   }
 
   if (!supabase) state.textContent = 'ანგარიშები ჯერ ჩართული არ არის.';
-  else if (!user) location.replace(root.dataset.loginUrl);
+  else if (!user) location.replace(loginHref(root.dataset.loginUrl, location, siteBase)); // შესვლის შემდეგ აქვე ბრუნდება
   else if (rank < 1) state.textContent = 'ეს გვერდი მხოლოდ GGI-ის გუნდისთვისაა.';
   else {
     state.hidden = true;
@@ -790,6 +793,7 @@ const contentTiles = [
         v.matchLead && matchBox(it),
         v.check && h('p', { class: 'q-check', 'data-q-check': '' }, h('b', {}, `${v.check.label} `), v.check.text),
         v.note && h('p', { class: 'q-note' }, v.note),
+        v.selfOk && h('p', { class: 'q-note', 'data-q-self-ok': '' }, v.selfOk),
         v.self ? h('p', { class: 'q-note', 'data-q-self': '' }, v.self) : actions,
         msg);
     }
@@ -1383,7 +1387,8 @@ const contentTiles = [
             who: { text: c.display_name || c.username, href: `${root.dataset.profileUrl}?u=${encodeURIComponent(c.username)}` },
             where: { text: studioName(c.studio_slug), href: `${devBox.dataset.studiosUrl}${encodeURIComponent(c.studio_slug)}/` },
             meta: mine.length ? `თამაშები (${mine.length}): ${mine.join(', ')}` : 'ამ სტუდიას კატალოგში თამაში არ აქვს.', body: c.note,
-            self: c.user_id === user.id ? 'საკუთარ მოთხოვნას სხვა ადმინი განიხილავს.' : '',
+            self: c.user_id === user.id && !canDecideOwn(rank) ? 'საკუთარ მოთხოვნას სხვა ადმინი განიხილავს.' : '',
+            selfOk: c.user_id === user.id && canDecideOwn(rank) ? SELF_OK : '',
           },
           // დამტკიცებამდე თამაშების სიას კიდევ ერთხელ ვაგზავნით: უფლება სწორ თამაშებზე უნდა გაიცეს.
           ok: { label: 'დამტკიცება', done: 'დამტკიცდა', run: async () => ((await syncCatalog()) ? rule(c, 'approved') : { error: { message: 'bad catalog' } }) },
@@ -1391,7 +1396,9 @@ const contentTiles = [
         };
       }));
       const card = (c) => {
-        const self = c.user_id === user.id;
+        // საკუთარ მოთხოვნას სუპერ ადმინი თვითონ წყვეტს (020); დანარჩენ გუნდს ღილაკები არ უჩანს.
+        const self = c.user_id === user.id && !canDecideOwn(rank);
+        const selfOk = c.user_id === user.id && canDecideOwn(rank) && (c.status === 'pending' || c.status === 'approved');
         const msg = h('p', { class: 'msg', role: 'status' });
         const mine = gamesOf(c.studio_slug);
         const parts = [
@@ -1403,6 +1410,7 @@ const contentTiles = [
           h('p', { class: 'pre' }, c.note),
           h('p', { class: 'small muted' }, mine.length ? `თამაშები (${mine.length}): ${mine.join(', ')}` : 'ამ სტუდიას კატალოგში თამაში არ აქვს.'),
           c.reason && h('p', { class: 'small' }, `მიზეზი: ${c.reason}`),
+          selfOk && h('p', { class: 'small muted', 'data-self-ok': '' }, SELF_OK),
         ];
         if (self && c.status !== 'rejected' && c.status !== 'revoked') parts.push(h('p', { class: 'small muted' }, 'საკუთარ მოთხოვნას სხვა ადმინი განიხილავს.'));
         else if (c.status === 'pending' || c.status === 'approved') {
@@ -1437,12 +1445,22 @@ const contentTiles = [
     const cardBox = $('[data-cards-admin]');
     let cardCatalog = null; // კატალოგის ახლანდელი ბარათები: შესწორებას ამას ვადარებთ
     let cardImports = null; // რა გადაიტანა და რა გამოტოვა გადამტანმა სკრიპტმა
+    // დამტკიცებისთანავე გადატანა (მიგრაცია 021): ჩართულია თუ არა და როდის გაეშვა ბოლოს. შეცდომაზე ხაზი უბრალოდ არ ჩანს.
+    async function loadTransfer() {
+      const line = $('[data-transfer-status]');
+      const { data, error } = await supabase.rpc('transfer_status');
+      const st = !error && Array.isArray(data) ? data[0] : null;
+      const at = st?.last_dispatch_at;
+      line.textContent = transferLine(st, at ? ago(at) || fmtDate(at) : '');
+      line.hidden = !line.textContent;
+    }
     async function loadCards() {
       const box = $('[data-card-queue]');
       if (!cardCatalog) {
         try { const res = await fetch(cardBox.dataset.cardsUrl); if (res.ok) cardCatalog = await res.json(); } catch { /* შედარების გარეშე: ყველა ველი ჩანს */ }
         try { const res = await fetch(cardBox.dataset.importedUrl); if (res.ok) cardImports = importState(await res.json()); } catch { /* ეტაპი შედარებით დადგინდება */ }
       }
+      loadTransfer().catch(() => {});
       const { data, error } = await supabase.rpc('staff_cards');
       if (error || !Array.isArray(data)) { setQueue('cards', null); return box.replaceChildren(h('p', { class: 'msg err' }, FAIL)); }
       const again = () => Promise.all([loadCards(), loadLog()]);
@@ -1466,7 +1484,8 @@ const contentTiles = [
             diff: rows.map((d) => ({ label: d.label, text: edit && live ? `${d.from || '—'} → ${d.to || '—'}` : d.to })),
             link: isCardUrl(store) ? { text: 'გახსენი ბმული', href: store } : null,
             note: isCardUrl(store) ? `ღილაკზე დაიწერება: ${storeName(store)}` : '',
-            self: x.user_id === user.id ? 'საკუთარ განაცხადს სხვა ადმინი განიხილავს.' : '',
+            self: x.user_id === user.id && !canDecideOwn(rank) ? 'საკუთარ განაცხადს სხვა ადმინი განიხილავს.' : '',
+            selfOk: x.user_id === user.id && canDecideOwn(rank) ? SELF_OK : '',
           },
           // დამტკიცებამდე თამაშების სიას კიდევ ერთხელ ვაგზავნით: ბაზა ამოწმებს, რომ მისამართი თავისუფალია და თამაში ისევ ამ სტუდიისაა.
           ok: { label: 'დამტკიცება', done: 'დამტკიცდა', run: async () => ((await syncCatalog()) ? rule(x, 'approved') : { error: { message: 'bad catalog' } }) },
@@ -1474,7 +1493,7 @@ const contentTiles = [
         };
       }));
       const item = (s) => {
-        const self = s.user_id === user.id;
+        const self = s.user_id === user.id && !canDecideOwn(rank);
         const msg = h('p', { class: 'msg', role: 'status' });
         const live = cardCatalog && Object.hasOwn(cardCatalog, s.game_slug) ? cardCatalog[s.game_slug] : null;
         const rows = reviewRows(s, live);
@@ -1504,6 +1523,7 @@ const contentTiles = [
         ];
         if (s.status === 'pending' && self) parts.push(h('p', { class: 'small muted' }, 'საკუთარ განაცხადს სხვა ადმინი განიხილავს.'));
         else if (s.status === 'pending') {
+          if (s.user_id === user.id) parts.push(h('p', { class: 'small muted', 'data-self-ok': '' }, SELF_OK));
           const why = h('input', { name: 'reason', maxlength: cardBox.dataset.reasonMax, 'aria-label': 'მიზეზი', placeholder: 'უარის მიზეზი (დეველოპერი დაინახავს)' });
           const yes = h('button', { class: 'btn', type: 'button', 'data-approve': '' }, 'დამტკიცება');
           // დამტკიცებამდე თამაშების სიას კიდევ ერთხელ ვაგზავნით: ბაზა ამოწმებს, რომ მისამართი თავისუფალია და თამაში ისევ ამ სტუდიისაა.
@@ -1596,7 +1616,7 @@ const contentTiles = [
       const again = () => Promise.all([loadPublishers(), loadLog()]);
       setQueue('publishers', data.filter((p) => p.status === 'pending').map((p) => ({
         key: `publishers:${p.id}`, kind: 'publishers', at: p.created_at, after: again,
-        view: publisherView(p, { me: user.id }),
+        view: publisherView(p, { me: user.id, rank }),
         ok: { label: 'დამტკიცება', done: 'დამტკიცდა', run: () => pubApi.decidePublisher(p.id, 'approved') },
         no: { label: 'უარი მიზეზით', done: 'უარყოფილია', reason: { label: 'უარის მიზეზი', max: 300, check: reasonArg }, run: (why) => pubApi.decidePublisher(p.id, 'rejected', why) },
       })));
@@ -1668,7 +1688,7 @@ const contentTiles = [
         const exclude = pitchExclude.get(x.id);
         return {
           key: `pitches:${x.id}`, kind: 'pitches', at: x.updated_at || x.created_at, after: again, exclude,
-          view: { ...pitchView(x, { gameName, studioName, gamesUrl: root.dataset.gamesUrl, profileUrl: root.dataset.profileUrl, me: user.id }), matches: matchRows(x.matches) },
+          view: { ...pitchView(x, { gameName, studioName, gamesUrl: root.dataset.gamesUrl, profileUrl: root.dataset.profileUrl, me: user.id, rank }), matches: matchRows(x.matches) },
           ok: { label: 'დამტკიცება და გაგზავნა', done: pitchDone, run: () => pubApi.decidePitch(x.id, 'approved', '', excludeArg(x, exclude)) },
           no: { label: 'დაბრუნება შენიშვნით', done: 'დაბრუნდა შენიშვნით',
             reason: { label: 'შენიშვნა დეველოპერს', placeholder: 'შენიშვნა დეველოპერს: რა გასასწორებელია (მაგ. deck ძველ ბილდზეა).', max: 600, multiline: true, check: noteArg },

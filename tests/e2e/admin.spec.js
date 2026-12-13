@@ -30,7 +30,7 @@ test.describe('გუნდის გვერდი: წვდომა', () =>
   test('სტუმარი გადადის შესვლაზე', async ({ page }) => {
     await mockSupabase(page);
     await page.goto('/admin/');
-    await expect(page).toHaveURL(/\/login\/$/);
+    await expect(page).toHaveURL(/\/login\/\?next=%2Fadmin%2F$/);
   });
 
   test('ჩვეულებრივი წევრი ვერაფერს ხედავს და ზედა ზოლში ბმული არ აქვს', async ({ page }) => {

@@ -12,7 +12,7 @@ test.describe('რევიუები — სტუმარი', () => {
     await expect(page.locator('article.review')).toHaveCount(2);
     await expect(page.getByText('მოთამაშეების შეფასება: 4.5 / 5 (2 რევიუ)')).toBeVisible();
     await expect(formOf(page)).toBeHidden();
-    await expect(page.locator('[data-reviews]').getByRole('link', { name: 'შედი ანგარიშში' })).toHaveAttribute('href', '/login/');
+    await expect(page.locator('[data-reviews]').getByRole('link', { name: 'შედი ანგარიშში' })).toHaveAttribute('href', /^\/login\/(\?next=%2Fgames%2Fhellven%2F)?$/); // შეხებისას გვერდს ემატება (auth-return.spec.js)
     await expect(page.locator('.vote').first()).toBeDisabled();
     await expect(page.locator('article.review').nth(1).getByRole('link', { name: 'second' })).toHaveAttribute('href', '/profile/?u=second');
   });

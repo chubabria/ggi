@@ -3,6 +3,7 @@
 import { url, asset } from '../lib/url.js';
 import { statusLabels } from '../config.js';
 import { aiLabels } from '../lib/facets.js';
+import { genreLabel } from '../lib/genres.js';
 import { statsOf, ratingLabel, ratingTone, demoUrl, steamPlaytest } from '../lib/stats.js';
 const { game, compact = false } = Astro.props;
 const g = game.data;
@@ -23,7 +24,7 @@ const plats = g.platforms.length > 3 ? [...g.platforms.slice(0, 3), `+${g.platfo
   </span>
   <span class="body">
     <strong class="ttl">{g.name}</strong>
-    <span class="meta">{g.developer} · {g.genre}</span>
+    <span class="meta">{g.developer} · {genreLabel(g.genre)}</span>
     {!compact && (
       <span class="chips">
         {plats.map((p) => <span class="chip">{p}</span>)}

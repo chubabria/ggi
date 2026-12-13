@@ -77,6 +77,7 @@ const check = '<path d="M5 12.5l4.5 4.5L19 7.5"/>';
   import { publishersApi, PLATFORMS, STAGES, OFFERS, labels } from '../../lib/publishers.js';
   import { cardView, isPubSlug, safeSite, siteHost, gameFits } from '../../lib/publisher-view.js';
   import { h } from '../../lib/dom.js';
+  import { genreLabels } from '../../lib/genres.js';
 
   const root = document.querySelector('[data-pub]');
   if (root) {
@@ -128,7 +129,7 @@ const check = '<path d="M5 12.5l4.5 4.5L19 7.5"/>';
           a.textContent = siteHost(site) || site;
           $('[data-site]').hidden = false;
         }
-        fill('[data-genres]', chips(Array.isArray(p.genres) ? p.genres : []));
+        fill('[data-genres]', chips(genreLabels(p.genres)));
         fill('[data-platforms]', labels(p.platforms, PLATFORMS).join(' · '));
         fill('[data-stages]', labels(p.stages, STAGES).join(' / '));
         fill('[data-budget]', v.hasBudget ? String(p.budget).trim() : '', v.budget);
@@ -150,7 +151,7 @@ const check = '<path d="M5 12.5l4.5 4.5L19 7.5"/>';
           if (fit.length) {
             const name = (s) => (Object.hasOwn(names, s) && names[s]) || s;
             $('[data-match-lead]').textContent = 'ემთხვევა შენს თამაშს:';
-            $('[data-match-detail]').textContent = fit.map((g) => [name(g.game_slug), (g.genres || []).join(', ')].filter(Boolean).join(' · ')).join('; ');
+            $('[data-match-detail]').textContent = fit.map((g) => [name(g.game_slug), genreLabels(g.genres).join(', ')].filter(Boolean).join(' · ')).join('; ');
           }
         }
       }

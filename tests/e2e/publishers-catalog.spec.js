@@ -34,7 +34,7 @@ test.describe('გამომცემლების კატალოგი'
     await expect(rk.locator('.pub-card-place')).toContainText('საქართველო, ბათუმი');
     await expect(rk.locator('.pub-geo')).toHaveText('ქართული');
     await expect(rk.locator('.pub-chip')).toHaveText(['დაფინანსება', 'QA']);
-    await expect(rk.locator('.pub-crit')).toContainText('ჟანრი: Action, Horror');
+    await expect(rk.locator('.pub-crit')).toContainText('ჟანრი: Action, საშინელება');
     await expect(rk.locator('.pub-crit')).toContainText('სტადია: პროტოტიპი / დემო');
     await expect(rk.locator('.pub-budget')).toHaveText('₾5 000-მდე');
     await expect(rk.locator('.pub-how')).toHaveText('მეილით');
@@ -75,7 +75,7 @@ test.describe('გამომცემლების კატალოგი'
     expect(await names(page)).toEqual(['Demo Mtsvane Kva Games']);
     await expect(page).toHaveURL(/genre=Puzzle/);
     await expect(page).toHaveURL(/stage=nearly_done/);
-    await expect(page.locator('.pub-fchip')).toHaveText([/Puzzle/, /თითქმის მზა/]);
+    await expect(page.locator('.pub-fchip')).toHaveText([/თავსატეხი/, /თითქმის მზა/]);
     // ჩიპით მოხსნა
     await page.getByRole('button', { name: 'სტადია: თითქმის მზა — მოხსნა' }).click();
     await expect(cards(page)).toHaveCount(2);

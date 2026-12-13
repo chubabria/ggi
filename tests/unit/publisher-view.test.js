@@ -29,7 +29,7 @@ describe('ფილტრები და მისამართი', () => {
   });
   it('ჩიპები ქართული წარწერით, რიცხვი და „რამე ჩართულია“', () => {
     const f = { ...EMPTY, genre: 'Puzzle', stage: 'nearly_done', offer: 'funding' };
-    expect(filterChips(f).map((c) => c.label)).toEqual(['Puzzle', 'თითქმის მზა', 'დაფინანსება']);
+    expect(filterChips(f).map((c) => c.label)).toEqual(['თავსატეხი', 'თითქმის მზა', 'დაფინანსება']);
     expect(filterChips(f)[1].aria).toBe('სტადია: თითქმის მზა — მოხსნა');
     expect(filterCount({ ...f, q: 'a' })).toBe(4);
     expect(anyActive(EMPTY)).toBe(false);
@@ -43,7 +43,7 @@ describe('ბარათი', () => {
     const v = cardView(PUB({ country: 'GE', city: 'Batumi', delivery: 'account', budget: '₾5 000-მდე', is_demo: true, name: 'Demo Rkinis Kari' }), 'ka', TODAY);
     expect(v).toMatchObject({
       slug: 'realfox', name: 'Demo Rkinis Kari', initials: 'RK', demo: true, place: 'საქართველო, ბათუმი', geo: true, geoTag: 'ქართული',
-      offers: ['მარკეტინგი', 'QA'], genres: 'Puzzle, Strategy', platforms: 'PC', stages: 'დემო', hasBudget: true, budget: '₾5 000-მდე',
+      offers: ['მარკეტინგი', 'QA'], genres: 'თავსატეხი, Strategy', platforms: 'PC', stages: 'დემო', hasBudget: true, budget: '₾5 000-მდე',
       open: true, status: 'იღებს pitch-ებს', how: 'ანგარიშით', nums: 'გამოცემული: 4 · პასუხი ~7 დღეში',
     });
     expect(TONES).toContainEqual(v.tone);
