@@ -12,7 +12,7 @@ links:
   "X": "https://x.com/ZambaraStudio"
   "YouTube": "https://www.youtube.com/@zambarastudio"
 logo: "/img/studios/zambara-studio.webp"
-summary: "ინდი სტუდია"
-source: "GGC-ის საჯარო ბაზა (myggc.ge)"
+summary: "ინდი სტუდია, რომელიც ქმნის სათავგადასავლო თამაშს Mother Dear: მოთამაშე ირმის როლშია და მამის ბავშვობის ისტორიას მიჰყვება, რომელსაც ის ქალიშვილს უყვება. თამაში Steam-ზე გამოსვლას ელოდება."
+source: "GGC-ის საჯარო ბაზა (myggc.ge); დამატებით საჯარო წყაროები: store.steampowered.com, zambara.studio"
 added: 2026-12-08
 ---

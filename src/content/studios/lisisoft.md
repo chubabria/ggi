@@ -13,7 +13,7 @@ links:
   "Discord": "https://discord.gg/cJu4SVVtDx"
   "Steam": "https://store.steampowered.com/developer/lisisoft"
 logo: "/img/studios/lisisoft.webp"
-summary: "ქართული ინდი სტუდია"
-source: "GGC-ის საჯარო ბაზა (myggc.ge)"
+summary: "ინდი სტუდია, რომელიც PC-სთვის ქმნის თამაშებს. Steam-ზე გამოშვებული აქვს როგლაიტები Gnomber (2024), Glass Cannon (2025) და Queue Queen (2026), ასევე პლატფორმერი Man Pit (2024)."
+source: "GGC-ის საჯარო ბაზა (myggc.ge); დამატებით საჯარო წყაროები: store.steampowered.com, lisisoft.ge"
 added: 2026-12-08
 ---
