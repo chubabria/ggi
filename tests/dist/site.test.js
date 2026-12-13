@@ -19,9 +19,10 @@ if (!fs.existsSync(path.join(dist, 'index.html'))) throw new Error('dist/ არ
 
 const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true })
   .flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]));
+// ქართული გვერდები. ინგლისური ვერსია (/en/…) ცალკე მოწმდება: tests/dist/i18n.test.js (იგივე წესები ინგლისური ტექსტით).
 const pages = walk(dist).filter((f) => f.endsWith('.html')).map((file) => ({
   file, rel: path.relative(dist, file).replace(/\\/g, '/'), html: fs.readFileSync(file, 'utf8'),
-}));
+})).filter((p) => !p.rel.startsWith('en/'));
 const attrs = (html, re) => [...html.matchAll(re)].map((m) => m[1].replace(/&amp;/g, '&'));
 
 function resolves(href) {
