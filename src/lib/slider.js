@@ -1,12 +1,15 @@
 // მთავარი გვერდის სლაიდერი (მხოლოდ ბრაუზერში). პირველი სლაიდი გვერდში უკვე დევს (მუდმივი ბანერი);
 // აქ ემატება დანარჩენი და ჩნდება ისრები, მთვლელი, ზოლები და პაუზა. ტექსტი მხოლოდ textContent-ით იწერება (h).
 import { h } from './dom.js';
+import { KA } from '../i18n/ka-default.js';
 
 export const SLIDE_MS = 7000;
 
 // views = slideView-ის შედეგები (src/lib/slides.js). root = <section data-slider>, რომელშიც არის [data-slides] და [data-slider-nav].
 // აბრუნებს { go, next, prev, stop } ან null, თუ დასამატებელი არაფერია.
-export function mountSlider(root, views, { interval = SLIDE_MS } = {}) {
+// loc = { lang, t }: ღილაკების და ეკრანის წამკითხველის ტექსტი (ბრაუზერში pageLocale(), src/i18n/client.js).
+export function mountSlider(root, views, { interval = SLIDE_MS, loc = KA } = {}) {
+  const { t } = loc;
   const track = root?.querySelector('[data-slides]');
   const nav = root?.querySelector('[data-slider-nav]');
   if (!track || !nav || !Array.isArray(views) || !views.length) return null;
@@ -39,11 +42,11 @@ export function mountSlider(root, views, { interval = SLIDE_MS } = {}) {
   const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const count = h('span', { class: 'count', 'data-slider-count': '', 'aria-live': 'off' });
-  const bars = slides.map((_, i) => h('button', { class: 'bar', type: 'button', 'aria-label': `სლაიდი ${i + 1} / ${total}`, 'data-slider-bar': '', onclick: () => { go(i); restart(); } }));
+  const bars = slides.map((_, i) => h('button', { class: 'bar', type: 'button', 'aria-label': t('slider.goTo', { i: i + 1, total }), 'data-slider-bar': '', onclick: () => { go(i); restart(); } }));
   const toggle = h('button', { class: 'arrow pause gb', type: 'button', 'data-slider-pause': '', onclick: () => { paused = !paused; sync(); restart(); } });
   nav.replaceChildren(
-    h('button', { class: 'arrow gb', type: 'button', 'aria-label': 'წინა სლაიდი', 'data-slider-prev': '', onclick: () => { go(at - 1); restart(); } }, '←'),
-    h('button', { class: 'arrow gb', type: 'button', 'aria-label': 'შემდეგი სლაიდი', 'data-slider-next': '', onclick: () => { go(at + 1); restart(); } }, '→'),
+    h('button', { class: 'arrow gb', type: 'button', 'aria-label': t('slider.prev'), 'data-slider-prev': '', onclick: () => { go(at - 1); restart(); } }, '←'),
+    h('button', { class: 'arrow gb', type: 'button', 'aria-label': t('slider.next'), 'data-slider-next': '', onclick: () => { go(at + 1); restart(); } }, '→'),
     h('span', { class: 'bars' }, ...bars),
     count,
     calm ? null : toggle);
@@ -54,8 +57,8 @@ export function mountSlider(root, views, { interval = SLIDE_MS } = {}) {
       s.classList.toggle('is-on', on);
       s.inert = !on;
       s.setAttribute('role', 'group');
-      s.setAttribute('aria-roledescription', 'სლაიდი');
-      s.setAttribute('aria-label', `${i + 1} / ${total}`);
+      s.setAttribute('aria-roledescription', t('slider.slide'));
+      s.setAttribute('aria-label', t('slider.position', { i: i + 1, total }));
       if (on) s.removeAttribute('aria-hidden');
       else s.setAttribute('aria-hidden', 'true');
     });
@@ -64,9 +67,9 @@ export function mountSlider(root, views, { interval = SLIDE_MS } = {}) {
       if (i === at) b.setAttribute('aria-current', 'true');
       else b.removeAttribute('aria-current');
     });
-    count.textContent = `${at + 1} / ${total}`;
+    count.textContent = t('slider.position', { i: at + 1, total });
     toggle.textContent = paused ? '▶' : '❚❚';
-    toggle.setAttribute('aria-label', paused ? 'სლაიდების გაშვება' : 'სლაიდების გაჩერება');
+    toggle.setAttribute('aria-label', t(paused ? 'slider.play' : 'slider.pause'));
     root.dataset.sliderAt = String(at);
   }
   function go(i) {
@@ -103,8 +106,8 @@ export function mountSlider(root, views, { interval = SLIDE_MS } = {}) {
   }, { passive: true });
 
   root.setAttribute('role', 'region');
-  root.setAttribute('aria-roledescription', 'კარუსელი');
-  root.setAttribute('aria-label', 'მთავარი ამბები');
+  root.setAttribute('aria-roledescription', t('slider.carousel'));
+  root.setAttribute('aria-label', t('slider.region'));
   root.classList.add('has-nav');
   nav.hidden = false;
   sync();

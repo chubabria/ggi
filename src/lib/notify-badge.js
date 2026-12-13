@@ -5,6 +5,8 @@
 // შეტყობინებების გვერდი წაკითხვის შემდეგ window-ზე უშვებს UNREAD_EVENT-ს ({ detail: ახალი რიცხვი }), რომ ნიშანი
 // გვერდის გადატვირთვის გარეშე განახლდეს: window.addEventListener(UNREAD_EVENT, (e) => show(e.detail)).
 
+import { KA } from '../i18n/ka-default.js';
+
 export const UNREAD_EVENT = 'ggi:unread';
 
 export async function unreadCount(client) {
@@ -24,9 +26,10 @@ export const badgeText = (n) => {
   return k === 0 ? '' : k > 99 ? '99+' : String(k);
 };
 // ეკრანის მკითხველისთვის: „შეტყობინებები, 3 წაუკითხავი“.
-export const badgeLabel = (n) => {
+// loc = { lang, t } (src/i18n); მის გარეშე ქართულია.
+export const badgeLabel = (n, loc = KA) => {
   const k = Math.max(0, Math.floor(Number(n) || 0));
-  return k ? `შეტყობინებები, ${k} წაუკითხავი` : 'შეტყობინებები';
+  return k ? loc.t('chrome.bellUnread', { n: k }) : loc.t('chrome.bell');
 };
 
 export function announceUnread(n) {

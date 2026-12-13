@@ -4,6 +4,9 @@
 import { KINDS as POST_KINDS, isPostId } from './posts.js';
 import { genreLabel } from './genres.js';
 import { dateRange, mediaUrl, ticketOf, isOver, todayTbilisi, fmtDay } from './events.js';
+import { KA } from '../i18n/ka-default.js';
+import { localized } from '../i18n/core.js';
+import { formatDate } from '../i18n/format.js';
 
 // გასაღებები იგივეა, რაც ბაზაში.
 export const SLIDE_KINDS = { news: 'სიახლე', game: 'თამაში', event: 'ივენთი', post: 'პოსტი' };
@@ -34,40 +37,45 @@ const own = (map, key) => (map && typeof map === 'object' && Object.hasOwn(map, 
 
 // ბაზის სტრიქონი (home_slide_list) → სლაიდი, ან null, თუ საჩვენებელი არაფერია.
 // catalog = /news/slides.json-ის შიგთავსი; urls = { news, games, event, post }; today = დღეს თბილისის დროით.
-export function slideView(row, { catalog = null, urls, supabaseUrl = '', today = todayTbilisi() }) {
+// loc = { lang, t } (src/i18n; მის გარეშე ქართულია): წარწერები, ღილაკები, თარიღი და თამაშის ინგლისური აღწერა.
+export function slideView(row, { catalog = null, urls, supabaseUrl = '', today = todayTbilisi(), loc = KA }) {
+  const { t, lang } = loc;
+  const day = (d) => (lang === 'ka' ? fmtDay(d) : /^\d{4}-\d{2}-\d{2}$/.test(d || '') ? formatDate(`${d}T00:00:00Z`, lang, { utc: true }) : '');
+  const range = (e) => (lang === 'ka' ? dateRange(e) : e?.ends_on && e.ends_on !== e.starts_on ? `${day(e.starts_on)} – ${day(e.ends_on)}` : day(e?.starts_on));
   const kind = row?.kind;
   const ref = row?.ref;
   if (!isSlideKind(kind) || !isSlideRef(kind, ref)) return null;
-  const base = { kind, ref, name: SLIDE_KINDS[kind], image: null };
+  const base = { kind, ref, name: t(`slide.kind.${kind}`), image: null };
   if (kind === 'news') {
     const n = own(catalog?.news, ref);
     if (!n || !str(n.title)) return null;
-    return { ...base, meta: fmtDay(n.date), title: str(n.title), text: clip(n.summary), buttons: [{ label: 'წაიკითხე', href: `${urls.news}${ref}/` }] };
+    // სიახლის თარგმანი (titleEn, summaryEn) ეტაპი 4-ში ემატება; მანამდე ორიგინალი ჩანს.
+    return { ...base, meta: day(n.date), title: str(localized(n, 'title', lang)), text: clip(localized(n, 'summary', lang)), buttons: [{ label: t('slide.read'), href: `${urls.news}${ref}/` }] };
   }
   if (kind === 'game') {
     const g = own(catalog?.games, ref);
     if (!g || !str(g.name)) return null;
-    const store = HTTPS.test(str(g.storeUrl)) ? { label: `${str(g.storeName) || 'მაღაზია'} ↗`, href: str(g.storeUrl), out: true } : null;
+    const store = HTTPS.test(str(g.storeUrl)) ? { label: `${str(g.storeName) || t('slide.store')} ↗`, href: str(g.storeUrl), out: true } : null;
     return {
-      ...base, meta: [genreLabel(str(g.genre)), str(g.developer)].filter(Boolean).join(' · '), title: str(g.name), text: clip(g.summary),
-      image: str(g.image) || null, buttons: [{ label: 'თამაშის გვერდი', href: `${urls.games}${ref}/` }, store].filter(Boolean),
+      ...base, meta: [genreLabel(str(g.genre), lang), str(g.developer)].filter(Boolean).join(' · '), title: str(g.name), text: clip(localized(g, 'summary', lang)),
+      image: str(g.image) || null, buttons: [{ label: t('slide.gamePage'), href: `${urls.games}${ref}/` }, store].filter(Boolean),
     };
   }
   const d = row.data;
   if (!d || typeof d !== 'object' || !str(d.title)) return null;
   if (kind === 'event') {
     const ticket = ticketOf(d);
-    const buy = ticket?.url && !isOver(d, today) ? { label: ticket.price ? `ბილეთი · ${ticket.price} ↗` : 'ბილეთი ↗', href: ticket.url, out: true } : null;
+    const buy = ticket?.url && !isOver(d, today) ? { label: `${ticket.price ? t('slide.ticketPrice', { price: ticket.price }) : t('slide.ticket')} ↗`, href: ticket.url, out: true } : null;
     return {
-      ...base, meta: [dateRange(d), str(d.place)].filter(Boolean).join(' · '), title: str(d.title), text: clip(d.text),
+      ...base, meta: [range(d), str(d.place)].filter(Boolean).join(' · '), title: str(d.title), text: clip(d.text),
       image: supabaseUrl ? mediaUrl(supabaseUrl, d.cover) : null,
-      buttons: [{ label: 'ივენთის გვერდი', href: `${urls.event}?id=${ref}` }, buy].filter(Boolean),
+      buttons: [{ label: t('slide.eventPage'), href: `${urls.event}?id=${ref}` }, buy].filter(Boolean),
     };
   }
   const author = str(d.display_name) || (str(d.username) ? `@${str(d.username)}` : '');
   return {
-    ...base, meta: [Object.hasOwn(POST_KINDS, d.kind) ? POST_KINDS[d.kind] : '', author].filter(Boolean).join(' · '), title: str(d.title), text: clip(d.text),
-    buttons: [{ label: 'წაიკითხე', href: `${urls.post}?id=${ref}` }],
+    ...base, meta: [Object.hasOwn(POST_KINDS, d.kind) ? t(`post.kind.${d.kind}`) : '', author].filter(Boolean).join(' · '), title: str(d.title), text: clip(d.text),
+    buttons: [{ label: t('slide.read'), href: `${urls.post}?id=${ref}` }],
   };
 }
 

@@ -1,5 +1,7 @@
 import stats from '../data/game-stats.json';
 import { MONTHS } from './ka.js';
+import { KA } from '../i18n/ka-default.js';
+import { formatNumber } from '../i18n/format.js';
 
 // მაღაზიის მონაცემები თამაშზე (scripts/fetch-stats.mjs ანახლებს დღეში ერთხელ).
 export const statsOf = (slug) => stats[slug] || null;
@@ -44,10 +46,12 @@ export function steamPlaytestGames(games, of = statsOf) {
 }
 
 // მოკლე წარწერა: „Steam: 87% დადებითი · 804 რევიუ“ ან „App Store: 4.5 / 5 · 2 075 შეფასება“. რევიუების გარეშე — null.
-export function ratingLabel(s) {
+// loc = { lang, t } (src/i18n); მის გარეშე ქართულია.
+export function ratingLabel(s, loc = KA) {
   if (!s || !s.total) return null;
-  if (s.store === 'steam') return `${STORE.steam}: ${s.percent}% დადებითი · ${num(s.total)} რევიუ`;
-  if (s.rating != null && STORE[s.store]) return `${STORE[s.store]}: ${s.rating} / 5 · ${num(s.total)} შეფასება`;
+  const total = loc.lang === 'ka' ? num(s.total) : formatNumber(s.total, loc.lang);
+  if (s.store === 'steam') return loc.t('rating.steam', { store: STORE.steam, pct: s.percent, total, n: s.total });
+  if (s.rating != null && STORE[s.store]) return loc.t('rating.store', { store: STORE[s.store], rating: s.rating, total, n: s.total });
   return null;
 }
 
