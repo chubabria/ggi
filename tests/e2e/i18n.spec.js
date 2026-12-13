@@ -1,0 +1,180 @@
+// ორენოვანი საიტი ბრაუზერში: ენის გადამრთველი, „This page is available in English“ ზოლი, ინგლისური მთავარი გვერდი
+// (სლაიდერი, შესული წევრის ზოლი, ბრაუზერში დაწერილი ტექსტი). მისამართები: src/i18n/routes.js.
+import { test, expect } from '@playwright/test';
+import { mockSupabase, profile } from './mock.js';
+
+const switcher = (page) => page.locator('[data-lang-switch]');
+const langLink = (page, l) => switcher(page).locator(`a[data-lang-link="${l}"]`);
+const bar = (page) => page.locator('[data-langbar]');
+const stored = (page, key) => page.evaluate((k) => localStorage.getItem(k), key);
+const noOverflow = async (page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+// ქართული ასოები გვერდის ხილულ ტექსტში, მონიშნული შიგთავსის (data-content, lang="ka") გარდა.
+const georgianLeft = (page) => page.evaluate(() => {
+  const body = document.body.cloneNode(true);
+  for (const el of body.querySelectorAll('[data-content], [lang="ka"], script, style, [hidden]')) el.remove();
+  const found = [];
+  const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) if (/[Ⴀ-ჿ]/.test(walker.currentNode.textContent)) found.push(walker.currentNode.textContent.trim());
+  for (const el of body.querySelectorAll('[aria-label], [title], [alt], [placeholder]')) {
+    for (const a of ['aria-label', 'title', 'alt', 'placeholder']) {
+      const v = el.getAttribute(a);
+      if (v && /[Ⴀ-ჿ]/.test(v) && !(el.dataset.langLink === 'ka' && (a === 'aria-label' || a === 'title'))) found.push(`${a}=${v}`);
+    }
+  }
+  return found;
+});
+
+test.describe('ენის გადამრთველი', () => {
+  test.beforeEach(async ({ page }) => { await mockSupabase(page, { db: { 'rpc/home_slide_list': [] } }); });
+
+  test('ქართულიდან ინგლისურზე და უკან: იგივე გვერდი, მიმდინარე ენა მონიშნულია, არჩევანი ინახება', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'ka');
+    await expect(langLink(page, 'ka')).toHaveAttribute('aria-current', 'page');
+    await expect(langLink(page, 'en')).not.toHaveAttribute('aria-current', /.*/);
+    await expect(langLink(page, 'en')).toHaveAccessibleName('English');
+    await expect(langLink(page, 'ka')).toHaveAttribute('aria-label', 'ქართული');
+    // ფართო ეკრანზე მხოლოდ მეორე ენის ბმული ჩანს (ადგილი), ვიწროზე ორივე.
+    if (page.viewportSize().width >= 1200) await expect(langLink(page, 'ka')).toBeHidden();
+    else await expect(langLink(page, 'ka')).toBeVisible();
+
+    await langLink(page, 'en').click();
+    await expect(page).toHaveURL(/\/en\/$/);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await expect(page.locator('h1')).toContainText('Built in Georgia');
+    await expect(page.locator('.hero .lead')).toContainText('Gamers and game developers in one place');
+    await expect(langLink(page, 'en')).toHaveAttribute('aria-current', 'page');
+    expect(await stored(page, 'ggi-lang')).toBe('en');
+
+    await langLink(page, 'ka').click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page).not.toHaveURL(/\/en\//);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'ka');
+    expect(await stored(page, 'ggi-lang')).toBe('ka');
+  });
+
+  test('გვერდი, რომელიც ინგლისურად ჯერ არ არის: EN ინგლისურ მთავარზე მიდის და ამას ამბობს', async ({ page }) => {
+    await page.goto('/games/');
+    await expect(langLink(page, 'en')).toHaveAttribute('href', /\/en\/$/);
+    await expect(langLink(page, 'en')).toHaveAttribute('title', /ინგლისურად ჯერ არ არის/);
+    await langLink(page, 'en').click();
+    await expect(page).toHaveURL(/\/en\/$/);
+  });
+
+  test('კლავიატურით მისაწვდომია და ფოკუსი ჩანს', async ({ page }) => {
+    await page.goto('/en/');
+    await langLink(page, 'ka').focus();
+    const outline = await langLink(page, 'ka').evaluate((el) => getComputedStyle(el).outlineStyle);
+    expect(outline).toBe('solid');
+    const box = await langLink(page, 'ka').boundingBox();
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/\/$/);
+  });
+});
+
+test.describe('ინგლისური მთავარი გვერდი', () => {
+  test('ტექსტი ინგლისურია, ბრაუზერში დაწერილიც (თარიღი, მხარდაჭერის ვადა); ეკრანს არ სცდება', async ({ page }) => {
+    await mockSupabase(page, { db: { 'rpc/home_slide_list': [] } });
+    await page.goto('/en/');
+    await page.waitForLoadState('networkidle');
+    await expect(page.locator('[data-home-stats] a.stat span').first()).toHaveText(/^games?$/);
+    await expect(page.locator('.don.header [data-don-status]')).not.toBeEmpty();
+    expect(await georgianLeft(page)).toEqual([]);
+    // ბმული, რომელიც ჯერ მხოლოდ ქართულ გვერდზე მიდის, ამას ამბობს.
+    await expect(page.locator('[data-main-menu] a').first()).toHaveAttribute('hreflang', 'ka');
+    await noOverflow(page);
+  });
+
+  test('შესული წევრი: ქულა, გუნდი და ზარი ინგლისურად', async ({ page }) => {
+    await mockSupabase(page, { signedIn: true, db: { profile_stats: [profile({ points: 1 })], 'rpc/my_rank': 1, 'rpc/home_slide_list': [] } });
+    await page.goto('/en/');
+    const auth = page.locator('[data-auth]');
+    await expect(auth.locator('.me-points')).toHaveText('1 point');
+    await expect(auth.locator('[data-admin-link]')).toHaveText('Team');
+    await expect(auth.locator('[data-bell]')).toHaveAttribute('aria-label', /^Notifications/);
+    // შემდეგ გვერდზე ჩაშენებული სკრიპტი შენახულ სახელს მაშინვე ხატავს, იმავე ენაზე
+    await page.goto('/en/', { waitUntil: 'domcontentloaded' });
+    await expect(auth.locator('.me-points').first()).toHaveText('1 point');
+  });
+
+  test('სლაიდერი ინგლისურად: ღილაკები, წარწერები და თამაშის ინგლისური აღწერა', async ({ page }) => {
+    const rows = [
+      { id: 'aaaaaaaa-0000-4000-8000-000000000a01', kind: 'game', ref: 'hellven', data: null },
+      { id: 'aaaaaaaa-0000-4000-8000-000000000a04', kind: 'post', ref: 'aaaaaaaa-0000-4000-8000-00000000b001', data: { title: 'First game lessons', text: 'Five things.', kind: 'devlog', username: 'gamer_one', display_name: 'Gamer' } },
+    ];
+    await mockSupabase(page, { db: { 'rpc/home_slide_list': rows } });
+    await page.goto('/en/');
+    const hero = page.locator('[data-slider]');
+    const nav = hero.locator('[data-slider-nav]');
+    const on = hero.locator('.slide.is-on');
+    await expect(nav).toBeVisible();
+    await expect(hero).toHaveAttribute('aria-label', 'Featured');
+    await expect(nav.locator('[data-slider-pause]')).toHaveAttribute('aria-label', /^(Pause|Play) slides$/);
+    await nav.locator('[data-slider-pause]').click(); // რომ თავისით არ გადაირთოს
+    await expect(nav.locator('[data-slider-next]')).toHaveAttribute('aria-label', 'Next slide');
+    await expect(nav.locator('[data-slider-bar]').first()).toHaveAttribute('aria-label', 'Slide 1 of 3');
+    await expect(nav.locator('[data-slider-count]')).toHaveText('1 / 3');
+
+    await nav.locator('[data-slider-next]').click();
+    await expect(on).toHaveAttribute('data-slide', 'game');
+    await expect(on.locator('.hero-kicker b')).toHaveText('Game');
+    await expect(on.locator('[data-slide-link]').first()).toHaveText('Game page');
+    const catalog = await (await page.request.get('/news/slides.json')).json();
+    const want = catalog.games.hellven.summaryEn || catalog.games.hellven.summary;
+    const lead = await on.locator('.lead').textContent();
+    expect(want.replace(/\s+/g, ' ').startsWith(lead.replace(/…$/, ''))).toBe(true);
+    expect(lead).not.toMatch(/[Ⴀ-ჿ]/);
+
+    await nav.locator('[data-slider-next]').click();
+    await expect(on.locator('.hero-kicker b')).toHaveText('Post');
+    await expect(on.locator('.slide-sub')).toHaveText('Devlog · Gamer');
+    await expect(on.locator('[data-slide-link]')).toHaveText(['Read']);
+    await expect(on).toHaveAttribute('aria-roledescription', 'slide');
+  });
+});
+
+test.describe('„This page is available in English“ (ინგლისურენოვანი ბრაუზერი)', () => {
+  test.use({ locale: 'en-US' });
+  test.beforeEach(async ({ page }) => { await mockSupabase(page, { db: { 'rpc/home_slide_list': [] } }); });
+
+  test('ქართულ მთავარზე ჩანს; დახურვის შემდეგ აღარ ჩანს, გადატვირთვის შემდეგაც', async ({ page }) => {
+    await page.goto('/');
+    await expect(bar(page)).toBeVisible();
+    await expect(bar(page)).toHaveAttribute('lang', 'en');
+    await expect(bar(page)).toContainText('This page is available in English.');
+    await expect(page).toHaveURL(/\/$/); // თავისით არსად გადადის
+    await bar(page).getByRole('button', { name: 'Close' }).click();
+    await expect(bar(page)).toBeHidden();
+    expect(await stored(page, 'ggi-lang-bar')).toBe('1');
+    await page.reload();
+    await expect(bar(page)).toBeHidden();
+    await noOverflow(page);
+  });
+
+  test('„Read in English“ ინგლისურ ვერსიას ხსნის და არჩევანს იმახსოვრებს; ინგლისურ გვერდზე ზოლი არ არის', async ({ page }) => {
+    await page.goto('/');
+    await bar(page).getByRole('link', { name: 'Read in English' }).click();
+    await expect(page).toHaveURL(/\/en\/$/);
+    expect(await stored(page, 'ggi-lang')).toBe('en');
+    await expect(bar(page)).toHaveCount(0);
+  });
+
+  test('ქართულის არჩევის შემდეგ ზოლი აღარ ჩანს; ინგლისური ვერსიის არმქონე გვერდზე არ არის', async ({ page }) => {
+    await page.goto('/games/');
+    await expect(bar(page)).toHaveCount(0);
+    await page.goto('/en/');
+    await langLink(page, 'ka').click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(bar(page)).toBeHidden();
+  });
+});
+
+test.describe('ქართულენოვანი ბრაუზერი', () => {
+  test('ზოლი არ ჩანს', async ({ page }) => {
+    await mockSupabase(page, { db: { 'rpc/home_slide_list': [] } });
+    await page.goto('/');
+    await page.waitForLoadState('load');
+    await expect(bar(page)).toBeHidden();
+  });
+});
