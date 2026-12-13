@@ -134,9 +134,10 @@ describe('ზოლის შიგთავსი', () => {
 describe('კომპონენტი', () => {
   const src = fs.readFileSync(new URL('../../src/components/DonationBar.astro', import.meta.url), 'utf8');
   it('ზოლი მხარდაჭერის გვერდზე გადადის და სახელი აქვს', () => {
-    expect(src).toContain("href={url('/support/')}");
+    expect(src).toContain("linkTo(lang, '/support/')");
+    expect(src).toContain('href={url(to.href)}');
     expect(src).toContain('aria-label={v.aria}');
-    expect(src).toContain("bar.setAttribute('aria-label', ariaOf(bar.dataset.aria, when))"); // ვადა სახელშიც ახლდება
+    expect(src).toContain("bar.setAttribute('aria-label', ariaOf(bar.dataset.aria, when, loc))"); // ვადა სახელშიც ახლდება (გვერდის ენაზე)
   });
   it('ფერი მხოლოდ ერთადერთი ნიშანი არ არის: სტატუსი და პროცენტი ტექსტადაც წერია', () => {
     expect(src).toContain('data-don-status');

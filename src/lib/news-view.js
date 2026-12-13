@@ -1,6 +1,7 @@
 // სიახლეების გვერდების წარმოდგენა: თემის სახელი და ფერი, გამოსვლის მოკლე ხაზი, საკითხავი დრო.
 // მონაცემი src/content/news-იდან მოდის; აქ მხოლოდ ის არის, როგორ ჩანს.
 import { kaParts } from './ka.js';
+import { KA } from '../i18n/ka-default.js';
 
 // label = ნიშანი ამბავზე, tab = ჩანართის სახელი, color = წერტილი, ink = ტექსტი მუქ ფონზე.
 export const TOPICS = {
@@ -10,6 +11,8 @@ export const TOPICS = {
   piracy: { label: 'პირატობა', tab: 'პირატობა', color: '#D28E05', ink: '#E3B866' },
 };
 export const topicOf = (key) => (Object.hasOwn(TOPICS, key) ? TOPICS[key] : TOPICS.georgia);
+// თემის სახელი ლექსიკონიდან (topic.*), ფერები TOPICS-იდან.
+export const topicLabel = (key, loc = KA) => loc.t(`topic.${Object.hasOwn(TOPICS, key) ? key : 'georgia'}`);
 
 // რამდენი ამბავი ჩანს სიაში, სანამ „მეტის ჩვენებას“ დააჭერენ; რამდენი გამოსვლა და ქართული ამბავია გვერდით ბლოკებში.
 export const LIST_LIMIT = 7;
@@ -27,12 +30,13 @@ export function metaLine({ sourceName, date, ai } = {}) {
 
 // როდის გამოქვეყნდა, მთავარი გვერდის სიისთვის: დღეს მხოლოდ საათი, გუშინ „გუშინ, 21:51“, უფრო ადრე „8 დეკემბერი, 18:19“.
 // parts = kaParts(date), today = დღევანდელი დღე საქართველოს დროით ('2026-12-10'). ბრაუზერშიც ეს ითვლება, რომ არ დაძველდეს.
-export function whenLabel(parts, today) {
+// loc = { lang, t } (src/i18n); მის გარეშე ქართულია. day ენის მიხედვით უკვე დაწერილია (dayParts src/i18n/format.js-ში).
+export function whenLabel(parts, today, loc = KA) {
   const { key = '', day = '', time = '' } = parts || {};
   const at = (d) => Date.parse(`${d}T00:00:00Z`);
   const diff = key && today ? Math.round((at(today) - at(key)) / 864e5) : NaN;
   if (diff === 0 && time) return time;
-  if (diff === 1) return ['გუშინ', time].filter(Boolean).join(', ');
+  if (diff === 1) return time ? loc.t('when.yesterday', { time }) : loc.t('when.yesterdayDay');
   return [day, time].filter(Boolean).join(', ');
 }
 

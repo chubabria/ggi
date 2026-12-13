@@ -1,0 +1,211 @@
+// ორენოვანი საიტი აწყობის შემდეგ: ინგლისური გვერდები (/en/…), hreflang, გადამრთველი, ქართული ტექსტის არარსებობა.
+// ეშვება `npm run build`-ის შემდეგ (როგორც tests/dist/site.test.js).
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import YAML from 'yaml';
+import { TRANSLATED, LOCALES } from '../../src/i18n/routes.js';
+import en from '../../src/i18n/en.js';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+const dist = path.join(root, 'dist');
+const BASE = (process.env.BASE_PATH || '/').replace(/\/?$/, '/'); // '/' ან '/ggi/'
+const ORIGIN = 'https://ggi.ge';
+const GEO = /[Ⴀ-ჿᲐ-Ჿⴀ-⴯]/;
+
+if (!fs.existsSync(path.join(dist, 'index.html'))) throw new Error('dist/ არ არსებობს. ჯერ გაუშვი: npm run build');
+
+const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true })
+  .flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]));
+const all = walk(dist).filter((f) => f.endsWith('.html')).map((file) => ({ rel: path.relative(dist, file).replace(/\\/g, '/'), html: fs.readFileSync(file, 'utf8') }));
+const enPages = all.filter((p) => p.rel.startsWith('en/'));
+const html = (rel) => all.find((p) => p.rel === rel)?.html;
+const attrs = (h, re) => [...h.matchAll(re)].map((m) => m[1].replace(/&amp;/g, '&'));
+const tagsOf = (h, name) => h.match(new RegExp(`<${name}\\b[^>]*>`, 'g')) || [];
+const attr = (tag, name) => tag.match(new RegExp(`\\s${name}="([^"]*)"`))?.[1]?.replace(/&amp;/g, '&');
+
+function resolves(href) {
+  const clean = decodeURIComponent(href.split('#')[0].split('?')[0]);
+  if (!clean.startsWith(BASE)) return false;
+  const p = path.join(dist, clean.slice(BASE.length));
+  return fs.existsSync(p) && (fs.statSync(p).isFile() || fs.existsSync(path.join(p, 'index.html')));
+}
+// ინგლისური გვერდები, რომლებიც უნდა არსებობდეს (TRANSLATED.en, ვარსკვლავის გარეშე).
+const expected = TRANSLATED.en.filter((p) => !p.endsWith('*')).map((p) => `en${p}index.html`);
+
+// დასაშვები ქართული ინგლისურ გვერდზე: შიგთავსი (data-content: სიახლის სათაური, სტუდიის სახელი…) და
+// გადამრთველის „ქართული“ (ენის სახელი თავისივე ენაზე). დანარჩენი ქართული ასო შეცდომაა.
+function leftoverGeorgian(h) {
+  const rest = h
+    .replace(/<(\w+)\b[^>]*\sdata-content(?:=""|(?=[\s>]))[^>]*>[^<]*<\/\1>/g, '')
+    .replace(/<a\b[^>]*\sdata-lang-link="ka"[^>]*>/g, '');
+  return [...new Set(rest.match(/[^<>"]{0,40}[Ⴀ-ჿᲐ-Ჿⴀ-⴯][^<>"]{0,40}/g) || [])];
+}
+
+describe('ინგლისური გვერდები არსებობს', () => {
+  it.each(expected)('%s', (rel) => expect(html(rel), rel).toBeTruthy());
+  it('ეტაპი 1: ინგლისურად მხოლოდ ის გვერდებია, რაც routes.js-შია', () => {
+    expect(enPages.map((p) => p.rel).sort()).toEqual(expected.sort());
+  });
+});
+
+describe.each(enPages.map((p) => [p.rel, p]))('%s', (rel, p) => {
+  it('ენა, სათაური, აღწერა, ერთი h1', () => {
+    expect(p.html).toMatch(/<html[^>]*lang="en"/);
+    expect(p.html).toMatch(/<title>[^<]{3,}<\/title>/);
+    expect(p.html).toMatch(/<meta name="description" content="[^"]{20,}"/);
+    expect([...p.html.matchAll(/<h1[\s>]/g)]).toHaveLength(1);
+  });
+
+  it('ქართული ასო არ არის, გარდა მონიშნული შიგთავსისა და გადამრთველის „ქართული“-სა', () => {
+    expect(leftoverGeorgian(p.html)).toEqual([]);
+    // მონიშნული შიგთავსი ტექსტური ელემენტებია (ტესტი მათ შიგნით სხვა ტეგს ვერ გამოტოვებს).
+    for (const m of p.html.matchAll(/<(\w+)\b[^>]*\sdata-content[\s>=][^>]*>/g)) expect(['span', 'strong', 'b', 'em', 'p', 'time'], m[0]).toContain(m[1]);
+  });
+
+  it('ბრაუზერის ტექსტი (data-i18n) მხოლოდ ინგლისურია და ლექსიკონს ემთხვევა', () => {
+    const blocks = [...p.html.matchAll(/<script type="application\/json" data-i18n>([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
+    expect(blocks.length).toBeGreaterThan(0);
+    for (const b of blocks) {
+      expect(Object.keys(b).length).toBeGreaterThan(5);
+      expect(Object.keys(b).length).toBeLessThan(Object.keys(en).length); // ნაწილი და არა მთელი ლექსიკონი
+      for (const [k, v] of Object.entries(b)) expect(v, k).toEqual(en[k]);
+    }
+  });
+
+  it('შიდა ბმული ან ინგლისურ გვერდზე მიდის, ან განზრახ ქართულზე (hreflang="ka")', () => {
+    const bad = [];
+    for (const a of tagsOf(p.html, 'a')) {
+      const href = attr(a, 'href');
+      if (!href || !href.startsWith('/') || href.startsWith('//')) continue;
+      if (!resolves(href)) { bad.push(`არ არსებობს: ${href}`); continue; }
+      const isEn = href.startsWith(`${BASE}en/`);
+      const lang = attr(a, 'hreflang');
+      if (isEn && lang && lang !== 'en') bad.push(`hreflang ${lang}: ${href}`);
+      if (!isEn && lang !== 'ka') bad.push(`ქართულ გვერდზე hreflang="ka"-ს გარეშე: ${href}`);
+    }
+    for (const src of [...attrs(p.html, /\ssrc="([^"]+)"/g), ...tagsOf(p.html, 'link').map((l) => attr(l, 'href'))].filter((h) => h?.startsWith('/') && !h.startsWith('//'))) {
+      if (!resolves(src)) bad.push(`ფაილი არ არსებობს: ${src}`);
+    }
+    expect(bad).toEqual([]);
+  });
+
+  it('მთავარი მენიუ და ტელეფონის ზოლი: ხატულები, ინგლისური სახელები, ერთნაირი ბმულები', () => {
+    const menu = p.html.match(/<nav id="main-menu" aria-label="Main menu" data-main-menu>[\s\S]*?<\/nav>/)?.[0];
+    const strip = p.html.match(/<nav class="navstrip" aria-label="Main navigation" data-nav-strip>[\s\S]*?<\/nav>/)?.[0];
+    expect(menu).toBeTruthy();
+    expect(strip).toBeTruthy();
+    const links = menu.match(/<a [\s\S]*?<\/a>/g);
+    expect(links.length).toBeGreaterThanOrEqual(7);
+    for (const a of links) expect(a).toMatch(/^<a href="[^"]+"( hreflang="ka" title="[^"]+")?( aria-current="page")?><svg aria-hidden="true"[^>]*>(<(path|rect|circle)[^>]*\/>)+<\/svg>[A-Z][a-z]+<\/a>$/);
+    expect(strip.match(/<a [\s\S]*?<\/a>/g)).toEqual(links);
+    expect(p.html).toContain('aria-label="Menu"');
+  });
+
+  it('მხარდაჭერის ზოლი ორჯერ, ინგლისური სახელით', () => {
+    const bars = p.html.match(/<a class="don [^>]*>/g) || [];
+    expect(bars).toHaveLength(2);
+    for (const bar of bars) expect(bar).toMatch(/aria-label="Support: [^"]+\. Donate"/);
+    expect(p.html).toMatch(/data-don-title[^>]*>[^<]+<\/b>/);
+  });
+
+  it('og:url, canonical და og:locale ინგლისური მისამართისაა', () => {
+    const own = `${BASE}${p.rel.replace(/index\.html$/, '')}`;
+    expect(p.html).toContain(`<link rel="canonical" href="${ORIGIN}/${p.rel.replace(/index\.html$/, '')}"`);
+    expect(attrs(p.html, /<meta property="og:url" content="([^"]+)"/g)[0]).toMatch(new RegExp(`^https://[^/]+${own.replace(/[/.]/g, '\\$&')}$`));
+    expect(p.html).toContain('<meta property="og:locale" content="en_GB"');
+  });
+});
+
+describe('hreflang და გადამრთველი', () => {
+  const pairs = TRANSLATED.en.filter((x) => !x.endsWith('*')).map((x) => [x, html(`${x.slice(1)}index.html`), html(`en${x}index.html`)]);
+
+  it.each(pairs)('%s: ორივე ვერსიას ერთი და იგივე alternate ბმულები აქვს (ka, en, x-default)', (x, ka, enHtml) => {
+    const want = [`ka|${ORIGIN}${x}`, `en|${ORIGIN}/en${x}`, `x-default|${ORIGIN}${x}`];
+    for (const h of [ka, enHtml]) {
+      const got = tagsOf(h, 'link').filter((l) => attr(l, 'rel') === 'alternate').map((l) => `${attr(l, 'hreflang')}|${attr(l, 'href')}`);
+      expect(got).toEqual(want);
+    }
+    expect(ka).toContain(`<link rel="canonical" href="${ORIGIN}${x}"`);
+    expect(ka).toContain('<meta property="og:locale" content="ka_GE"');
+    expect(ka).toContain('<meta property="og:locale:alternate" content="en_GB"');
+  });
+
+  it('მხოლოდ ქართულად არსებულ გვერდზე hreflang არ არის', () => {
+    for (const rel of ['games/index.html', 'news/index.html', 'privacy/index.html']) {
+      expect(html(rel), rel).not.toMatch(/hreflang="x-default"/);
+      expect(html(rel), rel).not.toMatch(/og:locale:alternate/);
+    }
+  });
+
+  it('გადამრთველი: ყველა გვერდზე ორი ბმული, მიმდინარე ენა მონიშნულია, ბმული იმავე გვერდზეა (ან ინგლისურ მთავარზე)', () => {
+    let fallback = 0;
+    for (const p of all) {
+      const nav = p.html.match(/<div class="langs" role="navigation"[^>]*data-lang-switch>[\s\S]*?<\/div>/)?.[0];
+      expect(nav, p.rel).toBeTruthy();
+      const links = tagsOf(nav, 'a');
+      expect(links.map((a) => attr(a, 'data-lang-link')), p.rel).toEqual(LOCALES);
+      const lang = p.rel.startsWith('en/') ? 'en' : 'ka';
+      const current = links.filter((a) => attr(a, 'aria-current') === 'page');
+      expect(current.map((a) => attr(a, 'data-lang-link')), p.rel).toEqual([lang]);
+      for (const a of links) {
+        expect(resolves(attr(a, 'href')), `${p.rel} → ${attr(a, 'href')}`).toBe(true);
+        expect(attr(a, 'lang'), p.rel).toBe(attr(a, 'data-lang-link'));
+      }
+      const other = links.find((a) => attr(a, 'data-lang-link') !== lang);
+      const otherHref = attr(other, 'href');
+      const page = p.rel.replace(/^en\//, '').replace(/index\.html$/, '').replace(/^404\.html$/, '404/');
+      if (lang === 'ka' && otherHref === `${BASE}en/` && page !== '') {
+        fallback += 1;
+        expect(attr(other, 'title'), p.rel).toMatch(/ინგლისურად ჯერ არ არის/);
+      } else {
+        expect(otherHref, p.rel).toBe(lang === 'ka' ? `${BASE}en/${page}` : `${BASE}${page}`);
+      }
+    }
+    expect(fallback).toBeGreaterThan(50);
+  });
+
+  it('ენის ზოლი: ქართულ მთავარზე არის (დამალული, ინგლისურად), ინგლისური ვერსიის არმქონე გვერდზე და ინგლისურ გვერდზე არა', () => {
+    const bar = html('index.html').match(/<aside class="langbar"[^>]*>[\s\S]*?<\/aside>/)?.[0];
+    expect(bar).toBeTruthy();
+    expect(bar).toMatch(/^<aside class="langbar" data-langbar hidden lang="en" aria-label="Language">/);
+    expect(bar).toContain('This page is available in English.');
+    expect(bar).toContain(`href="${BASE}en/"`);
+    expect(bar).toMatch(/<button class="langbar-x" type="button" data-langbar-close aria-label="Close">/);
+    for (const rel of ['games/index.html', 'en/index.html', 'support/index.html']) expect(html(rel), rel).not.toContain('data-langbar');
+  });
+});
+
+describe('საიტის რუკა და მონაცემი', () => {
+  it('sitemap-ში /en/ არის და ორივე ვერსიას alternate ბმულები აქვს', () => {
+    const maps = fs.readdirSync(dist).filter((f) => /^sitemap-\d+\.xml$/.test(f)).map((f) => fs.readFileSync(path.join(dist, f), 'utf8')).join('');
+    expect(maps).toContain(`<loc>${ORIGIN}${BASE}en/</loc>`);
+    const home = maps.match(new RegExp(`<url><loc>${ORIGIN}${BASE}</loc>[\\s\\S]*?</url>`))[0];
+    expect(home).toContain(`hreflang="en" href="${ORIGIN}${BASE}en/"`);
+    expect(maps).not.toMatch(/hreflang="en" href="[^"]*\/en\/games\//); // არარსებულ ინგლისურ გვერდზე არ მიუთითებს
+  });
+
+  it('სლაიდების მასალაში თამაშის ინგლისური აღწერაა (summaryEn)', () => {
+    const data = JSON.parse(fs.readFileSync(path.join(dist, 'news', 'slides.json'), 'utf8'));
+    const dir = path.join(root, 'src/content/games');
+    for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.md'))) {
+      const fm = YAML.parse(fs.readFileSync(path.join(dir, f), 'utf8').replace(/\r\n/g, '\n').match(/^---\n([\s\S]*?)\n---/)[1]);
+      expect(data.games[f.replace(/\.md$/, '')].summaryEn, f).toBe(fm.summaryEn ?? '');
+    }
+  });
+
+  it('ინგლისური მთავარი: ციფრები ქართულს ემთხვევა, ამბები და თამაშები იგივეა', () => {
+    const ka = html('index.html');
+    const enHtml = html('en/index.html');
+    const stats = (h) => [...h.matchAll(/<a class="stat[^"]*"[^>]*><b[^>]*>(\d+)<\/b><span>([^<]+)</g)].map((m) => [Number(m[1]), m[2]]);
+    expect(stats(enHtml).map((s) => s[0])).toEqual(stats(ka).map((s) => s[0]));
+    const forms = [en['home.stat.games'], en['home.stat.studios'], en['home.stat.news'], en['home.stat.jobs']];
+    expect(stats(enHtml).map((s) => s[1])).toEqual(stats(enHtml).map(([n], i) => (n === 1 ? forms[i].one : forms[i].other)));
+    const rows = (h) => attrs(h, /<a class="hrow"[^>]*href="([^"]+)"/g);
+    expect(rows(enHtml)).toEqual(rows(ka));
+    expect(enHtml.match(/data-store-rating[^>]*>(?:<i[^>]*><\/i>)?Steam: \d+% positive · [\d,]+ reviews?/g)).toHaveLength(4);
+    expect(enHtml).toMatch(/<h1[^>]*>Built in <em[^>]*>Georgia<\/em>\./);
+    expect(enHtml).not.toContain('<!--');
+  });
+});

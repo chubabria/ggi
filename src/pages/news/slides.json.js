@@ -12,7 +12,7 @@ export async function GET() {
   const games = {};
   for (const g of await allGames()) {
     games[g.id] = {
-      name: g.data.name, developer: g.data.developer, genre: g.data.genre, summary: g.data.summary,
+      name: g.data.name, developer: g.data.developer, genre: g.data.genre, summary: g.data.summary, summaryEn: g.data.summaryEn ?? '',
       image: asset(g.data.image), storeName: g.data.storeName, storeUrl: g.data.storeUrl,
     };
   }

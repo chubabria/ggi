@@ -7,10 +7,13 @@ import { url, asset } from '../lib/url.js';
 import { pickAd } from '../lib/ads.js';
 import { statsOf, ratingLabel } from '../lib/stats.js';
 import { genreLabel } from '../lib/genres.js';
+import { locale, linkTo } from '../i18n/index.js';
 
 // shape: 'box' = გვერდითი ჩარჩო წყვეტილი ხაზით (სიახლეები), 'card' = იგივე მთლიანი ბარათით (მთავარი),
 // 'row' = განიერი ზოლი სურათით მარცხნივ (მთავარი); მის გარეშე ძველი ზოლია. box ძველი სახელია shape="box"-ისთვის.
-const { position = 'feed', seed = 0, box = false } = Astro.props; // position: top | side | feed
+const { position = 'feed', seed = 0, box = false, lang = 'ka' } = Astro.props; // position: top | side | feed; lang: გვერდის ენა
+const loc = locale(lang);
+const t = loc.t;
 const shape = Astro.props.shape || (box ? 'box' : '');
 const ad = pickAd(ads, position);
 const arrow = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>';
@@ -18,36 +21,38 @@ const arrow = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24
 const games = await getCollection('games');
 const game = games.length ? games[(seed + position.length) % games.length] : null;
 // „Steam: 91% დადებითი“: რევიუების რიცხვის გარეშე, რომ ზოლში ჩაეტიოს.
-const rating = game ? (ratingLabel(statsOf(game.id)) || '').split(' · ')[0] : '';
+const rating = game ? (ratingLabel(statsOf(game.id), loc) || '').split(' · ')[0] : '';
+// თამაშის გვერდი ამ ენაზე (თუ ჯერ არ არის, ქართულზე; hreflang ამას ამბობს).
+const gamePage = game ? linkTo(lang, `/games/${game.id}/`) : null;
 ---
 {shape === 'row' ? (
   (ad || game) && (
-    <a class="adrow gx" data-adbox={ad ? 'ad' : 'house'} href={ad ? ad.href : url(`/games/${game.id}/`)} {...(ad ? { target: '_blank', rel: 'sponsored noopener' } : {})}>
+    <a class="adrow gx" data-adbox={ad ? 'ad' : 'house'} href={ad ? ad.href : url(gamePage.href)} {...(ad ? { target: '_blank', rel: 'sponsored noopener' } : { hreflang: gamePage.fallback || undefined })}>
       {ad
         ? ad.image && <img src={url(ad.image)} alt="" loading="lazy" width="320" height="180" />
         : <img src={asset(game.data.image)} referrerpolicy="no-referrer" alt="" loading="lazy" width="320" height="180" onerror="this.remove()" />}
       <span class="adrow-text">
-        <span class="adbox-label">{ad ? `რეკლამა · ${ad.sponsor}` : 'ქართული თამაში'}</span>
-        <strong>{ad ? ad.title : game.data.name}</strong>
-        {!ad && <span class="adbox-sub">{[game.data.developer, genreLabel(game.data.genre), rating].filter(Boolean).join(' · ')}</span>}
+        <span class="adbox-label">{ad ? t('ad.sponsored', { sponsor: ad.sponsor }) : t('ad.house')}</span>
+        <strong data-content>{ad ? ad.title : game.data.name}</strong>
+        {!ad && <span class="adbox-sub"><span data-content>{game.data.developer}</span>{[genreLabel(game.data.genre, lang), rating].filter(Boolean).map((x) => ` · ${x}`).join('')}</span>}
       </span>
-      <span class="adrow-go">{ad ? 'გაიგე მეტი' : 'ნახე თამაში'}<Fragment set:html={arrow} /></span>
+      <span class="adrow-go">{ad ? t('ad.more') : t('ad.view')}<Fragment set:html={arrow} /></span>
     </a>
   )
 ) : shape ? (
   (ad || game) && (
     <div class:list={['adbox', { solid: shape === 'card', gx: shape === 'card' }]} data-adbox={ad ? 'ad' : 'house'}>
-      <div class="adbox-label">{ad ? `რეკლამა · ${ad.sponsor}` : 'ქართული თამაში'}</div>
+      <div class="adbox-label">{ad ? t('ad.sponsored', { sponsor: ad.sponsor }) : t('ad.house')}</div>
       {ad ? (
         <a class="adbox-link" href={ad.href} target="_blank" rel="sponsored noopener">
           {ad.image && <img src={url(ad.image)} alt="" loading="lazy" width="640" height="360" />}
-          <strong>{ad.title}</strong>
+          <strong data-content>{ad.title}</strong>
         </a>
       ) : (
-        <a class="adbox-link" href={url(`/games/${game.id}/`)}>
+        <a class="adbox-link" href={url(gamePage.href)} hreflang={gamePage.fallback || undefined}>
           <img src={asset(game.data.image)} referrerpolicy="no-referrer" alt="" loading="lazy" width="640" height="360" onerror="this.remove()" />
-          <strong>{game.data.name}</strong>
-          <span class="adbox-sub">{shape === 'card' ? `${game.data.developer} · ${genreLabel(game.data.genre)}` : game.data.developer}</span>
+          <strong data-content>{game.data.name}</strong>
+          <span class="adbox-sub"><span data-content>{game.data.developer}</span>{shape === 'card' ? ` · ${genreLabel(game.data.genre, lang)}` : ''}</span>
         </a>
       )}
     </div>

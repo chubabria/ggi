@@ -1,0 +1,60 @@
+# GGI glossary (ka ↔ en)
+
+Terms used in `src/i18n/en.js`. Keep them the same everywhere, so a gamer sees one word for one idea.
+A new language gets its own column here and its own dictionary file (`src/i18n/<code>.js`) with the same keys.
+
+## Style
+
+- British English (`en-GB`): catalogue, organise, favourite. Dates: `10 December 2026` (`formatDate`), numbers: `1,234`.
+- Short, plain, gamer-natural. Sentence case in buttons and headings ("Join GGI", "All news").
+- Full sentences in the dictionary. Never build a sentence from pieces in code (Georgian case endings and
+  English word order do not survive that). Variables are `{name}`, plurals are `{ one, other }` objects.
+- Names stay as they are: GGI, studio names, game titles, people.
+- "Georgian games", "Georgian developers": the adjective is *Georgian*, the country is *Georgia*.
+
+## Terms
+
+| ქართული | English | Note |
+|---|---|---|
+| ქულა / ქულები | point / points | "12 points", "1 point" |
+| ბეჯი | badge | |
+| ჯილდო | reward | |
+| გუნდი | team | the GGI team (admin link "Team") |
+| სტუდია | studio | plural "studios" |
+| სოლო დეველოპერი | solo developer | |
+| დეველოპერი | developer | |
+| კაბინეტი | dashboard | a member's or studio's own area |
+| პროფილი | profile | |
+| რევიუ / შეფასება | review | Steam "reviews" |
+| რეიტინგი | rating | "Steam: 92% positive" |
+| ვაკანსია | job / open job | nav: "Jobs" |
+| გამომცემელი | publisher | |
+| სიახლე / ამბავი | news / news story | count: "1 news story", "5 news stories" |
+| პოსტი | post | kinds: devlog, question, showcase… |
+| დევლოგი | devlog | |
+| ივენთი / ღონისძიება | event | |
+| კალენდარი | calendar | |
+| ტესტირება | playtest | "Playtest open" |
+| დემო | demo | |
+| გამოსული | released | game status |
+| შემუშავების პროცესში | in development | game status |
+| პროტოტიპი | prototype | game status |
+| უფასო | free | |
+| კატალოგი | catalogue | |
+| ჟანრი | genre | labels in `src/lib/genres.js` (`GENRE_EN`) |
+| მხარდაჭერა | support | the support page and bar |
+| შემოწირვა / შემოწირე | donate | button "Donate" |
+| მიზანი | goal | donation goal; title in `goals.json` `titleEn` |
+| ყოველთვიური | monthly / per month | |
+| ფინანსები | finances | |
+| შეტყობინება | notification | the bell |
+| შესვლა | sign in | not "log in" |
+| AI გადმოცემა | AI rewrite | news rewritten by AI from a source |
+| რეკლამა | ad | label "Ad · {sponsor}" |
+| შემოუერთდი | join | "Join GGI" |
+| ქართული | Georgian | language name in the switcher stays „ქართული“ (endonym) |
+
+## Not translated yet (phase 1)
+
+News titles and summaries, studio descriptions, user posts and names are content, not UI. They stay in
+the original language and are marked `data-content` (news also `lang="ka"`) until they get English fields.

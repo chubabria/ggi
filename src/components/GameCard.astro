@@ -1,35 +1,39 @@
 ---
 // თამაშის ბარათი კატალოგში, სტუდიის გვერდზე და მთავარზე. compact: მოკლე ვარიანტი (მხოლოდ ფასი, სახელი და შეფასება).
 import { url, asset } from '../lib/url.js';
-import { statusLabels } from '../config.js';
 import { aiLabels } from '../lib/facets.js';
 import { genreLabel } from '../lib/genres.js';
+import { locale, linkTo } from '../i18n/index.js';
 import { statsOf, ratingLabel, ratingTone, demoUrl, steamPlaytest } from '../lib/stats.js';
-const { game, compact = false } = Astro.props;
+// lang: გვერდის ენა. თამაშის სახელი და დეველოპერი ორიგინალის ენაზე რჩება (data-content).
+const { game, compact = false, lang = 'ka' } = Astro.props;
+const loc = locale(lang);
+const t = loc.t;
 const g = game.data;
 const st = statsOf(game.id);
-const rating = ratingLabel(st);
+const rating = ratingLabel(st, loc);
 const isFree = typeof st?.free === 'boolean' ? st.free : g.free;
-const price = isFree ? 'უფასო' : st?.price || '';
+const price = isFree ? t('game.free') : st?.price || '';
+const page = linkTo(lang, `/games/${game.id}/`);
 // ბარათზე სამი პლატფორმა ეტევა; დანარჩენი რიცხვით.
 const plats = g.platforms.length > 3 ? [...g.platforms.slice(0, 3), `+${g.platforms.length - 3}`] : g.platforms;
 ---
-<a class="game gx" href={url(`/games/${game.id}/`)}>
+<a class="game gx" href={url(page.href)} hreflang={page.fallback || undefined}>
   <span class="shot">
     <img src={asset(g.image)} referrerpolicy="no-referrer" alt="" loading="lazy" width="480" height="270" onerror="this.remove()" />
     <span class="over">
-      {compact ? <span></span> : <span class:list={['pill', 'status', g.status]}><i aria-hidden="true"></i>{statusLabels[g.status]}</span>}
+      {compact ? <span></span> : <span class:list={['pill', 'status', g.status]}><i aria-hidden="true"></i>{t(`game.status.${g.status}`)}</span>}
       {price && <span class:list={['pill', 'price', { free: isFree }]}>{price}</span>}
     </span>
   </span>
   <span class="body">
-    <strong class="ttl">{g.name}</strong>
-    <span class="meta">{g.developer} · {genreLabel(g.genre)}</span>
+    <strong class="ttl" data-content>{g.name}</strong>
+    <span class="meta"><span data-content>{g.developer}</span> · {genreLabel(g.genre, lang)}</span>
     {!compact && (
       <span class="chips">
         {plats.map((p) => <span class="chip">{p}</span>)}
-        <span class="chip hot" data-playtest-tag={game.id} hidden>ტესტირება ღიაა</span>
-        {demoUrl(st) && <span class="chip hot" data-demo-tag>დემო</span>}
+        <span class="chip hot" data-playtest-tag={game.id} hidden>{t('game.playtestOpen')}</span>
+        {demoUrl(st) && <span class="chip hot" data-demo-tag>{t('game.demo')}</span>}
         {steamPlaytest(st) && <span class="chip hot" data-steam-playtest-tag>Steam Playtest</span>}
         {g.ai && <span class="chip" title={g.aiNote}>{aiLabels[g.ai]}</span>}
       </span>
@@ -38,7 +42,7 @@ const plats = g.platforms.length > 3 ? [...g.platforms.slice(0, 3), `+${g.platfo
   <span class="foot">
     {rating
       ? <span class={`rating ${ratingTone(st)}`} data-store-rating><i aria-hidden="true"></i>{rating}</span>
-      : <span class="norating">შეფასება ჯერ არ არის</span>}
+      : <span class="norating">{t('game.noRating')}</span>}
   </span>
 </a>
 

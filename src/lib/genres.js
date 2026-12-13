@@ -15,9 +15,15 @@ export const GENRE_KA = {
   Survival: 'გადარჩენა',
 };
 
+// ინგლისური: მონაცემის მნიშვნელობა უკვე ინგლისური სახელია, ამიტომ აქ მხოლოდ ის იწერება, რაც ეკრანზე სხვაგვარად
+// უნდა ჩანდეს (ახლა არაფერი). ახალი ენა = ახალი ცხრილი GENRE_LABELS-ში.
+export const GENRE_EN = {};
+export const GENRE_LABELS = { ka: GENRE_KA, en: GENRE_EN };
+
 export const genreLabel = (g, lang = 'ka') => {
   const s = String(g ?? '');
-  return lang !== 'en' && Object.hasOwn(GENRE_KA, s) ? GENRE_KA[s] : s;
+  const map = Object.hasOwn(GENRE_LABELS, lang) ? GENRE_LABELS[lang] : GENRE_KA;
+  return Object.hasOwn(map, s) ? map[s] : s;
 };
 export const genreLabels = (list, lang = 'ka') => (Array.isArray(list) ? list : []).map((g) => genreLabel(g, lang));
 // სია ეკრანზე ნაჩვენები სახელით: ჯერ ქართული, მერე ლათინური (kaCompare).
