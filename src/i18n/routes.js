@@ -29,6 +29,9 @@ export const TRANSLATED = {
     '/leaderboard/', // 2B
     '/publishers/', '/publishers/view/', '/publishers/join/', '/publishers/answer/', '/publishers/manage/', // 2B
     '/how-we-work/', '/support/', '/finances/', '/privacy/', // 2B
+    '/login/', '/profile/', '/notifications/', '/unsubscribe/', // 3A
+    '/rewards/', '/playtests/', // 3A
+    '/posts/', '/posts/new/', '/posts/view/', // 3A
   ],
 };
 

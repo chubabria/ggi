@@ -1,0 +1,238 @@
+---
+// ერთი პოსტი და მისი კომენტარები: /posts/view/?id=<ნომერი>. გვერდი სტატიკურია, ტექსტი ბაზიდან მოდის
+// (supabase/migrations/008_posts.sql) და მხოლოდ ტექსტად ჩაიწერება. თამაშის სახელი კატალოგიდან მოდის აწყობისას.
+// კომენტარების ხეს აწყობს src/lib/thread.js. ორივე ენისთვის ერთი ფაილი (src/pages/posts/view.astro,
+// src/pages/en/posts/view.astro). სათაური, ტექსტი, ავტორი და კომენტარები წევრისაა: data-content.
+import Base from '../../layouts/Base.astro';
+import Thread from '../../components/Thread.astro';
+import { allGames } from '../../lib/content.js';
+import { translator } from '../../i18n/index.js';
+import { linker, hrefIn } from '../../i18n/link.js';
+
+const { lang = 'ka' } = Astro.props;
+const t = translator(lang);
+const to = linker(lang);
+const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.name]));
+---
+<Base lang={lang} title={t('pview.title')} description={t('pview.description')} i18n={['pview.', 'pside.all.', 'post.', 'pcard.', 'ago.', 'th.']}>
+  <div data-post data-games={JSON.stringify(games)} data-feed-url={hrefIn(lang, '/posts/')} data-view-url={hrefIn(lang, '/posts/view/')}
+    data-new-url={hrefIn(lang, '/posts/new/')} data-profile-url={hrefIn(lang, '/profile/')} data-games-url={hrefIn(lang, '/games/')} data-login-url={hrefIn(lang, '/login/')}>
+    <nav class="crumbs" aria-label={t('feed.nav')}><a {...to('/posts/')}>{t('feed.back')}</a></nav>
+    <p class="muted" data-state role="status">{t('pview.loading')}</p>
+
+    <div class="post-grid">
+    <div class="post-main">
+    <article class="post" data-view hidden>
+      <div data-tags></div>
+      <h1 data-title data-content></h1>
+      <p class="small muted" data-meta></p>
+      <p class="notice" data-hidden-note hidden></p>
+      <div class="post-body" data-body data-content></div>
+      <div class="acts" data-acts></div>
+      <div data-slot></div>
+      <p class="msg" data-msg role="status"></p>
+    </article>
+
+    <Thread lang={lang} />
+    </div>
+
+    <aside class="post-side" data-side hidden aria-label={t('pview.side')}>
+      <section class="side-box gx side-author" aria-label={t('pview.author')}>
+        <div class="side-who">
+          <span class="side-ava" aria-hidden="true"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20c.6-3.6 3.2-5.5 7-5.5s6.4 1.9 7 5.5"></path><circle cx="12" cy="8.5" r="3.5"></circle></svg></span>
+          <span class="side-who-text"><span class="small muted">{t('pview.author')}</span><strong data-side-name data-content></strong></span>
+        </div>
+        <a class="side-more" {...to('/posts/')} data-side-author>{t('pview.authorAll')}<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+      </section>
+      <section class="side-box gx" aria-labelledby="side-related" data-side-related hidden>
+        <h2 id="side-related">{t('pview.related')}</h2>
+        <ul class="side-list" data-side-list></ul>
+        <a class="side-more" {...to('/posts/')} data-side-all>{t('pview.all')}</a>
+      </section>
+      <section class="side-box gx" aria-labelledby="side-votes">
+        <h2 id="side-votes">{t('pview.votes')}</h2>
+        <p class="side-text">{t('pview.votesText')}</p>
+      </section>
+    </aside>
+    </div>
+  </div>
+</Base>
+
+<style>
+  .post { max-width: 760px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .post h1 { margin: 6px 0 0; font-size: clamp(1.6rem, 3.6vw, 2.2rem); overflow-wrap: anywhere; }
+  .post p { margin: 0; }
+  .post-body { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); font-size: 1.02rem; line-height: 1.65; margin: 8px 0; }
+  .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  [data-post] :global([data-like][aria-pressed='true']) { border-color: var(--accent); color: var(--hot); }
+  [data-post] :global(.msg:empty) { display: none; }
+
+  /* გვერდითი ბლოკები: ფართო ეკრანზე პოსტის მარჯვნივ, ვიწროზე კომენტარების ქვემოთ (PostMobile დაფა). */
+  .post-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  .post-main { min-width: 0; }
+  .post-side { min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+  .post-side[hidden], .post-side [hidden] { display: none; }
+  @media (min-width: 1000px) {
+    .post-grid { grid-template-columns: minmax(0, 760px) 280px; gap: 48px; align-items: start; }
+    .post-side { margin-top: 52px; }
+  }
+  .side-box { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; }
+  .side-box h2 { margin: 0; font-size: 1rem; font-weight: 700; color: var(--white); }
+  .side-author { display: flex; flex-direction: column; gap: 12px; }
+  .side-who { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .side-ava { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; background: #22252e; color: var(--muted); }
+  .side-who-text { display: grid; min-width: 0; }
+  .side-who-text strong { color: var(--white); overflow-wrap: anywhere; }
+  .side-more { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: .9rem; font-weight: 700; }
+  .side-list { list-style: none; margin: 4px 0 0; padding: 0; }
+  .side-list :global(a) { display: flex; flex-direction: column; gap: 4px; padding: 12px 0; border-bottom: 1px solid #22252e; color: var(--text); }
+  .side-list :global(a:hover) { text-decoration: none; }
+  .side-list :global(.ttl) { font-weight: 700; line-height: 1.4; color: var(--white); overflow-wrap: anywhere; transition: color .15s; }
+  .side-list :global(a:hover .ttl) { color: var(--hot); }
+  .side-list :global(.sub) { font-size: .82rem; color: var(--muted); }
+  .side-list :global(a:focus-visible) { outline: 2px solid var(--hot); outline-offset: -4px; }
+  .side-text { margin: 8px 0 0; font-size: .9rem; color: var(--soft); }
+  @media (prefers-reduced-motion: reduce) { .side-list :global(.ttl) { transition: none; } }
+</style>
+
+<script>
+  import { supabase, currentUser } from '../../lib/supabase.js';
+  import { h } from '../../lib/dom.js';
+  import { capture } from '../../lib/analytics.js';
+  import { isPostId, commentArgs, explain, feedArgs, filterQuery } from '../../lib/posts.js';
+  import { postTags, profileLink, when } from '../../lib/post-card.js';
+  import { relatedPosts, kindAll } from '../../lib/post-side.js';
+  import { mountThread, tell, rich, twice, flagButton, modButton } from '../../lib/thread.js';
+  import { pageLocale } from '../../i18n/client.js';
+
+  const loc = pageLocale();
+  const t = loc.t;
+
+  const root = document.querySelector('[data-post]');
+  if (root) {
+    const $ = (s) => root.querySelector(s);
+    const d = root.dataset;
+    const urls = { feed: d.feedUrl, view: d.viewUrl, profile: d.profileUrl, games: d.gamesUrl };
+    let games = {};
+    try { games = JSON.parse(d.games) || {}; } catch { games = {}; }
+    const state = $('[data-state]');
+    const msg = $('[data-msg]');
+    const say = (text, err = false) => { state.className = err ? 'msg err' : 'muted'; state.textContent = text; state.hidden = !text; };
+    const id = new URLSearchParams(location.search).get('id');
+    const baseTitle = document.title;
+    let user = null;
+    let rank = 0;
+    let post = null;
+    let thread = null;
+
+    function renderPost() {
+      const p = post;
+      const hidden = p.status !== 'published';
+      document.title = `${p.title} — ${baseTitle}`;
+      $('[data-tags]').replaceChildren(postTags(p, { urls, games, loc }));
+      $('[data-title]').textContent = p.title;
+      $('[data-meta]').replaceChildren(
+        profileLink(urls, p), ' · ', h('time', { datetime: p.created_at }, when(p.created_at, loc)),
+        ...(p.edited_at ? [' · ', h('span', { 'data-edited': '' }, t('pview.edited'))] : []));
+      const note = $('[data-hidden-note]');
+      note.hidden = !hidden;
+      note.textContent = hidden ? t('pview.hidden', { reason: p.hidden_reason || t('pview.noReason') }) : '';
+      $('[data-body]').replaceChildren(...rich(p.body));
+
+      const slot = $('[data-slot]');
+      slot.replaceChildren();
+      const like = h('button', {
+        class: 'btn ghost small gb', type: 'button', 'data-like': '', 'aria-pressed': String(Boolean(p.liked)),
+        disabled: !user || p.mine || hidden,
+        title: !user ? t('pview.likeGuest') : p.mine ? t('pview.likeOwn') : null,
+      }, t('pview.like', { n: Number(p.likes) || 0 }));
+      like.addEventListener('click', async () => {
+        like.disabled = true;
+        const on = !p.liked;
+        const { data, error } = await supabase.rpc('like_post', { pid: p.id, p_on: on });
+        like.disabled = false;
+        if (error) { tell(msg, explain(error, loc), 'err'); return; }
+        p.liked = on;
+        p.likes = Number(data) || 0;
+        like.setAttribute('aria-pressed', String(on));
+        like.textContent = t('pview.like', { n: p.likes });
+        tell(msg, '');
+        if (on) capture('post_like', { kind: p.kind });
+      });
+
+      $('[data-acts]').replaceChildren(...[
+        like,
+        p.mine && h('a', { class: 'btn ghost small gb', href: `${d.newUrl}?edit=${p.id}`, 'data-edit': '' }, t('pview.edit')),
+        p.mine && twice(h('button', { class: 'btn ghost small gb', type: 'button', 'data-delete': '' }, t('pview.delete')), async () => {
+          const { data, error } = await supabase.rpc('delete_post', { pid: p.id });
+          if (error || data !== true) { tell(msg, error ? explain(error, loc) : t('pview.deleteFail'), 'err'); return; }
+          location.href = d.feedUrl;
+        }),
+        user && !p.mine && !hidden && flagButton({ post: p.id }, p.flagged, slot, msg),
+        rank >= 1 && modButton('moderate_post', 'pid', p, slot, msg, load),
+      ].filter(Boolean));
+    }
+
+    // გვერდითი ბლოკები: ავტორი პოსტიდან, „ამავე კატეგორიაში“ post_feed-იდან. ბლოკის შეცდომა პოსტს არ აჩერებს: ბლოკი უბრალოდ არ ჩანს.
+    let relatedKind = null;
+    async function renderSide() {
+      const p = post;
+      $('[data-side-name]').textContent = p.display_name || p.username || '';
+      const author = $('[data-side-author]');
+      author.hidden = !p.username;
+      if (p.username) author.href = d.feedUrl + filterQuery({ author: p.username });
+      $('[data-side]').hidden = false;
+      if (relatedKind === p.kind) return;
+      relatedKind = p.kind;
+      const box = $('[data-side-related]');
+      const { data, error } = await supabase.rpc('post_feed', feedArgs({ kind: p.kind }, null, 4));
+      const rows = error ? [] : relatedPosts(data, p.id);
+      $('[data-side-list]').replaceChildren(...rows.map((r) => h('li', {},
+        h('a', { href: `${d.viewUrl}?id=${r.id}` },
+          h('span', { class: 'ttl', 'data-content': '' }, r.title),
+          h('span', { class: 'sub' }, t('pview.relatedSub', { when: when(r.created_at, loc), n: Number(r.comments) || 0 }))))));
+      const all = $('[data-side-all]');
+      all.href = d.feedUrl + filterQuery({ kind: p.kind });
+      all.textContent = `${kindAll(p.kind, loc)} →`;
+      box.hidden = !rows.length;
+    }
+
+    async function load() {
+      const { data, error } = await supabase.rpc('post_get', { pid: id });
+      if (error) { say(t('pview.loadFail'), true); return; }
+      post = Array.isArray(data) ? data[0] : null;
+      if (!post) {
+        $('[data-view]').hidden = true;
+        $('[data-comments]').hidden = true;
+        $('[data-side]').hidden = true;
+        say(t('pview.gone'), true);
+        return;
+      }
+      say('');
+      renderPost();
+      $('[data-view]').hidden = false;
+      $('[data-comments]').hidden = false;
+      thread.setOpen(post.status === 'published');
+      renderSide().catch(() => { $('[data-side-related]').hidden = true; });
+      await thread.load();
+    }
+
+    if (!supabase) say(t('pview.offline'));
+    else if (!isPostId(id)) say(t('pview.notFound'), true);
+    else {
+      user = await currentUser();
+      if (user) rank = Number((await supabase.rpc('my_rank')).data) || 0;
+
+      thread = mountThread($('[data-comments]'), {
+        list: () => supabase.rpc('comment_list', { pid: id }),
+        addRpc: 'add_comment',
+        addArgs: (body, parent, media) => commentArgs(id, body, parent, media, loc),
+        user, rank, urls,
+        track: () => ({ kind: post?.kind }),
+      });
+
+      await load();
+      if (location.hash === '#comments') $('[data-comments]').scrollIntoView();
+    }
+  }
+</script>

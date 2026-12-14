@@ -86,6 +86,25 @@ A new language gets its own column here and its own dictionary file (`src/i18n/<
 | სასარგებლოა / მომწონს | Helpful / Like | button labels |
 | გათამაშება | giveaway | rewards |
 
+<!-- phase 3A -->
+| შესვლა / რეგისტრაცია | sign in / join | "Sign in or join"; never "log in" or "register" |
+| შესვლის ბმული | sign-in link | the email link (no password) |
+| ელფოსტა | email | |
+| სახელი (ჩვენებისთვის) / მომხმარებლის სახელი | display name / username | profile form |
+| მოწვევა / მოსაწვევი ბმული | invite / invite link | "Invite a friend" |
+| ბეჯი | badge | First review, Tester, Contributor, Guide, Supporter, Founding member (`badge.<id>.name`) |
+| ქულა / ამ თვეში | point / this month | "points this month" |
+| ვინც მოასწრებს | first come, first served | reward kind |
+| მარაგი | stock | rewards: "Left", "{left} of {total} left" |
+| შეტყობინება | notification | bell and /notifications/ |
+| კაბინეტი (დეველოპერის, გამომცემლის) | dashboard | "Developer dashboard", "Publisher dashboard" |
+| ტესტი / სატესტო ვერსია / ანგარიში (ტესტის) | playtest / test build / report | "Playtest a game"; Steam Playtest keeps Steam's name |
+| დემო | demo | |
+| ლენტა (პოსტების) | feed | "Posts" in headings, "feed" in running text |
+| კატეგორია (პოსტის) | category | Discussion, Question, Devlog, Looking for a team |
+| შესწორება / შესწორებულია | edit / Edited | posts and comments |
+| დამალვა (გუნდის მიერ) | hide / hidden by the team | not "delete" |
+
 ## Not translated yet (phases 1–2A)
 
 News titles, summaries and bodies, studio descriptions, user posts and names are content, not UI. They stay in

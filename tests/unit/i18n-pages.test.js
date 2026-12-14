@@ -87,10 +87,10 @@ describe('hrefLang: ბრაუზერში აწყობილი ბმ�
   const doc = (lang) => ({ documentElement: { lang } });
   it('ქართულ (უთარგმნელ) გვერდზე „ka“, ინგლისურზე და ქართული გვერდიდან არაფერი', async () => {
     const { hrefLang } = await import('../../src/i18n/client.js');
-    expect(hrefLang('/profile/', doc('en'))).toBe('ka');
-    expect(hrefLang('/ggi/login/', doc('en'))).toBe('ka');
+    expect(hrefLang('/admin/', doc('en'))).toBe('ka');
+    expect(hrefLang('/ggi/admin/', doc('en'))).toBe('ka');
     expect(hrefLang('/en/events/view/', doc('en'))).toBeNull();
     expect(hrefLang('/ggi/en/publishers/', doc('en'))).toBeNull();
-    expect(hrefLang('/profile/', doc('ka'))).toBeNull();
+    expect(hrefLang('/admin/', doc('ka'))).toBeNull();
   });
 });

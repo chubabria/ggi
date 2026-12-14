@@ -7,8 +7,10 @@ import YAML from 'yaml';
 import { mockSupabase, profile } from './mock.js';
 import { hasVersion } from '../../src/i18n/routes.js';
 
-// ქართული გვერდი, რომელსაც ინგლისური ვერსია ჯერ არ აქვს (სია იცვლება, როცა გვერდები ითარგმნება).
-const KA_ONLY = ['/login/', '/privacy/', '/posts/', '/leaderboard/', '/support/', '/rewards/'].find((p) => !hasVersion('en', p));
+// ქართული გვერდი, რომელსაც ინგლისური ვერსია არ აქვს: გუნდის გვერდი. შესულ წევრს (არა გუნდს) ის „მხოლოდ გუნდისთვისაა“-ს
+// აჩვენებს და შესვლის გვერდზე არ გადაამისამართებს. ამ გვერდებზე ტესტი შესული წევრით ეშვება (asMember).
+const KA_ONLY = ['/admin/', '/admin/analytics/'].find((p) => !hasVersion('en', p));
+const asMember = (page) => mockSupabase(page, { signedIn: true, db: { 'rpc/my_rank': 0, 'rpc/home_slide_list': [] } });
 // საკუთარი სახელები და ჯერ უთარგმნელი სათაურები ატრიბუტებში (alt, title, aria-label) ქართულად რჩება: მათ ენის ნიშანს
 // ვერ დავსვამთ. ტექსტში ისინი data-content-ითაა მონიშნული. სია კონტენტის ფაილებიდან და ვიდეოების ფიქსტურიდან.
 const frontmatter = (dir) => fs.readdirSync(dir).filter((x) => x.endsWith('.md'))
@@ -73,6 +75,7 @@ test.describe('ენის გადამრთველი', () => {
   });
 
   test('გვერდი, რომელიც ინგლისურად ჯერ არ არის: EN ინგლისურ მთავარზე მიდის და ამას ამბობს', async ({ page }) => {
+    await asMember(page);
     await page.goto(KA_ONLY);
     await expect(langLink(page, 'en')).toHaveAttribute('href', /\/en\/$/);
     await expect(langLink(page, 'en')).toHaveAttribute('title', /ინგლისურად ჯერ არ არის/);
@@ -183,6 +186,7 @@ test.describe('„This page is available in English“ (ინგლისურ
   });
 
   test('ქართულის არჩევის შემდეგ ზოლი აღარ ჩანს; ინგლისური ვერსიის არმქონე გვერდზე არ არის', async ({ page }) => {
+    await asMember(page);
     await page.goto(KA_ONLY);
     await expect(bar(page)).toHaveCount(0);
     await page.goto('/en/');

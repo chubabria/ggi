@@ -1,12 +1,13 @@
 // პოსტები და კომენტარები. წესებს ბაზა წყვეტს (supabase/migrations/008_posts.sql); აქ მხოლოდ ის არის,
 // რა წარწერა ჩანდეს, ფორმების შემოწმება გაგზავნამდე და ტექსტში ბმულების უსაფრთხო გამოყოფა.
 
-// კომენტარების ტექსტი (შეცდომები, „ახლახან“) ლექსიკონიდანაა (th.*): ბოლო არგუმენტი loc = { lang, t } (src/i18n);
-// მის გარეშე ქართულია. პოსტის ფორმები ჯერ მხოლოდ ქართულია (ეტაპი 3).
+// ტექსტი ლექსიკონიდანაა (კომენტარები th.*, პოსტები post.*): ბოლო არგუმენტი loc = { lang, t } (src/i18n);
+// მის გარეშე ქართულია.
 import { isMediaPath } from './media.js';
 import { KA } from '../i18n/ka-default.js';
 
-// კატეგორიები. გასაღებები იგივეა, რაც ბაზაში.
+// კატეგორიები. გასაღებები იგივეა, რაც ბაზაში. ქართული სახელები და მინიშნებები ka.js-ის post.kind.* და post.hint.*-ია
+// (ტესტი ამოწმებს); სხვა ენაზე იქიდან იკითხება: kindName(k, loc), kindHint(k, loc).
 export const KINDS = { talk: 'განხილვა', question: 'კითხვა', devlog: 'დევლოგი', team: 'ვეძებ გუნდს' };
 export const KIND_HINTS = {
   talk: 'აზრი, გამოცდილება ან თემა სასაუბროდ.',
@@ -28,30 +29,31 @@ const USERNAME = /^[a-z0-9_]{3,24}$/;
 const CONTROL = /[\u0000-\u001f\u007f]/;
 
 export const isPostId = (s) => typeof s === 'string' && UUID.test(s);
-export const kindName = (k) => (Object.hasOwn(KINDS, k) ? KINDS[k] : 'პოსტი');
+export const kindName = (k, loc = KA) => loc.t(Object.hasOwn(KINDS, k) ? `post.kind.${k}` : 'post.any');
+export const kindHint = (k, loc = KA) => (Object.hasOwn(KINDS, k) ? loc.t(`post.hint.${k}`) : '');
 
 // ── ფორმები ─────────────────────────────────────────────────────────────────
-function fields(f) {
+function fields(f, loc = KA) {
   const kind = text(f.kind);
   const title = text(f.title);
   const body = text(f.body);
   const game = text(f.game);
-  if (!Object.hasOwn(KINDS, kind)) return { error: 'აირჩიე კატეგორია.' };
-  if (CONTROL.test(title)) return { error: 'სათაური ერთ ხაზზე უნდა იყოს.' };
-  if (len(title) < LIMITS.title[0] || len(title) > LIMITS.title[1]) return { error: `სათაური უნდა იყოს ${LIMITS.title[0]}-დან ${LIMITS.title[1]} სიმბოლომდე.` };
-  if (len(body) < LIMITS.body[0]) return { error: `ტექსტი ძალიან მოკლეა: დაწერე მინიმუმ ${LIMITS.body[0]} სიმბოლო.` };
-  if (len(body) > LIMITS.body[1]) return { error: `ტექსტი ძალიან გრძელია (მაქსიმუმ ${LIMITS.body[1]} სიმბოლო).` };
-  if (game && !SLUG.test(game)) return { error: 'თამაში აირჩიე სიიდან.' };
+  if (!Object.hasOwn(KINDS, kind)) return { error: loc.t('post.err.kind') };
+  if (CONTROL.test(title)) return { error: loc.t('post.err.titleLine') };
+  if (len(title) < LIMITS.title[0] || len(title) > LIMITS.title[1]) return { error: loc.t('post.err.titleLen', { min: LIMITS.title[0], max: LIMITS.title[1] }) };
+  if (len(body) < LIMITS.body[0]) return { error: loc.t('post.err.short', { n: LIMITS.body[0] }) };
+  if (len(body) > LIMITS.body[1]) return { error: loc.t('post.err.long', { n: LIMITS.body[1] }) };
+  if (game && !SLUG.test(game)) return { error: loc.t('post.err.game') };
   return { args: { p_kind: kind, p_title: title, p_body: body, p_game: game || null } };
 }
 
 // ახალი პოსტის ფორმა → create_post-ის არგუმენტები ან შეცდომა.
-export const postArgs = (f) => fields(f || {});
+export const postArgs = (f, loc = KA) => fields(f || {}, loc);
 
 // შესწორება → edit_post-ის არგუმენტები ან შეცდომა.
-export function editArgs(pid, f) {
-  if (!isPostId(pid)) return { error: 'პოსტი ვერ მოიძებნა.' };
-  const res = fields(f || {});
+export function editArgs(pid, f, loc = KA) {
+  if (!isPostId(pid)) return { error: loc.t('post.err.missing') };
+  const res = fields(f || {}, loc);
   return res.error ? res : { args: { pid, ...res.args } };
 }
 
@@ -77,9 +79,9 @@ export function threadArgs(key, id, body, parent = null, media = null, loc = KA)
 }
 
 // კომენტარი პოსტზე → add_comment-ის არგუმენტები ან შეცდომა.
-export function commentArgs(pid, body, parent = null, media = null) {
-  if (!isPostId(pid)) return { error: 'პოსტი ვერ მოიძებნა.' };
-  return threadArgs('pid', pid, body, parent, media);
+export function commentArgs(pid, body, parent = null, media = null, loc = KA) {
+  if (!isPostId(pid)) return { error: loc.t('post.err.missing') };
+  return threadArgs('pid', pid, body, parent, media, loc);
 }
 
 // კომენტარის შესწორება → edit_comment-ის არგუმენტები ან შეცდომა.

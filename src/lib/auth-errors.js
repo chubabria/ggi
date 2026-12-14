@@ -33,4 +33,5 @@ export function otpErrorText(error, loc = KA) {
   return error.status === 429 ? loc.t('otp.limit') : loc.t('otp.fail');
 }
 
-export const otpMessage = (error) => otpErrorText(error) || 'ბმული გამოგზავნილია. შეამოწმე ელფოსტა. თუ არ ჩანს, ნახე სპამის საქაღალდეც.';
+// გაგზავნის შედეგი: შეცდომა ან „ბმული გამოგზავნილია“. loc = { lang, t }; მის გარეშე ქართულია.
+export const otpMessage = (error, loc = KA) => otpErrorText(error, loc) || loc.t('login.sent');

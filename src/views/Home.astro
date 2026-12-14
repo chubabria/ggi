@@ -39,7 +39,7 @@ const stats = [
   { n: allJobs.filter((j) => studioIds.has(j.studio)).length, key: 'jobs', path: '/jobs/' },
 ].map((s) => ({ ...s, label: t(`home.stat.${s.key}`, { n: s.n }), ...to(s.path) }));
 // ბრაუზერის სკრიპტების ტექსტი (Base ამატებს გვერდის data-i18n ბლოკში).
-const i18n = ['when.', 'slider.', 'slide.', 'post.kind.'];
+const i18n = ['when.', 'slider.', 'slide.', 'post.kind.', 'post.any'];
 const arrow = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>';
 ---
 <Base lang={lang} i18n={i18n}>

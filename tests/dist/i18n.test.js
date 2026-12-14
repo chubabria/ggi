@@ -215,7 +215,8 @@ describe('hreflang და გადამრთველი', () => {
         expect(otherHref, p.rel).toBe(lang === 'ka' ? `${BASE}en/${page}` : `${BASE}${page}`);
       }
     }
-    expect(fallback).toBeGreaterThan(10);
+    // ეტაპი 3-ის შემდეგ უთარგმნელი მხოლოდ გუნდის გვერდები რჩება (/admin/ და სხვ.), მაგრამ ისინიც ითვლება.
+    expect(fallback).toBeGreaterThan(0);
   });
 
   it('ენის ზოლი: ქართულ მთავარზე არის (დამალული, ინგლისურად), ინგლისური ვერსიის არმქონე გვერდზე და ინგლისურ გვერდზე არა', () => {
@@ -273,6 +274,54 @@ describe('ეტაპი 2B: გვერდები', () => {
     expect(h).toMatch(/<h1 data-en="Page not found">გვერდი ვერ მოიძებნა<\/h1>/);
     expect(h).toMatch(/<p class="small muted" lang="en" data-nf-alt>Page not found\. <a href="[^"]*en\/" hreflang="en">/); // სკრიპტის გარეშეც
     expect(html('en/404.html')).toBeUndefined();
+  });
+});
+
+// ეტაპი 3A: ანგარიში (შესვლა, პროფილი, შეტყობინებები, გამოწერის გაუქმება), ჯილდოები, ტესტები, პოსტები.
+describe('ეტაპი 3A: ანგარიშის გვერდები', () => {
+  const PAGES = ['login/', 'profile/', 'notifications/', 'unsubscribe/', 'rewards/', 'playtests/', 'posts/', 'posts/new/', 'posts/view/'];
+  const hrefs = (rel) => tagsOf(html(rel), 'a').map((a) => attr(a, 'href')).filter(Boolean);
+
+  it.each(PAGES)('%s: ინგლისური ვერსია არსებობს, ქართული უცვლელად ქართულია', (p) => {
+    expect(TRANSLATED.en).toContain(`/${p}`);
+    expect(html(`en/${p}index.html`)).toMatch(/<html[^>]*lang="en"/);
+    expect(html(`${p}index.html`)).toMatch(/<html[^>]*lang="ka"/);
+  });
+
+  it('ზედა ზოლი: შესვლა, პროფილი და შეტყობინებები ინგლისურ გვერდზე /en/-ზე მიდის', () => {
+    for (const rel of ['en/index.html', 'en/games/index.html', 'en/posts/index.html']) {
+      const h = html(rel);
+      expect(hrefs(rel), rel).toContain(`${BASE}en/login/`);
+      expect(h, rel).toContain(`data-profile-url="${BASE}en/profile/"`);
+      expect(h, rel).toContain(`data-bell-url="${BASE}en/notifications/"`);
+    }
+    expect(html('index.html')).toContain(`data-profile-url="${BASE}profile/"`);
+    expect(hrefs('index.html')).toContain(`${BASE}login/`);
+  });
+
+  it('ბმულები ინგლისურ ვერსიებზე: ლენტა, წერა, წესები, ტესტები', () => {
+    expect(hrefs('en/posts/index.html')).toContain(`${BASE}en/posts/new/`);
+    expect(hrefs('en/posts/index.html')).toContain(`${BASE}en/how-we-work/#posts`);
+    expect(hrefs('en/posts/new/index.html')).toContain(`${BASE}en/login/`);
+    expect(hrefs('en/login/index.html')).toContain(`${BASE}en/privacy/`);
+    expect(hrefs('en/profile/index.html')).toContain(`${BASE}en/rewards/`);
+    expect(hrefs('en/rewards/index.html')).toContain(`${BASE}en/how-we-work/#rewards`);
+    expect(hrefs('en/leaderboard/index.html')).toContain(`${BASE}en/rewards/`);
+    expect(hrefs('en/games/index.html')).toContain(`${BASE}en/playtests/`);
+    // ბრაუზერში აწყობილი ბმულების საფუძველი (data-*-url) ინგლისურია
+    expect(html('en/posts/view/index.html')).toContain(`data-login-url="${BASE}en/login/"`);
+    expect(html('en/profile/index.html')).toContain(`data-login-url="${BASE}en/login/"`);
+    expect(html('en/notifications/index.html')).toContain(`data-games-url="${BASE}en/games/"`);
+  });
+
+  it('ინგლისური ტექსტი სერვერზევე (სკრიპტის გარეშე), ქართული იგივეა', () => {
+    expect(html('en/login/index.html')).toMatch(/<h1[^>]*>Sign in or join<\/h1>/);
+    expect(html('login/index.html')).toMatch(/<h1[^>]*>შესვლა და რეგისტრაცია<\/h1>/);
+    expect(html('en/posts/index.html')).toMatch(/<h1[^>]*>Posts<\/h1>/);
+    expect(html('en/rewards/index.html')).toMatch(/<h1[^>]*>Rewards<\/h1>/);
+    expect(html('en/playtests/index.html')).toMatch(/<h1[^>]*>Playtest a game<\/h1>/);
+    // თამაშების სიაში სახელი ორიგინალის ენაზეა და მონიშნულია
+    expect(html('en/posts/new/index.html')).toMatch(/<option value="[^"]+" data-content[\s>]/);
   });
 });
 

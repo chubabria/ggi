@@ -1,7 +1,7 @@
 ---
 // GGI-ის რევიუები თამაშის გვერდზე. lang: გვერდის ენა; ბრაუზერის ტექსტი rev.*-იდან (გვერდი ჩადებს data-i18n-ში).
-import { url } from '../lib/url.js';
 import { translator } from '../i18n/index.js';
+import { hrefIn } from '../i18n/link.js';
 const { slug, lang = 'ka' } = Astro.props;
 const t = translator(lang);
 ---
@@ -31,7 +31,7 @@ const t = translator(lang);
   </div>
 
   <div data-list></div>
-  <template data-login-url={url('/login/')}></template>
+  <template data-login-url={hrefIn(lang, '/login/')} data-profile-url={hrefIn(lang, '/profile/')}></template>
 </section>
 
 <style>
@@ -52,7 +52,7 @@ const t = translator(lang);
 <script>
   import { supabase, currentUser } from '../lib/supabase.js';
   import { h, fmtDate } from '../lib/dom.js';
-  import { url } from '../lib/url.js';
+  import { hrefLang } from '../i18n/client.js';
   import { pageLocale } from '../i18n/client.js';
   import { formatDate } from '../i18n/format.js';
 
@@ -69,6 +69,7 @@ const t = translator(lang);
   const count = root.querySelector('[data-count]');
   const ratingBox = document.querySelector('[data-rating]');
   const loginUrl = root.querySelector('template').dataset.loginUrl;
+  const profileUrl = root.querySelector('template').dataset.profileUrl;
 
   let user = null;
   let mine = null;
@@ -115,7 +116,7 @@ const t = translator(lang);
     return h('article', { class: 'review' },
       h('div', { class: 'review-head' },
         h('span', { class: 'review-rating' }, `${r.rating} / 5`),
-        h('a', { href: `${url('/profile/')}?u=${encodeURIComponent(r.username)}` }, r.display_name || r.username),
+        h('a', { href: `${profileUrl}?u=${encodeURIComponent(r.username)}`, hreflang: hrefLang(profileUrl), 'data-content': '' }, r.display_name || r.username),
         h('time', { class: 'small muted', datetime: r.created_at }, date(r.created_at))),
       h('p', { class: 'review-body' }, r.body),
       btn);
@@ -175,7 +176,7 @@ const t = translator(lang);
     else {
       // „{link}“ ლექსიკონის წინადადებაში ბმულის ადგილია.
       const [before, after = ''] = t('rev.guest').split('{link}');
-      state.replaceChildren(before, h('a', { href: loginUrl }, t('act.signIn')), after);
+      state.replaceChildren(before, h('a', { href: loginUrl, hreflang: hrefLang(loginUrl) }, t('act.signIn')), after);
     }
     load();
   }

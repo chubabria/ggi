@@ -64,7 +64,7 @@ const info = [
 ].filter(([, v]) => v);
 const studioLink = studio ? to(`/studios/${studio.id}/`) : null;
 // ბრაუზერის სკრიპტების ტექსტი: რევიუები, „მაქვს ეს თამაში“, ტესტირება, პოსტები, ქულის შეტყობინება.
-const i18n = ['rev.', 'own.', 'pt.', 'gposts.', 'pcard.', 'ago.', 'post.kind.', 'slide.kind.post', 'act.', 'fail.'];
+const i18n = ['rev.', 'own.', 'pt.', 'gposts.', 'pcard.', 'ago.', 'post.kind.', 'post.any', 'slide.kind.post', 'act.', 'fail.'];
 ---
 <Base lang={lang} i18n={i18n} title={g.name} description={`${g.name} (${g.developer}). ${summary}`} path={`/games/${game.id}/`} image={g.image}>
   <nav class="crumbs" aria-label={t('crumbs.label')}>
