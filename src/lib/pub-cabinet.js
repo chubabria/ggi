@@ -1,6 +1,7 @@
 // გამომცემლის კაბინეტის (/publishers/cabinet/) წმინდა ლოგიკა: გვერდის მდგომარეობა, ჩანართები, ბარათის წარწერები,
 // კრიტერიუმების ფორმა და პაუზის თარიღი. ბაზას აქ არაფერი ეძახის: გვერდი publishersApi(supabase)-ს იყენებს.
-// ტექსტები ორ ენაზეა (ka/en), რადგან კაბინეტით უცხოელი გამომცემლებიც სარგებლობენ (დაფა PubCabinet: ენის გადამრთველი).
+// ტექსტები ორ ენაზეა (ka/en), როგორც src/lib/publisher-texts.js-ში: ენა გვერდის მისამართიდანაა (/en/publishers/cabinet/).
+// ინგლისური ტერმინები: src/i18n/glossary.md (კაბინეტი = dashboard, კატალოგი = catalogue).
 import {
   ANSWERS, CABINET_TABS, DECLINE_REASONS, EMAIL_FREQ, GENRE_CODES, OFFERS, PLATFORMS, STAGES,
   applyArgs, deliveryTab, isAccepting, labels, stageLabel, todayTbilisi,
@@ -12,14 +13,14 @@ const pick = (entry, lang) => (entry ? (lang === 'en' ? entry.en || entry.ka : e
 
 // ── ტექსტები ────────────────────────────────────────────────────────────────
 export const T = {
-  title: { ka: 'გამომცემლის კაბინეტი', en: 'Publisher cabinet' },
+  title: { ka: 'გამომცემლის კაბინეტი', en: 'Publisher dashboard' },
   sub: { ka: 'შემოსული თამაშები შენი კრიტერიუმებით. ყველა მათგანი GGI-ის გუნდმა შეამოწმა; ერთი თამაში მხოლოდ ერთხელ მოდის.', en: 'Games that match your criteria. Each one was checked by the GGI team; a game arrives only once.' },
   lang: { ka: 'ენა', en: 'Language' },
   tabs: { ka: 'თამაშები სტატუსით', en: 'Games by status' },
   loading: { ka: 'იტვირთება…', en: 'Loading…' },
-  loadFail: { ka: 'კაბინეტი ვერ ჩაიტვირთა. სცადე გვერდის განახლება.', en: 'Could not load the cabinet. Please refresh the page.' },
-  offline: { ka: 'კაბინეტი რეგისტრაციის ჩართვის შემდეგ გამოჩნდება.', en: 'The cabinet will be available once accounts are enabled.' },
-  guest: { ka: 'კაბინეტის სანახავად შედი ანგარიშში.', en: 'Sign in to open your cabinet.' },
+  loadFail: { ka: 'კაბინეტი ვერ ჩაიტვირთა. სცადე გვერდის განახლება.', en: 'The dashboard could not be loaded. Please refresh the page.' },
+  offline: { ka: 'კაბინეტი რეგისტრაციის ჩართვის შემდეგ გამოჩნდება.', en: 'The dashboard will be available once accounts are switched on.' },
+  guest: { ka: 'კაბინეტის სანახავად შედი ანგარიშში.', en: 'Sign in to open your dashboard.' },
   login: { ka: 'შედი ანგარიშში', en: 'Sign in' },
   none: { ka: 'შენს ანგარიშზე გამომცემელი ჯერ არ არის დამატებული. თამაშების მისაღებად შეავსე განაცხადი: GGI-ის გუნდი გადახედავს.', en: 'There is no publisher on your account yet. Apply to receive games: the GGI team will review it.' },
   join: { ka: 'გამომცემლად დამატება', en: 'Apply as a publisher' },
@@ -47,6 +48,8 @@ export const T = {
   sending: { ka: 'იგზავნება…', en: 'Sending…' },
   devPaused: { ka: 'დეველოპერმა pitch შეაჩერა', en: 'The developer paused this pitch' },
   yourNote: { ka: 'შენი შენიშვნა', en: 'Your note' },
+  needs: { ka: 'რა სჭირდება', en: 'Needs' },
+  pageDesc: { ka: 'გამომცემლის კაბინეტი GGI-ზე: შენს კრიტერიუმებს დამთხვეული ქართული თამაშები, პასუხი დეველოპერს, პაუზა და მეილის სიხშირე.', en: 'Your publisher dashboard on GGI: Georgian games that match your criteria, replies to developers, pausing and email frequency.' },
   critTitle: { ka: 'შენი კრიტერიუმები', en: 'Your criteria' },
   editCrit: { ka: 'კრიტერიუმების შეცვლა', en: 'Edit criteria' },
   closeEdit: { ka: 'დახურვა', en: 'Close' },
@@ -71,7 +74,7 @@ export const T = {
   fGames: { ka: 'გამოცემული თამაშები', en: 'Games published' },
   contactsNote: { ka: 'მეილი და ტელეფონი საჯაროდ არ ჩანს: დეველოპერი მათ ხედავს მხოლოდ შენი „მაინტერესებს“-ის შემდეგ.', en: 'Email and phone are never public: a developer sees them only after you answer “Interested”.' },
   pauseTitle: { ka: 'პაუზა', en: 'Pause' },
-  pauseNote: { ka: 'თარიღამდე ახალი თამაშები აღარ მოვა; ბარათი კატალოგში მკრთალი გახდება.', en: 'No new games until the date; your card in the catalog dims.' },
+  pauseNote: { ka: 'თარიღამდე ახალი თამაშები აღარ მოვა; ბარათი კატალოგში მკრთალი გახდება.', en: 'No new games until the date; your card in the catalogue is dimmed.' },
   pauseUntil: { ka: 'თარიღამდე (არასავალდებულო)', en: 'Until (optional)' },
   pauseBtn: { ka: 'დაპაუზება', en: 'Pause' },
   resume: { ka: 'გაგრძელება', en: 'Resume' },
@@ -202,7 +205,7 @@ export function dayText(ts, now = Date.now(), lang = 'ka') {
   if (day === addDays(today, -1)) return lang === 'en' ? 'yesterday' : 'გუშინ';
   const [y, m, dd] = day.split('-').map(Number);
   const sameYear = day.slice(0, 4) === today.slice(0, 4);
-  if (lang === 'en') return `${MONTHS_EN[m - 1]} ${dd}${sameYear ? '' : `, ${y}`}`;
+  if (lang === 'en') return `${dd} ${MONTHS_EN[m - 1]}${sameYear ? '' : ` ${y}`}`; // en-GB: „3 December 2025“
   return `${dd} ${MONTHS[m - 1]}${sameYear ? '' : `, ${y}`}`;
 }
 

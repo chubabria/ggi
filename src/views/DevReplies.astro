@@ -1,0 +1,265 @@
+---
+// pitch-ების პასუხები: ვის გაეგზავნა თამაში, რა უპასუხეს, „მაინტერესებს“-ის შემდეგ საკონტაქტო; pitch-ის შეჩერება,
+// გაგრძელება და ამოღება (/dev/replies/?game=<slug>). წესებს ბაზა წყვეტს (supabase/migrations/018_publishers.sql:
+// my_pitches, my_pitch_replies, pause_pitch, resume_pitch, withdraw_pitch). დიზაინი: DevReplies / DevRepliesMobile დაფები.
+// ორივე ენისთვის ერთი ფაილი (src/pages/dev/replies.astro, src/pages/en/dev/replies.astro). ტექსტი: reply.* და pitch.*;
+// გამომცემლის სახელი, მისი შენიშვნა და გუნდის შენიშვნა მომხმარებლისაა (data-content).
+import Base from '../layouts/Base.astro';
+import { allGames } from '../lib/content.js';
+import { translator } from '../i18n/index.js';
+import { linker, hrefIn } from '../i18n/link.js';
+
+const { lang = 'ka' } = Astro.props;
+const t = translator(lang);
+const to = linker(lang);
+const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.name]));
+---
+<Base lang={lang} title={t('reply.title')} noCapture description={t('reply.description')} i18n={['reply.', 'pitch.', 'fail.retry', 'dash.offline']}>
+  <div class="replies" data-replies data-pitch-url={hrefIn(lang, '/dev/pitch/')} data-games={JSON.stringify(games)}>
+    <nav class="crumbs" aria-label={t('crumbs.label')}><a {...to('/dev/')}>← {t('dash.title')}</a></nav>
+    <div class="head">
+      <h1>{t('reply.h1')}</h1>
+      <a class="btn gb gbp" {...to('/dev/pitch/')} data-new-pitch>{t('reply.newPitch')}</a>
+    </div>
+    <p class="lead">{t('reply.lead')}</p>
+    <p class="muted" data-state role="status">{t('events.loading')}</p>
+    <p data-guest hidden><a class="btn gb gbp" {...to('/login/')}>{t('dash.signIn')}</a></p>
+
+    <section class="list gx" data-none hidden>
+      <div class="empty" role="status">
+        <p class="et">{t('reply.none.h')}</p>
+        <p class="ex">{t('reply.none.text')}</p>
+        <p><a class="btn gb gbp" {...to('/dev/pitch/')}>{t('pitch.title')}</a></p>
+      </div>
+    </section>
+
+    <div data-view hidden>
+      <div class="tabs" role="group" aria-label={t('pitch.game')} data-tabs></div>
+      <div class="status" data-status></div>
+      <section class="list gx" aria-label={t('reply.list')} data-list></section>
+      <div class="ctl" data-controls></div>
+      <p class="small muted" data-withdraw-note>{t('reply.withdrawNote')}</p>
+      <p class="msg" data-msg role="status"></p>
+    </div>
+  </div>
+</Base>
+
+<style>
+  .replies { max-width: 860px; }
+  .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+  .head h1 { margin: 0; }
+  .head .btn { min-height: 48px; }
+  .lead { margin: 8px 0 0; max-width: 640px; color: var(--soft); }
+  [data-state] { margin-top: 16px; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+  .tabs :global(button) { min-height: 44px; padding: 0 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; color: var(--soft);
+    font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; max-width: 100%; overflow-wrap: anywhere; }
+  .tabs :global(button[aria-pressed="true"]) { background: #1c1e25; border-color: var(--line2); color: var(--white); }
+  .tabs :global(.n) { margin-left: 8px; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+  .tabs :global(button[aria-pressed="true"] .n) { color: var(--hot); }
+  .replies :global(.sr) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .status { display: grid; gap: 10px; margin-top: 16px; }
+  .status:empty { display: none; }
+  .status :global(p) { margin: 0; overflow-wrap: anywhere; }
+  .status :global(.line) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+  .status :global(.box) { padding: 14px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); display: grid; gap: 8px; }
+  .status :global(.box.warn) { background: #221c0c; border-color: #4a3f1c; }
+  .status :global(.box .who) { font-weight: 700; color: var(--warn); }
+  .status :global(.pre) { white-space: pre-wrap; }
+  .list { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 6px 20px; margin-top: 16px; }
+  .list :global(article) { display: flex; flex-direction: column; gap: 10px; padding: 14px 0; border-bottom: 1px solid #22252e; min-width: 0; }
+  .list :global(article:last-child) { border-bottom: 0; }
+  .list :global(.rtop) { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .list :global(.ini) { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; background: #0f1828; color: #8ab8ff;
+    font-family: var(--mono); font-size: 12px; font-weight: 700; }
+  .list :global(.who) { min-width: 0; flex: 1 1 160px; display: grid; }
+  .list :global(.nm) { font-weight: 700; color: var(--white); overflow-wrap: anywhere; }
+  .list :global(.wh) { font-size: 12px; color: var(--muted); }
+  .list :global(.st) { padding: 3px 10px; border: 1px solid #2c303a; border-radius: 999px; background: #16181e; color: var(--soft); font-size: 12px; font-weight: 700; white-space: nowrap; }
+  .list :global(.st[data-tone="good"]) { background: #0e1c16; border-color: #1b3d2c; color: #6fe3a8; }
+  .list :global(.st[data-tone="info"]) { background: #0f1828; border-color: #1e3357; color: #8ab8ff; }
+  .list :global(.st[data-tone="bad"]) { background: #2a1316; border-color: #4a1c21; color: #ff8a90; }
+  .list :global(.st[data-tone="warn"]) { background: #2a2410; border-color: #4a3f1c; color: var(--warn); }
+  .list :global(.note) { margin: 0; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; white-space: pre-wrap; }
+  .list :global(.contact) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 12px 14px; background: #0e1c16; border: 1px solid #1b3d2c;
+    border-radius: 12px; font-size: 14px; color: var(--text); min-width: 0; }
+  .list :global(.contact .lbl) { font-weight: 700; color: #6fe3a8; }
+  .list :global(.contact .item) { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+  .list :global(.contact a) { font-family: var(--mono); color: var(--text); overflow-wrap: anywhere; min-width: 0; }
+  .list :global(.contact .ok) { font-size: 12px; color: var(--good); }
+  .empty { padding: 32px 16px; text-align: center; }
+  .empty p { margin: 0; }
+  .empty .et { font-weight: 700; color: var(--white); }
+  .empty .ex { margin-top: 4px; font-size: 14px; color: var(--muted); }
+  .empty .btn { margin-top: 16px; }
+  .ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }
+  .ctl:empty { display: none; }
+  .ctl :global(.paused) { padding: 3px 10px; border: 1px solid #4a3f1c; border-radius: 999px; background: #2a2410; color: var(--warn); font-size: 12px; font-weight: 700; }
+  .ctl :global(.danger) { border-color: transparent; color: #ff8a90; }
+  .ctl :global(.confirm) { flex: 1 1 100%; display: grid; gap: 10px; padding: 14px 16px; background: #2a1316; border: 1px solid #4a1c21; border-radius: 12px; }
+  .ctl :global(.confirm p) { margin: 0; }
+  .ctl :global(.confirm .row) { display: flex; flex-wrap: wrap; gap: 8px; }
+  [data-withdraw-note] { margin: 10px 0 0; }
+  .msg:empty { display: none; }
+  @media (prefers-reduced-motion: reduce) { .replies * { transition: none !important; animation: none !important; } }
+</style>
+
+<script>
+  import { supabase, currentUser } from '../lib/supabase.js';
+  import { h, fmtDate as kaFmtDate, copyText } from '../lib/dom.js';
+  import { publishersApi, explain as explainOf } from '../lib/publishers.js';
+  import { replyView, sentCount, pitchTotals, pitchStatusText, emptyReplies, pickPitch } from '../lib/dev-pitch.js';
+  import { autoLocale } from '../i18n/page-locale.js';
+  import { formatDay } from '../i18n/format.js';
+  import { hrefLang } from '../i18n/client.js';
+  import { fill } from '../i18n/fill.js';
+
+  // ქართულ გვერდზე სრული ქართული ლექსიკონი, ინგლისურზე გვერდის data-i18n ბლოკი.
+  const loc = autoLocale();
+  const { t, lang } = loc;
+  const fmtDate = (d) => (lang === 'ka' ? kaFmtDate(d) : formatDay(d, lang));
+  const explain = (error) => explainOf(error, lang);
+  const link = (href, attrs, text) => h('a', { href, hreflang: hrefLang(href), ...attrs }, text);
+
+  const root = document.querySelector('[data-replies]');
+  if (root) {
+    const $ = (s) => root.querySelector(s);
+    const parse = (s, empty) => { try { return JSON.parse(s) ?? empty; } catch { return empty; } };
+    const catalog = parse(root.dataset.games, {});
+    const gameName = (slug) => (Object.hasOwn(catalog, slug) ? catalog[slug] : slug);
+    const state = $('[data-state]');
+    const msg = $('[data-msg]');
+    const say = (text, err = false) => { state.className = err ? 'msg err' : 'muted'; state.textContent = text; state.hidden = !text; };
+    const tell = (text, kind = '') => { msg.className = `msg ${kind}`; msg.textContent = text; };
+    const pitchUrl = (slug) => `${root.dataset.pitchUrl}?game=${encodeURIComponent(slug)}`;
+    const api = publishersApi(supabase);
+
+    let pitches = [];
+    let current = null;
+
+    function tabs() {
+      $('[data-tabs]').replaceChildren(...pitches.map((p) => {
+        const on = p.id === current?.id;
+        const b = h('button', { type: 'button', class: 'gb', 'aria-pressed': String(on), 'data-tab': p.game_slug },
+          h('span', { 'data-content': '' }, gameName(p.game_slug)), h('span', { class: 'n', 'aria-hidden': 'true' }, String(sentCount(p))), h('span', { class: 'sr' }, `, ${t('pitch.total.sent', { n: sentCount(p) })}`));
+        b.addEventListener('click', () => { if (p.id !== current?.id) { current = p; tell(''); render(); } });
+        return b;
+      }));
+    }
+
+    function statusBlock(p) {
+      const parts = [h('p', { class: 'line' },
+        h('span', { class: p.status === 'live' ? 'tag good' : 'tag', 'data-pitch-status': p.status }, pitchStatusText(p.status, loc)),
+        h('span', { class: 'small muted' }, pitchTotals(p, loc)),
+        !p.mine && h('span', { class: 'small muted' }, t('reply.teammate')))];
+      if (p.status === 'returned') {
+        parts.push(h('div', { class: 'box warn', 'data-returned': '' },
+          h('p', { class: 'who' }, t('pitch.returned')),
+          p.staff_note ? h('p', { class: 'pre', 'data-content': '' }, p.staff_note) : h('p', { class: 'pre' }, t('pitch.noNote')),
+          h('p', {}, link(pitchUrl(p.game_slug), { class: 'btn gb gbp small', 'data-fix': '' }, t('reply.fix')))));
+      } else if (p.status === 'pending') {
+        parts.push(h('p', { class: 'small muted', 'data-pending': '' }, ...fill(t('reply.pending'), { link: link(pitchUrl(p.game_slug), { 'data-fix': '' }, t('reply.edit')) })));
+      } else if (p.status === 'withdrawn') {
+        parts.push(h('p', { class: 'small muted', 'data-withdrawn': '' }, t('reply.withdrawn')));
+      }
+      $('[data-status]').replaceChildren(...parts);
+    }
+
+    function contactBox(c) {
+      const note = h('span', { class: 'ok', role: 'status' });
+      const item = (kind, value, href) => {
+        const btn = h('button', { class: 'btn ghost small gb', type: 'button', [`data-copy-${kind}`]: '', 'aria-label': t(`reply.copy.${kind}`) }, t('reply.copy'));
+        btn.addEventListener('click', async () => { note.textContent = (await copyText(value)) ? t(`reply.copied.${kind}`) : t('reply.copyFail'); });
+        return h('span', { class: 'item' }, h('a', { href, [`data-${kind}`]: '' }, value), btn);
+      };
+      return h('div', { class: 'contact gx gs', 'data-contact': '' },
+        h('span', { class: 'lbl' }, t('reply.contact')),
+        c.email && item('email', c.email, `mailto:${c.email}`),
+        c.phone && item('phone', c.phone, `tel:${c.phone.replace(/[^0-9+]/g, '')}`),
+        note);
+    }
+
+    async function render() {
+      const p = current;
+      tabs();
+      statusBlock(p);
+      const list = $('[data-list]');
+      list.setAttribute('aria-busy', 'true');
+      const { data, error } = await api.replies(p.id);
+      if (p !== current) return;
+      list.removeAttribute('aria-busy');
+      if (error || !Array.isArray(data)) { list.replaceChildren(h('p', { class: 'msg err' }, explain(error))); }
+      else if (!data.length) {
+        const e = emptyReplies(p, gameName(p.game_slug), loc);
+        list.replaceChildren(h('div', { class: 'empty', role: 'status', 'data-empty': '' }, h('p', { class: 'et' }, e.title), h('p', { class: 'ex' }, e.text)));
+      } else {
+        list.replaceChildren(...data.map((r) => {
+          const v = replyView(p, r, fmtDate, loc);
+          return h('article', { 'data-reply': v.id, 'data-reply-status': v.status },
+            h('div', { class: 'rtop' },
+              h('span', { class: 'ini', 'aria-hidden': 'true' }, v.initials),
+              h('span', { class: 'who' }, h('span', { class: 'nm', 'data-content': '' }, v.name), h('span', { class: 'wh' }, v.when)),
+              h('span', { class: 'st', 'data-tone': v.tone }, v.label)),
+            v.contact && contactBox(v.contact),
+            v.note && h('p', { class: 'note', 'data-content': '' }, v.note));
+        }));
+      }
+      controls(p);
+    }
+
+    // ღილაკები: გამორთვა → მოთხოვნა → შეტყობინება და სიის განახლება.
+    const run = async (btn, call, done) => {
+      btn.disabled = true; tell('');
+      const { data, error } = await call();
+      btn.disabled = false;
+      if (error) { tell(explain(error), 'err'); return; }
+      await load(current?.game_slug);
+      tell(done(data), 'ok');
+    };
+    function controls(p) {
+      const box = $('[data-controls]');
+      const parts = [];
+      if (p.status === 'live') {
+        const b = h('button', { class: 'btn ghost gb', type: 'button', 'data-pause': '' }, t('reply.pause'));
+        b.addEventListener('click', () => run(b, () => api.pausePitch(p.id), () => t('reply.paused')));
+        parts.push(b);
+      }
+      if (p.status === 'paused') {
+        const b = h('button', { class: 'btn ghost gb', type: 'button', 'data-resume': '' }, t('reply.resume'));
+        b.addEventListener('click', () => run(b, () => api.resumePitch(p.id), (n) => (Number(n) > 0 ? t('reply.resumedN', { n: Number(n) }) : t('reply.resumed'))));
+        parts.push(h('span', { class: 'paused', 'data-paused': '' }, t('reply.pausedTag')), b);
+      }
+      if (p.status !== 'withdrawn') {
+        const b = h('button', { class: 'btn ghost gb danger', type: 'button', 'data-withdraw': '', 'aria-expanded': 'false' }, t('reply.withdraw'));
+        const yes = h('button', { class: 'btn gb gbp', type: 'button', 'data-withdraw-yes': '' }, t('reply.yes'));
+        const no = h('button', { class: 'btn ghost gb', type: 'button', 'data-withdraw-no': '' }, t('reply.no'));
+        const ask = h('div', { class: 'confirm gx gs', 'data-confirm': '', role: 'group', 'aria-labelledby': 'withdraw-q', hidden: true },
+          h('p', { id: 'withdraw-q' }, h('strong', {}, t('reply.ask', { game: gameName(p.game_slug) }))),
+          h('p', { class: 'small' }, t('reply.askNote')),
+          h('div', { class: 'row' }, yes, no));
+        b.addEventListener('click', () => { ask.hidden = false; b.setAttribute('aria-expanded', 'true'); no.focus(); });
+        no.addEventListener('click', () => { ask.hidden = true; b.setAttribute('aria-expanded', 'false'); b.focus(); });
+        yes.addEventListener('click', () => run(yes, () => api.withdrawPitch(p.id), () => t('reply.done')));
+        parts.push(b, ask);
+      }
+      box.replaceChildren(...parts);
+      $('[data-withdraw-note]').hidden = p.status === 'withdrawn';
+    }
+
+    async function load(keep = '') {
+      const { data, error } = await api.pitches();
+      if (error || !Array.isArray(data)) { say(t('reply.loadFail'), true); $('[data-view]').hidden = true; return; }
+      pitches = data;
+      say('');
+      if (!pitches.length) { $('[data-none]').hidden = false; $('[data-view]').hidden = true; return; }
+      $('[data-none]').hidden = true;
+      $('[data-view]').hidden = false;
+      current = pickPitch(pitches, keep || new URLSearchParams(location.search).get('game'));
+      await render();
+    }
+
+    if (!supabase) say(t('dash.offline'));
+    else if (!(await currentUser())) { say(t('reply.guest')); $('[data-guest]').hidden = false; }
+    else await load();
+  }
+</script>

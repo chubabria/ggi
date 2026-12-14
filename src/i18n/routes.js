@@ -32,6 +32,9 @@ export const TRANSLATED = {
     '/login/', '/profile/', '/notifications/', '/unsubscribe/', // 3A
     '/rewards/', '/playtests/', // 3A
     '/posts/', '/posts/new/', '/posts/view/', // 3A
+    '/events/new/', '/events/manage/', // 3B
+    '/dev/', '/dev/pitch/', '/dev/replies/', // 3B
+    '/publishers/cabinet/', // 3B
   ],
 };
 

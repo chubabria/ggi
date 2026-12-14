@@ -37,11 +37,12 @@ export function isBuildUrl(s) {
   try { return new URL(s).protocol === 'https:'; } catch { return false; }
 }
 
-export const minutesText = (m) => {
+// „1 სთ 30 წთ“ / „1 h 30 min“ (ლექსიკონი: dash.min.*).
+export const minutesText = (m, loc = KA) => {
   if (!m) return '';
   const hours = Math.floor(m / 60);
   const rest = m % 60;
-  return hours ? `${hours} სთ${rest ? ` ${rest} წთ` : ''}` : `${m} წთ`;
+  return hours ? loc.t(rest ? 'dash.min.hm' : 'dash.min.h', { h: hours, m: rest }) : loc.t('dash.min.m', { m });
 };
 
 // დრო (ბაზიდან) → თბილისის დღე 'YYYY-MM-DD' ფორმის ველისთვის. closesAt-ის შებრუნებული.
@@ -76,47 +77,48 @@ export function answer(code, loc = KA) {
   return { ok, text: loc.t(ANSWERS.includes(code) ? `pt.ans.${code}` : 'fail.retry') };
 }
 
-// ── გუნდის ფორმა ────────────────────────────────────────────────────────────
-function fields(f, now) {
+// ── გუნდის და დეველოპერის ფორმა (ტექსტი: dash.pt.*) ─────────────────────────
+function fields(f, now, loc = KA) {
   const link = text(f.url);
   const focus = text(f.focus);
   const platforms = text(f.platforms);
-  if (!isBuildUrl(link)) return { error: 'ბმული უნდა იწყებოდეს https://-ით, ჰარების გარეშე (12-დან 300 სიმბოლომდე).' };
-  if (len(focus) < LIMITS.focus[0] || len(focus) > LIMITS.focus[1]) return { error: 'ჩაწერე, რა უნდა შემოწმდეს (10-დან 600 სიმბოლომდე).' };
-  if (len(platforms) > LIMITS.platforms) return { error: 'პლატფორმა ძალიან გრძელია (მაქსიმუმ 80 სიმბოლო).' };
+  if (!isBuildUrl(link)) return { error: loc.t('dash.pt.url', { min: LIMITS.url[0], max: LIMITS.url[1] }) };
+  if (len(focus) < LIMITS.focus[0] || len(focus) > LIMITS.focus[1]) return { error: loc.t('dash.pt.focus', { min: LIMITS.focus[0], max: LIMITS.focus[1] }) };
+  if (len(platforms) > LIMITS.platforms) return { error: loc.t('dash.pt.platforms', { n: LIMITS.platforms }) };
   const closes = closesAt(text(f.closes));
-  if (closes && !(new Date(closes).getTime() > now)) return { error: 'ვადა მომავალში უნდა იყოს.' };
+  if (closes && !(new Date(closes).getTime() > now)) return { error: loc.t('dash.pt.closes') };
   return { args: { p_url: link, p_focus: focus, p_platforms: platforms, p_closes_at: closes } };
 }
 
 // ახალი ტესტის ფორმა → open_playtest-ის არგუმენტები ან შეცდომა.
-export function openArgs(f, now = Date.now()) {
+export function openArgs(f, now = Date.now(), loc = KA) {
   const game = text(f.game);
-  if (!/^[a-z0-9-]{1,80}$/.test(game)) return { error: 'აირჩიე თამაში.' };
-  const res = fields(f, now);
+  if (!/^[a-z0-9-]{1,80}$/.test(game)) return { error: loc.t('dash.pt.game') };
+  const res = fields(f, now, loc);
   return res.error ? res : { args: { p_game: game, ...res.args } };
 }
 
 // ღია ტესტის შესწორება → edit_playtest-ის არგუმენტები ან შეცდომა.
-export function editArgs(pid, f, now = Date.now()) {
-  const res = fields(f, now);
+export function editArgs(pid, f, now = Date.now(), loc = KA) {
+  const res = fields(f, now, loc);
   return res.error ? res : { args: { pid, ...res.args } };
 }
 
 // ── შეჯამება დეველოპერისთვის ────────────────────────────────────────────────
 // უბრალო ტექსტი, რომელსაც გუნდი აკოპირებს და დეველოპერს უგზავნის. უარყოფილი ანგარიშები არ შედის.
-export function digest(test, reports, gameName = '') {
+export function digest(test, reports, gameName = '', loc = KA) {
+  const t = loc.t;
   const rows = (Array.isArray(reports) ? reports : []).filter((r) => r.status !== 'rejected');
   const out = [
-    `${gameName || test?.game_slug || 'თამაში'}: ტესტის ანგარიშები (GGI)`,
-    test?.focus ? `რა მოწმდებოდა: ${test.focus}` : null,
-    `ანგარიში: ${rows.length}`,
+    t('dash.dg.title', { game: gameName || test?.game_slug || t('dash.dg.game') }),
+    test?.focus ? t('dash.dg.focus', { text: test.focus }) : null,
+    t('dash.dg.count', { n: rows.length }),
   ].filter(Boolean);
   rows.forEach((r, i) => {
-    out.push('', `${i + 1}. ${r.display_name || r.username} (@${r.username}) · ${r.device}${r.minutes ? ` · ${minutesText(r.minutes)}` : ''}`);
-    if (r.liked) out.push(`მოეწონა: ${r.liked}`);
-    if (r.problems) out.push(`პრობლემები: ${r.problems}`);
-    if (r.ideas) out.push(`რას შეცვლიდა: ${r.ideas}`);
+    out.push('', `${i + 1}. ${r.display_name || r.username} (@${r.username}) · ${r.device}${r.minutes ? ` · ${minutesText(r.minutes, loc)}` : ''}`);
+    if (r.liked) out.push(t('dash.dg.liked', { text: r.liked }));
+    if (r.problems) out.push(t('dash.dg.problems', { text: r.problems }));
+    if (r.ideas) out.push(t('dash.dg.ideas', { text: r.ideas }));
   });
   return out.join('\n');
 }

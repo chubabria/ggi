@@ -149,6 +149,10 @@ describe('მისამართები', () => {
     for (const p of ['/login/', '/profile/', '/notifications/', '/unsubscribe/', '/rewards/', '/playtests/', '/posts/', '/posts/new/', '/posts/view/']) expect(hasVersion('en', p)).toBe(true);
     // გუნდის გვერდები ჯერ მხოლოდ ქართულადაა
     for (const p of ['/admin/', '/admin/analytics/']) expect(hasVersion('en', p)).toBe(false);
+    // ეტაპი 3B: ფორმები და კაბინეტები
+    for (const p of ['/events/new/', '/events/manage/', '/dev/', '/dev/pitch/', '/dev/replies/', '/publishers/cabinet/']) expect(hasVersion('en', p)).toBe(true);
+    // ადმინის გვერდები მხოლოდ ქართულადაა (მფლობელის გადაწყვეტილება); /dev/cards.json მონაცემია და არა გვერდი
+    for (const p of ['/admin/', '/admin/analytics/', '/dev/cards.json']) expect(hasVersion('en', p)).toBe(false);
     expect(hasVersion('ka', '/anything/')).toBe(true);
   });
   it('ბმული ინგლისური გვერდიდან: ვერსია თუ არ არის, ქართულზე მიდის და ეს ჩანს (fallback)', () => {

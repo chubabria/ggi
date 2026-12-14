@@ -374,3 +374,194 @@ test.describe('ეტაპი 2B: ინგლისური გვერდ�
     }
   });
 });
+
+// ეტაპი 3B: ფორმები და კაბინეტები ინგლისურად (ივენთის დამატება და ანგარიში, დეველოპერის კაბინეტი, pitch, პასუხები,
+// გამომცემლის კაბინეტი). ფორმის და ბაზის შეცდომები ინგლისურია; მომხმარებლის ტექსტი (data-content) ორიგინალის ენაზე რჩება.
+test.describe('ეტაპი 3B: ფორმები და კაბინეტები ინგლისურად', () => {
+  const E1 = 'aaaaaaaa-0000-4000-8000-00000000e301';
+  const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tbilisi' }).format(new Date());
+  const day = (n) => new Date(Date.parse(`${today()}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
+  const base = { profile_stats: [profile({ display_name: 'Tester' })], 'rpc/my_rank': 0, 'rpc/home_slide_list': [] };
+  const GEO = /[Ⴀ-ჿ]/;
+  const enOnly = async (page) => {
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    expect(await georgianLeft(page)).toEqual([]);
+    const bad = await page.locator('main a[href^="/"]').evaluateAll((as) => as.filter((a) => !a.pathname.startsWith('/en/') && a.hreflang !== 'ka').map((a) => a.getAttribute('href')));
+    expect(bad).toEqual([]);
+  };
+  const event = (over = {}) => ({ id: E1, kind: 'jam', title: 'ჯემი 2026', organizer: 'ჯგუფი', starts_on: day(-20), ends_on: day(-18), place: 'თბილისი', open_books: true,
+    report_at: null, about: 'სამდღიანი ჯემი თბილისში.', link: null, status: 'published', status_reason: null, report_note: null, report_edited_at: null,
+    created_at: '2026-10-01T10:00:00Z', edited_at: null, username: 'tester', display_name: '', mine: true, comments: 0, photos: [], links: [], ...over });
+  const line = (over = {}) => ({ id: 1, type: 'income', amount: 1250.5, currency: 'GEL', party: 'სპონსორი', purpose: 'შენატანი', on_date: day(-19), voided_at: null, void_reason: null,
+    created_at: '2026-11-20T10:00:00Z', late: false, ...over });
+
+  test('ივენთის დამატება: ფორმა და შემოწმების შეცდომა ინგლისურად; ქართული გვერდი ქართულია', async ({ page }) => {
+    await mockSupabase(page, { signedIn: true, db: base });
+    await page.goto('/en/events/new/');
+    await expect(page.locator('h1')).toHaveText('Add an event');
+    await expect(page.locator('[data-form]')).toBeVisible();
+    await enOnly(page);
+    await page.locator('#event-title').fill('Spring jam');
+    await page.locator('#event-organizer').fill('GGI team');
+    await page.locator('#event-starts').fill(day(10));
+    await page.locator('#event-ends').fill(day(5));
+    await page.locator('#event-place').fill('Tbilisi');
+    await page.locator('#event-about').fill('A three-day jam for everyone who makes games in Georgia.');
+    await page.locator('[data-submit]').click();
+    await expect(page.locator('[data-msg]')).toHaveText('An event cannot end before it starts.');
+    await enOnly(page);
+    await noOverflow(page);
+
+    await page.goto('/events/new/');
+    await expect(page.locator('h1')).toHaveText('დაამატე ივენთი');
+    await expect(page.locator('[data-submit]')).toHaveText('გაგზავნა');
+  });
+
+  test('ივენთის ანგარიში: ცხრილი, ჯამი, ფორმის და ბაზის შეცდომა ინგლისურად; სტრიქონის ტექსტი მონიშნულია', async ({ page }) => {
+    await mockSupabase(page, { signedIn: true, db: { ...base, 'rpc/event_get': [event()], 'rpc/event_report': [line()], 'rpc/event_doc_list': [] },
+      fail: { 'rpc/add_event_line': { status: 400, message: 'not yours' } } });
+    await page.goto(`/en/events/manage/?id=${E1}`);
+    await expect(page.locator('h1')).toHaveText('Financial report');
+    await expect(page.locator('[data-body]')).toBeVisible();
+    await expect(page.locator('[data-totals]')).toContainText('Came in');
+    await expect(page.locator('[data-income]')).toContainText('1,250.5');
+    await expect(page.locator('[data-title]')).toHaveText('ჯემი 2026');
+    await expect(page.locator('[data-phase]')).toContainText('Draft');
+    await enOnly(page);
+    const form = page.locator('[data-line-form]');
+    await form.locator('#line-amount').fill('abc');
+    await form.locator('#line-purpose').fill('Venue hire');
+    await form.locator('button[type="submit"]').click();
+    await expect(page.locator('[data-line-form-msg]')).toHaveText('The amount must be a positive number with at most two decimal places.');
+    await form.locator('#line-amount').fill('20');
+    await form.locator('button[type="submit"]').click();
+    await expect(page.locator('[data-line-form-msg]')).not.toBeEmpty();
+    await expect(page.locator('[data-line-form-msg]')).not.toHaveText(GEO);
+    await enOnly(page);
+    await noOverflow(page);
+  });
+
+  test('დეველოპერის კაბინეტი: სტუმარი, თამაშები, ბარათები და მოთხოვნის პასუხი ინგლისურად', async ({ page }) => {
+    await mockSupabase(page, { db: base });
+    await page.goto('/en/dev/');
+    await expect(page.locator('h1')).toHaveText('Developer dashboard');
+    await expect(page.locator('[data-dev] [data-state]')).toHaveText('The dashboard needs an account.');
+    await enOnly(page);
+
+    const approved = { id: 'aaaaaaaa-1111-4000-8000-00000000000a', studio_slug: 'anti-gaming-studio', status: 'approved', reason: '', created_at: '2026-12-01T10:00:00Z',
+      decided_at: '2026-12-02T10:00:00Z', games: ['hellven'] };
+    const rejected = { ...approved, id: 'bbbbbbbb-1111-4000-8000-00000000000b', studio_slug: 'xidepunk-studio', status: 'rejected', reason: 'ვერ დავადასტურეთ.', games: [] };
+    const test0 = { id: 'aaaaaaaa-0000-4000-8000-00000000000a', game_slug: 'hellven', build_url: 'https://antigaming.itch.io/hellven-playtest', focus: 'შეამოწმე პირველი ორი დონე.',
+      platforms: 'Windows', status: 'open', closes_at: '2031-03-10T19:59:59Z', created_at: '2026-12-01T10:00:00Z', closed_at: null, reports: 1 };
+    const report = { username: 'gamer_one', display_name: 'გეიმერი', device: 'Windows 11', minutes: 90, liked: 'ხმა', problems: 'კარი არ იღება', ideas: 'რუკა', status: 'useful', created_at: '2026-12-05T10:00:00Z' };
+    const sub = { id: 'aaaaaaaa-2222-4000-8000-00000000000a', studio_slug: 'anti-gaming-studio', kind: 'new', game_slug: 'night-shift', cover: null, status: 'pending', reason: '',
+      card: { name: 'ღამის ცვლა', genre: 'Puzzle', platforms: ['Windows'], status: 'in-development', storeUrl: 'https://store.steampowered.com/app/1/', summary: 'ღამის ცვლაში მარტო რჩები საწყობში.',
+        summaryEn: '', free: false, priceUnknown: true, ai: '', aiNote: '', hideRevenue: false },
+      created_at: '2026-12-08T10:00:00Z', updated_at: '2026-12-08T10:00:00Z', decided_at: null, mine: false };
+    await mockSupabase(page, { signedIn: true, db: { ...base, 'rpc/my_studios': [approved, rejected], 'rpc/dev_playtests': [test0], 'rpc/dev_reports': [report],
+      'rpc/my_cards': [sub], 'rpc/claim_studio': 'exists' } });
+    await page.goto('/en/dev/');
+    await expect(page.locator('[data-view]')).toBeVisible();
+    await expect(page.locator('[data-test-state="open"]')).toHaveText('Playtest open');
+    await expect(page.locator('[data-card-status]')).toHaveText('In review');
+    await expect(page.locator('[data-claim-status="rejected"]')).toHaveText('Rejected');
+    await expect(page.locator('[data-pitch-link]')).toHaveAttribute('href', '/en/dev/pitch/');
+    await page.locator('[data-show-reports]').click();
+    await expect(page.locator('[data-report]')).toContainText('Marked useful by the team');
+    await expect(page.locator('[data-report] dt').first()).toHaveText('What broke or was confusing');
+    await enOnly(page);
+
+    // მოთხოვნის ფორმა: ბაზის პასუხი („უკვე გაქვს“) ინგლისურად
+    const form = page.locator('[data-claim-form]');
+    await form.locator('select').selectOption({ index: 1 });
+    await form.locator('textarea').fill('I am the founder; I will email you from the studio address.');
+    await form.locator('button[type="submit"]').click();
+    await expect(page.locator('[data-claim-msg]')).toHaveText('You already have a request for this studio.');
+    await enOnly(page);
+    await noOverflow(page);
+  });
+
+  test('დეველოპერის კაბინეტი: ბაზის შეცდომა ინგლისურად; ქართულ გვერდზე ქართულად', async ({ page }) => {
+    const db = { ...base, 'rpc/my_studios': [] };
+    await mockSupabase(page, { signedIn: true, db, fail: { 'rpc/claim_studio': { status: 400, message: 'too many claims' } } });
+    for (const [p, text] of [['/en/dev/', 'You have sent too many requests. Wait for an answer or try again later.'],
+      ['/dev/', 'ძალიან ბევრი მოთხოვნა გაქვს გაგზავნილი. დაელოდე პასუხს ან სცადე მოგვიანებით.']]) {
+      await page.goto(p);
+      const form = page.locator('[data-claim-form]');
+      await form.locator('select').selectOption({ index: 1 });
+      await form.locator('textarea').fill('I am the founder; I will email you from the studio address.');
+      await form.locator('button[type="submit"]').click();
+      await expect(page.locator('[data-claim-msg]')).toHaveText(text);
+    }
+  });
+
+  test('pitch: ფორმა, „ვის მიუვა“ და ველის შეცდომა ინგლისურად', async ({ page }) => {
+    const pg = { game_slug: 'hellven', studio_slug: 'anti-gaming-studio', genres: ['Platformer'], platforms: ['pc'], pitch_id: null, pitch_status: null };
+    const match = { publisher_id: 'p-1', slug: 'pub-one', name: 'Mtsvane Kva Games', country: 'GE', is_demo: false, delivery: 'account',
+      genre_hits: ['Platformer'], platform_hits: ['pc'], offer_hits: ['marketing'], already_sent: false, will_receive: true };
+    await mockSupabase(page, { signedIn: true, db: { ...base, 'rpc/my_pitchable_games': [pg], 'rpc/my_pitches': [], 'rpc/pitch_matches': [match, { ...match, publisher_id: 'p-2', is_demo: true, will_receive: false }] } });
+    await page.goto('/en/dev/pitch/');
+    await expect(page.locator('h1')).toHaveText('Find a publisher');
+    await expect(page.locator('[data-form]')).toBeVisible();
+    await expect(page.locator('[data-match-text]')).toHaveText('Choose a stage to see who will receive it.');
+    await enOnly(page);
+    await page.locator('[data-submit]').click();
+    await expect(page.locator('[data-err="stage"]')).toHaveText('Choose a stage.');
+    await expect(page.locator('[data-msg]')).toHaveText('Choose a stage.');
+    await page.locator('[name="stage"][value="demo"]').check();
+    await expect(page.locator('[data-match-text]')).toContainText('currently matches 2 publishers: 1 will receive it');
+    await expect(page.locator('[data-demo-tag]')).toHaveText('Demo · will not receive');
+    await page.locator('[name="needs"][value="marketing"]').check();
+    await page.locator('[data-submit]').click();
+    await expect(page.locator('[data-err="trailer"]')).toContainText('A trailer is required');
+    await enOnly(page);
+    await noOverflow(page);
+  });
+
+  test('პასუხები: სტატუსი, ჯამი, გამომცემლის პასუხები და ღილაკები ინგლისურად', async ({ page }) => {
+    const pitch = { id: 'aaaaaaaa-6666-4000-8000-00000000000a', game_slug: 'hellven', studio_slug: 'anti-gaming-studio', stage: 'demo', needs: ['marketing'], deck_path: null,
+      trailer_url: 'https://youtu.be/abc12345', build_url: '', note: '', status: 'live', staff_note: '', created_at: '2026-12-01T10:00:00Z', updated_at: '2026-12-02T10:00:00Z',
+      reviewed_at: '2026-12-02T10:00:00Z', mine: true, sent: 3, seen: 2, interested: 1, more_info: 0, declined: 1 };
+    const reply = (over) => ({ delivery_id: 'd-1', publisher_slug: 'quietfox', publisher_name: 'Quietfox Publishing', country: 'PL', site: '', status: 'sent', reason: '', note: '',
+      seen: false, created_at: '2026-12-03T10:00:00Z', answered_at: null, contact_email: null, contact_phone: null, ...over });
+    await mockSupabase(page, { signedIn: true, db: { ...base, 'rpc/my_pitches': [pitch], 'rpc/my_pitch_replies': [
+      reply({ status: 'interested', answered_at: '2026-12-05T10:00:00Z', contact_email: 'deals@quietfox.example', note: 'მოგწერთ ხვალ.' }),
+      reply({ delivery_id: 'd-2', publisher_name: 'Orbit Pear', status: 'declined', reason: 'genre', answered_at: '2026-12-04T09:00:00Z' }),
+    ] } });
+    await page.goto('/en/dev/replies/');
+    await expect(page.locator('h1')).toHaveText('Replies');
+    await expect(page.locator('[data-reply]')).toHaveCount(2);
+    await expect(page.locator('[data-pitch-status]')).toHaveText('Being sent');
+    await expect(page.locator('[data-status]')).toContainText('sent to 3 · seen by 2 · interested 1 · not a fit 1');
+    await expect(page.locator('[data-reply="d-1"]')).toContainText('Replied 5 December 2026');
+    await expect(page.locator('[data-reply="d-2"] .note')).toHaveText('Reason: Genre not a fit.');
+    await expect(page.locator('[data-copy-email]')).toHaveAttribute('aria-label', 'Copy email');
+    await expect(page.locator('[data-pause]')).toHaveText('Pause');
+    await enOnly(page);
+    await noOverflow(page);
+  });
+
+  test('გამომცემლის კაბინეტი: სტუმარი და შესული გამომცემელი ინგლისურად', async ({ page }) => {
+    await mockSupabase(page, { db: base });
+    await page.goto('/en/publishers/cabinet/');
+    await expect(page.locator('h1')).toHaveText('Publisher dashboard');
+    await expect(page.locator('[data-gate]')).toContainText('Sign in');
+    await enOnly(page);
+
+    const me = { id: 'p1', slug: 'quietfox', name: 'Quietfox Publishing', country: 'PL', city: 'Warsaw', site: 'https://quietfox.example', contact_email: 'hi@quietfox.example',
+      contact_phone: '+48 100', about: 'We publish indie games.', delivery: 'account', status: 'approved', reason: '', paused: false, paused_until: null, accepting: true,
+      genres: ['Strategy'], platforms: ['pc'], stages: ['demo'], offers: ['funding'], budget: '$20k–$150k', pitch_wants: 'Trailer first.', response_days: 7, games_published: 24,
+      lang: 'ka', email_freq: 'weekly', created_at: '2026-12-01T10:00:00Z', updated_at: '2026-12-01T10:00:00Z' };
+    const d = { id: 'aaaaaaaa-2222-4000-8000-000000000001', pitch_id: 'eeeeeeee-0000-4000-8000-000000000001', game_slug: 'hellven', studio_slug: 'anti-gaming-studio',
+      genres: ['Action'], platforms: ['pc'], stage: 'demo', needs: ['funding'], trailer_url: 'https://youtu.be/hellven-trailer', build_url: '', note: 'მოკლე აღწერა.', deck_path: null,
+      status: 'declined', reason: 'genre', answer_note: 'არ გვერგება.', seen_at: '2026-12-02T10:00:00Z', answered_at: '2026-12-02T10:00:00Z', created_at: new Date().toISOString(), pitch_status: 'live' };
+    await mockSupabase(page, { signedIn: true, db: { ...base, 'rpc/my_publisher': [me], 'rpc/my_deliveries': [d], 'rpc/mark_delivery_seen': null } });
+    await page.goto('/en/publishers/cabinet/');
+    await expect(page.locator('[data-tab="declined"]')).toHaveText('Not a fit1');
+    await page.locator('[data-tab="declined"]').click();
+    await expect(page.locator('[data-answer]')).toContainText('Your note:');
+    await expect(page.locator('[data-crit] h2')).not.toHaveText(GEO);
+    await enOnly(page);
+    await noOverflow(page);
+  });
+});

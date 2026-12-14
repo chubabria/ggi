@@ -281,21 +281,21 @@ test.describe('კაბინეტი: პარამეტრები', () 
     expect(rpc(calls, 'update_my_publisher')).toEqual([{ p: { email_freq: 'never' } }]);
   });
 
-  test('ენის გადამრთველი: ინგლისური ტექსტი, არჩევანი რჩება', async ({ page }) => {
+  test('ინგლისური ვერსია /en/publishers/cabinet/-ზეა: ცალკე KA / EN ღილაკი აღარ არის', async ({ page }) => {
+    // გამომცემლის pub.lang ('ka') მხოლოდ მეილებს ეხება: გვერდის ენა მისამართიდანაა.
     await mockSupabase(page, { signedIn: true, db: db() });
-    await page.goto('/publishers/cabinet/');
-    const en = page.locator('[data-lang-key="en"]');
-    await expect(page.getByRole('group', { name: 'ენა' })).toBeVisible();
-    await en.click();
-    await expect(en).toHaveAttribute('aria-pressed', 'true');
-    await expect(en).toBeFocused();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Publisher cabinet');
-    await expect(page.locator('[data-cabinet]')).toHaveAttribute('lang', 'en');
+    await page.goto('/en/publishers/cabinet/');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Publisher dashboard');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await expect(page.locator('[data-lang-key]')).toHaveCount(0);
     await expect(tab(page, 'new')).toHaveText('New1');
     await expect(card(page, D1).getByRole('button', { name: 'Interested' })).toBeVisible();
+    await expect(card(page, D1).locator('.pc-note')).toHaveAttribute('data-content', ''); // დეველოპერის ტექსტი არ ითარგმნება
     await expect(page.locator('[data-criteria] li').first()).toHaveText('Strategy');
-    await page.reload();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Publisher cabinet');
+    await expect(page.locator('[data-crit]')).not.toContainText('null'); // დაკეტილი ფორმა ტექსტს არ ტოვებს
+    await page.goto('/publishers/cabinet/');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('გამომცემლის კაბინეტი');
+    await expect(page.locator('[data-lang-key]')).toHaveCount(0);
   });
 
   test('375px: გვერდზე გადახვევა არ არის', async ({ page }) => {

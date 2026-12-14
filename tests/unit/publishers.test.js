@@ -255,7 +255,8 @@ describe('ფორმები', () => {
   it('ბაზის შეცდომები და მეილის ბმულის პასუხები', () => {
     expect(explain({ message: 'too many applications' })).toContain('ხვალ');
     expect(explain({ message: 'consent required' }, 'en')).toBe('Public listing consent is required.');
-    expect(explain({ message: 'pitch exists' }, 'en')).toContain('pitch უკვე იგზავნება'); // დეველოპერის მხარე მხოლოდ ქართულია
+    expect(explain({ message: 'pitch exists' })).toContain('pitch უკვე იგზავნება');
+    expect(explain({ message: 'pitch exists' }, 'en')).toBe('A pitch for this game is already being sent. Pause or withdraw the old one.'); // ეტაპი 3B: დეველოპერის მხარეც ინგლისურად
     expect(explain(null)).toBe('ვერ მოხერხდა. სცადე ცოტა ხანში.');
     expect(tokenText('already', 'ka')).toContain('უკვე');
     expect(tokenText('toString')).toBe(tokenText('invalid'));

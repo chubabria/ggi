@@ -116,7 +116,7 @@ describe('ბარათი', () => {
     expect(dayText('2026-12-10T20:30:00Z', now)).toBe('დღეს'); // თბილისში უკვე 11-ია
     expect(dayText('2026-12-10T10:00:00Z', now, 'en')).toBe('yesterday');
     expect(dayText('2026-12-03T10:00:00Z', now)).toBe('3 დეკემბერი');
-    expect(dayText('2025-12-03T10:00:00Z', now, 'en')).toBe('December 3, 2025');
+    expect(dayText('2025-12-03T10:00:00Z', now, 'en')).toBe('3 December 2025');
     expect(dayText('nope', now)).toBe('');
   });
 });
