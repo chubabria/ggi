@@ -1,0 +1,360 @@
+---
+// ივენთის დამატება და შესწორება: /events/new/ და /events/new/?edit=<ნომერი>. წესებს ბაზა ამოწმებს
+// (supabase/migrations/009_events.sql, 016_event_page.sql); ფორმა იგივეს ამოწმებს გაგზავნამდე, რომ შეცდომა მაშინვე ჩანდეს.
+// ყდა, ფოტოები, ბილეთი და ბმულები ივენთის შენახვის შემდეგ ცალკე მიდის: ატვირთვას ივენთის ნომერი სჭირდება.
+// ორივე ენისთვის ერთი ფაილი (src/pages/events/new.astro, src/pages/en/events/new.astro). ფორმის ტექსტი ლექსიკონიდანაა
+// (evf.*, შემოწმება evx.*); ივენთის ტექსტი მომხმარებლისაა და არ ითარგმნება.
+import Base from '../layouts/Base.astro';
+import { KINDS, LIMITS } from '../lib/events.js';
+import { translator } from '../i18n/index.js';
+import { linker, hrefIn } from '../i18n/link.js';
+
+const { lang = 'ka' } = Astro.props;
+const t = translator(lang);
+const to = linker(lang);
+const [guest1, guest2] = t('evf.guest').split('{link}');
+---
+<Base lang={lang} title={t('evf.title')} description={t('evf.description')} noCapture i18n={['evf.', 'evx.', 'ev.err.', 'ev.media.', 'dcard.img.', 'events.offline']}>
+  <div class="write" data-event-form data-view-url={hrefIn(lang, '/events/view/')} data-list-url={hrefIn(lang, '/events/')}>
+    <nav class="crumbs" aria-label={t('crumbs.label')}><a {...to('/events/')}>← {t('events.title')}</a></nav>
+    <h1 data-heading>{t('evf.title')}</h1>
+    <p class="muted" data-state role="status">{t('events.loading')}</p>
+    <p class="muted" data-guest hidden>{guest1}<a {...to('/login/')}>{t('evf.signIn')}</a>{guest2}</p>
+
+    <form class="panel gx" data-form hidden>
+      <div class="field">
+        <label for="event-kind">{t('evf.kind')}</label>
+        <select id="event-kind" name="kind" required>
+          {Object.keys(KINDS).map((k) => <option value={k}>{t(`ev.kind.${k}`)}</option>)}
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="event-title">{t('evf.titleLabel')}</label>
+        <input id="event-title" name="title" minlength={LIMITS.title[0]} maxlength={LIMITS.title[1]} required autocomplete="off" />
+      </div>
+
+      <div class="field">
+        <label for="event-organizer">{t('evf.organizer')}</label>
+        <input id="event-organizer" name="organizer" minlength={LIMITS.organizer[0]} maxlength={LIMITS.organizer[1]} required autocomplete="off" />
+      </div>
+
+      <div class="row">
+        <div class="field">
+          <label for="event-starts">{t('evf.starts')}</label>
+          <input id="event-starts" name="starts" type="date" min={LIMITS.firstDay} required />
+        </div>
+        <div class="field">
+          <label for="event-ends">{t('evf.ends')}</label>
+          <input id="event-ends" name="ends" type="date" min={LIMITS.firstDay} />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="event-place">{t('evf.place')}</label>
+        <input id="event-place" name="place" minlength={LIMITS.place[0]} maxlength={LIMITS.place[1]} required autocomplete="off" />
+      </div>
+
+      <div class="field">
+        <label for="event-about">{t('evf.about')}</label>
+        <textarea id="event-about" name="about" maxlength={LIMITS.about[1]} required
+          placeholder={t('evf.aboutPh', { n: LIMITS.about[0] })}></textarea>
+      </div>
+
+      <div class="field">
+        <label for="event-link">{t('evf.link')}</label>
+        <input id="event-link" name="link" type="url" maxlength={LIMITS.link[1]} placeholder="https://…" autocomplete="off" />
+      </div>
+
+      <h2 class="group">{t('evf.media')}</h2>
+      <div class="field">
+        <label for="event-cover">{t('evf.cover')}</label>
+        <div class="cover-now" data-cover-now hidden>
+          <img data-cover-img alt={t('evf.coverNow')} />
+          <button class="btn ghost small gb" type="button" data-cover-drop>{t('evf.coverDrop')}</button>
+        </div>
+        <input id="event-cover" name="cover" type="file" accept="image/jpeg,image/png,image/webp" />
+        <span class="small muted">{t('evf.coverHint')}</span>
+      </div>
+      <div class="field">
+        <label for="event-photos">{t('evf.photos', { n: LIMITS.photos })}</label>
+        <ul class="photo-list" data-photo-list hidden></ul>
+        <input id="event-photos" name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple />
+        <span class="small muted">{t('evf.photosHint')}</span>
+      </div>
+
+      <h2 class="group">{t('evf.tickets')}</h2>
+      <div class="row">
+        <div class="field">
+          <label for="event-price">{t('evf.price')}</label>
+          <input id="event-price" name="ticketPrice" maxlength={LIMITS.price} placeholder={t('evf.pricePh')} autocomplete="off" />
+        </div>
+        <div class="field">
+          <label for="event-ticket">{t('evf.ticket')}</label>
+          <input id="event-ticket" name="ticketUrl" type="url" maxlength={LIMITS.link[1]} placeholder="https://…" autocomplete="off" />
+        </div>
+      </div>
+      <p class="small muted">{t('evf.noSale')}</p>
+      <div class="field">
+        <label id="event-links-label">{t('evf.links', { n: LIMITS.links })}</label>
+        <div class="links" data-links role="group" aria-labelledby="event-links-label"></div>
+        <button class="btn ghost small gb" type="button" data-link-add>{t('evf.linkAdd')}</button>
+      </div>
+
+      <label class="check">
+        <input type="checkbox" name="openBooks" />
+        <span>
+          <strong>{t('evf.books')}</strong>
+          <span class="small muted">{t('evf.booksNote', { n: LIMITS.reportDays })}</span>
+        </span>
+      </label>
+
+      <p class="small muted">
+        {t('evf.review')}{' '}
+        <a {...to('/how-we-work/#events')}>{t('evf.rules')}</a>
+      </p>
+      <div class="acts">
+        <button class="btn gb gbp" type="submit" data-submit>{t('evf.submit')}</button>
+        <a class="btn ghost gb" {...to('/events/')} data-cancel>{t('evf.cancel')}</a>
+      </div>
+      <p class="msg" data-msg role="status"></p>
+    </form>
+  </div>
+</Base>
+
+<style>
+  .write { max-width: 760px; }
+  .write h1 { margin-top: 0; }
+  .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 16px; }
+  #event-about { min-height: 200px; }
+  h2.group { margin: 26px 0 14px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 1.05rem; }
+  .field > .small { display: block; margin-top: 6px; }
+  .cover-now { display: grid; gap: 8px; justify-items: start; margin-bottom: 10px; }
+  .cover-now img { width: 100%; max-width: 420px; aspect-ratio: 21 / 8; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); display: block; }
+  .photo-list { list-style: none; margin: 0 0 10px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
+  .photo-list :global(li) { display: grid; gap: 6px; justify-items: start; min-width: 0; }
+  .photo-list :global(img) { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); display: block; }
+  .links { display: grid; gap: 8px; }
+  .links:not(:empty) { margin-bottom: 8px; }
+  .links :global(.link-row) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto; gap: 8px; align-items: center; }
+  @media (max-width: 560px) {
+    .links :global(.link-row) { grid-template-columns: minmax(0, 1fr) auto; }
+    .links :global(.link-row input:first-child) { grid-column: 1 / -1; }
+  }
+  .check { display: flex; gap: 12px; align-items: flex-start; margin: 4px 0 18px; padding: 14px; border: 1px solid var(--line2); border-radius: 10px; cursor: pointer; }
+  .check:has(input:checked) { border-color: var(--red); background: var(--panel2); }
+  .check input { width: auto; margin-top: 4px; flex: none; }
+  .check > span { display: grid; gap: 4px; min-width: 0; }
+  .check strong { color: var(--white); font-size: .95rem; }
+  .acts { display: flex; flex-wrap: wrap; gap: 10px; }
+  form .msg:empty { display: none; }
+  form p { margin: 0 0 14px; }
+  form .msg { margin: 10px 0 0; }
+</style>
+
+<script>
+  import { supabase, supabaseUrl, currentUser } from '../lib/supabase.js';
+  import { h } from '../lib/dom.js';
+  import { capture } from '../lib/analytics.js';
+  import { prepareCover } from '../lib/cards.js';
+  import { isEventId, eventArgs, editEventArgs, extrasArgs, explain as explainEv, explainMediaUpload as explainMedia, todayTbilisi, LIMITS, MEDIA_BUCKET, mediaPath, mediaUrl, isMediaPath, safeLinks } from '../lib/events.js';
+  import { autoLocale } from '../i18n/page-locale.js';
+  import { fill as fillText } from '../i18n/fill.js';
+
+  // ქართულ გვერდზე სრული ქართული ლექსიკონი, ინგლისურზე გვერდის data-i18n ბლოკი.
+  const loc = autoLocale();
+  const { t } = loc;
+  const explain = (error) => explainEv(error, loc);
+  const explainMediaUpload = (error) => explainMedia(error, loc);
+
+  const root = document.querySelector('[data-event-form]');
+  if (root) {
+    const $ = (s) => root.querySelector(s);
+    const state = $('[data-state]');
+    const form = $('[data-form]');
+    const msg = $('[data-msg]');
+    const submit = $('[data-submit]');
+    // ველებს elements-ით ვიღებთ: ფორმას საკუთარი title თვისებაც აქვს.
+    const el = form.elements;
+    // text: ტექსტი ან კვანძების სია (ბაზიდან მოსული მიზეზი data-content-ით მონიშნულ span-შია).
+    const say = (text, err = false) => { state.className = err ? 'msg err' : 'muted'; state.replaceChildren(...[].concat(text)); state.hidden = !text || (Array.isArray(text) && !text.length); };
+    const tell = (text, kind = '') => { msg.textContent = text; msg.className = `msg ${kind}`; };
+    const reasonOf = (e) => (e.status_reason ? h('span', { 'data-content': '' }, e.status_reason) : t('evf.noReason'));
+    // ახალი ივენთი შენახვის შემდეგ შესწორების რეჟიმში გადადის: თუ ყდა ან ფოტო ვერ აიტვირთა, მეორე ცდა ივენთს აღარ აორმაგებს.
+    let editId = new URLSearchParams(location.search).get('edit');
+    const viewUrl = (id) => `${root.dataset.viewUrl}?id=${id}`;
+    const NO_ID = '00000000-0000-4000-8000-000000000000';
+    let photos = []; // ივენთზე უკვე მიბმული ფოტოები
+
+    // ── დამატებითი ბმულები ──
+    const linkRows = $('[data-links]');
+    const linkAdd = $('[data-link-add]');
+    const syncLinks = () => { linkAdd.hidden = linkRows.children.length >= LIMITS.links; };
+    function addLink(l = {}) {
+      if (linkRows.children.length >= LIMITS.links) return null;
+      const row = h('div', { class: 'link-row', 'data-link-row': '' },
+        h('input', { 'data-link-label': '', maxlength: String(LIMITS.linkLabel[1]), 'aria-label': t('evf.linkName'), placeholder: t('evf.linkNamePh'), autocomplete: 'off', value: l.label || '' }),
+        h('input', { 'data-link-url': '', type: 'url', maxlength: String(LIMITS.link[1]), 'aria-label': t('evf.linkUrl'), placeholder: 'https://…', autocomplete: 'off', value: l.url || '' }),
+        h('button', { class: 'btn ghost small gb', type: 'button', 'aria-label': t('evf.linkDrop'), 'data-link-drop': '', onclick: () => { row.remove(); syncLinks(); } }, '×'));
+      linkRows.append(row);
+      syncLinks();
+      return row;
+    }
+    linkAdd.addEventListener('click', () => addLink()?.querySelector('input').focus());
+    const linkValues = () => [...linkRows.children].map((row) => ({ label: row.querySelector('[data-link-label]').value, url: row.querySelector('[data-link-url]').value }));
+
+    // ── ყდა და ფოტოები ──
+    const removeFiles = async (paths) => { try { await supabase.storage.from(MEDIA_BUCKET).remove(paths); } catch { /* ფაილი რჩება; ივენთზე აღარ ჩანს */ } };
+    function showMedia(e) {
+      const cover = mediaUrl(supabaseUrl, e?.cover);
+      $('[data-cover-now]').hidden = !cover;
+      if (cover) $('[data-cover-img]').src = cover;
+      else $('[data-cover-img]').removeAttribute('src');
+      photos = (Array.isArray(e?.photos) ? e.photos : []).filter((p) => isEventId(p?.id) && isMediaPath(p.path));
+      const list = $('[data-photo-list]');
+      list.hidden = !photos.length;
+      list.replaceChildren(...photos.map((p) => h('li', { 'data-photo': p.id },
+        h('img', { src: mediaUrl(supabaseUrl, p.path), alt: '', loading: 'lazy' }),
+        h('button', { class: 'btn ghost small gb', type: 'button', 'data-photo-drop': '', onclick: async (ev) => {
+          ev.currentTarget.disabled = true;
+          const { data, error } = await supabase.rpc('drop_event_photo', { pid: p.id });
+          if (error) { ev.target.disabled = false; tell(explain(error), 'err'); return; }
+          if (typeof data === 'string') await removeFiles([data]);
+          await refreshMedia();
+        } }, t('evf.photoDrop')))));
+    }
+    // მხოლოდ სურათებს აახლებს: ფორმაში ჩაწერილ, ჯერ შეუნახავ ტექსტს არ ეხება.
+    async function refreshMedia() {
+      const { data } = await supabase.rpc('event_get', { eid: editId });
+      if (Array.isArray(data) && data[0]) showMedia(data[0]);
+    }
+    $('[data-cover-drop]').addEventListener('click', async (ev) => {
+      const btn = ev.currentTarget;
+      btn.disabled = true;
+      const { data, error } = await supabase.rpc('set_event_cover', { eid: editId, p_path: null });
+      btn.disabled = false;
+      if (error) { tell(explain(error), 'err'); return; }
+      if (typeof data === 'string') await removeFiles([data]);
+      await refreshMedia();
+    });
+    function editMode() {
+      $('[data-heading]').textContent = t('evf.editTitle');
+      submit.textContent = t('evf.save');
+      $('[data-cancel]').href = viewUrl(editId);
+    }
+    // ბილეთი, ბმულები და სურათები უკვე შენახულ ივენთზე. აბრუნებს შეცდომის ტექსტს ან ''.
+    async function saveExtras(id, args, images) {
+      if (args) {
+        const { error } = await supabase.rpc('set_event_extras', { ...args, eid: id });
+        if (error) return explain(error);
+      }
+      for (const img of images) {
+        const path = mediaPath(id, crypto.randomUUID(), img.ext);
+        const up = await supabase.storage.from(MEDIA_BUCKET).upload(path, img.blob, { contentType: img.type, upsert: false });
+        if (up.error) return explainMediaUpload(up.error);
+        const { data, error } = await supabase.rpc(img.cover ? 'set_event_cover' : 'add_event_photo', { eid: id, p_path: path });
+        if (error) { await removeFiles([path]); return explain(error); }
+        // ძველი ყდის ფაილი აღარ სჭირდება.
+        if (img.cover && typeof data === 'string') await removeFiles([data]);
+      }
+      return '';
+    }
+
+    function fill(e) {
+      el.kind.value = e.kind;
+      el.title.value = e.title;
+      el.organizer.value = e.organizer;
+      el.starts.value = e.starts_on;
+      el.ends.value = e.ends_on || '';
+      el.place.value = e.place;
+      el.about.value = e.about;
+      el.link.value = e.link || '';
+      el.ticketPrice.value = e.ticket_price || '';
+      el.ticketUrl.value = e.ticket_url || '';
+      linkRows.replaceChildren();
+      for (const l of safeLinks(e.links)) addLink(l);
+      syncLinks();
+      showMedia(e);
+      el.openBooks.checked = Boolean(e.open_books);
+      // გამოქვეყნებულ ივენთზე დაპირება უკან აღარ მიდის (ბაზაც ასე იქცევა).
+      el.openBooks.disabled = Boolean(e.open_books) && (e.status === 'published' || Boolean(e.report_at));
+    }
+
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const f = {
+        kind: el.kind.value, title: el.title.value, organizer: el.organizer.value, starts: el.starts.value, ends: el.ends.value,
+        place: el.place.value, about: el.about.value, link: el.link.value, openBooks: el.openBooks.checked,
+      };
+      const today = todayTbilisi();
+      const res = editId ? editEventArgs(editId, f, today, loc) : eventArgs(f, today, loc);
+      if (res.error) { tell(res.error, 'err'); return; }
+      const extra = extrasArgs(editId || NO_ID, { ticketUrl: el.ticketUrl.value, ticketPrice: el.ticketPrice.value, links: linkValues() }, loc);
+      if (extra.error) { tell(extra.error, 'err'); return; }
+      const coverFile = el.cover.files[0] || null;
+      const photoFiles = [...el.photos.files];
+      if (photos.length + photoFiles.length > LIMITS.photos) {
+        tell(photos.length ? t('evf.photoMaxHave', { n: LIMITS.photos, have: photos.length }) : t('evf.photoMax', { n: LIMITS.photos }), 'err');
+        return;
+      }
+      submit.disabled = true;
+      // სურათები ჯერ მზადდება: თუ რომელიმე არ ვარგა, ივენთი ჯერ არ გაგზავნილა.
+      const images = [];
+      if (coverFile || photoFiles.length) tell(t('evf.preparing'));
+      for (const [file, cover] of [...(coverFile ? [[coverFile, true]] : []), ...photoFiles.map((p) => [p, false])]) {
+        const img = await prepareCover(file, cover ? 'cover' : 'photo', loc);
+        if (img.error) { submit.disabled = false; tell(cover ? img.error : `${file.name}: ${img.error}`, 'err'); return; }
+        images.push({ ...img, cover });
+      }
+      tell(t('evf.saving'));
+      const creating = !editId;
+      const { data, error } = await supabase.rpc(creating ? 'submit_event' : 'edit_event', res.args);
+      if (error || (creating && !isEventId(data))) {
+        submit.disabled = false;
+        tell(error ? explain(error) : t('evf.saveFail'), 'err');
+        return;
+      }
+      const a = extra.args;
+      const empty = !a.p_ticket_url && !a.p_ticket_price && !a.p_links.length;
+      if (creating) {
+        editId = data;
+        history.replaceState(null, '', `?edit=${editId}`);
+        editMode();
+        await capture('event_submit', { kind: res.args.p_kind, open_books: res.args.p_open_books }, { leaving: true });
+      }
+      // ახალ ივენთზე ცარიელი ბილეთი და ბმულები ცალკე აღარ მიდის; შესწორებისას მიდის, რომ წაშლილი ველი გასუფთავდეს.
+      const failed = await saveExtras(editId, creating && empty ? null : a, images);
+      if (failed) {
+        el.cover.value = '';
+        el.photos.value = '';
+        await refreshMedia();
+        submit.disabled = false;
+        tell(t('evf.partial', { error: failed }), 'err');
+        return;
+      }
+      location.href = viewUrl(editId);
+    });
+
+    if (!supabase) say(t('events.offline'));
+    else if (!(await currentUser())) { say(''); $('[data-guest]').hidden = false; }
+    else if (editId) {
+      editMode();
+      $('[data-cancel]').href = root.dataset.listUrl;
+      const { data, error } = isEventId(editId) ? await supabase.rpc('event_get', { eid: editId }) : { data: [], error: null };
+      const e = Array.isArray(data) ? data[0] : null;
+      if (error) say(t('evf.loadFail'), true);
+      else if (!e || !e.mine) say(t('evf.notMine'), true);
+      else if (e.status === 'hidden') say(fillText(t('evf.hidden'), { reason: reasonOf(e) }), true);
+      else {
+        fill(e);
+        $('[data-cancel]').href = viewUrl(e.id);
+        say(e.status === 'rejected' ? fillText(t('evf.rejected'), { reason: reasonOf(e) }) : '');
+        form.hidden = false;
+      }
+    } else {
+      say('');
+      syncLinks();
+      form.hidden = false;
+    }
+  }
+</script>

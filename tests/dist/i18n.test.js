@@ -276,6 +276,75 @@ describe('ეტაპი 2B: გვერდები', () => {
   });
 });
 
+// ეტაპი 3B: ფორმები და კაბინეტები (ივენთის დამატება და ანგარიში, დეველოპერის კაბინეტი, pitch, პასუხები, გამომცემლის კაბინეტი).
+// ადმინის გვერდები (/admin/, /admin/analytics/) მფლობელის გადაწყვეტილებით მხოლოდ ქართულადაა.
+describe('ეტაპი 3B: ფორმები და კაბინეტები', () => {
+  const PAGES = ['events/new/', 'events/manage/', 'dev/', 'dev/pitch/', 'dev/replies/', 'publishers/cabinet/'];
+  const H1 = { 'events/new/': ['Add an event', 'დაამატე ივენთი'], 'events/manage/': ['Financial report', 'ფინანსური ანგარიში'],
+    'dev/': ['Developer dashboard', 'დეველოპერის კაბინეტი'], 'dev/pitch/': ['Find a publisher', 'გამომცემელს ვეძებ'],
+    'dev/replies/': ['Replies', 'პასუხები'], 'publishers/cabinet/': ['Publisher dashboard', 'გამომცემლის კაბინეტი'] };
+  const h1 = (h) => h.match(/<h1[^>]*>([^<]*)</)?.[1];
+
+  it.each(PAGES)('%s: ორივე ენაზე არსებობს, სათაური სერვერზევე ითარგმნება, hreflang წყვილია', (p) => {
+    expect(TRANSLATED.en).toContain(`/${p}`);
+    const enHtml = html(`en/${p}index.html`);
+    const ka = html(`${p}index.html`);
+    expect(enHtml).toMatch(/<html[^>]*lang="en"/);
+    expect(ka).toMatch(/<html[^>]*lang="ka"/);
+    expect(h1(enHtml)).toBe(H1[p][0]);
+    expect(h1(ka)).toBe(H1[p][1]);
+    for (const h of [enHtml, ka]) {
+      expect(h).toContain(`<link rel="alternate" hreflang="en" href="${ORIGIN}${BASE}en/${p}">`);
+      expect(h).toContain(`<link rel="alternate" hreflang="ka" href="${ORIGIN}${BASE}${p}">`);
+    }
+  });
+
+  it('ადმინის გვერდები მხოლოდ ქართულადაა', () => {
+    for (const p of ['admin/', 'admin/analytics/']) {
+      expect(html(`${p}index.html`), p).toBeTruthy();
+      expect(html(`en/${p}index.html`), p).toBeUndefined();
+    }
+  });
+
+  it('გამომცემლის კაბინეტს საკუთარი KA / EN ღილაკი აღარ აქვს: ენა მისამართიდანაა', () => {
+    for (const h of [html('publishers/cabinet/index.html'), html('en/publishers/cabinet/index.html')]) {
+      expect(h).not.toContain('pc-lang');
+      expect(h).not.toContain('data-lang-key');
+      expect(h).not.toContain('ggi:pub-lang');
+      expect(h.match(/data-lang-switch/g)).toHaveLength(1);
+    }
+    expect(html('en/publishers/cabinet/index.html')).toContain('Games that match your criteria.');
+  });
+
+  it('ბრაუზერის სკრიპტის მისამართები ინგლისურ ვერსიაზე მიდის; ბმულები /en/-ზე ან hreflang="ka"', () => {
+    const en = (rel) => html(rel);
+    expect(en('en/events/new/index.html')).toContain(`data-view-url="${BASE}en/events/view/"`);
+    expect(en('en/events/manage/index.html')).toContain(`data-view-url="${BASE}en/events/view/"`);
+    expect(en('en/dev/index.html')).toContain(`data-games-url="${BASE}en/games/"`);
+    expect(en('en/dev/index.html')).toContain(`data-cards-url="${BASE}dev/cards.json"`); // მონაცემი ერთია
+    expect(en('en/dev/pitch/index.html')).toContain(`data-replies-url="${BASE}en/dev/replies/"`);
+    expect(en('en/dev/replies/index.html')).toContain(`data-pitch-url="${BASE}en/dev/pitch/"`);
+    expect(en('en/publishers/cabinet/index.html')).toContain(`data-join-url="${BASE}en/publishers/join/"`);
+    const hrefs = (rel) => tagsOf(html(rel), 'a').map((a) => attr(a, 'href')).filter(Boolean);
+    expect(hrefs('en/dev/index.html')).toContain(`${BASE}en/dev/pitch/`);
+    expect(hrefs('en/dev/pitch/index.html')).toContain(`${BASE}en/dev/`);
+    expect(hrefs('en/events/new/index.html')).toContain(`${BASE}en/how-we-work/#events`);
+    // ქართული მხარე იგივე რჩება
+    expect(html('dev/index.html')).toContain(`data-games-url="${BASE}games/"`);
+    expect(hrefs('dev/index.html')).toContain(`${BASE}dev/pitch/`);
+  });
+
+  it('ფორმის ჩამონათვალები ინგლისურად: ივენთის ტიპი, სტრიქონის ტიპი, ეტაპი, ფასი, AI', () => {
+    const opts = (rel, name) => [...html(rel).match(new RegExp(`<select[^>]*name="${name}"[\\s\\S]*?</select>`))[0].matchAll(/<option[^>]*>([^<]*)</g)].map((m) => m[1]);
+    expect(opts('en/events/new/index.html', 'kind')).toContain('Game jam');
+    expect(opts('en/events/manage/index.html', 'type')).toEqual(['Income', 'Expense']);
+    expect(opts('en/dev/index.html', 'status')).toEqual(['Choose', 'Released', 'In development', 'Prototype']);
+    expect(opts('en/dev/index.html', 'price')).toContain('Free');
+    expect(opts('en/dev/index.html', 'ai')[0]).toBe('Not declared');
+    expect(opts('dev/index.html', 'status')).toEqual(['აირჩიე', 'გამოშვებულია', 'მზადდება', 'პროტოტიპი']);
+  });
+});
+
 describe('საიტის რუკა და მონაცემი', () => {
   it('sitemap-ში /en/ არის და ორივე ვერსიას alternate ბმულები აქვს', () => {
     const maps = fs.readdirSync(dist).filter((f) => /^sitemap-\d+\.xml$/.test(f)).map((f) => fs.readFileSync(path.join(dist, f), 'utf8')).join('');

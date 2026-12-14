@@ -163,7 +163,7 @@ describe('რას ეკითხება PostHog-ს', () => {
     expect(sql.match(/ as f\d+_\d+/g)).toHaveLength(STEPS.length);
     expect(sql).toContain("replaceRegexpOne(coalesce(properties.$pathname, ''), '^/ggi(/|$)', '/') as p");
     // მოვლენების სახელები, რომლებსაც ძაბრები ეყრდნობა, საიტის კოდშიც არსებობს
-    const src = ['src/lib/thread.js', 'src/pages/posts/new.astro', 'src/pages/events/new.astro'].map((f) => fs.readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8')).join('\n');
+    const src = ['src/lib/thread.js', 'src/pages/posts/new.astro', 'src/views/EventNew.astro'].map((f) => fs.readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8')).join('\n');
     for (const name of ['comment_add', 'post_create', 'event_submit']) expect(src).toContain(`capture('${name}'`);
   });
 });

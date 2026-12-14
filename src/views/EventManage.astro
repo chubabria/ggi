@@ -1,0 +1,398 @@
+---
+// ორგანიზატორის გვერდი: ივენთის ფინანსური ანგარიშის შევსება. /events/manage/?id=<ნომერი>. სტრიქონები, დოკუმენტები
+// (Supabase Storage) და გამოქვეყნება. წესებს ბაზა წყვეტს (supabase/migrations/009_events.sql).
+// ორივე ენისთვის ერთი ფაილი (src/pages/events/manage.astro, src/pages/en/events/manage.astro). ტექსტი: evm.*, შემოწმება
+// evx.*; ივენთის სათაური, სტრიქონები და დოკუმენტების სახელები ორგანიზატორისაა და არ ითარგმნება (data-content).
+import Base from '../layouts/Base.astro';
+import { LINE_TYPES, CURRENCIES, LIMITS, DOC_TYPES } from '../lib/events.js';
+import { currencySign } from '../config.js';
+import { translator } from '../i18n/index.js';
+import { linker, hrefIn } from '../i18n/link.js';
+
+const { lang = 'ka' } = Astro.props;
+const t = translator(lang);
+const to = linker(lang);
+const [guest1, guest2] = t('evm.guest').split('{link}');
+---
+<Base lang={lang} title={t('evm.title')} description={t('evm.description')} noCapture i18n={['evm.', 'evx.', 'ev.err.', 'evv.', 'th.', 'events.offline', 'evf.notMine', 'evf.noReason']}>
+  <div class="manage" data-manage data-view-url={hrefIn(lang, '/events/view/')} data-list-url={hrefIn(lang, '/events/')}>
+    <nav class="crumbs" aria-label={t('crumbs.label')}><a {...to('/events/')}>← {t('events.title')}</a></nav>
+    <h1>{t('evm.h1')}</h1>
+    <p class="muted" data-state role="status">{t('events.loading')}</p>
+    <p class="muted" data-guest hidden>{guest1}<a {...to('/login/')}>{t('evf.signIn')}</a>{guest2}</p>
+
+    <div data-body hidden>
+      <p class="event-name"><a data-title></a> <span class="small muted" data-when></span></p>
+      <p class="notice" data-phase></p>
+
+      <section>
+        <div class="section-head"><h2 class="gh">{t('evm.lines')}</h2><span data-line-count></span></div>
+        <div class="totals" data-totals></div>
+        <p class="muted" data-no-lines hidden>{t('evm.noLines')}</p>
+        <div class="table-scroll" data-lines-wrap hidden>
+          <table>
+            <thead><tr><th>{t('evv.col.date')}</th><th>{t('evv.col.party')}</th><th>{t('evv.col.purpose')}</th><th class="num">{t('evv.col.amount')}</th><th></th></tr></thead>
+            <tbody data-lines></tbody>
+          </table>
+        </div>
+        <div data-line-slot></div>
+        <p class="msg" data-line-msg role="status"></p>
+
+        <form class="panel gx" data-line-form>
+          <h3>{t('evm.newLine')}</h3>
+          <div class="row">
+            <div class="field">
+              <label for="line-type">{t('evm.type')}</label>
+              <select id="line-type" name="type" required>
+                {Object.keys(LINE_TYPES).map((k) => <option value={k}>{t(`evm.lineType.${k}`)}</option>)}
+              </select>
+            </div>
+            <div class="field">
+              <label for="line-amount">{t('evv.col.amount')}</label>
+              <input id="line-amount" name="amount" inputmode="decimal" required autocomplete="off" placeholder={t('evm.amountPh')} />
+            </div>
+            <div class="field">
+              <label for="line-currency">{t('evm.currency')}</label>
+              <select id="line-currency" name="currency" required>
+                {CURRENCIES.map((c) => <option value={c}>{c} ({currencySign[c]})</option>)}
+              </select>
+            </div>
+            <div class="field">
+              <label for="line-date">{t('evv.col.date')}</label>
+              <input id="line-date" name="date" type="date" min={LIMITS.firstDay} required />
+            </div>
+          </div>
+          <div class="field">
+            <label for="line-party">{t('evm.party')}</label>
+            <input id="line-party" name="party" maxlength={LIMITS.party[1]} autocomplete="off" />
+            <p class="small muted hint">{t('evm.partyHint')}</p>
+          </div>
+          <div class="field">
+            <label for="line-purpose">{t('evv.col.purpose')}</label>
+            <input id="line-purpose" name="purpose" minlength={LIMITS.purpose[0]} maxlength={LIMITS.purpose[1]} required autocomplete="off" placeholder={t('evm.purposePh')} />
+          </div>
+          <button class="btn small gb gbp" type="submit">{t('evm.add')}</button>
+          <p class="msg" data-line-form-msg role="status"></p>
+        </form>
+      </section>
+
+      <section>
+        <div class="section-head"><h2 class="gh">{t('evm.docs')}</h2><span data-doc-count></span></div>
+        <p class="notice">
+          <strong>{t('evm.privacyLead')}</strong> {t('evm.privacy')}
+        </p>
+        <p class="muted" data-no-docs hidden>{t('evm.noDocs')}</p>
+        <ul class="docs" data-docs></ul>
+        <p class="msg" data-doc-msg role="status"></p>
+
+        <form class="panel gx" data-doc-form>
+          <h3>{t('evm.newDoc')}</h3>
+          <div class="field">
+            <label for="doc-file">{t('evm.file', { n: LIMITS.fileBytes / 1048576 })}</label>
+            <input id="doc-file" name="file" type="file" accept={Object.keys(DOC_TYPES).join(',')} required />
+          </div>
+          <div class="field">
+            <label for="doc-label">{t('evm.label')}</label>
+            <input id="doc-label" name="label" minlength={LIMITS.label[0]} maxlength={LIMITS.label[1]} required autocomplete="off" placeholder={t('evm.labelPh')} />
+          </div>
+          <div class="field">
+            <label for="doc-line">{t('evm.docLine')}</label>
+            <select id="doc-line" name="line" data-doc-line>
+              <option value="">{t('evm.wholeReport')}</option>
+            </select>
+          </div>
+          <label class="check">
+            <input type="checkbox" name="redacted" required />
+            <span>{t('evm.redacted')}</span>
+          </label>
+          <button class="btn small gb gbp" type="submit">{t('evm.upload')}</button>
+          <p class="msg" data-doc-form-msg role="status"></p>
+        </form>
+      </section>
+
+      <section>
+        <div class="section-head"><h2 class="gh" data-publish-heading>{t('evm.publishHeading')}</h2></div>
+        <form class="panel gx" data-publish-form>
+          <div class="field">
+            <label for="report-note">{t('evm.note')}</label>
+            <textarea id="report-note" name="note" maxlength={LIMITS.note}></textarea>
+          </div>
+          <p class="small muted" data-publish-hint></p>
+          <button class="btn gb gbp" type="button" data-publish>{t('evm.publish')}</button>
+          <p class="msg" data-publish-msg role="status"></p>
+        </form>
+      </section>
+    </div>
+  </div>
+</Base>
+
+<style>
+  .manage { max-width: 960px; }
+  .manage h1 { margin-top: 0; }
+  .manage h3 { margin: 0 0 14px; font-size: 1.05rem; }
+  .event-name { margin: 0 0 14px; font-size: 1.1rem; }
+  .manage form { margin-top: 18px; max-width: 760px; }
+  .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0 14px; }
+  .hint { margin: 6px 0 0; }
+  .check { display: flex; gap: 10px; align-items: center; margin: 0 0 16px; cursor: pointer; }
+  .check input { width: auto; flex: none; }
+  #report-note { min-height: 90px; }
+  .manage :global(.msg:empty) { display: none; }
+  .totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 0 0 18px; }
+  .totals :global(.total) { padding: 16px 18px; display: grid; gap: 6px; }
+  .totals :global(.total-row) { display: flex; justify-content: space-between; gap: 12px; font-variant-numeric: tabular-nums; }
+  .totals :global(.total-row.sum) { border-top: 1px solid var(--line); padding-top: 8px; color: var(--white); font-weight: 700; }
+  .manage :global(tr.is-void td) { color: var(--muted); }
+  .manage :global(tr.is-void .amount), .manage :global(tr.is-void .purpose) { text-decoration: line-through; }
+  .manage :global(.amount.in) { color: var(--good); }
+  .manage :global(.line-note) { display: block; font-size: .8rem; color: var(--muted); }
+  .manage table { min-width: 680px; }
+  .manage :global(td) { overflow-wrap: break-word; }
+  .manage :global(td.day), .manage :global(td.num) { white-space: nowrap; }
+  .manage :global(.row-btn) { font: inherit; font-size: .87rem; color: var(--muted); background: transparent; border: 0; padding: 4px 0; cursor: pointer; text-decoration: underline; white-space: nowrap; }
+  .manage :global(.row-btn:hover), .manage :global(.row-btn[data-armed]) { color: var(--hot); }
+  .manage :global(.reason-form) { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; max-width: 760px; }
+  .manage :global(.reason-form .msg) { flex-basis: 100%; margin: 0; }
+  .manage :global(.reason-form input) { flex: 1 1 260px; min-width: 0; }
+  .docs { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .docs :global(.doc) { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+</style>
+
+<script>
+  import { supabase, supabaseUrl, currentUser } from '../lib/supabase.js';
+  import { h, fmtDate as kaFmtDate } from '../lib/dom.js';
+  import { money as kaMoney, currencySign } from '../config.js';
+  import { capture } from '../lib/analytics.js';
+  import {
+    isEventId, BUCKET, LIMITS, totals, fmtDay, shortDay, dateRange, todayTbilisi, reportState, reportDeadline,
+    lineArgs, docCheck, docPath, docArgs, docUrl, isPdf, reasonText, noteText, explain as explainEv, explainUpload as explainUp,
+  } from '../lib/events.js';
+  import { tell, twice, askReason } from '../lib/thread.js';
+  import { autoLocale } from '../i18n/page-locale.js';
+  import { formatDay, formatNumber } from '../i18n/format.js';
+
+  // ქართულ გვერდზე სრული ქართული ლექსიკონი, ინგლისურზე გვერდის data-i18n ბლოკი.
+  const loc = autoLocale();
+  const { t, lang } = loc;
+  const fmtDate = (d) => (lang === 'ka' ? kaFmtDate(d) : formatDay(d, lang));
+  const money = (amount, currency) => (lang === 'ka' ? kaMoney(amount, currency) : `${formatNumber(amount, lang)} ${currencySign[currency] || currency}`);
+  const explain = (error) => explainEv(error, loc);
+  const explainUpload = (error) => explainUp(error, loc);
+  const reasonCheck = (v) => reasonText(v, loc);
+  const own = (text) => h('span', { 'data-content': '' }, text); // ორგანიზატორის ტექსტი: არ ითარგმნება
+
+  const root = document.querySelector('[data-manage]');
+  if (root) {
+    const $ = (s) => root.querySelector(s);
+    const d = root.dataset;
+    const state = $('[data-state]');
+    const say = (text, err = false) => { state.className = err ? 'msg err' : 'muted'; state.textContent = text; state.hidden = !text; };
+    const id = new URLSearchParams(location.search).get('id');
+    const lineForm = $('[data-line-form]');
+    const docForm = $('[data-doc-form]');
+    const publishForm = $('[data-publish-form]');
+    const publishBtn = $('[data-publish]');
+    let event = null;
+    let lines = [];
+    let docs = [];
+
+    const lineName = (l) => `${shortDay(l.on_date)} · ${l.purpose} · ${money(l.amount, l.currency)}`;
+
+    function render() {
+      const e = event;
+      const live = Boolean(e.report_at);
+      const title = $('[data-title]');
+      title.replaceChildren(own(e.title));
+      title.href = `${d.viewUrl}?id=${e.id}`;
+      $('[data-when]').textContent = dateRange(e, lang);
+      const st = reportState(e);
+      const deadline = fmtDay(reportDeadline(e), lang);
+      $('[data-phase]').textContent = live
+        ? t('evm.phase.live', { date: fmtDate(e.report_at) })
+        : `${t('evm.phase.draft')} ${st === 'overdue' ? t('evm.phase.overdue', { deadline }) : st === 'none' ? '' : t('evm.phase.due', { deadline })}`.trim();
+      $('[data-phase]').dataset.phase = live ? 'published' : 'draft';
+
+      $('[data-totals]').replaceChildren(...totals(lines).map((sum) => h('div', { class: 'panel gx gs total', 'data-total': sum.currency },
+        h('div', { class: 'total-row' }, h('span', { class: 'muted' }, t('evv.in')), h('span', { 'data-income': '' }, money(sum.income, sum.currency))),
+        h('div', { class: 'total-row' }, h('span', { class: 'muted' }, t('evv.out')), h('span', { 'data-expense': '' }, money(sum.expense, sum.currency))),
+        h('div', { class: 'total-row sum' }, h('span', {}, t('evv.balance')), h('span', { 'data-balance': '' }, money(sum.balance, sum.currency))))));
+
+      $('[data-line-count]').textContent = lines.length ? `${lines.length} / ${LIMITS.lines}` : '';
+      $('[data-no-lines]').hidden = lines.length > 0;
+      $('[data-lines-wrap]').hidden = !lines.length;
+      const lineMsg = $('[data-line-msg]');
+      $('[data-lines]').replaceChildren(...lines.map((l) => {
+        const income = l.type === 'income';
+        const attached = docs.filter((doc) => String(doc.line_id) === String(l.id)).length;
+        // მონახაზში სტრიქონი იშლება; გამოქვეყნების შემდეგ მხოლოდ უქმდება მიზეზით და ჩანაწერი რჩება.
+        const act = l.voided_at ? null
+          : live ? h('button', { class: 'row-btn', type: 'button', 'data-void': '', onclick: () => askReason($('[data-line-slot]'), {
+            label: t('evm.voidWhy', { purpose: l.purpose }), button: t('evm.voidLine'), check: reasonCheck, said: explain,
+            run: async (res) => {
+              const { error } = await supabase.rpc('void_event_line', { lid: l.id, reason: res.reason });
+              if (error) return error;
+              await load();
+              return null;
+            },
+          }) }, t('evm.void'))
+            : twice(h('button', { class: 'row-btn', type: 'button', 'data-drop': '' }, t('evm.drop')), async () => {
+              const { data, error } = await supabase.rpc('drop_event_line', { lid: l.id });
+              if (error || data !== true) { tell(lineMsg, error ? explain(error) : t('evm.dropFail'), 'err'); return; }
+              tell(lineMsg, '');
+              await load();
+            });
+        return h('tr', { class: l.voided_at ? 'is-void' : null, 'data-line': l.id, 'data-type': l.type },
+          h('td', { class: 'day' }, shortDay(l.on_date)),
+          h('td', {}, l.party ? own(l.party) : h('span', { class: 'muted' }, income ? t('evv.anon') : '—')),
+          h('td', {},
+            h('span', { class: 'purpose', 'data-content': '' }, l.purpose),
+            l.voided_at && h('span', { class: 'line-note', 'data-voided': '' }, t('evm.voided'), ' ', own(l.void_reason || '')),
+            attached > 0 && h('span', { class: 'line-note' }, t('evm.attached', { n: attached }))),
+          h('td', { class: 'num' }, h('span', { class: income ? 'amount in' : 'amount' }, `${income ? '+' : '−'}${money(l.amount, l.currency)}`)),
+          h('td', {}, act));
+      }));
+
+      // დოკუმენტები
+      const docMsg = $('[data-doc-msg]');
+      $('[data-doc-count]').textContent = docs.length ? `${docs.length} / ${LIMITS.docs}` : '';
+      $('[data-no-docs]').hidden = docs.length > 0;
+      $('[data-docs]').replaceChildren(...docs.map((doc) => {
+        const href = doc.status === 'published' ? docUrl(supabaseUrl, doc.path) : null;
+        const line = lines.find((l) => String(l.id) === String(doc.line_id));
+        const drop = !live && href && twice(h('button', { class: 'row-btn', type: 'button', 'data-doc-drop': '' }, t('evm.drop')), async () => {
+          const { data, error } = await supabase.rpc('drop_event_doc', { did: doc.id });
+          if (error) { tell(docMsg, explain(error), 'err'); return; }
+          // ჩანაწერი წაიშალა; ახლა თვითონ ფაილიც იშლება ყუთიდან.
+          if (typeof data === 'string') await supabase.storage.from(BUCKET).remove([data]);
+          tell(docMsg, '');
+          await load();
+        });
+        return h('li', { class: 'doc', 'data-doc': doc.id },
+          href ? h('a', { href, target: '_blank', rel: 'noopener noreferrer', 'data-content': '' }, doc.label) : h('span', { class: 'muted', 'data-content': '' }, doc.label),
+          href ? h('span', { class: 'small muted' }, `${isPdf(doc.path) ? 'PDF' : t('evv.photoKind')} · `, line ? own(line.purpose) : t('evm.wholeReportName'))
+            : h('span', { class: 'small muted' }, t('evm.removedBy'), ' ', doc.removed_reason ? own(doc.removed_reason) : t('evf.noReason')),
+          drop);
+      }));
+      const select = $('[data-doc-line]');
+      const chosen = select.value;
+      // სტრიქონის სახელი ორგანიზატორისაა: ვარიანტი data-content-ით არის მონიშნული.
+      select.replaceChildren(h('option', { value: '' }, t('evm.wholeReport')), ...lines.filter((l) => !l.voided_at).map((l) => h('option', { value: String(l.id), 'data-content': '' }, lineName(l))));
+      if ([...select.options].some((o) => o.value === chosen)) select.value = chosen;
+
+      // გამოქვეყნება
+      $('[data-publish-heading]').textContent = t(live ? 'evm.noteHeading' : 'evm.publishHeading');
+      publishBtn.textContent = t(live ? 'evm.saveNote' : 'evm.publish');
+      publishBtn.dataset.label = publishBtn.textContent;
+      const early = !live && e.starts_on > todayTbilisi();
+      $('[data-publish-hint]').textContent = t(live ? 'evm.hint.live' : early ? 'evm.hint.early' : 'evm.hint.draft');
+      publishBtn.disabled = early || (!live && !lines.some((l) => !l.voided_at));
+    }
+
+    async function load() {
+      const [ev, rep, dl] = await Promise.all([
+        supabase.rpc('event_get', { eid: id }),
+        supabase.rpc('event_report', { eid: id }),
+        supabase.rpc('event_doc_list', { eid: id }),
+      ]);
+      const e = Array.isArray(ev.data) ? ev.data[0] : null;
+      $('[data-line-slot]').replaceChildren();
+      if (ev.error || rep.error || dl.error) { $('[data-body]').hidden = true; say(t('evv.reportError'), true); return; }
+      if (!e || !e.mine) { $('[data-body]').hidden = true; say(t('evf.notMine'), true); return; }
+      if (e.status !== 'published') {
+        $('[data-body]').hidden = true;
+        say(t(e.status === 'pending' ? 'evm.pending' : 'evm.notPublished'), true);
+        return;
+      }
+      const first = !event;
+      event = e;
+      lines = Array.isArray(rep.data) ? rep.data : [];
+      docs = Array.isArray(dl.data) ? dl.data : [];
+      if (first) {
+        publishForm.elements.note.value = e.report_note || '';
+        // თარიღად ხვდება ივენთის ბოლო დღე, ან დღევანდელი, თუ ივენთი ჯერ არ დასრულებულა.
+        const today = todayTbilisi();
+        const last = e.ends_on || e.starts_on;
+        lineForm.elements.date.value = last < today ? last : today;
+      }
+      say('');
+      render();
+      $('[data-body]').hidden = false;
+    }
+
+    lineForm.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const el = lineForm.elements;
+      const note = $('[data-line-form-msg]');
+      const res = lineArgs(id, { type: el.type.value, amount: el.amount.value, currency: el.currency.value, party: el.party.value, purpose: el.purpose.value, date: el.date.value }, todayTbilisi(), loc);
+      if (res.error) { tell(note, res.error, 'err'); return; }
+      const btn = lineForm.querySelector('button[type="submit"]');
+      btn.disabled = true;
+      const { error } = await supabase.rpc('add_event_line', res.args);
+      btn.disabled = false;
+      if (error) { tell(note, explain(error), 'err'); return; }
+      // ტიპი, ვალუტა და თარიღი რჩება: ჩეკები ხშირად ერთმანეთის მიყოლებით შეჰყავთ.
+      for (const name of ['amount', 'party', 'purpose']) el[name].value = '';
+      tell(note, t('evm.added'), 'ok');
+      await load();
+      el.amount.focus();
+    });
+
+    docForm.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const el = docForm.elements;
+      const note = $('[data-doc-form-msg]');
+      const file = el.file.files[0];
+      const checked = docCheck(file, loc);
+      if (checked.error) { tell(note, checked.error, 'err'); return; }
+      if (!el.redacted.checked) { tell(note, t('evm.confirmRedacted'), 'err'); return; }
+      const path = docPath(id, crypto.randomUUID(), checked.ext);
+      const res = docArgs(id, el.line.value, path, el.label.value, loc);
+      if (res.error) { tell(note, res.error, 'err'); return; }
+      const btn = docForm.querySelector('button[type="submit"]');
+      btn.disabled = true;
+      tell(note, t('evm.uploading'));
+      const up = await supabase.storage.from(BUCKET).upload(path, file, { contentType: checked.type, upsert: false });
+      if (up.error) { btn.disabled = false; tell(note, explainUpload(up.error), 'err'); return; }
+      const { error } = await supabase.rpc('add_event_doc', res.args);
+      btn.disabled = false;
+      if (error) {
+        // ჩანაწერი ვერ შეიქმნა: ფაილი ყუთში უპატრონოდ არ უნდა დარჩეს.
+        await supabase.storage.from(BUCKET).remove([path]);
+        tell(note, explain(error), 'err');
+        return;
+      }
+      docForm.reset();
+      tell(note, t('evm.uploaded'), 'ok');
+      await load();
+    });
+
+    // პირველი გამოქვეყნება შეუქცევადია, ამიტომ ორი დაჭერით; შენიშვნის შენახვა ერთით.
+    let armed = null;
+    publishBtn.addEventListener('click', async () => {
+      const note = $('[data-publish-msg]');
+      const res = noteText(publishForm.elements.note.value, loc);
+      if (res.error) { tell(note, res.error, 'err'); return; }
+      const first = !event.report_at;
+      if (first && !armed) {
+        publishBtn.textContent = t('evm.sure');
+        armed = setTimeout(() => { armed = null; publishBtn.textContent = publishBtn.dataset.label; }, 5000);
+        return;
+      }
+      clearTimeout(armed);
+      armed = null;
+      publishBtn.disabled = true;
+      const { data, error } = await supabase.rpc('publish_event_report', { eid: id, p_note: res.note });
+      publishBtn.disabled = false;
+      publishBtn.textContent = publishBtn.dataset.label;
+      if (error) { tell(note, explain(error), 'err'); return; }
+      if (data === 'ok') capture('event_report', {});
+      await load();
+      tell(note, t(data === 'ok' ? 'evm.published' : 'evm.noteSaved'), 'ok');
+    });
+
+    if (!supabase) say(t('events.offline'));
+    else if (!(await currentUser())) { say(''); $('[data-guest]').hidden = false; }
+    else if (!isEventId(id)) say(t('evv.notFound'), true);
+    else await load();
+  }
+</script>
