@@ -133,7 +133,7 @@ describe('hreflang და გადამრთველი', () => {
   });
 
   it('მხოლოდ ქართულად არსებულ გვერდზე hreflang არ არის', () => {
-    for (const rel of ['games/index.html', 'news/index.html', 'privacy/index.html']) {
+    for (const rel of ['profile/index.html', 'login/index.html', 'events/new/index.html', 'publishers/cabinet/index.html']) {
       expect(html(rel), rel).not.toMatch(/hreflang="x-default"/);
       expect(html(rel), rel).not.toMatch(/og:locale:alternate/);
     }
@@ -173,7 +173,53 @@ describe('hreflang და გადამრთველი', () => {
     expect(bar).toContain('This page is available in English.');
     expect(bar).toContain(`href="${BASE}en/"`);
     expect(bar).toMatch(/<button class="langbar-x" type="button" data-langbar-close aria-label="Close">/);
-    for (const rel of ['games/index.html', 'en/index.html', 'support/index.html']) expect(html(rel), rel).not.toContain('data-langbar');
+    for (const rel of ['profile/index.html', 'en/index.html', 'en/support/index.html']) expect(html(rel), rel).not.toContain('data-langbar');
+  });
+});
+
+// ეტაპი 2B: საჯარო გვერდები (კალენდარი, ივენთები, ლიდერბორდი, გამომცემლები, წესები, მხარდაჭერა, ფინანსები, კონფიდენციალურობა).
+describe('ეტაპი 2B: გვერდები', () => {
+  const PAGES = ['calendar/', 'events/', 'events/view/', 'leaderboard/', 'publishers/', 'publishers/view/', 'publishers/join/', 'publishers/answer/',
+    'publishers/manage/', 'how-we-work/', 'support/', 'finances/', 'privacy/'];
+
+  it.each(PAGES)('%s: ინგლისური ვერსია არსებობს და routes.js-შია', (p) => {
+    expect(TRANSLATED.en).toContain(`/${p}`);
+    expect(html(`en/${p}index.html`)).toBeTruthy();
+    expect(html(`${p}index.html`)).toMatch(/<html[^>]*lang="ka"/);
+  });
+
+  it('გამომცემლების ძველი KA / EN ღილაკი აღარ არის (ენას საიტის გადამრთველი ცვლის)', () => {
+    for (const p of ['publishers/', 'publishers/view/', 'publishers/join/', 'publishers/answer/', 'publishers/manage/']) {
+      for (const h of [html(`${p}index.html`), html(`en/${p}index.html`)]) {
+        expect(h, p).not.toContain('class="pub-lang"');
+        expect(h, p).not.toMatch(/<button[^>]*\sdata-lang="(ka|en)"/);
+        expect(h.match(/data-lang-switch/g), p).toHaveLength(1); // მხოლოდ საიტის გადამრთველი
+      }
+    }
+    // ინგლისური ფორმა სერვერზევე ინგლისურია (სკრიპტის გარეშეც)
+    expect(html('en/publishers/join/index.html')).toMatch(/<h1[^>]*>Join as a publisher<\/h1>/);
+    expect(html('publishers/join/index.html')).toMatch(/<h1[^>]*>დაემატე როგორც გამომცემელი<\/h1>/);
+  });
+
+  it('ინგლისური გვერდის ბმულები ინგლისურ ვერსიებზე მიდის (თუ ისინი არსებობს)', () => {
+    const hrefs = (rel) => tagsOf(html(rel), 'a').map((a) => attr(a, 'href')).filter(Boolean);
+    expect(hrefs('en/finances/index.html')).toContain(`${BASE}en/how-we-work/#money`);
+    expect(hrefs('en/finances/index.html')).toContain(`${BASE}en/support/`);
+    expect(hrefs('en/support/index.html')).toContain(`${BASE}en/finances/`);
+    expect(hrefs('en/publishers/index.html')).toContain(`${BASE}en/publishers/join/`);
+    expect(hrefs('en/how-we-work/index.html')).toContain(`${BASE}en/leaderboard/`);
+    expect(hrefs('en/calendar/index.html').some((h) => h.startsWith(`${BASE}en/`))).toBe(true);
+    // მენიუ: ინგლისური ვერსიის მქონე გვერდი /en/-ზე მიდის
+    const menu = html('en/index.html').match(/<nav id="main-menu"[\s\S]*?<\/nav>/)[0];
+    for (const p of ['publishers/', 'finances/', 'support/']) expect(menu).toContain(`href="${BASE}en/${p}">`);
+  });
+
+  it('404: ერთი ფაილი, ქართული და ინგლისური ბლოკით (GitHub Pages /en/-ისთვის ცალკე 404-ს არ აჩვენებს)', () => {
+    const h = html('404.html');
+    expect([...h.matchAll(/<h1[\s>]/g)]).toHaveLength(1);
+    expect(h).toMatch(/<h1 data-en="Page not found">გვერდი ვერ მოიძებნა<\/h1>/);
+    expect(h).toMatch(/<p class="small muted" lang="en" data-nf-alt>Page not found\. <a href="[^"]*en\/" hreflang="en">/); // სკრიპტის გარეშეც
+    expect(html('en/404.html')).toBeUndefined();
   });
 });
 

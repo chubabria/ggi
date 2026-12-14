@@ -170,6 +170,7 @@ const to = linker(lang);
   import { profileLink } from '../lib/post-card.js';
   import { mountThread, tell, rich, twice, askReason } from '../lib/thread.js';
   import { autoLocale } from '../i18n/page-locale.js';
+  import { hrefLang } from '../i18n/client.js';
   import { formatDay, formatNumber } from '../i18n/format.js';
   import { fmtDate as kaFmtDate } from '../lib/dom.js';
 
@@ -313,8 +314,8 @@ const to = linker(lang);
 
       $('[data-slot]').replaceChildren();
       $('[data-acts]').replaceChildren(...[
-        e.mine && e.status === 'published' && h('a', { class: 'btn small gb gbp', href: `${d.manageUrl}?id=${e.id}`, 'data-manage': '' }, t(e.report_at ? 'events.manageReport' : 'evv.fillReport')),
-        e.mine && e.status !== 'hidden' && h('a', { class: 'btn ghost small gb', href: `${d.newUrl}?edit=${e.id}`, 'data-edit': '' }, t('events.edit')),
+        e.mine && e.status === 'published' && h('a', { class: 'btn small gb gbp', href: `${d.manageUrl}?id=${e.id}`, hreflang: hrefLang(d.manageUrl), 'data-manage': '' }, t(e.report_at ? 'events.manageReport' : 'evv.fillReport')),
+        e.mine && e.status !== 'hidden' && h('a', { class: 'btn ghost small gb', href: `${d.newUrl}?edit=${e.id}`, hreflang: hrefLang(d.newUrl), 'data-edit': '' }, t('events.edit')),
         e.mine && ['pending', 'rejected'].includes(e.status) && twice(h('button', { class: 'btn ghost small gb', type: 'button', 'data-delete': '' }, t('th.delete')), async () => {
           const { data, error } = await supabase.rpc('delete_event', { eid: e.id });
           if (error || data !== true) { tell(msg, error ? explain(error) : t('th.notDeleted'), 'err'); return; }

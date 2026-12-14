@@ -109,11 +109,13 @@ const [b2, b3] = rest.split('{rewards}');
   import { podium } from '../lib/podium.js';
   import { pageLang, pageT } from '../i18n/client.js';
   import { formatNumber } from '../i18n/format.js';
+  import { num as kaNum } from '../lib/stats.js';
+  import { hrefLang } from '../i18n/client.js';
   import { fill } from '../i18n/fill.js';
 
   const lang = pageLang();
   const t = pageT();
-  const num = (n) => formatNumber(n, lang, 0);
+  const num = (n) => (lang === 'ka' ? kaNum(n) : formatNumber(n, lang, 0));
   // დონის სახელი ლექსიკონიდან (level.1 … level.7); levels.js-ის ქართული სახელი მხოლოდ სათადარიგოა.
   const levelName = (lvl) => { const k = `level.${lvl.index}`; const v = t(k); return v === k ? lvl.name : v; };
 
@@ -152,7 +154,7 @@ const [b2, b3] = rest.split('{rewards}');
         $('[data-rows]').replaceChildren(...list.data.map((r) => h('tr', { class: [r.place <= 3 && 'top', user && r.id === user.id && 'self'].filter(Boolean).join(' ') || null, 'data-rank': r.place <= 3 ? r.place : null },
           h('td', { class: 'num place' }, r.place),
           h('td', { class: 'who' },
-            h('a', { href: `${root.dataset.profileUrl}?u=${encodeURIComponent(r.username)}`, 'data-content': '' }, r.display_name || r.username),
+            h('a', { href: `${root.dataset.profileUrl}?u=${encodeURIComponent(r.username)}`, hreflang: hrefLang(root.dataset.profileUrl), 'data-content': '' }, r.display_name || r.username),
             r.display_name && h('span', { class: 'handle' }, `@${r.username}`)),
           !month && h('td', {}, h('span', { class: 'lvl' }, h('span', { class: 'hex', 'aria-hidden': 'true', 'data-n': levelFor(r.points).index }), levelName(levelFor(r.points)))),
           h('td', { class: 'num pts' }, num(r.points)))));
@@ -160,7 +162,7 @@ const [b2, b3] = rest.split('{rewards}');
         const top = podium(list.data);
         pod.replaceChildren(...top.map((r) => {
           const lvl = !month && levelFor(r.points);
-          return h('a', { class: 'pod gx', 'data-rank': r.place, style: `grid-area: 1 / ${r.column}`, tabindex: '-1', href: `${root.dataset.profileUrl}?u=${encodeURIComponent(r.username)}` },
+          return h('a', { class: 'pod gx', 'data-rank': r.place, style: `grid-area: 1 / ${r.column}`, tabindex: '-1', href: `${root.dataset.profileUrl}?u=${encodeURIComponent(r.username)}`, hreflang: hrefLang(root.dataset.profileUrl) },
             h('span', { class: 'pod-ava' }, h('span', { class: 'pod-face' }), h('span', { class: 'pod-place hex' }, r.place)),
             h('span', { class: 'pod-who' },
               h('span', { class: 'pod-name', 'data-content': '' }, r.display_name || r.username),
@@ -172,7 +174,7 @@ const [b2, b3] = rest.split('{rewards}');
         say(list.data.length ? '' : month ? t('board.emptyMonth') : t('board.emptyAll'));
 
         if (!user) {
-          me.replaceChildren(...fill(t('board.guest'), { link: h('a', { href: root.dataset.loginUrl }, t('board.signIn')) }));
+          me.replaceChildren(...fill(t('board.guest'), { link: h('a', { href: root.dataset.loginUrl, hreflang: hrefLang(root.dataset.loginUrl) }, t('board.signIn')) }));
         } else if (place.error) {
           me.replaceChildren(t('board.placeError'));
         } else if (place.data?.[0]) {

@@ -29,3 +29,11 @@ export function pageT(doc = globalThis.document) {
 
 // ენის კონტექსტი ბიბლიოთეკებისთვის: { lang, t } (იგივე ფორმა, რაც locale(lang) აწყობისას).
 export const pageLocale = (doc = globalThis.document) => ({ lang: pageLang(doc), t: pageT(doc) });
+
+// ბრაუზერში აწყობილი ბმულის hreflang: ინგლისური გვერდიდან ქართულ (ჯერ უთარგმნელ) გვერდზე „ka“, სხვაგან არაფერი.
+// href უკვე hrefIn-ით არის აწყობილი (ინგლისური ვერსიის მქონე გვერდზე /en/-ს შეიცავს).
+export function hrefLang(href, doc = globalThis.document) {
+  const lang = pageLang(doc);
+  if (lang === DEFAULT_LOCALE) return null;
+  return String(href || '').includes(`/${lang}/`) ? null : DEFAULT_LOCALE;
+}

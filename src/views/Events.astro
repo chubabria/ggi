@@ -60,7 +60,7 @@ const [lead1, lead2] = t('events.lead').split('{badge}');
   import { h } from '../lib/dom.js';
   import { isEventId, splitEvents, todayTbilisi, dateRange, kindName, statusName } from '../lib/events.js';
   import { eventCard, reportBadge } from '../lib/event-card.js';
-  import { pageLocale } from '../i18n/client.js';
+  import { pageLocale, hrefLang } from '../i18n/client.js';
 
   const loc = pageLocale();
   const { t } = loc;
@@ -93,8 +93,8 @@ const [lead1, lead2] = t('events.lead').split('{badge}');
         e.status_reason && h('p', { class: 'small mine-status', 'data-reason': '' }, `${t('events.reason')} `, h('span', { 'data-content': '' }, e.status_reason)),
         e.status === 'pending' && h('p', { class: 'small muted mine-status' }, t('events.pendingNote')),
         h('div', { class: 'mine-acts' },
-          e.status === 'published' && h('a', { class: 'btn small gb gbp', href: `${urls.manage}?id=${e.id}`, 'data-manage': '' }, t(e.report_at ? 'events.manageReport' : (Number(e.lines) ? 'events.continueReport' : 'events.startReport'))),
-          e.status !== 'hidden' && h('a', { class: 'btn ghost small gb', href: `${urls.new}?edit=${e.id}`, 'data-edit': '' }, t('events.edit'))));
+          e.status === 'published' && h('a', { class: 'btn small gb gbp', href: `${urls.manage}?id=${e.id}`, hreflang: hrefLang(urls.manage), 'data-manage': '' }, t(e.report_at ? 'events.manageReport' : (Number(e.lines) ? 'events.continueReport' : 'events.startReport'))),
+          e.status !== 'hidden' && h('a', { class: 'btn ghost small gb', href: `${urls.new}?edit=${e.id}`, hreflang: hrefLang(urls.new), 'data-edit': '' }, t('events.edit'))));
     }
 
     if (!supabase) say(t('events.offline'));
