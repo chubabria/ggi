@@ -58,27 +58,6 @@
     "date": "2026-12-09"
   },
   {
-    "name": "reroDev",
-    "missing": "მეორე დამოუკიდებელი წყარო საქართველოსთან კავშირზე, რომელზეც სახელი „reroDev“ წერია. საკუთარ საიტზე თბილისის და ქუთაისის მისამართები და თამაშები (Spacy, Chiora, Odyssey: Sakutaiso) დადასტურებულია, Google Play-ზე ბოლო განახლება 2025 წლის 19 ოქტომბერია. Georgia Today წერს „Rero, a Georgian leader in digital art development“, მაგრამ იქ სტუდიას მხოლოდ „Rero“ ჰქვია და სახელის შემოწმებას ვერ გადის; App Store, Google Play და itch.io სტუდიის ადგილს არ ახსენებენ; goodfirms, sortlist, techbehemoths, themanifest და clutch სკრიპტს HTTP 403-ს უბრუნებენ.",
-    "tried": [
-      "https://rerodev.com/",
-      "https://rerodev.com/get-in-touch/",
-      "https://rerodev.com/reros-story/",
-      "https://rerodev.com/portfolio/",
-      "https://rerostudio.itch.io",
-      "https://rerostudio.itch.io/odyssey-sakutaiso",
-      "https://georgiatoday.ge/odyssey-sakutaiso-a-digital-renaissance-in-kutaisi",
-      "https://kutaisi.travel/en/10650/the-kutaisi-odyssey/",
-      "https://apps.apple.com/us/app/id6514323642",
-      "https://play.google.com/store/apps/details?id=com.RERO.KutaisiGame&hl=en",
-      "https://www.goodfirms.co/company/rerodev",
-      "https://www.sortlist.com/nl/agency/rero",
-      "https://techbehemoths.com/company/rero-studio",
-      "https://themanifest.com/company/rerodev"
-    ],
-    "date": "2026-12-09"
-  },
-  {
     "name": "Ravenage Games",
     "missing": "მტკიცებულება, რომ გამომცემელი ახლაც საქართველოშია: bm.ge-ს 2024 წლის 26 აგვისტოს სტატია წერს, რომ კომპანია საქართველოში გადავიდა, მაგრამ ძებნის შედეგში gematsu მას დუბაიში ათავსებს (გვერდი სკრიპტს HTTP 403-ს უბრუნებს), საკუთარი საიტი HTTP 500-ს აბრუნებს, gamedeveloper.com-ის 2022 წლის პრესრელიზის ტექსტში თბილისი არ ჩანს. მეორე დამოუკიდებელი წყაროც აკლია. შესაძლოა კავშირშია Human Qube-თან (იგივე თამაშები: Heretic's Fork, Megaloot), ეს გადასამოწმებელია.",
     "tried": [
@@ -92,7 +71,7 @@
   },
   {
     "name": "Papacubec Games",
-    "missing": "მეორე დამოუკიდებელი წყარო საქართველოსთან კავშირზე, რომელსაც სკრიპტი ხსნის. ახლა ნაპოვნია საკუთარი საიტი: papacubec.com/contacts-ზე წერია „Address Georgia, Tbilisi, 0100“ და „© 2025 PapaCubec Art“; Steam-ზე დეველოპერის გვერდია „PapaCubec Games“ (Ghost Shadow, RushOut, Fun2Box, გამოსვლის თარიღის გარეშე), მაგრამ Steam, itch.io და wnhub ადგილს არ ახსენებენ. thegdwc.com სკრიპტს ENOTFOUND-ს უბრუნებს, designrush, clutch და fiverr HTTP 403-ს, A MAZE-ის გვერდი TLS შეცდომას. სახელი საიტზე „PapaCubec“ წერია, Steam-ზე „PapaCubec Games“.",
+    "missing": "მეორე დამოუკიდებელი წყარო საქართველოსთან კავშირზე, რომელსაც სკრიპტი ხსნის. ახლა ნაპოვნია საკუთარი საიტი: papacubec.com/contacts-ზე წერია „Address Georgia, Tbilisi, 0100“ და „© 2025 PapaCubec Art“; Steam-ზე დეველოპერის გვერდია „PapaCubec Games“ (Ghost Shadow, RushOut, Fun2Box, გამოსვლის თარიღის გარეშე), მაგრამ Steam, itch.io და wnhub ადგილს არ ახსენებენ. thegdwc.com სკრიპტს ENOTFOUND-ს უბრუნებს, designrush, clutch და fiverr HTTP 403-ს, A MAZE-ის გვერდი TLS შეცდომას. სახელი საიტზე „PapaCubec“ წერია, Steam-ზე „PapaCubec Games“. 2026-12-14: ახალი ცდაც უშედეგოა: itch.io და dtf.ru ადგილს არ წერენ, moddb/indiedb HTTP 403, A MAZE TLS შეცდომა, thegdwc ENOTFOUND. ძებნის ამონარიდის მიხედვით RushOut-ის presskit დეველოპერს რუსეთში ათავსებს (გადაუმოწმებელია, გვერდი 403).",
     "tried": [
       "https://thegdwc.com/teams/papacubec",
       "https://www.designrush.com/agency/profile/papacubec-games",
@@ -106,9 +85,16 @@
       "https://2023.award.amaze-berlin.de/node/7298",
       "https://www.designrush.com/agency/profile/papacubec",
       "https://pro.fiverr.com/freelancers/papacubec",
-      "https://thegdwc.com/games/rushout"
+      "https://thegdwc.com/games/rushout",
+      "https://itch.io/profile/papacubec",
+      "https://papacubec.itch.io/ghost-shadow/devlog",
+      "https://dtf.ru/id370406",
+      "https://www.moddb.com/games/ghost-shadow/presskit",
+      "https://www.indiedb.com/games/ghost-shadow/presskit",
+      "https://2023.award.amaze-berlin.de/node/7297",
+      "https://thegdwc.com/games/5101d632-ab6b-40d5-9d90-d6846d5da6d4"
     ],
-    "date": "2026-12-10"
+    "date": "2026-12-14"
   },
   {
     "name": "Sambrela",
@@ -164,14 +150,18 @@
   },
   {
     "name": "Rat Race",
-    "missing": "მეორე დამოუკიდებელი წყარო საქართველოსთან კავშირზე: gamespress-ის 2026 წლის 4 დეკემბრის პრესრელიზი წერს „Rat Race is an indie game studio based in Tbilisi, Georgia“, Steam-ზე Corporeal: Fulfilment-ის დეველოპერია Rat Race (გამომცემელი Mythwright), მაგრამ Steam და mythwright.com ადგილს არ ახსენებენ. საკუთარი საიტი ვერ ვიპოვე. სახელი ზოგადი ფრაზაა, ძებნა ძნელია.",
+    "missing": "მეორე დამოუკიდებელი წყარო საქართველოსთან კავშირზე: gamespress-ის 2026 წლის 4 დეკემბრის პრესრელიზი წერს „Rat Race is an indie game studio based in Tbilisi, Georgia“, Steam-ზე Corporeal: Fulfilment-ის დეველოპერია Rat Race (გამომცემელი Mythwright), მაგრამ Steam და mythwright.com ადგილს არ ახსენებენ. საკუთარი საიტი ვერ ვიპოვე. სახელი ზოგადი ფრაზაა, ძებნა ძნელია. 2026-12-14: martincid და pcgamer საქართველოს არ ახსენებენ, gematsu და games.gg HTTP 403-ს აბრუნებენ.",
     "tried": [
       "https://www.gamespress.com/Have-a-Stellar-Day-with-CORPOREAL-FULFILMENT-A-Story-Driven-Job-Sim-Wh",
       "https://store.steampowered.com/app/5247450/Corporeal_Fulfilment/",
       "https://mythwright.com/games/corporeal-fulfilment",
-      "https://mythwright.com/"
+      "https://mythwright.com/",
+      "https://www.martincid.com/technology-sv/gaming/corporeal-fulfilment-rat-race-mythwright-job-sim-giants/",
+      "https://www.pcgamer.com/games/life-sim/work-as-an-underpaid-warehouse-packer-under-the-eye-of-a-colourful-2d-giant-in-this-life-sim-that-combines-drudgery-and-surrealism/",
+      "https://www.gematsu.com/2026/12/story-driven-job-simulation-game-corporeal-fulfilment-announced-for-pc",
+      "https://games.gg/news/corporeal-fulfilment-job-sim-reveal/"
     ],
-    "date": "2026-12-10"
+    "date": "2026-12-14"
   },
   {
     "name": "Ripple Games",
@@ -215,5 +205,50 @@
       "https://store.steampowered.com/app/4825430/"
     ],
     "date": "2026-12-10"
+  },
+  {
+    "name": "Azur Games",
+    "missing": "მტკიცებულება, რომ ბათუმის ოფისი ახლაც არსებობს. pocketgamer.biz-ის 2022 წლის 9 ნოემბრის სტატიაში წერია „Recently opened office in Batumi“, career.habr.com-ზე მისამართად ბათუმია (უთარიღოდ), მაგრამ azurgames.com/about-ზე ოფისების სიაში (2026) საქართველო აღარ არის: Nicosia, Dubai, Shenzhen, Budva, Yerevan, Belgrade. უცხოური სტუდიაა (სათავო ოფისი კვიპროსი); აქვს ცალკე iGaming მიმართულებაც, ეს გასათვალისწინებელია.",
+    "tried": [
+      "https://www.pocketgamer.biz/how-azur-games-took-their-business-out-of-russia",
+      "https://career.habr.com/companies/azurgames",
+      "https://azurgames.com/about",
+      "https://azurgames.com/careers"
+    ],
+    "date": "2026-12-14"
+  },
+  {
+    "name": "White Dog Games",
+    "missing": "მეორე წყარო, სადაც სახელი „White Dog Games“ წერია, და ბოლო წლების აქტივობა. entrepreneur.com/ka (2022 წლის 25 თებერვალი) წერს, რომ White Dog Games სამმა ქართველმა ძმამ შექმნა (თამაში The Red Hood); Steam-ზე The Red Hood-ის დეველოპერად წერია „Egutidze“ (გამოსვლა 2022 წლის 14 მარტი, გამომცემელი My Way Games), itch.io-ზე (whitedoggames) დეველოპერი წერს „Yes I am Georgian“, მაგრამ სტუდიის სახელი არც ერთ ამ გვერდზე არ წერია. itch.io-ზე ბოლო აქტივობა დაახლ. 4 წლის წინაა.",
+    "tried": [
+      "https://www.entrepreneur.com/ka/siakhleebi-da-tendentsiebi/sami-kartveli-dzmis/420557",
+      "https://store.steampowered.com/app/1900970/",
+      "https://itch.io/profile/whitedoggames",
+      "https://whitedoggames.itch.io/the-red-hood/comments?after=0",
+      "https://whitedoggames.itch.io/the-red-hood-fullversion",
+      "https://thegdwc.com/games/theredhood"
+    ],
+    "date": "2026-12-14"
+  },
+  {
+    "name": "Dream Book Games",
+    "missing": "მეორე დამოუკიდებელი წყარო, სადაც სახელი „Dream Book Games“ წერია. itch.io-ზე: „artist-run studio focused on creating art games“, დამფუძნებლები „Tbilisi-based artists“, თამაში Tsikara (Windows, macOS). gamescenes.org დამფუძნებლების თბილისურ ნამუშევრებს აღწერს, მაგრამ სტუდიის სახელს არ ახსენებს. გასარკვევია კავშირი Storm Bringer Studios-თან: App Store-ზე Tsikara-ს დეველოპერად StormBringer Studios წერია. ასევე გასარკვევია, თამაშების სტუდიაა თუ ძირითადად სახელოვნებო პრაქტიკა.",
+    "tried": [
+      "https://dreambookgames.itch.io",
+      "https://dreambookgames.itch.io/tsikara",
+      "https://www.gamescenes.org/game-art-mariam-natroshvili-and-detu-jincharadzes-the-city-was-asleep-and-it-had-a-dream-2021/",
+      "https://www.sadarismelia.com",
+      "https://apps.apple.com/us/app/-/id6739938729"
+    ],
+    "date": "2026-12-14"
+  },
+  {
+    "name": "9 Mountains Studio",
+    "missing": "ნებისმიერი მტკიცებულება, რომ სტუდია საქართველოშია: Steam-ზე თამაში Natsiliani („roguelite deckbuilder inspired by Georgian mythology“, გამოსვლის თარიღი გამოცხადებული არ არის), მაგრამ ადგილი არსად წერია; ძებნა სხვას არაფერს აბრუნებს (nodal.gg აგრეგატორია). ქართული მითოლოგია სტუდიის ადგილს არ ადასტურებს.",
+    "tried": [
+      "https://store.steampowered.com/app/4613060",
+      "https://nodal.gg/game/natsiliani-4613060"
+    ],
+    "date": "2026-12-14"
   }
 ]

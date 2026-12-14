@@ -1,0 +1,116 @@
+{
+  "name": "reroDev",
+  "aliases": [
+    "Rero"
+  ],
+  "found": "2026-12-14",
+  "fields": {
+    "origin": "georgian",
+    "city": "თბილისი",
+    "focus": [
+      "დეველოპმენტი",
+      "მობილური"
+    ],
+    "website": "https://rerodev.com/",
+    "links": {
+      "itch.io": "https://rerostudio.itch.io"
+    },
+    "summary": "ციფრული ხელოვნების სტუდია თბილისიდან, რომელიც მობილურ თამაშებს ქმნის: Spacy, Chiora და ქუთაისზე შექმნილი Odyssey: Sakutaiso."
+  },
+  "evidence": [
+    {
+      "supports": [
+        "georgia"
+      ],
+      "url": "https://georgiatoday.ge/odyssey-sakutaiso-a-digital-renaissance-in-kutaisi",
+      "quote": "Rero, a Georgian leader in digital art development, has established itself as a catalyst for integrating traditional narratives with cutting-edge technology."
+    },
+    {
+      "supports": [
+        "games"
+      ],
+      "url": "https://georgiatoday.ge/odyssey-sakutaiso-a-digital-renaissance-in-kutaisi",
+      "quote": "This groundbreaking project, a collaboration between the Digital Art Development Studio ‘Rero’ and the Destination Management Organization (DMO) Imereti, is set to redefine cultural tourism and digital art in Georgia."
+    },
+    {
+      "supports": [
+        "georgia"
+      ],
+      "url": "https://rerodev.com/portfolio/",
+      "quote": "As the only specialists in the field in Georgia, reroDev was given the responsibility of branding the City of Kutaisi."
+    },
+    {
+      "supports": [
+        "city"
+      ],
+      "url": "https://rerodev.com/get-in-touch/",
+      "quote": "Find us Tbilisi, University Street 24 Zip code: 0186"
+    },
+    {
+      "supports": [
+        "games",
+        "focus"
+      ],
+      "url": "https://rerodev.com/portfolio/",
+      "quote": "Game: Odyssey Sakutaiso “Odyssey: Sakutaiso” is a trio of mobile games, each exploring different historical and artistic dimensions of Kutaisi."
+    },
+    {
+      "supports": [
+        "games",
+        "focus"
+      ],
+      "url": "https://rerodev.com/portfolio/",
+      "quote": "Game: Chiora “Chiora” is an arcade-style mobile game created from digitized historical materials such as posters, letters, documents, and cinema advertisements from the past century."
+    },
+    {
+      "supports": [
+        "games"
+      ],
+      "url": "https://rerodev.com/portfolio/",
+      "quote": "Game: Spacy One of the earliest mobile games in Georgian history, “Spacy” explores the realm of magical realism, offering users a unique fusion of digital art and electronic music."
+    },
+    {
+      "supports": [
+        "games"
+      ],
+      "url": "https://play.google.com/store/apps/details?id=com.RERO.KutaisiGame&hl=en",
+      "quote": "Check out our website: https://rerodev.com/ Digital life of Kutaisi. Arcade game by Rero. Updated on Oct 19, 2025"
+    }
+  ],
+  "checked": "2026-12-14",
+  "review": {
+    "sha": "7f3f15ff2e664c7f",
+    "verdict": "ok",
+    "answers": {
+      "located": {
+        "ok": true,
+        "why": "Georgia Today (დამოუკიდებელი წყარო): „Rero, a Georgian leader in digital art development“ — სტუდიაზეა, არა თამაშის მოქმედებაზე; საკუთარი საიტი: „As the only specialists in the field in Georgia, reroDev was given the responsibility of branding the City of Kutaisi“ და get-in-touch: „Find us Tbilisi, University Street 24“. ქვეყანაა, არა შტატი."
+      },
+      "games": {
+        "ok": true,
+        "why": "portfolio: „Game: Chiora … arcade-style mobile game“, „Game: Spacy … one of the earliest mobile games in Georgian history“, „Odyssey: Sakutaiso is a trio of mobile games“; კაზინო ან ფსონები არსად."
+      },
+      "sameStudio": {
+        "ok": true,
+        "why": "Georgia Today Odyssey: Sakutaiso-ს მიაწერს „Digital Art Development Studio ‘Rero’“-ს; იგივე თამაში reroDev-ის portfolio-შია, Google Play-ზე დეველოპერია RERODEV და წერია „Check out our website: https://rerodev.com/ … Arcade game by Rero“; portfolio-ში „our team at ReRo“. itch.io-ს REROStudio-ზეა Odyssey: Sakutaiso და Chiora და „Visit out website: https://rerodev.com/eng/“ — ბმული იმავე სტუდიისაა."
+      },
+      "fields": {
+        "ok": true,
+        "why": "origin georgian — „a Georgian leader“; city თბილისი — „Find us Tbilisi, University Street 24“; focus მობილური/დეველოპმენტი — „mobile game“ ციტატები; website და itch.io ბმული შემოწმებულია ზემოთ."
+      },
+      "summary": {
+        "ok": true,
+        "why": "„ციფრული ხელოვნების სტუდია“ = „Digital Art Development Studio“, თბილისი — მისამართიდან, Spacy, Chiora და Odyssey: Sakutaiso (ქუთაისის ისტორიაზე) — portfolio-დან; შეფასება ან რეკლამა არ არის."
+      },
+      "active": {
+        "ok": true,
+        "why": "Google Play: „Updated on Oct 19, 2025“ (Odyssey: Sakutaiso, RERODEV) — 5 წლის ფარგლებშია; Georgia Today-ს სტატია 2024 წლის 11 სექტემბრისაა."
+      },
+      "notDuplicate": {
+        "ok": true,
+        "why": "known სიაში Rero/reroDev, Spacy, Chiora, Odyssey მხოლოდ ამ კანდიდატად ჩანს; src/content/studios-ში მსგავსი ფაილი არ არის."
+      }
+    },
+    "date": "2026-12-14"
+  }
+}

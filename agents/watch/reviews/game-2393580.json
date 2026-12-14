@@ -1,11 +1,11 @@
 {
   "sha": "172d3c3b0c6043a4",
   "verdict": "no",
-  "reason": "მეორე წინადადებაში წერია „ეპიდემიის მიზეზს არკვევს“, წყაროში კი „discover the truth about the outbreak“ (სიმართლე, არა მიზეზი): ეს ვარაუდია.",
+  "reason": "მეორე წინადადებაში „ეპიდემიის მიზეზს არკვევს“ წყაროში არ არის: წყარო ამბობს „discover the truth about the outbreak“ (სიმართლეს ეპიდემიის შესახებ), მიზეზზე არაფერს.",
   "answers": {
-    "faithful": { "ok": false, "why": "პირველი წინადადება ემთხვევა („deck-building RPG set during a zombie apocalypse“). მეორეში „ეპიდემიის მიზეზს არკვევს“ წყაროს „discover the truth about the outbreak“-ს ავიწროებს: წყარო მიზეზზე არაფერს ამბობს." },
+    "faithful": { "ok": false, "why": "„კარტების დასტის აწყობაზე დაფუძნებული RPG … ზომბების აპოკალიფსის დროს“ = „a deck-building RPG set during a zombie apocalypse“; „ერთ-ერთი გადარჩენილი“ = „one of many survivors“; „ცივილიზაციის აღდგენას“ = „rebuild human civilization“. მაგრამ „ეპიდემიის მიზეზს არკვევს“ „the truth about the outbreak“-ს ავიწროებს მიზეზამდე." },
     "neutral": { "ok": true, "why": "შეფასება და ძახილი არ არის, ქართული გამართულია." },
     "relevant": { "ok": true, "why": "თამაშის აღწერაა." }
   },
-  "date": "2026-12-10"
+  "date": "2026-12-14"
 }
