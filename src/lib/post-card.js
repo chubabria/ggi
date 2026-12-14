@@ -1,14 +1,17 @@
 // პოსტის ბარათი ლენტისთვის, პროფილისთვის და თამაშის გვერდისთვის. ტექსტი მხოლოდ textContent-ით ჩაიწერება (h).
 import { h, fmtDate } from './dom.js';
 import { KINDS, kindName, isPostId, ago } from './posts.js';
-import { formatDate } from '../i18n/format.js';
 import { KA } from '../i18n/ka-default.js';
+import { formatDay } from '../i18n/format.js';
+import { hrefLang } from '../i18n/client.js';
 
-// ახალს სიტყვებით („3 საათის წინ“), ძველს თარიღით. loc = { lang, t } (src/i18n); მის გარეშე ქართულია.
-export const when = (ts, loc = KA) => ago(ts, Date.now(), loc) || (loc.lang === 'ka' ? fmtDate(ts) : formatDate(ts, loc.lang));
+// ახალს სიტყვებით („3 საათის წინ“), ძველს თარიღით. loc = { lang, t }; მის გარეშე ქართულია.
+export const when = (ts, loc = KA) => ago(ts, Date.now(), loc) || (loc.lang === 'ka' ? fmtDate(ts) : formatDay(ts, loc.lang));
 
+// სახელი მომხმარებლისაა (data-content: ინგლისურ გვერდზე ქართული სახელი დასაშვებია).
+// ინგლისურ გვერდზე პროფილი (ჯერ მხოლოდ ქართული) hreflang="ka"-ით ინიშნება.
 export const profileLink = (urls, p) =>
-  h('a', { href: `${urls.profile}?u=${encodeURIComponent(p.username)}` }, p.display_name || p.username);
+  h('a', { href: `${urls.profile}?u=${encodeURIComponent(p.username)}`, hreflang: hrefLang(urls.profile), 'data-content': '' }, p.display_name || p.username);
 
 // კატეგორიისა და თამაშის ნიშნები. games = { slug: სახელი } (კატალოგიდან); უცნობი თამაში არ ჩანს.
 export function postTags(p, { urls, games = {}, loc = KA }) {

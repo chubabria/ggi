@@ -142,6 +142,11 @@ describe('მისამართები', () => {
     expect(hasVersion('en', '/news/2026-01-01-x/')).toBe(true);
     expect(hasVersion('en', '/jobs/x/')).toBe(false);
     expect(hasVersion('en', '/login/')).toBe(false);
+    // ეტაპი 2B: საჯარო გვერდები (კალენდარი, ივენთები, ლიდერბორდი, გამომცემლები, წესები, ფინანსები, კონფიდენციალურობა)
+    for (const p of ['/calendar/', '/events/', '/events/view/', '/leaderboard/', '/publishers/', '/publishers/view/', '/publishers/join/',
+      '/publishers/answer/', '/publishers/manage/', '/how-we-work/', '/support/', '/finances/', '/privacy/']) expect(hasVersion('en', p)).toBe(true);
+    // ეტაპი 3: ფორმები და პირადი გვერდები
+    for (const p of ['/events/new/', '/events/manage/', '/publishers/cabinet/', '/profile/', '/login/']) expect(hasVersion('en', p)).toBe(false);
     expect(hasVersion('ka', '/anything/')).toBe(true);
   });
   it('ბმული ინგლისური გვერდიდან: ვერსია თუ არ არის, ქართულზე მიდის და ეს ჩანს (fallback)', () => {
@@ -149,7 +154,9 @@ describe('მისამართები', () => {
     expect(linkTo('en', '/games/')).toEqual({ href: '/en/games/', fallback: null });
     expect(linkTo('en', '/games/x/?a=1#b')).toEqual({ href: '/en/games/x/?a=1#b', fallback: null });
     expect(linkTo('en', '/login/')).toEqual({ href: '/login/', fallback: 'ka' });
-    expect(linkTo('en', '/privacy/#analytics')).toEqual({ href: '/privacy/#analytics', fallback: 'ka' });
+    expect(linkTo('en', '/profile/')).toEqual({ href: '/profile/', fallback: 'ka' });
+    expect(linkTo('en', '/profile/#badges')).toEqual({ href: '/profile/#badges', fallback: 'ka' });
+    expect(linkTo('en', '/privacy/#analytics')).toEqual({ href: '/en/privacy/#analytics', fallback: null });
     expect(linkTo('ka', '/games/?genre=Puzzle')).toEqual({ href: '/games/?genre=Puzzle', fallback: null });
   });
   it('ბრაუზერის მისამართიდან ენა და გვერდი (base-ით და მის გარეშე)', () => {

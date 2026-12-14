@@ -1,0 +1,51 @@
+---
+// კონფიდენციალურობა: ორივე ენისთვის ერთი ფაილი (src/pages/privacy.astro, src/pages/en/privacy.astro).
+// იურიდიული ტექსტი ცხოვრობს src/views/prose/PrivacyKa.astro / PrivacyEn.astro-ში და არა ლექსიკონში;
+// ლექსიკონში მხოლოდ ბრაუზერის სკრიპტის წარწერებია (privacy.an.*).
+import Base from '../layouts/Base.astro';
+import PrivacyKa from './prose/PrivacyKa.astro';
+import PrivacyEn from './prose/PrivacyEn.astro';
+
+const { lang = 'ka' } = Astro.props;
+const META = {
+  ka: { title: 'კონფიდენციალურობა', description: 'რა მონაცემებს ინახავს GGI, რისთვის, და როგორ წაშალო შენი ანგარიში.' },
+  en: { title: 'Privacy', description: 'What data GGI stores, what for, and how to delete your account.' },
+};
+---
+<Base lang={lang} title={META[lang].title} description={META[lang].description} i18n={['privacy.']}>
+  {lang === 'en' ? <PrivacyEn /> : <PrivacyKa />}
+</Base>
+
+<style is:global>
+  .analytics-choice { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 14px 18px; }
+</style>
+
+<script>
+  import { state, accept, decline } from '../lib/analytics.js';
+  import { pageT } from '../i18n/client.js';
+
+  const t = pageT();
+  const box = document.querySelector('[data-analytics]');
+  if (box) {
+    const status = box.querySelector('[data-analytics-status]');
+    const btn = box.querySelector('[data-analytics-toggle]');
+    const show = () => {
+      const s = state();
+      const on = s.choice === 'yes';
+      status.textContent = on ? t('privacy.an.on')
+        : s.choice === 'no' ? t('privacy.an.off')
+          : s.gpc ? t('privacy.an.gpc') : t('privacy.an.unset');
+      btn.textContent = on ? t('privacy.an.turnOff') : t('privacy.an.turnOn');
+      btn.hidden = false;
+    };
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      if (state().choice === 'yes') await decline(); else await accept();
+      btn.disabled = false;
+      const banner = document.querySelector('[data-consent]');
+      if (banner) banner.hidden = true;
+      show();
+    });
+    show();
+  }
+</script>

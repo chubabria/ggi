@@ -10,9 +10,13 @@
     "period": "თვეში",
     "periodEn": "per month",
     "description": "რომ საიტი არ მოკვდეს: დომენი, AI სიახლეების თარგმანი და სერვერის ხარჯი, თუ უფასო ლიმიტს გადავცდებით.",
+    "descriptionEn": "To keep the site alive: the domain, AI translation of news and server costs if we go over the free limit.",
     "breakdown": ["დომენი ggi.ge", "AI სიახლეების გადმოცემა ქართულად", "ბაზა და ფაილები"],
+    "breakdownEn": ["The ggi.ge domain", "AI retelling of news in Georgian", "Database and files"],
     "ifUnmet": "დანაკლისს ფარავს დამფუძნებელი; AI სიახლეების რაოდენობა მცირდება.",
-    "surplus": "ზედმეტი თანხა გადადის შემდეგ თვეზე."
+    "ifUnmetEn": "The founder covers the shortfall; the number of AI news items goes down.",
+    "surplus": "ზედმეტი თანხა გადადის შემდეგ თვეზე.",
+    "surplusEn": "Any surplus carries over to the next month."
   },
   {
     "id": "quarterly-event",
@@ -24,8 +28,12 @@
     "currency": "GEL",
     "deadline": null,
     "description": "ქართველი გეიმერებისა და დეველოპერების შეხვედრა: თამაშების ჩვენება, მოხსენებები, ტესტირება.",
+    "descriptionEn": "A meetup of Georgian gamers and developers: game showcases, talks, playtesting.",
     "breakdown": ["დარბაზი", "ტექნიკა", "პრიზები", "ბეჭდვა"],
+    "breakdownEn": ["Venue", "Equipment", "Prizes", "Printing"],
     "ifUnmet": "ივენთი ტარდება შემცირებული ფორმატით ან გადაიდება; შეგროვებული თანხა რჩება ამ მიზანზე.",
-    "surplus": "ზედმეტი თანხა გადადის შემდეგ ივენთზე."
+    "ifUnmetEn": "The event goes ahead in a smaller format or is postponed; the money raised stays with this goal.",
+    "surplus": "ზედმეტი თანხა გადადის შემდეგ ივენთზე.",
+    "surplusEn": "Any surplus carries over to the next event."
   }
 ]

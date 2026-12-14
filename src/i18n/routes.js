@@ -24,6 +24,11 @@ export const TRANSLATED = {
     '/news/', '/news/*', // 2A
     '/videos/', // 2A
     '/jobs/', // 2A
+    '/calendar/', // 2B
+    '/events/', '/events/view/', // 2B
+    '/leaderboard/', // 2B
+    '/publishers/', '/publishers/view/', '/publishers/join/', '/publishers/answer/', '/publishers/manage/', // 2B
+    '/how-we-work/', '/support/', '/finances/', '/privacy/', // 2B
   ],
 };
 

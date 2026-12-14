@@ -1,0 +1,202 @@
+---
+// გამომცემლის განაცხადი: /publishers/join/. დიზაინი: PubJoin / PubJoinMobile დაფები (ქართული და ინგლისური).
+// ველები მოწმდება applyArgs-ით (src/lib/publishers.js) და იგზავნება apply_publisher-ით; წესს ბაზა წყვეტს.
+// სტუმარი ხდება მხოლოდ „მეილით“ მიმღები; შესული წევრი ირჩევს: საიტის კაბინეტი ან მხოლოდ მეილი.
+// Turnstile აქ არ არის: ის მხოლოდ Supabase-ის შესვლის მეილს იცავს, ბაზის ფუნქციას კი გასაღების შემოწმება არ შეუძლია;
+// სტუმრების განაცხადებს ბაზა თვითონ ზღუდავს (დღეში 30).
+import Base from '../../layouts/Base.astro';
+import { GENRE_CODES, GENRES_COMMON, PLATFORMS, STAGES, OFFERS, LIMITS, countryName } from '../../lib/publishers.js';
+import { COUNTRY_CODES } from '../../lib/publisher-view.js';
+import { kaCompare } from '../../lib/ka.js';
+import { JOIN_T, tr } from '../../lib/publisher-texts.js';
+import { linker, hrefIn } from '../../i18n/link.js';
+import '../../styles/publishers-public.css';
+
+const { lang = 'ka' } = Astro.props;
+const L = lang === 'en' ? 'en' : 'ka';
+const tx = tr(JOIN_T, lang);
+const to = linker(lang);
+
+const hasCabinet = Object.keys(import.meta.glob('../../pages/publishers/cabinet{.astro,/index.astro}')).length > 0;
+const otherGenres = GENRE_CODES.filter((g) => !GENRES_COMMON.includes(g));
+const byName = (a, b) => (L === 'en' ? countryName(a, L).localeCompare(countryName(b, L), 'en') : kaCompare(countryName(a), countryName(b)));
+const countries = ['GE', ...COUNTRY_CODES.filter((c) => c !== 'GE').sort(byName)];
+const check = '<path d="M5 12.5l4.5 4.5L19 7.5"/>';
+---
+<Base lang={lang} title={tx('title')} noCapture description={tx('pageDesc')}>
+  <div class="pub pub-page" data-join data-cabinet-url={hasCabinet ? hrefIn(lang, '/publishers/cabinet/') : ''} data-login-url={hrefIn(lang, '/login/')}>
+    <div class="pub-top">
+      <a class="back" {...to('/publishers/')}><span aria-hidden="true">←</span> <span data-t="back">{tx('back')}</span></a>
+    </div>
+
+    <div class="pub-form-wrap">
+      <div class="pub-form-main">
+        <h1 data-t="title">{tx('title')}</h1>
+        <p class="pub-lead" data-t="sub">{tx('sub')}</p>
+
+        <form class="pub-form" data-form novalidate>
+          <div class="pub-fields">
+            <div class="pub-field"><label for="pj-name"><span data-t="name">{tx('name')}</span></label><input id="pj-name" name="name" type="text" required aria-required="true" maxlength={LIMITS.name[1]} autocomplete="organization" /></div>
+            <div class="pub-field"><label for="pj-site"><span data-t="site">{tx('site')}</span> <span class="opt" data-t="optional">{tx('optional')}</span></label><input id="pj-site" name="site" type="url" inputmode="url" placeholder="https://…" maxlength={LIMITS.url[1]} autocomplete="url" /></div>
+            <div class="pub-field"><label for="pj-country"><span data-t="country">{tx('country')}</span></label>
+              <select id="pj-country" name="country" required aria-required="true" data-countries>
+                <option value="" data-t="countryPick">{tx('countryPick')}</option>
+                {countries.map((c) => <option value={c}>{countryName(c, L)}</option>)}
+              </select></div>
+            <div class="pub-field"><label for="pj-city"><span data-t="city">{tx('city')}</span> <span class="opt" data-t="optional">{tx('optional')}</span></label><input id="pj-city" name="city" type="text" maxlength={LIMITS.city} autocomplete="address-level2" /></div>
+            <div class="pub-field"><label for="pj-email"><span data-t="email">{tx('email')}</span></label><input id="pj-email" class="ph-no-capture" name="email" type="email" inputmode="email" required aria-required="true" placeholder="name@example.com" maxlength={LIMITS.email} autocomplete="email" aria-describedby="pj-email-hint" /><p class="pub-hint" id="pj-email-hint" data-t="emailHint">{tx('emailHint')}</p></div>
+            <div class="pub-field"><label for="pj-phone"><span data-t="phone">{tx('phone')}</span> <span class="opt" data-t="optional">{tx('optional')}</span></label><input id="pj-phone" class="ph-no-capture" name="phone" type="tel" maxlength={LIMITS.phone} autocomplete="tel" /></div>
+          </div>
+
+          <fieldset class="pub-group" data-group="genres">
+            <legend data-t="genres">{tx('genres')}</legend>
+            <div class="pub-picks">{GENRES_COMMON.map((g) => <label class="pub-pick"><input type="checkbox" name="genres" value={g} /><span data-t={`genre.${g}`}>{tx(`genre.${g}`)}</span></label>)}</div>
+            <details class="pub-more-genres">
+              <summary data-t="moreGenres">{tx('moreGenres')}</summary>
+              <div class="pub-picks">{otherGenres.map((g) => <label class="pub-pick"><input type="checkbox" name="genres" value={g} /><span data-t={`genre.${g}`}>{tx(`genre.${g}`)}</span></label>)}</div>
+            </details>
+          </fieldset>
+          <div class="pub-fields">
+            <fieldset class="pub-group" data-group="platforms">
+              <legend data-t="plats">{tx('plats')}</legend>
+              <div class="pub-picks">{Object.entries(PLATFORMS).map(([k, v]) => <label class="pub-pick"><input type="checkbox" name="platforms" value={k} /><span>{v[L]}</span></label>)}</div>
+            </fieldset>
+            <fieldset class="pub-group" data-group="stages">
+              <legend data-t="stages">{tx('stages')}</legend>
+              <div class="pub-picks">{Object.entries(STAGES).map(([k, v]) => <label class="pub-pick"><input type="checkbox" name="stages" value={k} /><span data-t={`stage.${k}`}>{tx(`stage.${k}`)}</span></label>)}</div>
+            </fieldset>
+          </div>
+          <fieldset class="pub-group" data-group="offers">
+            <legend data-t="offers">{tx('offers')}</legend>
+            <div class="pub-picks">{Object.entries(OFFERS).map(([k, v]) => <label class="pub-pick"><input type="checkbox" name="offers" value={k} /><span data-t={`offer.${k}`}>{tx(`offer.${k}`)}</span></label>)}</div>
+          </fieldset>
+
+          <div class="pub-fields">
+            <div class="pub-field"><label for="pj-budget"><span data-t="budget">{tx('budget')}</span> <span class="opt" data-t="optional">{tx('optional')}</span></label><input id="pj-budget" name="budget" type="text" placeholder="$10k–$50k" maxlength={LIMITS.budget} /></div>
+            <div class="pub-field"><label for="pj-wants"><span data-t="inPitch">{tx('inPitch')}</span> <span class="opt" data-t="optional">{tx('optional')}</span></label><input id="pj-wants" name="pitchWants" type="text" data-t-ph="inPitchPh" placeholder={tx('inPitchPh')} maxlength={LIMITS.pitchWants} /></div>
+            <div class="pub-field wide"><label for="pj-about"><span data-t="about">{tx('about')}</span> <span class="opt" data-t="optional">{tx('optional')}</span></label><textarea id="pj-about" name="about" maxlength={LIMITS.about} rows="4"></textarea></div>
+            <div class="pub-field"><label for="pj-resp"><span data-t="resp">{tx('resp')}</span> <span class="opt" data-t="optional">{tx('optional')}</span></label><input id="pj-resp" name="responseDays" type="number" inputmode="numeric" min={LIMITS.responseDays[0]} max={LIMITS.responseDays[1]} step="1" /></div>
+            <div class="pub-field"><label for="pj-pub"><span data-t="published">{tx('published')}</span> <span class="opt" data-t="optional">{tx('optional')}</span></label><input id="pj-pub" name="gamesPublished" type="number" inputmode="numeric" min="0" max={LIMITS.gamesPublished} step="1" /></div>
+          </div>
+
+          <fieldset class="pub-group" data-delivery hidden>
+            <legend data-t="how">{tx('how')}</legend>
+            <div class="pub-checks">
+              <label class="pub-check"><input type="radio" name="delivery" value="account" checked /><span><strong data-t="account">{tx('account')}</strong><small data-t="accountSub">{tx('accountSub')}</small></span></label>
+              <label class="pub-check"><input type="radio" name="delivery" value="email" /><span><strong data-t="mailOnlyTitle">{tx('mailOnlyTitle')}</strong><small data-t="mailOnly">{tx('mailOnly')}</small></span></label>
+            </div>
+          </fieldset>
+          <p class="pub-signin" data-guest><span data-t="guest">{tx('guest')}</span> <a {...to('/login/')} data-t="guestLogin">{tx('guestLogin')}</a>.</p>
+
+          <div class="pub-checks">
+            <label class="pub-check"><input type="checkbox" name="consent" required aria-required="true" /><span data-t="consent">{tx('consent')}</span></label>
+          </div>
+
+          <div class="pub-actions">
+            <button class="pub-btn main gb gbp" type="submit" data-submit data-t="submit">{tx('submit')}</button>
+          </div>
+          <p class="pub-msg" data-msg role="status" aria-live="polite"></p>
+        </form>
+
+        <section class="pub-done pub-box gx" data-done hidden tabindex="-1" aria-labelledby="pj-done-h">
+          <h2 class="gh" id="pj-done-h" data-t="sentTitle">{tx('sentTitle')}</h2>
+          <p data-t="sentText">{tx('sentText')}</p>
+          <button class="pub-btn ghost gb" type="button" data-again data-t="again">{tx('again')}</button>
+        </section>
+      </div>
+
+      <aside aria-labelledby="pj-get-h">
+        <section class="pub-rules gx">
+          <h2 id="pj-get-h" class="pj-get" data-t="getTitle">{tx('getTitle')}</h2>
+          <ul>
+            {['get1', 'get2', 'get3'].map((k) => <li><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" set:html={check} /><span data-t={k}>{tx(k)}</span></li>)}
+          </ul>
+        </section>
+      </aside>
+    </div>
+  </div>
+</Base>
+
+<style>
+  .pj-get { margin: 0 0 12px; font-size: 16px; font-weight: 700; color: var(--white); }
+</style>
+
+<script>
+  import { supabase, currentUser } from '../../lib/supabase.js';
+  import { publishersApi, applyArgs, explain } from '../../lib/publishers.js';
+  import { errorField } from '../../lib/publisher-view.js';
+  import { JOIN_T as T } from '../../lib/publisher-texts.js';
+  import { pageLang } from '../../i18n/client.js';
+  import { h } from '../../lib/dom.js';
+
+
+  const root = document.querySelector('[data-join]');
+  if (root) {
+    const $ = (s) => root.querySelector(s);
+    const form = $('[data-form]');
+    const msg = $('[data-msg]');
+    const done = $('[data-done]');
+    const submit = $('[data-submit]');
+    const api = publishersApi(supabase);
+    const lang = pageLang() === 'en' ? 'en' : 'ka'; // ენა მისამართიდანაა: /en/publishers/… ინგლისურია
+    const t = (k) => T[k][lang === 'en' ? 1 : 0];
+    const say = (text, kind = 'err') => { msg.className = `pub-msg ${kind}`; msg.replaceChildren(...[].concat(text)); };
+
+
+    const user = await currentUser();
+    $('[data-delivery]').hidden = !user;
+    $('[data-guest]').hidden = Boolean(user);
+
+    const read = () => {
+      const fd = new FormData(form);
+      const v = (k) => String(fd.get(k) ?? '');
+      return {
+        name: v('name'), site: v('site'), country: v('country'), city: v('city'), email: v('email'), phone: v('phone'),
+        about: v('about'), genres: fd.getAll('genres'), platforms: fd.getAll('platforms'), stages: fd.getAll('stages'), offers: fd.getAll('offers'),
+        budget: v('budget'), pitchWants: v('pitchWants'), responseDays: v('responseDays'), gamesPublished: v('gamesPublished'),
+        lang, mailOnly: !user || v('delivery') === 'email', consent: fd.get('consent') === 'on', signedIn: Boolean(user),
+      };
+    };
+    const clearInvalid = () => { for (const n of form.querySelectorAll('[aria-invalid]')) n.removeAttribute('aria-invalid'); };
+    form.addEventListener('input', clearInvalid);
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearInvalid();
+      const res = applyArgs(read(), lang);
+      if (res.error) {
+        say(res.error);
+        const key = errorField(res.error);
+        const group = key && form.querySelector(`[data-group="${key}"]`);
+        const field = group ? group.querySelector('input') : key && form.querySelector(`[name="${key}"]`);
+        if (field) {
+          if (!group) field.setAttribute('aria-invalid', 'true');
+          field.focus();
+        }
+        return;
+      }
+      if (!supabase) return say(t('offline'));
+      submit.disabled = true;
+      submit.textContent = t('sending');
+      say('', 'ok');
+      const { data, error } = await api.apply(res.p);
+      submit.disabled = false;
+      submit.textContent = t('submit');
+      if (error) return say(explain(error, lang));
+      if (data === 'exists') {
+        const cab = root.dataset.cabinetUrl;
+        return say([t('exists'), ...(cab && res.p.delivery === 'account' ? [' ', h('a', { href: cab }, t('cabinet'))] : [])]);
+      }
+      form.hidden = true;
+      done.hidden = false;
+      done.focus();
+    });
+    $('[data-again]').addEventListener('click', () => {
+      form.reset();
+      say('', 'ok');
+      done.hidden = true;
+      form.hidden = false;
+      $('#pj-name').focus();
+    });
+  }
+</script>

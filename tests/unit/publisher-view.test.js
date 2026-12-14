@@ -3,7 +3,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   EMPTY, parseFilters, filterSearch, filterChips, filterCount, anyActive, cardView, countNoun, demoNote, toneOf, TONES, isPubSlug,
-  viewHref, safeSite, siteHost, gameFits, devMatches, matchText, pickLang, answerPlan, managePlan, pauseDateError, COUNTRY_CODES, errorField,
+  viewHref, safeSite, siteHost, gameFits, devMatches, matchText, answerPlan, managePlan, pauseDateError, COUNTRY_CODES, errorField,
 } from '../../src/lib/publisher-view.js';
 import { applyArgs, countryName } from '../../src/lib/publishers.js';
 
@@ -103,12 +103,6 @@ describe('დეველოპერის თამაშები', () => {
 });
 
 describe('მეილის ბმულები', () => {
-  it('ენა: შენახული არჩევანი, მერე ბრაუზერის ენა', () => {
-    expect(pickLang('en', 'ka-GE')).toBe('en');
-    expect(pickLang('', 'ka-GE')).toBe('ka');
-    expect(pickLang('', 'pl-PL')).toBe('en');
-    expect(pickLang('xx', '', 'ka')).toBe('ka');
-  });
   it('პასუხი: თავისით არაფერი; მხოლოდ დასადასტურებელი გეგმა', () => {
     expect(answerPlan({ state: 'invalid' }, 'interested')).toEqual({ mode: 'invalid' });
     expect(answerPlan({ state: 'expired' }, 'interested')).toEqual({ mode: 'expired' });

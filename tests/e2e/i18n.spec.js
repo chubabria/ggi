@@ -19,6 +19,7 @@ const NAMES = [
   ...frontmatter('src/content/news').filter((n) => !n.titleEn).map((n) => n.title),
   ...JSON.parse(fs.readFileSync('tests/e2e/fixtures/videos.json', 'utf8')).flatMap((v) => [v.title, v.channel]),
 ].filter((s) => typeof s === 'string' && /[Ⴀ-ჿ]/.test(s)).sort((a, b) => b.length - a.length);
+import { LIST, TOKEN, byslug } from './publishers-fixtures.js';
 
 const switcher = (page) => page.locator('[data-lang-switch]');
 const langLink = (page, l) => switcher(page).locator(`a[data-lang-link="${l}"]`);
@@ -266,5 +267,106 @@ test.describe('ინგლისური კატალოგი', () => {
     await expect(page.locator('h1')).toHaveText('Jobs');
     expect(await georgianLeft(page)).toEqual([]);
     await noOverflow(page);
+  });
+});
+
+// ეტაპი 2B: საჯარო გვერდები ინგლისურად. ბაზის მონაცემი (ივენთის სათაური, სახელები, ანგარიშის სტრიქონები) ქართულია და
+// data-content-ით არის მონიშნული; დანარჩენი, ბრაუზერში დაწერილი ტექსტიც, ინგლისური უნდა იყოს.
+test.describe('ეტაპი 2B: ინგლისური გვერდები', () => {
+  const E1 = 'aaaaaaaa-0000-4000-8000-00000000e001';
+  const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tbilisi' }).format(new Date());
+  const day = (n) => new Date(Date.parse(`${today()}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
+  const listed = (over = {}) => ({ id: E1, kind: 'jam', title: 'ჯემი 2026', organizer: 'ჯგუფი', starts_on: day(-20), ends_on: day(-18), place: 'თბილისი', open_books: true, report_at: '2026-11-25T10:00:00Z', ...over });
+  const full = (over = {}) => ({ ...listed(), about: 'სამდღიანი ჯემი თბილისში.', link: 'https://example.com/jam', status: 'published', status_reason: null, report_note: 'ნაშთი ფონდშია.',
+    report_edited_at: null, created_at: '2026-10-01T10:00:00Z', edited_at: null, username: 'gamer_one', display_name: 'გეიმერი', mine: false, comments: 1, ...over });
+  const line = (over = {}) => ({ id: 1, type: 'income', amount: 1250.5, currency: 'GEL', party: 'სპონსორი', purpose: 'შენატანი', on_date: day(-25), voided_at: null, void_reason: null,
+    created_at: '2026-11-20T10:00:00Z', late: false, ...over });
+  const note = { id: 'cccccccc-0000-4000-8000-0000000000c1', body: 'რატომ ასე ძვირი?', username: 'dev_nika', display_name: '', created_at: '2026-11-26T10:00:00Z', parent_id: null, edited_at: null,
+    score: 0, my_vote: 0, status: 'published', hidden_reason: null, mine: false, flagged: false };
+  const enOnly = async (page) => {
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    expect(await georgianLeft(page)).toEqual([]);
+    // შიდა ბმულები /en/-ზე რჩება, ან განზრახ ქართულზე მიდის (hreflang="ka")
+    const bad = await page.locator('main a[href^="/"]').evaluateAll((as) => as.filter((a) => !a.pathname.startsWith('/en/') && a.hreflang !== 'ka').map((a) => a.getAttribute('href')));
+    expect(bad).toEqual([]);
+  };
+
+  test('კალენდარი, მხარდაჭერა, ფინანსები, წესები, კონფიდენციალურობა', async ({ page }) => {
+    await mockSupabase(page, {});
+    for (const [p, h1] of [['/en/calendar/', 'Game releases'], ['/en/support/', 'Support GGI'], ['/en/finances/', 'Public finances'], ['/en/how-we-work/', 'How we work'], ['/en/privacy/', 'Privacy']]) {
+      await page.goto(p);
+      await expect(page.locator('h1')).toHaveText(h1);
+      await enOnly(page);
+      await noOverflow(page);
+    }
+    // ანალიტიკის ბლოკი ბრაუზერში ინგლისურად იწერება
+    await page.goto('/en/privacy/');
+    const status = page.locator('[data-analytics-status]');
+    if (await status.count()) await expect(status).not.toHaveText(/[Ⴀ-ჿ]/);
+  });
+
+  test('ივენთები: სია და ივენთის გვერდი (ანგარიში, კომენტარები) ინგლისურად; ქართულ ვერსიაზე ქართული რჩება', async ({ page }) => {
+    await mockSupabase(page, { db: {
+      'rpc/event_list': [listed()], 'rpc/event_get': [full()], 'rpc/event_report': [line(), line({ id: 2, type: 'expense', amount: 800, party: null, purpose: 'ქირა' })],
+      'rpc/event_doc_list': [], 'rpc/event_comment_list': [note], 'rpc/my_rank': 0,
+    } });
+    await page.goto('/en/events/');
+    await expect(page.locator('h1')).toHaveText('Events');
+    await expect(page.getByText('ჯემი 2026')).toBeVisible();
+    await enOnly(page);
+    await expect(page.locator('main a', { hasText: 'ჯემი 2026' }).first()).toHaveAttribute('href', /\/en\/events\/view\/\?id=/);
+
+    await page.goto(`/en/events/view/?id=${E1}`);
+    await expect(page.locator('[data-title]')).toHaveText('ჯემი 2026');
+    await expect(page.locator('[data-report-body]')).toBeVisible();
+    await expect(page.locator('[data-income]')).toContainText('1,250.5');
+    await expect(page.getByText('Questions and comments')).toBeVisible();
+    await expect(page.getByText('რატომ ასე ძვირი?')).toBeVisible();
+    await enOnly(page);
+
+    await page.goto(`/events/view/?id=${E1}`);
+    await expect(page.getByText('კითხვები და კომენტარები')).toBeVisible();
+    await expect(page.locator('[data-income]')).toContainText('1250,5 ₾');
+  });
+
+  test('ლიდერბორდი: ცხრილი და შენი ადგილი ინგლისურად', async ({ page }) => {
+    await mockSupabase(page, { db: { 'rpc/leaderboard': [{ place: 1, id: '00000001-0000-4000-8000-000000000001', username: 'nika', display_name: 'ნიკა', points: 1250 }], 'rpc/my_place': [] } });
+    await page.goto('/en/leaderboard/');
+    await expect(page.locator('[data-rows] tr')).toHaveCount(1);
+    await expect(page.locator('[data-rows]')).toContainText('1,250');
+    await enOnly(page);
+    await noOverflow(page);
+  });
+
+  test('გამომცემლები: კატალოგი, გვერდი, განაცხადი და მეილის ბმულები ინგლისურად, ძველი KA / EN ღილაკის გარეშე', async ({ page }) => {
+    await mockSupabase(page, { db: { 'rpc/publisher_list': LIST, 'rpc/publisher_get': byslug, 'rpc/token_delivery': { state: 'ok', game: 'hellven', status: 'sent' },
+      'rpc/manage_by_token': { state: 'ok', name: 'Demo Quietfox Publishing', paused: false, paused_until: null, email_freq: 'weekly' } } });
+    await page.goto('/en/publishers/');
+    await expect(page.locator('h1')).toHaveText('Publishers');
+    await expect(page.locator('[data-grid] [data-card]')).toHaveCount(LIST.length);
+    await expect(page.locator('[data-count]')).toContainText(`of ${LIST.length} publishers`);
+    await expect(page.locator('[data-grid] [data-card]').first()).toHaveAttribute('href', /\/en\/publishers\/view\/\?s=/);
+    await enOnly(page);
+    await noOverflow(page);
+
+    await page.goto('/en/publishers/view/?s=realfox');
+    await expect(page.locator('[data-name]')).toHaveText('Realfox');
+    await enOnly(page);
+
+    await page.goto('/en/publishers/join/');
+    await expect(page.locator('h1')).toHaveText('Join as a publisher');
+    await enOnly(page);
+
+    await page.goto(`/en/publishers/answer/?t=${TOKEN}&a=interested`);
+    await expect(page.locator('h1')).toHaveText('Your answer');
+    await enOnly(page);
+    await page.goto(`/en/publishers/manage/?t=${TOKEN}`);
+    await expect(page.locator('h1')).toHaveText('Pause and email settings');
+    await enOnly(page);
+
+    for (const p of ['/publishers/', '/en/publishers/', '/publishers/join/', '/en/publishers/answer/', '/publishers/manage/']) {
+      await page.goto(p);
+      await expect(page.locator('.pub-lang, button[data-lang]')).toHaveCount(0);
+    }
   });
 });

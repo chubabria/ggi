@@ -66,16 +66,16 @@ test.describe('პასუხი მეილის ბმულით', () => 
     expect(rpc(calls, 'token_delivery')).toHaveLength(0);
     await page.goto(`/publishers/answer/?t=${TOKEN}&a=interested`);
     await expect(page.locator('[data-state]')).toHaveText('ბმულს ვადა გაუვიდა. პასუხისთვის მოგვწერე.');
-    await page.getByRole('button', { name: 'EN' }).click();
+    await page.goto(`/en/publishers/answer/?t=${TOKEN}&a=interested`); // ინგლისურენოვანი გამომცემელი ამ ბმულს იღებს
     await expect(page.locator('[data-state]')).toHaveText('This link has expired. Please contact us to answer.');
     await expect(page.locator('h1')).toHaveText('Your answer');
   });
 
-  test('ინგლისურენოვანი ბრაუზერი ინგლისურად იხსნება; 375px', async ({ browser, baseURL }) => {
+  test('ინგლისური ბმული (/en/) ინგლისურად იხსნება; 375px', async ({ browser, baseURL }) => {
     const context = await browser.newContext({ baseURL, locale: 'en-US', viewport: { width: 375, height: 800 } });
     const page = await context.newPage();
     await mockSupabase(page, { db: { 'rpc/token_delivery': { state: 'ok', game: 'hellven', status: 'sent' } } });
-    await page.goto(`/publishers/answer/?t=${TOKEN}&a=more_info`);
+    await page.goto(`/en/publishers/answer/?t=${TOKEN}&a=more_info`);
     await expect(page.getByRole('button', { name: 'Confirm: Need more info' })).toBeVisible();
     await expect(page.locator('[data-answer]')).toHaveAttribute('lang', 'en');
     await noOverflow(page, expect);
@@ -141,7 +141,7 @@ test.describe('პაუზა და გამოწერა მეილი�
     await page.goto(`/publishers/manage/?t=${TOKEN}`);
     await expect(page.locator('[data-state]')).toContainText('ბმული აღარ მუშაობს');
     await expect(page.locator('[data-panel]')).toBeHidden();
-    await page.getByRole('button', { name: 'EN' }).click();
+    await page.goto(`/en/publishers/manage/?t=${TOKEN}`);
     await expect(page.locator('h1')).toHaveText('Pause and email settings');
     await expect(page.locator('[data-state]')).toHaveText('This link no longer works or is wrong. Use the link from your latest email or contact us.');
   });

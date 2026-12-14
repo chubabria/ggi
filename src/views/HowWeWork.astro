@@ -1,0 +1,17 @@
+---
+// როგორ ვმუშაობთ: ორივე ენისთვის ერთი ფაილი (src/pages/how-we-work.astro, src/pages/en/how-we-work.astro).
+// ტექსტი ცალკეა, src/views/prose/HowWeWorkKa.astro და HowWeWorkEn.astro: ეს გრძელი, წესების ტექსტია და არა ლექსიკონის სტრიქონები.
+import Base from '../layouts/Base.astro';
+import HowWeWorkKa from './prose/HowWeWorkKa.astro';
+import HowWeWorkEn from './prose/HowWeWorkEn.astro';
+
+const { lang = 'ka' } = Astro.props;
+const META = {
+  ka: { title: 'როგორ ვმუშაობთ', description: 'GGI-ს წესები: ფული, რეკლამა, სიახლეები, რევიუები, ქულები და კატალოგი.' },
+  en: { title: 'How we work', description: 'GGI rules: money, advertising, news, reviews, points and the catalogue.' },
+};
+const meta = META[lang] || META.ka;
+---
+<Base lang={lang} title={meta.title} description={meta.description}>
+  {lang === 'en' ? <HowWeWorkEn /> : <HowWeWorkKa />}
+</Base>

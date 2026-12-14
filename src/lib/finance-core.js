@@ -1,4 +1,6 @@
 // ფინანსების სუფთა გამოთვლები: ჟურნალი პარამეტრად გადაეცემა, ამიტომ ტესტებში ნებისმიერ მონაცემზე მოწმდება.
+import { KA } from '../i18n/ka-default.js';
+
 const byDateDesc = (a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0);
 
 export const sortEntries = (ledger) => [...ledger].sort(byDateDesc);
@@ -47,19 +49,21 @@ export function computeSummary(ledger) {
 }
 
 // ფილები გვერდისთვის. fmt(amount, currency) თანხას ტექსტად აქცევს (donation.js-ის shortMoney).
-const CURRENCY_NAMES = { GEL: 'ლარი', USD: 'დოლარი', EUR: 'ევრო' };
-export function sumTiles(summary, fmt) {
-  if (!summary.entries) return [{ key: 'balance', tone: 'plain', label: 'ნაშთი', value: fmt(0, 'GEL'), sub: 'ჩანაწერი ჯერ არ არის' }];
+// loc: { t } ენის ლექსიკონი (fin.tile.*); ნაგულისხმევი ქართულია.
+export function sumTiles(summary, fmt, loc = KA) {
+  const { t } = loc;
+  if (!summary.entries) return [{ key: 'balance', tone: 'plain', label: t('fin.tile.balance'), value: fmt(0, 'GEL'), sub: t('fin.tile.none') }];
   const signed = (n, cur) => (n < 0 ? `−${fmt(-n, cur)}` : fmt(n, cur));
+  const curName = (cur) => (['GEL', 'USD', 'EUR'].includes(cur) ? t(`fin.cur.${cur}`) : cur);
   return [
     ...summary.currencies.map((c) => ({
       key: c.currency, tone: c.balance < 0 ? 'bad' : 'good',
-      label: `ნაშთი, ${CURRENCY_NAMES[c.currency] || c.currency}`,
+      label: t('fin.tile.balanceIn', { currency: curName(c.currency) }),
       value: signed(c.balance, c.currency),
-      sub: `შემოვიდა ${fmt(c.income, c.currency)} · დაიხარჯა ${fmt(c.expense, c.currency)}`,
+      sub: t('fin.tile.flow', { income: fmt(c.income, c.currency), expense: fmt(c.expense, c.currency) }),
     })),
-    { key: 'donations', tone: 'plain', label: 'შემოწირულობა', value: String(summary.donations), sub: 'ჩანაწერი ჟურნალში' },
-    { key: 'docs', tone: 'plain', label: 'დოკუმენტი', value: `${summary.withDoc} / ${summary.entries}`, sub: 'ჩანაწერს ახლავს დოკუმენტი' },
+    { key: 'donations', tone: 'plain', label: t('fin.tile.donations'), value: String(summary.donations), sub: t('fin.tile.donationsSub') },
+    { key: 'docs', tone: 'plain', label: t('fin.tile.docs'), value: `${summary.withDoc} / ${summary.entries}`, sub: t('fin.tile.docsSub') },
   ];
 }
 

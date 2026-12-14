@@ -1,0 +1,140 @@
+---
+// გამომცემლის მეილის ბმული: /publishers/manage/?t=<გასაღები>[&a=pause|unsubscribe]. ანგარიშის გარეშე.
+// გახსნისას მხოლოდ მდგომარეობას კითხულობს (manage_by_token, 'status'). ბმულს მეილის სკანერები წინასწარ ხსნიან,
+// ამიტომ a= მოქმედებას მხოლოდ წინ წამოწევს: პაუზა, დაბრუნება, გამოწერის გაუქმება ან აღდგენა ღილაკით სრულდება.
+import Base from '../../layouts/Base.astro';
+import { MANAGE_T, tr } from '../../lib/publisher-texts.js';
+import { linker } from '../../i18n/link.js';
+import '../../styles/publishers-public.css';
+
+const { lang = 'ka' } = Astro.props;
+const L = lang === 'en' ? 'en' : 'ka';
+const tx = tr(MANAGE_T, lang);
+const to = linker(lang);
+---
+<Base lang={lang} title={tx('pageTitle')} noCapture description={tx('pageDesc')}>
+  <div class="pub pub-page" data-manage>
+    <div class="pub-top">
+      <a class="back" {...to('/publishers/')}><span aria-hidden="true">←</span> <span data-t="back">{tx('back')}</span></a>
+    </div>
+    <h1 data-t="title">{tx('title')}</h1>
+    <p class="pub-lead" data-t="lead">{tx('lead')}</p>
+    <p class="muted pub-state" data-state role="status" aria-live="polite">{tx('loading')}</p>
+
+    <section class="pub-card-panel pub-box gx" data-panel hidden aria-labelledby="pm-name">
+      <p class="pub-kicker" data-t="pubK">{tx('pubK')}</p>
+      <h2 id="pm-name" data-name></h2>
+      <div class="pub-facts-row"><span class="pub-status" data-st-pause></span><span class="pub-current" data-st-mail></span></div>
+
+      <div class="pub-manage-list">
+        <div class="pub-act" data-act="pause" hidden>
+          <h3 data-t="pauseH">{tx('pauseH')}</h3>
+          <p data-t="pauseP">{tx('pauseP')}</p>
+          <div class="pub-field">
+            <label for="pm-until"><span data-t="until">{tx('until')}</span> <span class="opt" data-t="optional">{tx('optional')}</span></label>
+            <input id="pm-until" type="date" data-until />
+          </div>
+          <button type="button" class="pub-btn main gb gbp" data-do="pause" data-t="pauseB">{tx('pauseB')}</button>
+        </div>
+        <div class="pub-act" data-act="resume" hidden>
+          <h3 data-t="resumeH">{tx('resumeH')}</h3>
+          <p data-t="resumeP">{tx('resumeP')}</p>
+          <button type="button" class="pub-btn main gb gbp" data-do="resume" data-t="resumeB">{tx('resumeB')}</button>
+        </div>
+        <div class="pub-act" data-act="unsubscribe" hidden>
+          <h3 data-t="unsubH">{tx('unsubH')}</h3>
+          <p data-t="unsubP">{tx('unsubP')}</p>
+          <button type="button" class="pub-btn ghost gb" data-do="unsubscribe" data-t="unsubB">{tx('unsubB')}</button>
+        </div>
+        <div class="pub-act" data-act="subscribe" hidden>
+          <h3 data-t="subH">{tx('subH')}</h3>
+          <p data-t="subP">{tx('subP')}</p>
+          <button type="button" class="pub-btn ghost gb" data-do="subscribe" data-t="subB">{tx('subB')}</button>
+        </div>
+      </div>
+      <p class="pub-msg" data-msg role="status" aria-live="polite"></p>
+    </section>
+  </div>
+</Base>
+
+<script>
+  import { supabase } from '../../lib/supabase.js';
+  import { publishersApi, EMAIL_FREQ, explain, todayTbilisi } from '../../lib/publishers.js';
+  import { managePlan, pauseDateError } from '../../lib/publisher-view.js';
+  import { translate } from '../../lib/publisher-dom.js';
+  import { MANAGE_T as T } from '../../lib/publisher-texts.js';
+  import { pageLang } from '../../i18n/client.js';
+
+
+  const root = document.querySelector('[data-manage]');
+  if (root) {
+    const $ = (s) => root.querySelector(s);
+    const api = publishersApi(supabase);
+    const sp = new URLSearchParams(location.search);
+    const token = sp.get('t') || '';
+    const lang = pageLang() === 'en' ? 'en' : 'ka'; // ენა მისამართიდანაა: /en/publishers/… ინგლისურია
+    const i = () => (lang === 'en' ? 1 : 0);
+    const t = (k) => T[k][i()];
+    const state = $('[data-state]');
+    const msg = $('[data-msg]');
+    let plan = null;
+    let done = '';
+
+    function render() {
+      translate(root, T, lang);
+      if (!plan) return;
+      if (plan.mode !== 'ok') { state.textContent = t(plan.mode === 'expired' ? 'expired' : 'invalid'); $('[data-panel]').hidden = true; return; }
+      state.textContent = '';
+      $('[data-panel]').hidden = false;
+      $('[data-name]').textContent = plan.name;
+      const st = $('[data-st-pause]');
+      st.textContent = plan.paused ? (plan.until ? t('pausedUntil').replace('{d}', plan.until) : t('paused')) : t('open');
+      st.classList.toggle('paused', plan.paused);
+      const freq = Object.hasOwn(EMAIL_FREQ, plan.freq) ? EMAIL_FREQ[plan.freq][lang === 'en' ? 'en' : 'ka'] : plan.freq;
+      $('[data-st-mail]').textContent = `${t('mail')}${freq}`;
+      const list = $('.pub-manage-list');
+      for (const a of plan.actions) {
+        const box = $(`[data-act="${a}"]`);
+        box.hidden = false;
+        box.classList.toggle('focus', a === plan.focus);
+        list.append(box); // რიგი: ბმულით მოთხოვნილი მოქმედება პირველია
+      }
+      for (const box of root.querySelectorAll('[data-act]')) if (!plan.actions.includes(box.dataset.act)) box.hidden = true;
+      if (done) msg.textContent = T.done[done][i()];
+    }
+    const day = (n) => new Date(Date.parse(`${todayTbilisi()}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
+    $('[data-until]').min = day(1);
+    $('[data-until]').max = day(366);
+
+    for (const b of root.querySelectorAll('[data-do]')) b.addEventListener('click', async () => {
+      const action = b.dataset.do;
+      const until = action === 'pause' ? $('[data-until]').value : '';
+      const bad = action === 'pause' ? pauseDateError(until, undefined, lang) : null;
+      msg.className = 'pub-msg err';
+      if (bad) { msg.textContent = bad; $('[data-until]').focus(); return; }
+      b.disabled = true;
+      const label = b.textContent;
+      b.textContent = t('saving');
+      const { data, error } = await api.manageByToken(token, action, until || null);
+      b.disabled = false;
+      b.textContent = label;
+      if (error) { msg.textContent = explain(error, lang); return; }
+      plan = managePlan(data);
+      if (plan.mode !== 'ok') { render(); return; }
+      done = action;
+      msg.className = 'pub-msg ok';
+      render();
+    });
+
+    translate(root, T, lang);
+    state.textContent = t('loading');
+    if (!/^[0-9a-f]{64}$/.test(token)) plan = { mode: 'invalid', actions: [] };
+    else if (!supabase) state.textContent = t('offline');
+    else {
+      const { data, error } = await api.manageByToken(token, 'status');
+      if (error) state.textContent = explain(error, lang);
+      else plan = managePlan(data, sp.get('a') || '');
+    }
+    render();
+  }
+</script>
