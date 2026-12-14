@@ -1,7 +1,6 @@
 ---
 // თამაშის ბარათი კატალოგში, სტუდიის გვერდზე და მთავარზე. compact: მოკლე ვარიანტი (მხოლოდ ფასი, სახელი და შეფასება).
 import { url, asset } from '../lib/url.js';
-import { aiLabels } from '../lib/facets.js';
 import { genreLabel } from '../lib/genres.js';
 import { locale, linkTo } from '../i18n/index.js';
 import { statsOf, ratingLabel, ratingTone, demoUrl, steamPlaytest } from '../lib/stats.js';
@@ -35,7 +34,7 @@ const plats = g.platforms.length > 3 ? [...g.platforms.slice(0, 3), `+${g.platfo
         <span class="chip hot" data-playtest-tag={game.id} hidden>{t('game.playtestOpen')}</span>
         {demoUrl(st) && <span class="chip hot" data-demo-tag>{t('game.demo')}</span>}
         {steamPlaytest(st) && <span class="chip hot" data-steam-playtest-tag>Steam Playtest</span>}
-        {g.ai && <span class="chip" title={g.aiNote}>{aiLabels[g.ai]}</span>}
+        {g.ai && <span class="chip" title={lang === 'ka' ? g.aiNote : undefined}>{t(`ai.${g.ai}`)}</span>}
       </span>
     )}
   </span>

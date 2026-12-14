@@ -1,0 +1,10 @@
+---
+// Studio page in English. The page body lives in src/views/Studio.astro (shared by both languages).
+import Studio from '../../../views/Studio.astro';
+import { allStudios } from '../../../lib/content.js';
+
+export async function getStaticPaths() {
+  return (await allStudios()).map((studio) => ({ params: { slug: studio.id }, props: { studio } }));
+}
+---
+<Studio lang="en" {...Astro.props} />

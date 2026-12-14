@@ -24,7 +24,7 @@ test.describe('გამომცემლის განაცხადი', (
     await expect(page.locator('h1')).toHaveText('დაემატე როგორც გამომცემელი');
     await expect(page.locator('[data-guest]')).toBeVisible();
     await expect(page.locator('[data-delivery]')).toBeHidden();
-    await expect(page.locator('aside')).toContainText('რას მიიღებ');
+    await expect(page.locator('aside[aria-labelledby="pj-get-h"]')).toContainText('რას მიიღებ');
     await expect(page.locator('aside li')).toHaveCount(3);
 
     await submit(page);
@@ -98,13 +98,13 @@ test.describe('გამომცემლის განაცხადი', (
     await expect(page.getByRole('button', { name: 'გაგზავნა' })).toBeEnabled();
   });
 
+  // ინგლისური ვერსია /en/publishers/join/-ზეა (ძველი KA / EN ღილაკი აღარ არის).
   test('ინგლისური: ტექსტები, ქვეყნები, შეცდომები და ენა განაცხადში', async ({ page }) => {
     const calls = await mockSupabase(page, { db: { 'rpc/apply_publisher': 'ok' } });
-    await page.goto('/publishers/join/');
-    await page.getByRole('button', { name: 'EN' }).click();
-    await expect(page.getByRole('button', { name: 'EN' })).toHaveAttribute('aria-pressed', 'true');
+    await page.goto('/en/publishers/join/');
+    await expect(page.locator('.pub-lang, button[data-lang]')).toHaveCount(0);
     await expect(page.locator('h1')).toHaveText('Join as a publisher');
-    await expect(page.locator('[data-join]')).toHaveAttribute('lang', 'en');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     await expect(page.locator('#pj-country option[value="PL"]')).toHaveText('Poland');
     await page.getByRole('button', { name: 'Submit' }).click();
     await expect(page.locator('[data-msg]')).toHaveText('Enter the publisher name.');
@@ -119,7 +119,7 @@ test.describe('გამომცემლის განაცხადი', (
     await page.getByRole('button', { name: 'Submit' }).click();
     await expect(page.locator('[data-done]')).toContainText('Submitted!');
     expect(applyCalls(calls)[0].body.p).toMatchObject({ lang: 'en', offers: ['funding'] });
-    // არჩევანი ინახება
+    // ენა მისამართშია
     await page.reload();
     await expect(page.locator('h1')).toHaveText('Join as a publisher');
   });

@@ -15,8 +15,21 @@ export const LOCALE_META = {
 
 // რომელი გვერდი არსებობს ამ ენაზე (წინსართის გარეშე). ქართულზე ყველა არსებობს.
 // '/games/*' = ყველა გვერდი /games/-ის ქვეშ. ეტაპი 1: მხოლოდ მთავარი გვერდი.
+// ვარსკვლავიანი ჩანაწერის გვერდით სიის გვერდიც ცალკე წერია ('/games/'): ტესტები მას hreflang-ის წყვილად ამოწმებს.
 export const TRANSLATED = {
-  en: ['/'],
+  en: [
+    '/',
+    '/games/', '/games/*', // 2A
+    '/studios/', '/studios/*', // 2A
+    '/news/', '/news/*', // 2A
+    '/videos/', // 2A
+    '/jobs/', // 2A
+    '/calendar/', // 2B
+    '/events/', '/events/view/', // 2B
+    '/leaderboard/', // 2B
+    '/publishers/', '/publishers/view/', '/publishers/join/', '/publishers/answer/', '/publishers/manage/', // 2B
+    '/how-we-work/', '/support/', '/finances/', '/privacy/', // 2B
+  ],
 };
 
 const norm = (p) => {

@@ -3,6 +3,7 @@
 // state: { status: 'all' | 'released' | 'upcoming', free, try, q, platform, genre, developer, sort }
 import { kaCompare } from './ka.js';
 import { genreLabel } from './genres.js';
+import { KA } from '../i18n/ka-default.js';
 
 // რამდენი ბარათი ჩანს, სანამ „მეტის ჩვენებას“ დააჭერენ, და რამდენი ემატება ყოველ დაჭერაზე.
 export const PAGE = 12;
@@ -87,13 +88,14 @@ export function tileCounts(rows) {
 }
 
 // ჩართული ფილტრები, იმ რიგით, როგორც ჩიპებად ჩანს. key-ით ჩიპი თავის ფილტრს ხსნის (clearKey).
-export function chipsOf(state) {
+// loc = { lang, t } (src/i18n); მის გარეშე ქართულია (ტექსტი იგივეა, რაც STATUS_TILES-ში).
+export function chipsOf(state, loc = KA) {
   const chips = [];
-  if (state.status !== 'all') chips.push({ key: 'status', label: STATUS_TILES[state.status] });
-  if (state.free) chips.push({ key: 'free', label: 'უფასო' });
-  if (state.try) chips.push({ key: 'try', label: 'სცადე უფასოდ' });
-  for (const key of ['platform', 'genre', 'developer']) if (state[key]) chips.push({ key, label: key === 'genre' ? genreLabel(state[key]) : state[key] });
-  if (state.q.trim()) chips.push({ key: 'q', label: `„${state.q.trim()}“` });
+  if (state.status !== 'all') chips.push({ key: 'status', label: loc.t(`games.tile.${state.status}`) });
+  if (state.free) chips.push({ key: 'free', label: loc.t('games.chip.free') });
+  if (state.try) chips.push({ key: 'try', label: loc.t('games.chip.try') });
+  for (const key of ['platform', 'genre', 'developer']) if (state[key]) chips.push({ key, label: key === 'genre' ? genreLabel(state[key], loc.lang) : state[key] });
+  if (state.q.trim()) chips.push({ key: 'q', label: loc.t('chip.query', { q: state.q.trim() }) });
   return chips;
 }
 

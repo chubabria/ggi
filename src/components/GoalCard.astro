@@ -7,12 +7,13 @@ import { donationView, goalWhen, ZONE_MARKS } from '../lib/donation.js';
 import { url } from '../lib/url.js';
 import { locale, linkTo, localized } from '../i18n/index.js';
 
-// lang: გვერდის ენა. full (მხარდაჭერის გვერდი) ჯერ მხოლოდ ქართულია: მისი ვრცელი ნაწილი ლექსიკონში ეტაპი 2-ში გადავა.
+// lang: გვერდის ენა. ვრცელი ნაწილის ტექსტი goals.json-შია ორ ენაზე (descriptionEn, breakdownEn, ifUnmetEn, surplusEn).
 const { goal, full = false, lang = 'ka' } = Astro.props;
 const loc = locale(lang);
 const t = loc.t;
 const v = donationView(goal, goalProgress(goal), undefined, loc);
 const period = localized(goal, 'period', lang);
+const breakdown = (lang !== 'ka' && Array.isArray(goal.breakdownEn) && goal.breakdownEn.length ? goal.breakdownEn : goal.breakdown) || [];
 const support = linkTo(lang, '/support/');
 const arrow = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>';
 ---
@@ -25,7 +26,7 @@ const arrow = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24
         {goal.sample && <span class="pill sample">{t('goal.sample')}</span>}
       </span>
     </div>
-    {full && goal.description && <p class="goal-desc">{goal.description}</p>}
+    {full && goal.description && <p class="goal-desc">{localized(goal, 'description', lang)}</p>}
     <div class="goal-nums">
       <span><b class="gn">{v.raised}</b><span class="target"> / {v.target}{period ? ` ${period}` : ''}</span></span>
       <span class="pct">{v.pct}%</span>
@@ -41,19 +42,19 @@ const arrow = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24
     </div>
     {full && (<>
       <div class="spend">
-        <h4>რაზე იხარჯება</h4>
-        <ul>{goal.breakdown.map((b) => <li>{b}</li>)}</ul>
+        <h4>{t('goal.spend')}</h4>
+        <ul>{breakdown.map((b) => <li>{b}</li>)}</ul>
       </div>
       <dl>
-        <div><dt>თუ მიზანი ვერ შეივსო</dt><dd>{goal.ifUnmet}</dd></div>
-        <div><dt>ზედმეტი თანხა</dt><dd>{goal.surplus}</dd></div>
+        <div><dt>{t('goal.ifUnmet')}</dt><dd>{localized(goal, 'ifUnmet', lang)}</dd></div>
+        <div><dt>{t('goal.surplus')}</dt><dd>{localized(goal, 'surplus', lang)}</dd></div>
       </dl>
     </>)}
     {/* სანამ გადახდა ჩართული არ არის, ღილაკი ჩანს, მაგრამ გამორთულია: მკვდარ ბმულს არ ვაჩვენებთ. */}
     {full
       ? site.donateUrl
-        ? <a class="give gb gbp" href={site.donateUrl} target="_blank" rel="noopener" data-give>მხარი დაუჭირე</a>
-        : <><button class="give gb gbp" type="button" disabled data-give>მხარი დაუჭირე</button><p class="soon">ონლაინ გადახდა მალე ჩაირთვება.</p></>
+        ? <a class="give gb gbp" href={site.donateUrl} target="_blank" rel="noopener" data-give>{t('goal.giveFull')}</a>
+        : <><button class="give gb gbp" type="button" disabled data-give>{t('goal.giveFull')}</button><p class="soon">{t('goal.soon')}</p></>
       : <a class="go" href={url(support.href)} hreflang={support.fallback || undefined}>{t('goal.give')}<Fragment set:html={arrow} /></a>}
   </section>
 )}

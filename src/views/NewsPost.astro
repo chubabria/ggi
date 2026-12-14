@@ -1,0 +1,280 @@
+---
+// ერთი ამბავი: თემა და თარიღი, სათაური, მოკლე აღწერა, AI-ის შენიშვნა წყაროს ბმულით, ტექსტი, გაზიარება,
+// წინა და შემდეგი ამბავი; გვერდით ბოლო ამბები და რეკლამა.
+// ორივე ენისთვის ერთი ფაილი: src/pages/news/[slug].astro (ka) და src/pages/en/news/[slug].astro (en). ამბის ტექსტი
+// ინგლისურად ჯერ არ არის (ეტაპი 4: titleEn, summaryEn): ინგლისურ გვერდზე ორიგინალი ჩანს lang="ka"-თი, ჩარჩო ინგლისურია.
+import { render } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import AdSlot from '../components/AdSlot.astro';
+import { site } from '../config.js';
+import { kaParts } from '../lib/ka.js';
+import { topicOf, topicLabel, readMinutes, neighbours, LATEST_SHOWN } from '../lib/news-view.js';
+import { shareMeta } from '../lib/share.js';
+import { url, base } from '../lib/url.js';
+import { locale, linkTo, localePath, localized, formatDay, dayParts } from '../i18n/index.js';
+
+const { post, all, lang = 'ka' } = Astro.props;
+const loc = locale(lang);
+const t = loc.t;
+const ka = lang === 'ka';
+const to = (p) => { const l = linkTo(lang, p); return { href: url(l.href), hreflang: l.fallback || undefined, title: l.fallback ? t('chrome.fallbackLink') : undefined }; };
+// სათაური და შეჯამება ამ ენაზე; თარგმანი თუ არ არის, ორიგინალი და მისი ენა (lang="ka").
+const text = (p) => {
+  const title = localized(p.data, 'title', lang);
+  return { title, summary: localized(p.data, 'summary', lang), lang: !ka && title === p.data.title ? 'ka' : undefined };
+};
+const d = post.data;
+const own = text(post);
+// ინგლისურ გვერდზე ამბის ტექსტი (თარგმანამდე) ქართულია: data-content + lang="ka".
+const mark = own.lang ? { 'data-content': '', lang: own.lang } : {};
+const { Content } = await render(post);
+const topic = topicOf(d.topic);
+const when = kaParts(d.date);
+const { newer, older } = neighbours(all, post.id);
+// ბოლო ამბები: ამ ამბის გარეშე.
+const latest = all.filter((p) => p.id !== post.id).slice(0, LATEST_SHOWN);
+const path = `/news/${post.id}/`;
+const shareUrl = shareMeta({ origin: site.deployOrigin, base, path: localePath(lang, path) }).url;
+const dayOf = (x) => (ka ? kaParts(x) : dayParts(x, lang)).day;
+const geoTag = (s) => (!ka && /[Ⴀ-ჿ]/.test(s) ? 'ka' : undefined);
+// ინგლისურ გვერდზე აღწერაში ქართული შეჯამება არ ჩადის (meta ტეგს ენის ნიშანი ვერ ექნება).
+const description = own.lang ? t('news.post.desc', { topic: topicLabel(d.topic, loc), date: formatDay(d.date, lang) }) : own.summary;
+const arrow = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>';
+---
+<Base lang={lang} i18n={['act.']} title={own.title} description={description} path={path}>
+  <nav class="crumbs" aria-label={t('crumbs.label')}>
+    <a class="back" {...to('/news/')}>← {t('news.title')}</a>
+    <span aria-hidden="true">/</span>
+    <a {...to(`/news/#${d.topic}`)}>{t(`news.tab.${d.topic}`)}</a>
+  </nav>
+
+  <div class="layout">
+    <article data-read={post.id} style={`--c: ${topic.color}; --ink: ${topic.ink}`}>
+      <div class="meta">
+        <span class="chip"><span class="dot" aria-hidden="true"></span>{topicLabel(d.topic, loc)}</span>
+        <span><time datetime={d.date.toISOString()}>{formatDay(d.date, lang)}</time>{when.time && ` · ${when.time}`}</span>
+        <span aria-hidden="true">·</span>
+        <span data-read-time>{t('news.post.read', { n: readMinutes(post.body) })}</span>
+      </div>
+      <h1 {...mark}>{own.title}</h1>
+      {own.summary && <p class="deck" {...mark}>{own.summary}</p>}
+
+      {d.ai && (
+        <div class="ainote gx gs" data-ai-note>
+          <div class="ainote-text">
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></svg>
+            <p>
+              {t('news.post.aiNote')}
+              {d.sourceName && <> {t('news.post.source')} <strong data-content>{d.sourceName}</strong>.</>}
+              {' '}{t('news.post.mistake')} <a {...to('/how-we-work/#corrections')}>{t('news.post.report')}</a>
+            </p>
+          </div>
+          {d.sourceUrl && <a class="ghost gb" href={d.sourceUrl} target="_blank" rel="noopener" data-source>{t('news.post.full')}<Fragment set:html={arrow} /></a>}
+        </div>
+      )}
+
+      {d.image && (
+        <figure class="hero">
+          <img class="ph" src={d.image} referrerpolicy="no-referrer" alt="" width="1200" height="630" onerror="this.closest('figure').remove()" />
+          {d.sourceName && <figcaption>{t('news.post.image')} <span data-content>{d.sourceName}</span></figcaption>}
+        </figure>
+      )}
+
+      <div class="body" {...mark}><Content /></div>
+
+      {d.tags.length > 0 && <div class="tags">{d.tags.map((tag) => <span class="tagchip" data-content lang={geoTag(tag)}>{tag}</span>)}</div>}
+
+      {/* თამაშის გვერდი Steam-ზე (კოდი ამატებს, როცა სახელი ზუსტად ემთხვევა) და სრული მასალა წყაროზე. */}
+      {(d.gameUrl || (d.ai && d.sourceUrl)) && (
+        <div class="more gx" data-news-links>
+          <div class="more-text">
+            {d.ai && d.sourceUrl
+              ? <><div class="more-title">{t('news.post.short')}</div><div class="more-sub">{t('news.post.shortSub')}</div></>
+              : <div class="more-title">{d.gameName || t('news.post.game')}</div>}
+          </div>
+          <div class="more-btns">
+            {d.gameUrl && <a class="ghost gb" href={d.gameUrl} target="_blank" rel="noopener" data-game-link>{t('news.post.onSteam', { game: d.gameName || t('news.post.game') })}<Fragment set:html={arrow} /></a>}
+            {d.ai && d.sourceUrl && <a class="cta gb gbp" href={d.sourceUrl} target="_blank" rel="noopener" data-source-cta>{t('news.post.readOn', { source: d.sourceName || t('news.post.sourceDefault') })}<Fragment set:html={arrow} /></a>}
+          </div>
+        </div>
+      )}
+
+      <div class="share" data-share data-url={shareUrl}>
+        <span class="share-label">{t('news.post.share')}</span>
+        <button type="button" class="ghost gb" data-copy>
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5"/></svg>{t('news.post.copy')}
+        </button>
+        <span class="copied" role="status" data-copied hidden>
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17.5 19 7"/></svg>{t('news.post.copied')}
+        </span>
+        <a class="ghost gb" href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`} target="_blank" rel="noopener" data-share-fb>Facebook</a>
+      </div>
+
+      {(newer || older) && (
+        <nav class="around" aria-label={t('news.post.around')}>
+          {newer && <a class="around-card gx gs" {...to(`/news/${newer.id}/`)} data-newer><span>{t('news.post.newer')}</span><strong class="ttl" data-content lang={text(newer).lang}>{text(newer).title}</strong></a>}
+          {older && <a class="around-card right gx gs" {...to(`/news/${older.id}/`)} data-older><span>{t('news.post.older')}</span><strong class="ttl" data-content lang={text(older).lang}>{text(older).title}</strong></a>}
+        </nav>
+      )}
+    </article>
+
+    <aside class="side">
+      {latest.length > 0 && (
+        <section data-latest>
+          <div class="side-head"><h2 class="gh">{t('news.post.latest')}</h2><a {...to('/news/')}>{t('news.post.all')}</a></div>
+          {latest.map((p) => {
+            const tp = topicOf(p.data.topic);
+            const x = text(p);
+            return (
+              <a class="side-row" {...to(`/news/${p.id}/`)} style={`--c: ${tp.color}`}>
+                <span class="side-meta"><span class="dot" aria-hidden="true"></span>{[topicLabel(p.data.topic, loc), p.data.ai && p.data.sourceName, dayOf(p.data.date)].filter(Boolean).join(' · ')}</span>
+                <strong class="ttl" data-content lang={x.lang}>{x.title}</strong>
+              </a>
+            );
+          })}
+        </section>
+      )}
+      <AdSlot position="side" box seed={3} lang={lang} />
+    </aside>
+  </div>
+</Base>
+
+<script>
+  import { track } from '../lib/activity.js';
+  import { capture } from '../lib/analytics.js';
+  import { readSeconds } from '../lib/reading.js';
+  import { copyText } from '../lib/dom.js';
+  import { pageLocale } from '../i18n/client.js';
+
+  const article = document.querySelector('[data-read]');
+  if (article) {
+    // დრო ითვლება მხოლოდ მაშინ, როცა ჩანართი ხილულია. GGI_READ_MS მხოლოდ ტესტებისთვისაა.
+    const need = window.GGI_READ_MS ?? readSeconds(article.textContent) * 1000;
+    let spent = 0, reachedEnd = false, sent = false;
+    const check = async () => {
+      if (sent || !reachedEnd || spent < need) return;
+      sent = true;
+      clearInterval(timer);
+      capture('news_read', { news: article.dataset.read });
+      await track('read', article.dataset.read, pageLocale());
+    };
+    const timer = setInterval(() => { if (!document.hidden) { spent += 500; check(); } }, 500);
+    // ტექსტის ბოლო (და არა მთელი გვერდის): გაზიარების ღილაკები და მეზობელი ამბები წაკითხვაში არ ითვლება.
+    const end = document.createElement('span');
+    article.querySelector('.body').after(end);
+    // „მიაღწია ბოლოს“ = ტექსტის ბოლო ეკრანზეა ან უკვე ზემოთ დარჩა. ასე ითვლება ერთი ნახტომით ჩასვლაც (End ღილაკი),
+    // რასაც ხილვადობის დამკვირვებელი ვერ იჭერს: ნიშნული ეკრანზე არც ერთ წამს არ ჩერდება.
+    const onScroll = () => {
+      if (end.getBoundingClientRect().top > window.innerHeight) return;
+      reachedEnd = true;
+      removeEventListener('scroll', onScroll);
+      removeEventListener('resize', onScroll);
+      check();
+    };
+    addEventListener('scroll', onScroll, { passive: true });
+    addEventListener('resize', onScroll);
+    onScroll();
+  }
+
+  const share = document.querySelector('[data-share]');
+  if (share) {
+    const btn = share.querySelector('[data-copy]');
+    const done = share.querySelector('[data-copied]');
+    let timer = null;
+    btn.addEventListener('click', async () => {
+      if (!(await copyText(share.dataset.url))) return;
+      btn.hidden = true;
+      done.hidden = false;
+      capture('share', { how: 'copy', what: 'news' });
+      clearTimeout(timer);
+      timer = setTimeout(() => { done.hidden = true; btn.hidden = false; }, 4000);
+    });
+    share.querySelector('[data-share-fb]').addEventListener('click', () => capture('share', { how: 'facebook', what: 'news' }));
+    share.dataset.ready = ''; // ღილაკები უკვე მუშაობს (ტესტი ამას ელოდება)
+  }
+</script>
+
+<style>
+  .dot { flex: none; width: 8px; height: 8px; border-radius: 2px; background: var(--c, var(--muted)); }
+  .ph { background: repeating-linear-gradient(135deg, #171920 0 14px, #1b1e26 14px 28px); }
+  .ttl { transition: color .15s; }
+  a:hover .ttl { color: var(--hot); }
+
+  .crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 22px 0 18px; font-size: 14px; color: var(--muted); }
+  .crumbs a { color: var(--muted); }
+  .crumbs a:hover { color: var(--white); text-decoration: none; }
+  .crumbs .back { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; color: var(--text); }
+
+  .layout { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 40px 64px; }
+  article { flex: 999 1 560px; min-width: 0; max-width: 720px; }
+  .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 13px; color: var(--muted); }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid color-mix(in srgb, var(--c) 40%, #0d0e12); border-radius: 999px; background: color-mix(in srgb, var(--c) 14%, #0d0e12); color: var(--ink); font-size: 12px; font-weight: 700; }
+  h1 { margin: 14px 0 0; font-size: 40px; line-height: 1.18; letter-spacing: -.6px; overflow-wrap: anywhere; }
+  .deck { margin: 16px 0 0; font-size: 20px; line-height: 1.55; color: var(--soft); }
+
+  .ainote { margin-top: 22px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; padding: 14px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
+  .ainote-text { flex: 1 1 260px; min-width: 0; display: flex; gap: 12px; align-items: flex-start; }
+  .ainote-text svg { flex: none; margin-top: 1px; color: var(--muted); }
+  .ainote p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--soft); }
+  .ainote strong { color: var(--white); }
+  .ainote p a { font-weight: 600; }
+  .ghost { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; background: none; border: 1px solid var(--line2); border-radius: 10px; color: var(--white); font: 600 14px var(--font); cursor: pointer; }
+  .ainote .ghost { padding: 0 16px; }
+  .ghost:hover { text-decoration: none; background: var(--panel2); }
+  .ghost:focus-visible { outline: 2px solid var(--hot); outline-offset: -4px; } /* clip-path (gb) ჭრის გარე კონტურს */
+  .ghost[hidden] { display: none; }
+
+  .hero { margin: 22px 0 0; }
+  .hero img { display: block; width: 100%; height: auto; aspect-ratio: 1200 / 630; object-fit: cover; border: 1px solid var(--line); border-radius: 14px; }
+  .hero figcaption { margin-top: 8px; font-size: 13px; color: var(--muted); }
+
+  .body { margin-top: 26px; font-size: 19px; line-height: 1.75; color: var(--text); }
+  .body :global(p) { margin: 0 0 20px; }
+  .body :global(p:last-child) { margin-bottom: 0; }
+  .body :global(ul), .body :global(ol) { margin: 0 0 20px; padding-left: 1.2em; }
+  .body :global(li) { margin-bottom: .35em; }
+  .body :global(li::marker) { color: var(--red); }
+  .body :global(h2) { margin: 1.6em 0 .5em; font-size: 24px; }
+
+  .tags { margin-top: 26px; display: flex; flex-wrap: wrap; gap: 8px; }
+  .tagchip { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border: 1px solid #2c303a; border-radius: 999px; background: var(--panel); color: var(--text); font-size: 13px; font-weight: 600; }
+
+  .more { margin-top: 26px; padding: 22px 24px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; }
+  .more-text { flex: 1 1 240px; min-width: 0; }
+  .more-btns { display: flex; flex-wrap: wrap; gap: 10px; }
+  .more-btns .ghost { min-height: 48px; padding: 0 18px; font-size: 15px; }
+  .more-title { font-weight: 700; font-size: 16px; color: var(--white); }
+  .more-sub { margin-top: 2px; font-size: 14px; color: var(--muted); }
+  .cta { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 20px; border-radius: 10px; font-size: 15px; font-weight: 700; background: var(--red); color: var(--white); }
+  .cta:hover { text-decoration: none; filter: brightness(1.1); }
+
+  .share { margin-top: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+  .share-label { font-size: 14px; color: var(--muted); margin-right: 4px; }
+  .copied { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; border-radius: 10px; background: var(--good-bg); color: var(--good); font-size: 14px; font-weight: 600; }
+  .copied[hidden] { display: none; }
+
+  .around { margin-top: 36px; padding-top: 24px; border-top: 1px solid #22252e; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 14px; }
+  .around-card { display: flex; flex-direction: column; gap: 6px; padding: 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; color: var(--text); transition: transform .15s, border-color .15s; }
+  .around-card:hover { text-decoration: none; transform: translateY(-2px); border-color: var(--line2); }
+  .around-card.right { text-align: right; }
+  .around-card span { font-size: 12px; font-weight: 600; color: var(--muted); }
+  .around-card .ttl { font-size: 15px; font-weight: 700; line-height: 1.4; color: var(--white); }
+
+  .side { flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 24px; }
+  .side-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--line2); }
+  .side-head h2 { margin: 0; display: inline-flex; align-items: center; font: 700 18px var(--display); }
+  .side-head a { font-size: 14px; font-weight: 600; }
+  .side-row { display: flex; flex-direction: column; gap: 4px; padding: 14px 0; border-bottom: 1px solid #22252e; color: var(--text); }
+  .side-row:hover { text-decoration: none; }
+  .side-meta { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+  .side-row .ttl { font-size: 15px; font-weight: 700; line-height: 1.4; color: var(--white); }
+
+  @media (max-width: 640px) {
+    .crumbs { padding: 14px 0 10px; }
+    h1 { font-size: 28px; }
+    .deck { font-size: 17px; }
+    .body { font-size: 17px; }
+    .more { padding: 18px 16px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .around-card, .ttl { transition: none; } .around-card:hover { transform: none; } }
+</style>

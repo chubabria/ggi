@@ -1,9 +1,27 @@
 ---
+// 404: GitHub Pages ნებისმიერ არარსებულ მისამართზე მხოლოდ ერთ ფაილს აჩვენებს (საიტის ძირის 404.html): /en/-ისთვის
+// ცალკე 404 ვერ იქნება. ამიტომ გვერდი ორენოვანია: ტექსტი ქართულია, ინგლისური კი data-en-შია და პატარა სკრიპტი მას
+// ჩასვამს, როცა მისამართი /en/-ით იწყება (იცვლება html lang, სათაური და ღილაკის ბმული). სკრიპტის გარეშეც ჩანს
+// ინგლისური მოკლე ხაზი ინგლისური მთავარი გვერდის ბმულით.
 import Base from '../layouts/Base.astro';
 import { url } from '../lib/url.js';
+import { t } from '../i18n/index.js';
 ---
-<Base title="გვერდი ვერ მოიძებნა" path="/404/">
-  <h1>გვერდი ვერ მოიძებნა</h1>
-  <p class="muted">ბმული შეიძლება მოძველდა ან არასწორად აიკრიფა.</p>
-  <a class="btn gb gbp" href={url('/')}>მთავარზე დაბრუნება</a>
+<Base title={t('ka', 'notFound.title')}>
+  <h1 data-en={t('en', 'notFound.title')}>{t('ka', 'notFound.title')}</h1>
+  <p class="muted" data-en={t('en', 'notFound.text')}>{t('ka', 'notFound.text')}</p>
+  <a class="btn gb gbp" href={url('/')} data-en={t('en', 'notFound.home')} data-en-href={url('/en/')} data-nf-home>{t('ka', 'notFound.home')}</a>
+  <p class="small muted" lang="en" data-nf-alt>{t('en', 'notFound.title')}. <a href={url('/en/')} hreflang="en">{t('en', 'notFound.home')}</a></p>
 </Base>
+
+<script is:inline define:vars={{ base: url('/'), title: `${t('en', 'notFound.title')} — GGI` }}>
+  // /en/… მისამართზე ინგლისური ტექსტი.
+  if (location.pathname.startsWith(`${base}en/`)) {
+    for (const el of document.querySelectorAll('[data-en]')) el.textContent = el.dataset.en;
+    const home = document.querySelector('[data-nf-home]');
+    home.href = home.dataset.enHref;
+    document.querySelector('[data-nf-alt]').hidden = true;
+    document.documentElement.lang = 'en';
+    document.title = title;
+  }
+</script>

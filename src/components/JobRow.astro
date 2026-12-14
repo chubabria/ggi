@@ -1,18 +1,22 @@
 ---
-import { fmtDate } from '../config.js';
+// ვაკანსიის სტრიქონი (სტუდიის გვერდი). lang: გვერდის ენა; ვაკანსიის სათაური ორიგინალის ენაზე რჩება (data-content).
 import { url } from '../lib/url.js';
-const { job, studio, facets } = Astro.props;
+import { translator, linkTo, formatDay } from '../i18n/index.js';
+const { job, studio, facets, lang = 'ka' } = Astro.props;
+const t = translator(lang);
+const studioLink = studio ? linkTo(lang, `/studios/${studio.id}/`) : null;
+const titleLang = lang !== 'ka' && /[Ⴀ-ჿ]/.test(job.title) ? 'ka' : undefined;
 ---
 <article class="job" data-facets={facets ? JSON.stringify(facets) : undefined}>
   <div>
-    <h3><a href={job.url} target="_blank" rel="noopener">{job.title}</a></h3>
+    <h3><a href={job.url} target="_blank" rel="noopener"><span data-content lang={titleLang}>{job.title}</span></a></h3>
     <p class="small muted">
-      {studio && <a href={url(`/studios/${studio.id}/`)}>{studio.data.name}</a>}
+      {studio && <a href={url(studioLink.href)} hreflang={studioLink.fallback || undefined}>{studio.data.name}</a>}
       {job.location && <span> · {job.location}</span>}
-      <span> · ნანახია: <time datetime={job.firstSeen}>{fmtDate(job.firstSeen)}</time></span>
+      <span> · {t('jobs.seen')} <time datetime={job.firstSeen}>{formatDay(job.firstSeen, lang)}</time></span>
     </p>
   </div>
-  <a class="btn ghost small gb" href={job.url} target="_blank" rel="noopener">სტუდიის საიტზე →</a>
+  <a class="btn ghost small gb" href={job.url} target="_blank" rel="noopener">{t('jobs.onSite')} →</a>
 </article>
 
 <style>

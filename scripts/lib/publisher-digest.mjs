@@ -13,8 +13,10 @@ export const ANSWER_ORDER = ['interested', 'more_info', 'declined'];
 export const DECK_LINK_SECONDS = 72 * 3600;
 
 // ბმულები საიტზე. ღილაკი გვერდს ხსნის და პასუხს გვერდზე ადასტურებს (ბმულს ზოგი საფოსტო სერვისი წინასწარ ხსნის).
-export const answerUrl = (siteUrl, token, answer) => `${rootOf(siteUrl)}/publishers/answer/?t=${token}&a=${answer}`;
-export const manageUrl = (siteUrl, token, action = '') => `${rootOf(siteUrl)}/publishers/manage/?t=${token}${action ? `&a=${action}` : ''}`;
+// ინგლისურენოვანი გამომცემელი (lang 'en') ინგლისურ გვერდზე მიდის: /en/publishers/… (ძველი KA / EN ღილაკი აღარ არის).
+const langRoot = (siteUrl, lang) => `${rootOf(siteUrl)}${lang === 'en' ? '/en' : ''}`;
+export const answerUrl = (siteUrl, token, answer, lang = 'ka') => `${langRoot(siteUrl, lang)}/publishers/answer/?t=${token}&a=${answer}`;
+export const manageUrl = (siteUrl, token, action = '', lang = 'ka') => `${langRoot(siteUrl, lang)}/publishers/manage/?t=${token}${action ? `&a=${action}` : ''}`;
 export const cabinetUrl = (siteUrl) => `${rootOf(siteUrl)}/publishers/cabinet/`;
 export const devUrl = (siteUrl) => `${rootOf(siteUrl)}/dev/`;
 
@@ -60,9 +62,9 @@ export function composeDigest(pub, items, { siteUrl, games = {} }) {
   const lang = pub?.lang === 'en' ? 'en' : 'ka';
   const L = T[lang];
   const name = (slug) => (Object.hasOwn(games, slug) && games[slug]?.name) || slug;
-  const unsubscribeUrl = manageUrl(siteUrl, pub.manage_token, 'unsubscribe');
-  const pauseUrl = manageUrl(siteUrl, pub.manage_token, 'pause');
-  const editUrl = pub.has_owner ? cabinetUrl(siteUrl) : manageUrl(siteUrl, pub.manage_token);
+  const unsubscribeUrl = manageUrl(siteUrl, pub.manage_token, 'unsubscribe', lang);
+  const pauseUrl = manageUrl(siteUrl, pub.manage_token, 'pause', lang);
+  const editUrl = pub.has_owner ? cabinetUrl(siteUrl) : manageUrl(siteUrl, pub.manage_token, '', lang);
   const links = (i) => [[L.trailer, i.trailer], [L.build, i.build], [L.deck, i.deckUrl]].filter(([, u]) => isHttps(u));
   const subject = `GGI: ${L.title(items.length)}`;
   const text = [
@@ -70,7 +72,7 @@ export function composeDigest(pub, items, { siteUrl, games = {} }) {
     ...items.flatMap((i) => [
       `■ ${name(i.game)}`, `  ${itemMeta(i, lang)}`, ...(i.note ? [`  ${i.note.replace(/\s*\n\s*/g, ' ')}`] : []),
       ...links(i).map(([l, u]) => `  ${l}: ${u}`),
-      ...ANSWER_ORDER.map((a) => `  ${ANSWERS[a][lang]}: ${answerUrl(siteUrl, i.token, a)}`), '',
+      ...ANSWER_ORDER.map((a) => `  ${ANSWERS[a][lang]}: ${answerUrl(siteUrl, i.token, a, lang)}`), '',
     ]),
     L.nologin, ...(pub.has_owner ? [`${L.cabinet}: ${cabinetUrl(siteUrl)}`] : []), '',
     RULES.review[lang], L.foot,
@@ -86,7 +88,7 @@ ${items.map((i) => `<div style="margin:0 0 16px;padding:16px;background:#101116;
 <p style="margin:0 0 8px;color:#9AA0AC;font-size:13px">${esc(itemMeta(i, lang))}</p>
 ${i.note ? `<p style="margin:0 0 10px">${esc(i.note)}</p>` : ''}
 ${links(i).length ? `<p style="margin:0 0 12px;font-size:14px">${links(i).map(([l, u]) => `<a href="${esc(u)}" style="color:#FF6B73">${esc(l)}</a>`).join(' · ')}</p>` : ''}
-<p style="margin:0">${ANSWER_ORDER.map((a) => `<a href="${esc(answerUrl(siteUrl, i.token, a))}" style="display:inline-block;margin:0 6px 6px 0;background:${BTN[a][0]};color:${BTN[a][1]};text-decoration:none;font-weight:bold;padding:9px 14px;border-radius:10px;border:1px solid #2C303A">${esc(ANSWERS[a][lang])}</a>`).join('')}</p>
+<p style="margin:0">${ANSWER_ORDER.map((a) => `<a href="${esc(answerUrl(siteUrl, i.token, a, lang))}" style="display:inline-block;margin:0 6px 6px 0;background:${BTN[a][0]};color:${BTN[a][1]};text-decoration:none;font-weight:bold;padding:9px 14px;border-radius:10px;border:1px solid #2C303A">${esc(ANSWERS[a][lang])}</a>`).join('')}</p>
 </div>`).join('\n')}
 <p style="margin:0 0 16px;color:#9AA0AC;font-size:13px">${esc(L.nologin)}</p>
 ${pub.has_owner ? `<p style="margin:0 0 16px"><a href="${esc(cabinetUrl(siteUrl))}" style="color:#FF6B73;font-weight:bold">${esc(L.cabinet)}</a></p>` : ''}

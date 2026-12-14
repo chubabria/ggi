@@ -48,7 +48,16 @@ test('ზედა ზოლი გადახვევისას შიგ�
 test('არარსებული გვერდი 404-ს აჩვენებს', async ({ page }) => {
   const res = await page.goto('/ar-arsebobs/');
   expect(res.status()).toBe(404);
-  await expect(page.locator('h1')).toBeVisible();
+  await expect(page.locator('h1')).toHaveText('გვერდი ვერ მოიძებნა');
+});
+
+// GitHub Pages-ს ერთი 404.html აქვს: /en/… მისამართზე იგივე გვერდი ინგლისურ ბლოკს აჩვენებს.
+test('არარსებული ინგლისური გვერდი ინგლისურ 404-ს აჩვენებს', async ({ page }) => {
+  const res = await page.goto('/en/no-such-page/');
+  expect(res.status()).toBe(404);
+  await expect(page.locator('h1')).toHaveText('Page not found');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page.locator('[data-nf-home]')).toHaveAttribute('href', /\/en\/$/);
 });
 
 test('სიახლის გვერდი იხსნება სიიდან', async ({ page }) => {

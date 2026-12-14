@@ -2,7 +2,7 @@
 // აქ მხოლოდ სუფთა ფუნქციებია (DOM-ის გარეშე, ტესტი: tests/unit/publisher-view.test.js); ბაზის წესები, სიტყვები და
 // წარწერები src/lib/publishers.js-შია, აქ მათ ვიყენებთ და არ ვიმეორებთ.
 import {
-  GENRE_CODES, PLATFORMS, STAGES, OFFERS, TABS, ANSWERS, DELIVERY_MODES, LANGS,
+  GENRE_CODES, PLATFORMS, STAGES, OFFERS, TABS, ANSWERS, DELIVERY_MODES,
   isAccepting, isGeorgian, labels, placeText, originText, budgetText, statusText, numsText, initials, todayTbilisi,
 } from './publishers.js';
 import { genreLabel, genreLabels } from './genres.js';
@@ -10,6 +10,7 @@ import { genreLabel, genreLabels } from './genres.js';
 // ── კატალოგის ფილტრები და მისამართი ─────────────────────────────────────────
 export const EMPTY = { tab: 'all', q: '', genre: '', platform: '', stage: '', offer: '' };
 export const FILTER_NAMES = { genre: 'ჟანრი', platform: 'პლატფორმა', stage: 'სტადია', offer: 'შეთავაზება' };
+const FILTER_NAMES_EN = { genre: 'Genre', platform: 'Platform', stage: 'Stage', offer: 'Offer' };
 const ALLOWED = { genre: GENRE_CODES, platform: Object.keys(PLATFORMS), stage: Object.keys(STAGES), offer: Object.keys(OFFERS) };
 const VOCAB = { platform: PLATFORMS, stage: STAGES, offer: OFFERS };
 
@@ -37,10 +38,10 @@ export function filterSearch(f) {
 }
 export const filterLabel = (key, value, lang = 'ka') => (key === 'genre' ? genreLabel(value, lang) : labels([value], VOCAB[key], lang)[0]);
 // ჩართული ფილტრების „ჩიპები“ მოხსნის ღილაკისთვის.
-export function filterChips(f) {
+export function filterChips(f, lang = 'ka') {
   return Object.keys(FILTER_NAMES).filter((k) => f?.[k]).map((k) => {
-    const label = filterLabel(k, f[k]);
-    return { key: k, label, aria: `${FILTER_NAMES[k]}: ${label} — მოხსნა` };
+    const label = filterLabel(k, f[k], lang);
+    return { key: k, label, aria: lang === 'en' ? `${FILTER_NAMES_EN[k]}: ${label} — remove` : `${FILTER_NAMES[k]}: ${label} — მოხსნა` };
   });
 }
 export const filterCount = (f) => filterChips(f).length + (String(f?.q ?? '').trim() ? 1 : 0);
@@ -85,20 +86,21 @@ export function cardView(p, lang = 'ka', today = todayTbilisi()) {
     open,
     status: statusText(p, lang, today),
     how: (account ? DELIVERY_MODES.account : DELIVERY_MODES.email)[lang === 'en' ? 'en' : 'ka'],
-    howAria: account ? 'იღებს საიტის კაბინეტში' : 'იღებს მეილით',
+    howAria: lang === 'en' ? (account ? 'Receives games in the site dashboard' : 'Receives games by email') : (account ? 'იღებს საიტის კაბინეტში' : 'იღებს მეილით'),
     nums: numsText(p, lang),
   };
 }
-// რიცხვის ხაზი: „<b>4</b> გამომცემელი 6-დან“ (რიცხვი ცალკე იხატება).
-export const countNoun = (total) => `გამომცემელი ${total}-დან`;
+// რიცხვის ხაზი: „<b>4</b> გამომცემელი 6-დან“ / „<b>4</b> of 6 publishers“ (რიცხვი ცალკე იხატება).
+export const countNoun = (total, lang = 'ka') => (lang === 'en' ? `of ${total} ${total === 1 ? 'publisher' : 'publishers'}` : `გამომცემელი ${total}-დან`);
 // კატალოგის ქვედა შენიშვნა: დემოს ახსნა (თუ დემოა სიაში) და დალაგების წესი.
-export function demoNote(list) {
+export function demoNote(list, lang = 'ka') {
   const rows = Array.isArray(list) ? list : [];
   const demo = rows.filter((p) => p?.is_demo).length;
-  const order = 'დალაგება: ჯერ ვინც ახლა იღებს pitch-ებს, შემდეგ ანბანით.';
+  const en = lang === 'en';
+  const order = en ? 'Order: publishers open to pitches first, then alphabetical.' : 'დალაგება: ჯერ ვინც ახლა იღებს pitch-ებს, შემდეგ ანბანით.';
   if (!demo) return order;
-  if (demo === rows.length) return `ყველა ჩანაწერი დემოა: საიტი ჯერ დემო გამომცემლებით გაეშვება და ნამდვილები მერე ჩაენაცვლება. ${order}`;
-  return `„დემო“ ნიშნით მონიშნული გამომცემლები გამოგონილია და pitch-ს არ იღებენ. ${order}`;
+  if (demo === rows.length) return en ? `All entries are demos: the site launches with demo publishers first and real ones replace them later. ${order}` : `ყველა ჩანაწერი დემოა: საიტი ჯერ დემო გამომცემლებით გაეშვება და ნამდვილები მერე ჩაენაცვლება. ${order}`;
+  return en ? `Publishers marked “Demo” are fictional and do not receive pitches. ${order}` : `„დემო“ ნიშნით მონიშნული გამომცემლები გამოგონილია და pitch-ს არ იღებენ. ${order}`;
 }
 
 // ── დეველოპერის თამაშები ↔ გამომცემლები ──────────────────────────────────────
@@ -114,16 +116,21 @@ export function devMatches(games, pubs, today = todayTbilisi()) {
   return { games: matched.map((g) => ({ slug: g.slug, count: g.pubs.length })), publishers: new Set(matched.flatMap((g) => g.pubs)).size, total: per.length };
 }
 // { lead, detail } ბანერისთვის; names: { slug: სახელი }. თამაში არ აქვს → null.
-export function matchText(m, names = {}) {
+export function matchText(m, names = {}, lang = 'ka') {
   if (!m || !m.total) return null;
   const name = (slug) => (Object.hasOwn(names, slug) && names[slug]) || slug;
+  const detail = `${m.games.map((g) => `${name(g.slug)} → ${g.count}`).join(', ')}.`;
+  if (lang === 'en') {
+    if (!m.games.length) return { lead: m.total === 1 ? 'Your game does not match any publisher right now.' : 'Your games do not match any publisher right now.', detail: 'Criteria change: you can still prepare a pitch.' };
+    const games = m.games.length === 1 ? '1 game matches' : `${m.games.length} games match`;
+    return { lead: `Your ${games} ${m.publishers} ${m.publishers === 1 ? 'publisher' : 'publishers'}.`, detail };
+  }
   if (!m.games.length) return { lead: m.total === 1 ? 'შენი თამაში ახლა არცერთ გამომცემელს არ ემთხვევა.' : 'შენი თამაშები ახლა არცერთ გამომცემელს არ ემთხვევა.', detail: 'კრიტერიუმები იცვლება: შეგიძლია pitch მაინც მოამზადო.' };
-  return { lead: `შენი ${m.games.length} თამაში ემთხვევა ${m.publishers} გამომცემელს.`, detail: `${m.games.map((g) => `${name(g.slug)} → ${g.count}`).join(', ')}.` };
+  return { lead: `შენი ${m.games.length} თამაში ემთხვევა ${m.publishers} გამომცემელს.`, detail };
 }
 
 // ── მეილის ბმულები ─────────────────────────────────────────────────────────────
-// ენა მეილის ბმულის გვერდებზე: შენახული არჩევანი, სხვაგვარად ბრაუზერის ენა (ქართული → ka, სხვა → en).
-export const pickLang = (stored, navLang, fallback = 'ka') => (LANGS.includes(stored) ? stored : navLang ? (/^ka\b/i.test(String(navLang)) ? 'ka' : 'en') : fallback);
+// ენა ამ გვერდებზე მისამართიდანაა (/en/publishers/answer/ და ა.შ.): მეილი გამომცემლის ენის ბმულს აგზავნის.
 
 // token_delivery-ს პასუხი + ბმულის a → რა ვაჩვენოთ:
 //   'invalid' | 'expired' — ბმული აღარ მუშაობს;  'already' — საბოლოო პასუხი უკვე არის (ან იგივე პასუხი);

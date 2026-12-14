@@ -1,17 +1,21 @@
 ---
 // თამაშის გვერდზე: ბოლო პოსტები ამ თამაშზე და ბმული ახლის დასაწერად. ბლოკი ჩანს მხოლოდ მაშინ, როცა ბაზა პასუხობს.
 import { url } from '../lib/url.js';
-const { slug } = Astro.props;
+import { translator, linkTo } from '../i18n/index.js';
+// lang: გვერდის ენა; ბრაუზერის ტექსტი pcard.*-იდან და ago.*-იდან (გვერდი ჩადებს data-i18n-ში).
+const { slug, lang = 'ka' } = Astro.props;
+const t = translator(lang);
+const to = (p) => { const l = linkTo(lang, p); return { href: url(l.href), hreflang: l.fallback || undefined }; };
 ---
 <section class="game-posts" id="posts" data-game-posts data-slug={slug} hidden
-  data-feed-url={url('/posts/')} data-view-url={url('/posts/view/')} data-profile-url={url('/profile/')} data-games-url={url('/games/')}>
+  data-feed-url={to('/posts/').href} data-view-url={to('/posts/view/').href} data-profile-url={to('/profile/').href} data-games-url={to('/games/').href}>
   <div class="gp-head">
-    <h2 class="gh">პოსტები ამ თამაშზე</h2>
-    <a href={`${url('/posts/')}?game=${slug}`} data-all hidden>ყველა პოსტი →</a>
+    <h2 class="gh">{t('gposts.title')}</h2>
+    <a {...to(`/posts/?game=${slug}`)} data-all hidden>{t('gposts.all')}</a>
   </div>
   <div class="post-list" data-list></div>
-  <p class="muted" data-empty hidden>ამ თამაშზე პოსტი ჯერ არ არის: დევლოგი, კითხვა ან შთაბეჭდილება პირველი შენ დაწერე.</p>
-  <p class="gp-act"><a class="btn ghost small gb" href={`${url('/posts/new/')}?game=${slug}`} data-write>დაწერე პოსტი ამ თამაშზე</a></p>
+  <p class="muted" data-empty hidden>{t('gposts.empty')}</p>
+  <p class="gp-act"><a class="btn ghost small gb" {...to(`/posts/new/?game=${slug}`)} data-write>{t('gposts.write')}</a></p>
 </section>
 
 <style>
@@ -26,6 +30,7 @@ const { slug } = Astro.props;
   import { supabase } from '../lib/supabase.js';
   import { feedArgs } from '../lib/posts.js';
   import { postCard } from '../lib/post-card.js';
+  import { pageLocale } from '../i18n/client.js';
 
   const root = document.querySelector('[data-game-posts]');
   if (root && supabase) {
@@ -35,7 +40,7 @@ const { slug } = Astro.props;
     const { data, error } = await supabase.rpc('post_feed', feedArgs({ game: d.slug }, null, SHOW + 1));
     if (!error && Array.isArray(data)) {
       const urls = { feed: d.feedUrl, view: d.viewUrl, profile: d.profileUrl, games: d.gamesUrl };
-      const cards = data.slice(0, SHOW).map((p) => postCard(p, { urls, level: 'h3' })).filter(Boolean);
+      const cards = data.slice(0, SHOW).map((p) => postCard(p, { urls, level: 'h3', loc: pageLocale() })).filter(Boolean);
       root.querySelector('[data-list]').replaceChildren(...cards);
       root.querySelector('[data-empty]').hidden = cards.length > 0;
       root.querySelector('[data-all]').hidden = data.length <= SHOW;

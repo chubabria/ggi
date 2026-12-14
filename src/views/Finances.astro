@@ -1,0 +1,153 @@
+---
+// საჯარო ფინანსები: ჯამების ფილები, მიზნები, ჟურნალი (src/data/ledger.json) და ივენთების ანგარიშების ბმული.
+import '../styles/page-head.css';
+import Base from '../layouts/Base.astro';
+import GoalCard from '../components/GoalCard.astro';
+import { entries, summary, activeGoals, goals } from '../lib/finance.js';
+import { sumTiles, journalRows } from '../lib/finance-core.js';
+import { shortMoney } from '../lib/donation.js';
+import { fmtDate as kaDate } from '../config.js';
+import { url } from '../lib/url.js';
+import { locale, localized } from '../i18n/index.js';
+import { formatDay } from '../i18n/format.js';
+import { linker } from '../i18n/link.js';
+
+// ორივე ენისთვის ერთი ფაილი (src/pages/finances.astro, src/pages/en/finances.astro). ჟურნალის სტრიქონები
+// (ვისგან, დანიშნულება, შენიშვნა) ჩანაწერის ტექსტია: არ ითარგმნება და data-content-ით არის მონიშნული.
+const { lang = 'ka' } = Astro.props;
+const loc = locale(lang);
+const t = loc.t;
+const to = linker(lang);
+const fmtDate = (d) => (lang === 'ka' ? kaDate(d) : formatDay(d, lang));
+const tiles = sumTiles(summary(), shortMoney, loc);
+const rows = journalRows(entries, Object.fromEntries(goals.map((g) => [g.id, localized(g, 'title', lang)])), shortMoney);
+const rulesLink = to('/how-we-work/');
+rulesLink.href = `${rulesLink.href}#money`;
+const arrow = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>';
+---
+<Base lang={lang} title={t('fin.title')} description={t('fin.description')}>
+  <section class="ghead">
+    <div class="ghead-text">
+      <p class="gkicker">/// {t('fin.kicker')}</p>
+      <h1>{t('fin.title')}</h1>
+      <p class="gintro">{t('fin.intro')} <a class="nowrap" {...rulesLink}>{t('fin.rules')} →</a></p>
+    </div>
+  </section>
+
+  <section class="sums" aria-label={t('fin.sums')} data-sums>
+    {tiles.map((tile) => (
+      <div class:list={['sum', 'gx', tile.tone]} data-sum={tile.key}>
+        <span class="sum-label">{tile.label}</span>
+        <span class="sum-value gn">{tile.value}</span>
+        <span class="sum-sub">{tile.sub}</span>
+      </div>
+    ))}
+  </section>
+
+  <div class="phead">
+    <h2 class="gh">{t('fin.goals')}</h2>
+    <a {...to('/support/')}>{t('fin.support')} →</a>
+  </div>
+  <div class="goals">
+    {activeGoals.map((goal) => <GoalCard goal={goal} lang={lang} />)}
+  </div>
+
+  <div class="phead">
+    <div>
+      <h2 class="gh" id="journal">{t('fin.journal')}</h2>
+      <p data-journal-n>{rows.length ? t('fin.entriesNewest', { n: rows.length }) : t('fin.entries', { n: 0 })}</p>
+    </div>
+  </div>
+  {rows.length ? (
+    <div class="journal gx" data-journal role="region" aria-labelledby="journal" tabindex="0">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col" class="c-date">{t('evv.col.date')}</th>
+            <th scope="col" class="c-party">{t('evv.col.party')}</th>
+            <th scope="col" class="c-purpose">{t('fin.col.purpose')}</th>
+            <th scope="col" class="c-goal">{t('fin.col.goal')}</th>
+            <th scope="col" class="c-amount num">{t('evv.col.amount')}</th>
+            <th scope="col" class="c-doc">{t('fin.col.doc')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr id={r.id}>
+              <td class="soft nowrap"><time datetime={r.date}>{fmtDate(r.date)}</time></td>
+              <td><span data-content>{r.party}</span></td>
+              <td>
+                <span data-content>{r.purpose}</span>
+                {r.corrects && <span class="note">{t('fin.corrects')} <a href={`#${r.corrects}`}>{r.corrects}</a></span>}
+                {r.note && <span class="note" data-content>{r.note}</span>}
+              </td>
+              <td class="soft">{r.goal || '—'}</td>
+              <td class:list={['num', 'amount', r.income && 'in']}>{r.amount}</td>
+              <td>{r.doc ? <a class="doc" href={url(r.doc)} target="_blank" rel="noopener" aria-label={t('fin.viewDoc', { purpose: r.purpose, date: fmtDate(r.date) })}>{t('fin.view')}</a> : <span class="none">—</span>}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  ) : (
+    <div class="jempty" data-journal-empty>
+      <strong>{t('fin.empty')}</strong>
+      <span>{t('fin.emptyText')}</span>
+    </div>
+  )}
+
+  <section class="reports gx" aria-labelledby="reports">
+    <div>
+      <h2 class="gh" id="reports">{t('fin.reports')}</h2>
+      <p>{t('fin.reportsText')}</p>
+    </div>
+    <a class="gb" {...to('/events/')}>{t('fin.reportsLink')}<Fragment set:html={arrow} /></a>
+  </section>
+</Base>
+
+<style>
+  /* ჯამების ფილები: ფერი ფილის ტონს მიჰყვება (ნეიტრალური, დადებითი ნაშთი, უარყოფითი ნაშთი). */
+  .sums { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 12px; }
+  .sum { --bg: #16181e; --ln: #2c303a; --fg: #f3f1ec; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 18px 20px; background: var(--bg); border: 1px solid var(--ln); border-radius: 16px; }
+  .sum.good { --bg: #0e1c16; --ln: #1b3d2c; --fg: #6fe3a8; }
+  .sum.bad { --bg: #1e1013; --ln: #43191f; --fg: #ff8a90; }
+  .sum-label { font-size: 14px; font-weight: 700; color: var(--fg); }
+  .sum-value { font: 700 40px/1 var(--mono); letter-spacing: -1px; color: var(--white); overflow-wrap: anywhere; }
+  .sum-sub { font-size: 13px; color: var(--muted); }
+
+  .goals { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 16px; margin-top: 14px; }
+
+  .journal { box-sizing: border-box; margin-top: 14px; padding: 6px 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; overflow-x: auto; }
+  .journal:focus-visible { outline: 2px solid var(--hot); outline-offset: -4px; } /* clip-path (gx) ჭრის გარე კონტურს */
+  table { min-width: 760px; border-collapse: separate; border-spacing: 0; font-size: 14px; }
+  th, td { padding: 12px; }
+  thead th { font-size: 12px; }
+  tbody tr:last-child td { border-bottom: 0; }
+  .c-date { width: 17%; } .c-party { width: 19%; } .c-purpose { width: 28%; } .c-goal { width: 15%; } .c-amount { width: 11%; } .c-doc { width: 10%; }
+  .num { text-align: right; }
+  .soft { color: var(--soft); }
+  .amount { white-space: nowrap; font-weight: 700; color: var(--white); }
+  .amount.in { color: var(--good); }
+  .note { display: block; font-size: 12px; color: var(--muted); }
+  .note a, .doc { color: var(--hot); font-weight: 600; }
+  .none { color: var(--muted); }
+  tr:target td { background: var(--panel2); }
+  .jempty { margin-top: 14px; padding: 36px 20px; border: 1px dashed #343844; border-radius: 16px; text-align: center; }
+  .jempty strong { display: block; color: var(--white); }
+  .jempty span { display: block; margin-top: 4px; font-size: 14px; color: var(--muted); }
+
+  .reports { box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; margin-top: 56px; padding: 28px 32px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; }
+  .reports > div { flex: 1 1 420px; min-width: 0; }
+  .reports h2 { display: flex; align-items: center; margin: 0; font-size: 22px; }
+  .reports p { margin: 8px 0 0; font-size: 15px; color: var(--soft); }
+  .reports > a { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; box-sizing: border-box; padding: 0 22px; border: 1px solid var(--line2); border-radius: 10px; font-size: 15px; font-weight: 700; color: var(--white); }
+  .reports > a:hover { background: var(--panel2); text-decoration: none; }
+
+  @media (max-width: 640px) {
+    .sums { grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: 10px; }
+    .sum { padding: 14px; }
+    .sum-label { font-size: 12px; }
+    .sum-value { font-size: 26px; }
+    .reports { margin-top: 40px; padding: 20px; }
+  }
+</style>
