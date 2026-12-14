@@ -6,7 +6,7 @@ city: "თბილისი"
 founded: 2021
 size: "6-20"
 focus: ["დეველოპმენტი","მობილური"]
-platforms: ["Android"]
+platforms: ["Android","iOS"]
 website: "https://dasigames.com/"
 links:
   "Google Play": "https://play.google.com/store/apps/dev?id=5818328852601157830&hl=en"

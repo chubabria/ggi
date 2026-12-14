@@ -4,7 +4,7 @@ origin: "georgian"
 kind: "company"
 city: "თბილისი"
 founded: 2024
-size: "1-5"
+size: "6-20"
 focus: ["დეველოპმენტი","აუთსორსი","არტი","თანადეველოპმენტი","PC თამაშები"]
 platforms: ["Windows"]
 website: "https://lutorgames.com/mountain-rescue-caucasus"
