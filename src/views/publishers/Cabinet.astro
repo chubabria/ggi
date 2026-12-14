@@ -497,7 +497,7 @@ const studios = Object.fromEntries((await allStudios()).map((s) => [s.id, s.data
         h('h2', { id: 'pc-crit-h' }, tx('critTitle')),
         h('ul', { class: 'chips', 'data-criteria': '' }, ...chips.map((c) => h('li', { class: 'chip' }, c))),
         toggle,
-        S.editOpen ? editForm() : null,
+        ...(S.editOpen ? [editForm()] : []), // replaceChildren(null) ტექსტად „null“-ს წერს
         h('p', { class: critMsg ? `msg ${critMsg.ok ? 'ok' : 'err'}` : 'msg', role: 'status', 'data-crit-msg': '' }, critMsg?.text || ''));
 
       // პაუზა (მხოლოდ დამტკიცებულზე)

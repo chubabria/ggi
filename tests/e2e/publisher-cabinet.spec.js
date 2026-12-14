@@ -292,6 +292,7 @@ test.describe('კაბინეტი: პარამეტრები', () 
     await expect(card(page, D1).getByRole('button', { name: 'Interested' })).toBeVisible();
     await expect(card(page, D1).locator('.pc-note')).toHaveAttribute('data-content', ''); // დეველოპერის ტექსტი არ ითარგმნება
     await expect(page.locator('[data-criteria] li').first()).toHaveText('Strategy');
+    await expect(page.locator('[data-crit]')).not.toContainText('null'); // დაკეტილი ფორმა ტექსტს არ ტოვებს
     await page.goto('/publishers/cabinet/');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('გამომცემლის კაბინეტი');
     await expect(page.locator('[data-lang-key]')).toHaveCount(0);
