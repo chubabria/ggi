@@ -1,28 +1,31 @@
 ---
+// GGI-ის რევიუები თამაშის გვერდზე. lang: გვერდის ენა; ბრაუზერის ტექსტი rev.*-იდან (გვერდი ჩადებს data-i18n-ში).
 import { url } from '../lib/url.js';
-const { slug } = Astro.props;
+import { translator } from '../i18n/index.js';
+const { slug, lang = 'ka' } = Astro.props;
+const t = translator(lang);
 ---
 <section class="reviews" id="reviews" data-reviews data-slug={slug}>
-  <div class="ggi-head"><h3>GGI-ის რევიუები</h3><span class="small muted" data-count></span></div>
+  <div class="ggi-head"><h3>{t('rev.title')}</h3><span class="small muted" data-count></span></div>
   <p class="small muted rating" data-rating hidden></p>
 
   <div class="panel" data-form-box>
-    <p class="muted" data-state>იტვირთება…</p>
+    <p class="muted" data-state>{t('rev.loading')}</p>
     <form data-form hidden>
-      <h3 data-form-title>დაწერე რევიუ</h3>
+      <h3 data-form-title>{t('rev.write')}</h3>
       <fieldset class="stars">
-        <legend>შეფასება</legend>
+        <legend>{t('rev.rating')}</legend>
         {[1, 2, 3, 4, 5].map((n) => (
           <label><input type="radio" name="rating" value={n} required /> {n}</label>
         ))}
       </fieldset>
       <div class="field">
-        <label for="review-body">შენი აზრი</label>
+        <label for="review-body">{t('rev.body')}</label>
         <textarea id="review-body" name="body" minlength="30" maxlength="4000" required
-          placeholder="რა მოგეწონა, რა არა, ვის ურჩევდი? მინიმუმ 30 სიმბოლო."></textarea>
+          placeholder={t('rev.placeholder')}></textarea>
       </div>
-      <button class="btn gb gbp" type="submit">გამოქვეყნება</button>
-      <button class="btn ghost gb" type="button" data-delete hidden>წაშლა</button>
+      <button class="btn gb gbp" type="submit">{t('rev.publish')}</button>
+      <button class="btn ghost gb" type="button" data-delete hidden>{t('rev.delete')}</button>
       <p class="msg" data-msg role="status"></p>
     </form>
   </div>
@@ -50,7 +53,12 @@ const { slug } = Astro.props;
   import { supabase, currentUser } from '../lib/supabase.js';
   import { h, fmtDate } from '../lib/dom.js';
   import { url } from '../lib/url.js';
+  import { pageLocale } from '../i18n/client.js';
+  import { formatDate } from '../i18n/format.js';
 
+  const loc = pageLocale();
+  const t = loc.t;
+  const date = (d) => (loc.lang === 'ka' ? fmtDate(d) : formatDate(d, loc.lang));
   const root = document.querySelector('[data-reviews]');
   const slug = root.dataset.slug;
   const list = root.querySelector('[data-list]');
@@ -71,7 +79,7 @@ const { slug } = Astro.props;
     const { data: rows, error } = await supabase
       .from('review_feed').select('*').eq('game_slug', slug)
       .order('helpful', { ascending: false }).order('created_at', { ascending: false });
-    if (error) { list.replaceChildren(h('p', { class: 'msg err' }, 'რევიუები ვერ ჩაიტვირთა.')); return; }
+    if (error) { list.replaceChildren(h('p', { class: 'msg err' }, t('rev.loadFail'))); return; }
 
     let voted = new Set();
     if (user && rows.length) {
@@ -81,17 +89,17 @@ const { slug } = Astro.props;
     }
 
     mine = user ? rows.find((r) => r.user_id === user.id) || null : null;
-    count.textContent = rows.length ? `${rows.length} რევიუ` : '';
+    count.textContent = rows.length ? t('rev.count', { n: rows.length }) : '';
     if (ratingBox && rows.length) {
       const avg = rows.reduce((s, r) => s + r.rating, 0) / rows.length;
-      ratingBox.textContent = `მოთამაშეების შეფასება: ${avg.toFixed(1)} / 5 (${rows.length} რევიუ)`;
+      ratingBox.textContent = t('rev.avg', { avg: avg.toFixed(1), n: rows.length });
       ratingBox.hidden = false;
     }
 
     list.replaceChildren(
       ...(rows.length
         ? rows.map((r) => item(r, voted.has(r.id)))
-        : [h('p', { class: 'muted' }, 'ჯერ რევიუ არ არის. იყავი პირველი.')]),
+        : [h('p', { class: 'muted' }, t('rev.none'))]),
     );
     fillForm();
   }
@@ -101,14 +109,14 @@ const { slug } = Astro.props;
     const btn = h('button', {
       class: 'btn ghost small vote gb', type: 'button', 'aria-pressed': String(hasVoted),
       disabled: own || !user,
-      title: !user ? 'შესაფასებლად შედი ანგარიშში' : own ? 'საკუთარ რევიუს ვერ შეაფასებ' : null,
+      title: !user ? t('rev.voteGuest') : own ? t('rev.voteOwn') : null,
       onclick: () => vote(r.id, hasVoted),
-    }, `სასარგებლოა · ${r.helpful}`);
+    }, t('rev.helpful', { n: r.helpful }));
     return h('article', { class: 'review' },
       h('div', { class: 'review-head' },
         h('span', { class: 'review-rating' }, `${r.rating} / 5`),
         h('a', { href: `${url('/profile/')}?u=${encodeURIComponent(r.username)}` }, r.display_name || r.username),
-        h('time', { class: 'small muted', datetime: r.created_at }, fmtDate(r.created_at))),
+        h('time', { class: 'small muted', datetime: r.created_at }, date(r.created_at))),
       h('p', { class: 'review-body' }, r.body),
       btn);
   }
@@ -123,7 +131,7 @@ const { slug } = Astro.props;
 
   function fillForm() {
     if (!user) return;
-    root.querySelector('[data-form-title]').textContent = mine ? 'შენი რევიუ' : 'დაწერე რევიუ';
+    root.querySelector('[data-form-title]').textContent = mine ? t('rev.mine') : t('rev.write');
     del.hidden = !mine;
     if (mine) {
       form.body.value = mine.body;
@@ -134,38 +142,40 @@ const { slug } = Astro.props;
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const payload = { rating: Number(form.rating.value), body: form.body.value.trim() };
-    if (payload.body.length < 30) return say('რევიუ მინიმუმ 30 სიმბოლო უნდა იყოს.', 'err');
+    if (payload.body.length < 30) return say(t('rev.short'), 'err');
     // ღილაკი შენახვამდე გამორთულია: ორმაგი დაჭერა მეორე რევიუს გაგზავნიდა და შეცდომას აჩვენებდა.
     const submit = form.querySelector('button[type="submit"]');
     submit.disabled = true;
-    say('ინახება…');
+    say(t('rev.saving'));
     const { error } = mine
       ? await supabase.from('reviews').update(payload).eq('id', mine.id)
       : await supabase.from('reviews').insert({ ...payload, game_slug: slug });
     submit.disabled = false;
     // 23505: ამ თამაშზე რევიუ უკვე არსებობს, მაგრამ სიაში არ ჩანს, ანუ გუნდმა დამალა.
-    if (error) return say(error.code === '23505' ? 'ამ თამაშზე შენი რევიუ უკვე არსებობს, მაგრამ გუნდმა დამალა, ამიტომ ახალს ვერ დაწერ.' : 'ვერ შეინახა. სცადე თავიდან.', 'err');
-    say(mine ? 'რევიუ განახლდა.' : 'რევიუ გამოქვეყნდა.', 'ok');
+    if (error) return say(error.code === '23505' ? t('rev.hidden') : t('rev.saveFail'), 'err');
+    say(mine ? t('rev.updated') : t('rev.published'), 'ok');
     load();
   });
 
   del.addEventListener('click', async () => {
-    if (!mine || !confirm('წავშალო შენი რევიუ?')) return;
+    if (!mine || !confirm(t('rev.confirmDelete'))) return;
     const { error } = await supabase.from('reviews').delete().eq('id', mine.id);
-    if (error) return say('ვერ წაიშალა.', 'err');
+    if (error) return say(t('rev.deleteFail'), 'err');
     form.reset();
-    say('რევიუ წაიშალა.', 'ok');
+    say(t('rev.deleted'), 'ok');
     load();
   });
 
   if (!supabase) {
-    state.textContent = 'რევიუების დაწერა რეგისტრაციის ჩართვის შემდეგ გახდება შესაძლებელი.';
+    state.textContent = t('rev.off');
     list.replaceChildren();
   } else {
     user = await currentUser();
     if (user) { state.hidden = true; form.hidden = false; }
     else {
-      state.replaceChildren('რევიუს დასაწერად ', h('a', { href: loginUrl }, 'შედი ანგარიშში'), '.');
+      // „{link}“ ლექსიკონის წინადადებაში ბმულის ადგილია.
+      const [before, after = ''] = t('rev.guest').split('{link}');
+      state.replaceChildren(before, h('a', { href: loginUrl }, t('act.signIn')), after);
     }
     load();
   }

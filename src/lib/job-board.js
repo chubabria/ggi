@@ -2,6 +2,8 @@
 // სუფთა ფუნქციები: გვერდიც და ტესტიც ამას იყენებს.
 // row:   { title, studio, origin }        (studio = სტუდიის slug, origin = 'georgian' | 'foreign')
 // state: { origin: 'all' | 'georgian' | 'foreign', studio, q }
+// loc = { lang, t } (src/i18n); მის გარეშე ქართულია (ტექსტი იგივეა, რაც ORIGIN_TILES-სა და ORIGIN_CHIPS-ში).
+import { KA } from '../i18n/ka-default.js';
 export const EMPTY = Object.freeze({ origin: 'all', studio: '', q: '' });
 export const ORIGIN_TILES = { all: 'ღია ვაკანსია', georgian: 'ქართულ სტუდიებში', foreign: 'უცხოურ სტუდიებში' };
 export const ORIGIN_CHIPS = { georgian: 'ქართული', foreign: 'უცხოური, საქართველოში' };
@@ -38,10 +40,10 @@ export function matchJob(row, state) {
 }
 
 // ფილების რიცხვები: რამდენი ვაკანსია და რამდენ სტუდიაში.
-export function jobTiles(rows) {
+export function jobTiles(rows, loc = KA) {
   const of = (origin) => {
     const mine = rows.filter((r) => origin === 'all' || r.origin === origin);
-    return { key: origin, label: ORIGIN_TILES[origin], n: mine.length, studios: new Set(mine.map((r) => r.studio)).size };
+    return { key: origin, label: loc.t(`jobs.tile.${origin}`), n: mine.length, studios: new Set(mine.map((r) => r.studio)).size };
   };
   return ['all', 'georgian', 'foreign'].map(of);
 }
@@ -58,11 +60,11 @@ export function groupJobs(rows) {
 }
 
 // names: { slug: 'სტუდიის სახელი' }
-export function jobChips(state, names = {}) {
+export function jobChips(state, names = {}, loc = KA) {
   const chips = [];
-  if (state.origin !== 'all') chips.push({ key: 'origin', label: ORIGIN_CHIPS[state.origin] });
+  if (state.origin !== 'all') chips.push({ key: 'origin', label: loc.t(`origin.${state.origin}`) });
   if (state.studio) chips.push({ key: 'studio', label: names[state.studio] || state.studio });
-  if (state.q.trim()) chips.push({ key: 'q', label: `„${state.q.trim()}“` });
+  if (state.q.trim()) chips.push({ key: 'q', label: loc.t('chip.query', { q: state.q.trim() }) });
   return chips;
 }
 

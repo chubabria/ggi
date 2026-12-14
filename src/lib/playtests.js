@@ -1,6 +1,7 @@
 // „გატესტე თამაში“. წესებს ბაზა წყვეტს (supabase/migrations/007_playtests.sql); აქ მხოლოდ ის არის,
 // რა წარწერა ჩანდეს, ფორმების შემოწმება გაგზავნამდე და ანგარიშების შეჯამება დეველოპერისთვის.
 import { closesAt } from './rewards.js';
+import { KA } from '../i18n/ka-default.js';
 
 export const REPORT_STATUS = { new: 'განხილვაშია', useful: 'სასარგებლოა', rejected: 'არ ჩაითვალა' };
 // ანგარიშის ტექსტში (სამ ველში ჯამში) მინიმუმ ამდენი სიმბოლო უნდა იყოს. იგივეა ბაზაში.
@@ -51,33 +52,28 @@ export function dayOf(ts) {
 
 // ── წევრის ანგარიში ─────────────────────────────────────────────────────────
 // ფორმა → submit_report-ის არგუმენტები ან შეცდომა.
-export function reportArgs(pid, f) {
+// loc = { lang, t } (src/i18n); მის გარეშე ქართულია (ტექსტი იგივეა, რაც აქამდე).
+export function reportArgs(pid, f, loc = KA) {
   const device = text(f.device);
   const liked = text(f.liked);
   const problems = text(f.problems);
   const ideas = text(f.ideas);
   const raw = text(f.minutes);
   const minutes = raw === '' ? null : Number(raw);
-  if (len(device) < LIMITS.device[0] || len(device) > LIMITS.device[1]) return { error: 'ჩაწერე, რაზე ითამაშე (2-დან 80 სიმბოლომდე).' };
-  if (minutes !== null && (!Number.isInteger(minutes) || minutes < LIMITS.minutes[0] || minutes > LIMITS.minutes[1])) return { error: 'წუთები უნდა იყოს მთელი რიცხვი 1-დან 6000-მდე, ან დატოვე ცარიელი.' };
-  if (len(liked) > LIMITS.liked) return { error: '„რა მოგეწონა“ ძალიან გრძელია (მაქსიმუმ 1000 სიმბოლო).' };
-  if (len(problems) > LIMITS.problems) return { error: '„რა გაფუჭდა“ ძალიან გრძელია (მაქსიმუმ 2000 სიმბოლო).' };
-  if (len(ideas) > LIMITS.ideas) return { error: '„რას შეცვლიდი“ ძალიან გრძელია (მაქსიმუმ 1000 სიმბოლო).' };
-  if (len(liked) + len(problems) + len(ideas) < REPORT_MIN) return { error: `ანგარიში ძალიან მოკლეა: დაწერე მინიმუმ ${REPORT_MIN} სიმბოლო, რომ დეველოპერს გამოადგეს.` };
+  if (len(device) < LIMITS.device[0] || len(device) > LIMITS.device[1]) return { error: loc.t('pt.err.device') };
+  if (minutes !== null && (!Number.isInteger(minutes) || minutes < LIMITS.minutes[0] || minutes > LIMITS.minutes[1])) return { error: loc.t('pt.err.minutes') };
+  if (len(liked) > LIMITS.liked) return { error: loc.t('pt.err.liked') };
+  if (len(problems) > LIMITS.problems) return { error: loc.t('pt.err.problems') };
+  if (len(ideas) > LIMITS.ideas) return { error: loc.t('pt.err.ideas') };
+  if (len(liked) + len(problems) + len(ideas) < REPORT_MIN) return { error: loc.t('pt.err.short', { n: REPORT_MIN }) };
   return { args: { pid, p_device: device, p_minutes: minutes, p_liked: liked, p_problems: problems, p_ideas: ideas } };
 }
 
-// ბაზის პასუხი (submit_report) წევრის ენაზე.
-const ANSWERS = {
-  ok: 'ანგარიში გაგზავნილია. წაიკითხავს GGI-ს გუნდი და თამაშის დეველოპერი.',
-  updated: 'ანგარიში შესწორდა.',
-  unknown: 'ასეთი ტესტი ვერ მოიძებნა. განაახლე გვერდი.',
-  closed: 'ტესტი უკვე დახურულია, ანგარიში აღარ მიიღება.',
-  locked: 'ანგარიში უკვე შეფასებულია და აღარ იცვლება.',
-};
-export function answer(code) {
+// ბაზის პასუხი (submit_report) წევრის ენაზე: ლექსიკონის pt.ans.* (ok, updated, unknown, closed, locked).
+const ANSWERS = ['ok', 'updated', 'unknown', 'closed', 'locked'];
+export function answer(code, loc = KA) {
   const ok = code === 'ok' || code === 'updated';
-  return { ok, text: (Object.hasOwn(ANSWERS, code) && ANSWERS[code]) || 'ვერ მოხერხდა. სცადე ცოტა ხანში.' };
+  return { ok, text: loc.t(ANSWERS.includes(code) ? `pt.ans.${code}` : 'fail.retry') };
 }
 
 // ── გუნდის ფორმა ────────────────────────────────────────────────────────────

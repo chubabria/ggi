@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import YAML from 'yaml';
-import { TRANSLATED, LOCALES } from '../../src/i18n/routes.js';
+import { TRANSLATED, LOCALES, hasVersion } from '../../src/i18n/routes.js';
 import en from '../../src/i18n/en.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -33,20 +33,67 @@ function resolves(href) {
 }
 // ინგლისური გვერდები, რომლებიც უნდა არსებობდეს (TRANSLATED.en, ვარსკვლავის გარეშე).
 const expected = TRANSLATED.en.filter((p) => !p.endsWith('*')).map((p) => `en${p}index.html`);
+// ვარსკვლავიანი ჩანაწერი ('/games/*'): მის ქვეშ ყველა ქართულ გვერდს ინგლისურიც აქვს და პირიქით.
+const starred = TRANSLATED.en.filter((p) => p.endsWith('*')).map((p) => p.slice(1, -1)); // 'games/'
+const under = (rel, dir) => rel.startsWith(dir) && rel !== `${dir}index.html`;
+// ქართული გვერდები, რომლებსაც ინგლისური ვერსია ჯერ არ აქვთ (მაგ. login/index.html).
+const kaOnly = all.map((p) => p.rel).filter((rel) => !rel.startsWith('en/') && rel.endsWith('/index.html') && !hasVersion('en', `/${rel.replace(/index\.html$/, '')}`)).sort();
 
-// დასაშვები ქართული ინგლისურ გვერდზე: შიგთავსი (data-content: სიახლის სათაური, სტუდიის სახელი…) და
-// გადამრთველის „ქართული“ (ენის სახელი თავისივე ენაზე). დანარჩენი ქართული ასო შეცდომაა.
+// კონტენტის ფაილები (frontmatter): სახელები და სათაურები ორიგინალის ენაზე რჩება.
+const frontmatter = (dir) => fs.readdirSync(path.join(root, dir)).filter((x) => x.endsWith('.md'))
+  .map((f) => YAML.parse(fs.readFileSync(path.join(root, dir, f), 'utf8').replace(/\r\n/g, '\n').match(/^---\n([\s\S]*?)\n---/)[1]));
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+// ატრიბუტებსა და <title>-ში ენის ნიშანს ვერ დავსვამთ, ამიტომ იქ ქართულად დარჩენილი საკუთარი სახელები
+// (თამაში, დეველოპერი, სტუდია) და ჯერ უთარგმნელი სიახლის სათაური ცალკე სიითაა დაშვებული.
+const CONTENT = [...new Set([
+  ...frontmatter('src/content/games').flatMap((g) => [g.name, g.developer, g.publisher]),
+  ...frontmatter('src/content/studios').map((s) => s.name),
+  ...frontmatter('src/content/news').filter((n) => !n.titleEn).map((n) => n.title),
+].filter((s) => typeof s === 'string' && GEO.test(s)))]
+  .flatMap((s) => [s, esc(s), s.replace(/'/g, '&#39;'), JSON.stringify(s).slice(1, -1).replace(/"/g, '&quot;')])
+  .sort((a, b) => b.length - a.length);
+
+// მონიშნული ელემენტი (data-content ან lang="ka") მთლიანად, შიგნით ჩადგმული ტეგებითაც.
+function stripMarked(h) {
+  const open = /<(\w+)\b[^>]*\s(?:data-content(?:=""|(?=[\s>]))|lang="ka")[^>]*>/g;
+  let out = '';
+  let i = 0;
+  for (let m = open.exec(h); m; m = open.exec(h)) {
+    out += h.slice(i, m.index);
+    const close = new RegExp(`<(/?)${m[1]}\\b[^>]*>`, 'g');
+    close.lastIndex = m.index + m[0].length;
+    let depth = 1;
+    let end = h.length;
+    for (let t = close.exec(h); t; t = close.exec(h)) {
+      depth += t[1] ? -1 : 1;
+      if (!depth) { end = t.index + t[0].length; break; }
+    }
+    i = end;
+    open.lastIndex = end;
+  }
+  return out + h.slice(i);
+}
+
+// დასაშვები ქართული ინგლისურ გვერდზე: მონიშნული შიგთავსი (data-content / lang="ka": სიახლის ტექსტი, სტუდიის
+// აღწერა, სახელები…), კონტენტის სახელები ატრიბუტებში (CONTENT) და გადამრთველის „ქართული“. დანარჩენი შეცდომაა.
 function leftoverGeorgian(h) {
-  const rest = h
-    .replace(/<(\w+)\b[^>]*\sdata-content(?:=""|(?=[\s>]))[^>]*>[^<]*<\/\1>/g, '')
+  let rest = stripMarked(h.replace(/<script type="application\/json" data-i18n>[\s\S]*?<\/script>/g, ''))
     .replace(/<a\b[^>]*\sdata-lang-link="ka"[^>]*>/g, '');
+  for (const s of CONTENT) rest = rest.split(s).join('');
   return [...new Set(rest.match(/[^<>"]{0,40}[Ⴀ-ჿᲐ-Ჿⴀ-⴯][^<>"]{0,40}/g) || [])];
 }
 
 describe('ინგლისური გვერდები არსებობს', () => {
   it.each(expected)('%s', (rel) => expect(html(rel), rel).toBeTruthy());
-  it('ეტაპი 1: ინგლისურად მხოლოდ ის გვერდებია, რაც routes.js-შია', () => {
-    expect(enPages.map((p) => p.rel).sort()).toEqual(expected.sort());
+  it('ინგლისურად მხოლოდ ის გვერდებია, რაც routes.js-შია', () => {
+    const extra = enPages.map((p) => p.rel).filter((rel) => !expected.includes(rel) && !starred.some((d) => under(rel, `en/${d}`)));
+    expect(extra).toEqual([]);
+  });
+  it.each(starred)('%s*: ყოველ ქართულ გვერდს ინგლისური წყვილი აქვს', (dir) => {
+    const ka = all.filter((p) => under(p.rel, dir)).map((p) => p.rel);
+    const enRel = enPages.filter((p) => under(p.rel, `en/${dir}`)).map((p) => p.rel.slice(3));
+    expect(ka.length).toBeGreaterThan(0);
+    expect(enRel.sort()).toEqual(ka.sort());
   });
 });
 
@@ -60,8 +107,11 @@ describe.each(enPages.map((p) => [p.rel, p]))('%s', (rel, p) => {
 
   it('ქართული ასო არ არის, გარდა მონიშნული შიგთავსისა და გადამრთველის „ქართული“-სა', () => {
     expect(leftoverGeorgian(p.html)).toEqual([]);
-    // მონიშნული შიგთავსი ტექსტური ელემენტებია (ტესტი მათ შიგნით სხვა ტეგს ვერ გამოტოვებს).
-    for (const m of p.html.matchAll(/<(\w+)\b[^>]*\sdata-content[\s>=][^>]*>/g)) expect(['span', 'strong', 'b', 'em', 'p', 'time'], m[0]).toContain(m[1]);
+    // მონიშნული შიგთავსი ჩვეულებრივი ტექსტური ან ბლოკის ელემენტია: ფორმა, ღილაკი ან ბმული მთლიანად არ გამოიტოვება.
+    for (const m of p.html.matchAll(/<(\w+)\b[^>]*\s(?:data-content[\s>=]|lang="ka")[^>]*>/g)) {
+      if (m[0].includes('data-lang-link=')) continue; // გადამრთველის „KA“
+      expect(['span', 'strong', 'b', 'em', 'p', 'time', 'div', 'h1', 'h2', 'h3', 'li', 'blockquote', 'option'], m[0]).toContain(m[1]);
+    }
   });
 
   it('ბრაუზერის ტექსტი (data-i18n) მხოლოდ ინგლისურია და ლექსიკონს ემთხვევა', () => {
@@ -119,7 +169,9 @@ describe.each(enPages.map((p) => [p.rel, p]))('%s', (rel, p) => {
 });
 
 describe('hreflang და გადამრთველი', () => {
-  const pairs = TRANSLATED.en.filter((x) => !x.endsWith('*')).map((x) => [x, html(`${x.slice(1)}index.html`), html(`en${x}index.html`)]);
+  // ყველა სია და ვარსკვლავიანი ჩანაწერის ქვეშ თითო პირველი გვერდი (მაგ. /games/<slug>/).
+  const one = starred.map((d) => all.find((p) => under(p.rel, d))?.rel.replace(/index\.html$/, '')).filter(Boolean).map((r) => `/${r}`);
+  const pairs = [...TRANSLATED.en.filter((x) => !x.endsWith('*')), ...one].map((x) => [x, html(`${x.slice(1)}index.html`), html(`en${x}index.html`)]);
 
   it.each(pairs)('%s: ორივე ვერსიას ერთი და იგივე alternate ბმულები აქვს (ka, en, x-default)', (x, ka, enHtml) => {
     const want = [`ka|${ORIGIN}${x}`, `en|${ORIGIN}/en${x}`, `x-default|${ORIGIN}${x}`];
@@ -133,7 +185,7 @@ describe('hreflang და გადამრთველი', () => {
   });
 
   it('მხოლოდ ქართულად არსებულ გვერდზე hreflang არ არის', () => {
-    for (const rel of ['games/index.html', 'news/index.html', 'privacy/index.html']) {
+    for (const rel of kaOnly.slice(0, 5)) {
       expect(html(rel), rel).not.toMatch(/hreflang="x-default"/);
       expect(html(rel), rel).not.toMatch(/og:locale:alternate/);
     }
@@ -163,7 +215,7 @@ describe('hreflang და გადამრთველი', () => {
         expect(otherHref, p.rel).toBe(lang === 'ka' ? `${BASE}en/${page}` : `${BASE}${page}`);
       }
     }
-    expect(fallback).toBeGreaterThan(50);
+    expect(fallback).toBeGreaterThan(10);
   });
 
   it('ენის ზოლი: ქართულ მთავარზე არის (დამალული, ინგლისურად), ინგლისური ვერსიის არმქონე გვერდზე და ინგლისურ გვერდზე არა', () => {
@@ -173,7 +225,8 @@ describe('hreflang და გადამრთველი', () => {
     expect(bar).toContain('This page is available in English.');
     expect(bar).toContain(`href="${BASE}en/"`);
     expect(bar).toMatch(/<button class="langbar-x" type="button" data-langbar-close aria-label="Close">/);
-    for (const rel of ['games/index.html', 'en/index.html', 'support/index.html']) expect(html(rel), rel).not.toContain('data-langbar');
+    for (const rel of ['games/index.html', 'news/index.html']) expect(html(rel), rel).toContain('data-langbar-go');
+    for (const rel of [...kaOnly.slice(0, 5), 'en/index.html', 'en/games/index.html']) expect(html(rel), rel).not.toContain('data-langbar');
   });
 });
 
@@ -183,7 +236,8 @@ describe('საიტის რუკა და მონაცემი', () =
     expect(maps).toContain(`<loc>${ORIGIN}${BASE}en/</loc>`);
     const home = maps.match(new RegExp(`<url><loc>${ORIGIN}${BASE}</loc>[\\s\\S]*?</url>`))[0];
     expect(home).toContain(`hreflang="en" href="${ORIGIN}${BASE}en/"`);
-    expect(maps).not.toMatch(/hreflang="en" href="[^"]*\/en\/games\//); // არარსებულ ინგლისურ გვერდზე არ მიუთითებს
+    expect(maps).toMatch(/hreflang="en" href="[^"]*\/en\/games\/"/);
+    for (const rel of kaOnly) expect(maps, rel).not.toContain(`hreflang="en" href="${ORIGIN}${BASE}en/${rel.replace(/index\.html$/, '')}"`); // არარსებულ ინგლისურ გვერდზე არ მიუთითებს
   });
 
   it('სლაიდების მასალაში თამაშის ინგლისური აღწერაა (summaryEn)', () => {
@@ -202,7 +256,7 @@ describe('საიტის რუკა და მონაცემი', () =
     expect(stats(enHtml).map((s) => s[0])).toEqual(stats(ka).map((s) => s[0]));
     const forms = [en['home.stat.games'], en['home.stat.studios'], en['home.stat.news'], en['home.stat.jobs']];
     expect(stats(enHtml).map((s) => s[1])).toEqual(stats(enHtml).map(([n], i) => (n === 1 ? forms[i].one : forms[i].other)));
-    const rows = (h) => attrs(h, /<a class="hrow"[^>]*href="([^"]+)"/g);
+    const rows = (h) => attrs(h, /<a class="hrow"[^>]*href="([^"]+)"/g).map((x) => x.replace(`${BASE}en/`, BASE));
     expect(rows(enHtml)).toEqual(rows(ka));
     expect(enHtml.match(/data-store-rating[^>]*>(?:<i[^>]*><\/i>)?Steam: \d+% positive · [\d,]+ reviews?/g)).toHaveLength(4);
     expect(enHtml).toMatch(/<h1[^>]*>Built in <em[^>]*>Georgia<\/em>\./);

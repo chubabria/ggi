@@ -2,27 +2,34 @@
 // „მაქვს ეს თამაში“: წევრი აცხადებს, რომ თამაში იყიდა ან ჩამოტვირთა; ქულა ირიცხება მოდერატორის დადასტურების შემდეგ.
 import { POINTS } from '../lib/levels.js';
 import { url } from '../lib/url.js';
-const { slug } = Astro.props;
+import { translator, linkTo } from '../i18n/index.js';
+// lang: გვერდის ენა; ბრაუზერის ტექსტი own.*-იდან (გვერდი ჩადებს data-i18n-ში).
+const { slug, lang = 'ka' } = Astro.props;
+const t = translator(lang);
+const n = POINTS.claim;
+// „{link}“ ლექსიკონის წინადადებაში ბმულის ადგილია.
+const [before, after = ''] = t('own.guest', { n }).split('{link}');
+const login = linkTo(lang, '/login/');
 ---
 <div class="own" data-own-game data-slug={slug} hidden>
   <p class="small" data-guest hidden>
-    იყიდე ან ჩამოტვირთე? <a href={url('/login/')}>შედი ანგარიშში</a>, მონიშნე და მიიღე +{POINTS.claim} ქულა.
+    {before}<a href={url(login.href)} hreflang={login.fallback || undefined}>{t('act.signIn')}</a>{after}
   </p>
   <div data-none hidden>
-    <button class="btn ghost gb" type="button" data-open aria-expanded="false">მაქვს ეს თამაში (+{POINTS.claim} ქულა)</button>
+    <button class="btn ghost gb" type="button" data-open aria-expanded="false">{t('own.open', { n })}</button>
     <form data-form hidden>
-      <label for="own-note">მტკიცებულება</label>
-      <input id="own-note" name="note" maxlength="300" required placeholder="მაგ. შენი Steam-ის პროფილის ბმული" />
-      <p class="small muted">მოდერატორი შეამოწმებს და ქულა დადასტურების შემდეგ დაგერიცხება. ამ ჩანაწერს მხოლოდ შენ და გუნდი ხედავთ.</p>
-      <button class="btn gb gbp" type="submit">გაგზავნა</button>
+      <label for="own-note">{t('own.proof')}</label>
+      <input id="own-note" name="note" maxlength="300" required placeholder={t('own.placeholder')} />
+      <p class="small muted">{t('own.note')}</p>
+      <button class="btn gb gbp" type="submit">{t('own.send')}</button>
     </form>
   </div>
   <p class="small" data-pending hidden>
-    <span class="tag">განხილვაშია</span> შენი განაცხადი გაგზავნილია.
-    <button class="link" type="button" data-cancel>გაუქმება</button>
+    <span class="tag">{t('own.pending')}</span> {t('own.pendingText')}
+    <button class="link" type="button" data-cancel>{t('own.cancel')}</button>
   </p>
-  <p class="small" data-approved hidden><span class="tag good">დადასტურებულია</span> ეს თამაში გაქვს: +{POINTS.claim} ქულა.</p>
-  <p class="small muted" data-rejected hidden><span class="tag">უარყოფილია</span> მტკიცებულება საკმარისი არ იყო. კითხვა გაქვს? მოგვწერე.</p>
+  <p class="small" data-approved hidden><span class="tag good">{t('own.approved')}</span> {t('own.approvedText', { n })}</p>
+  <p class="small muted" data-rejected hidden><span class="tag">{t('own.rejected')}</span> {t('own.rejectedText')}</p>
   <p class="msg" data-msg role="status"></p>
 </div>
 
@@ -38,13 +45,14 @@ const { slug } = Astro.props;
 
 <script>
   import { supabase, currentUser } from '../lib/supabase.js';
+  import { pageT } from '../i18n/client.js';
 
   const box = document.querySelector('[data-own-game]');
   if (box && supabase) {
     const slug = box.dataset.slug;
     const $ = (s) => box.querySelector(s);
     const msg = $('[data-msg]');
-    const FAIL = 'ვერ მოხერხდა. სცადე ცოტა ხანში.';
+    const FAIL = pageT()('fail.retry');
     const show = (state) => {
       for (const k of ['guest', 'none', 'pending', 'approved', 'rejected']) $(`[data-${k}]`).hidden = k !== state;
       box.hidden = false;

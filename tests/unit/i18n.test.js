@@ -133,15 +133,22 @@ describe('მისამართები', () => {
     expect(localePath('en', '/')).toBe('/en/');
     expect(localePath('en', '/news')).toBe('/en/news/');
   });
-  it('ეტაპი 1: ინგლისურად მხოლოდ მთავარი გვერდია', () => {
-    expect(TRANSLATED.en).toEqual(['/']);
+  it('ინგლისური ვერსიები: მთავარი და კატალოგი (2A); დანარჩენი ჯერ მხოლოდ ქართულადაა', () => {
+    expect(TRANSLATED.en).toContain('/');
+    expect(TRANSLATED.en).toEqual(expect.arrayContaining(['/games/', '/games/*', '/studios/', '/studios/*', '/news/', '/news/*', '/videos/', '/jobs/']));
     expect(hasVersion('en', '/')).toBe(true);
-    expect(hasVersion('en', '/games/')).toBe(false);
+    expect(hasVersion('en', '/games/')).toBe(true);
+    expect(hasVersion('en', '/games/some-game/')).toBe(true);
+    expect(hasVersion('en', '/news/2026-01-01-x/')).toBe(true);
+    expect(hasVersion('en', '/jobs/x/')).toBe(false);
+    expect(hasVersion('en', '/login/')).toBe(false);
     expect(hasVersion('ka', '/anything/')).toBe(true);
   });
   it('ბმული ინგლისური გვერდიდან: ვერსია თუ არ არის, ქართულზე მიდის და ეს ჩანს (fallback)', () => {
     expect(linkTo('en', '/')).toEqual({ href: '/en/', fallback: null });
-    expect(linkTo('en', '/games/')).toEqual({ href: '/games/', fallback: 'ka' });
+    expect(linkTo('en', '/games/')).toEqual({ href: '/en/games/', fallback: null });
+    expect(linkTo('en', '/games/x/?a=1#b')).toEqual({ href: '/en/games/x/?a=1#b', fallback: null });
+    expect(linkTo('en', '/login/')).toEqual({ href: '/login/', fallback: 'ka' });
     expect(linkTo('en', '/privacy/#analytics')).toEqual({ href: '/privacy/#analytics', fallback: 'ka' });
     expect(linkTo('ka', '/games/?genre=Puzzle')).toEqual({ href: '/games/?genre=Puzzle', fallback: null });
   });

@@ -53,8 +53,23 @@ A new language gets its own column here and its own dictionary file (`src/i18n/<
 | რეკლამა | ad | label "Ad · {sponsor}" |
 | შემოუერთდი | join | "Join GGI" |
 | ქართული | Georgian | language name in the switcher stays „ქართული“ (endonym) |
+| თემა (სტუდიის) | focus | studio focus: development, porting, outsourcing, co-development, art, audio… (`studio.focus.*`) |
+| უცხოური, საქართველოში | foreign, based in Georgia | studio origin |
+| სათავო ოფისი | head office | foreign studio's home country |
+| ანგარიში (ტესტის) | report | playtest report; badge "Tester" |
+| „მაქვს ეს თამაში“ | I own this game | ownership claim with proof |
+| გაყიდვების შეფასება | sales estimate | rough, from Steam reviews |
+| გამოწერა | subscribe / subscription | studio news by email; "Unsubscribe" |
+| ინტერვიუ და სტუმრობა | interview / guest appearance | studio videos |
+| ვიდეო რევიუ | video review | by other creators on YouTube |
+| ნანახია | seen (job) / watched (video) | job "Seen: 9 December 2026" |
+| გამოსვლა (თამაშის) | release | news tab "Releases", "New on Steam" |
+| პირატობა | piracy | news tab |
 
-## Not translated yet (phase 1)
+## Not translated yet (phases 1–2A)
 
-News titles and summaries, studio descriptions, user posts and names are content, not UI. They stay in
-the original language and are marked `data-content` (news also `lang="ka"`) until they get English fields.
+News titles, summaries and bodies, studio descriptions, user posts and names are content, not UI. They stay in
+the original language and are marked `data-content` (Georgian text also `lang="ka"`) until they get English fields.
+Games already have `summaryEn`; news will get `titleEn` / `summaryEn`, studios an English summary.
+Names inside attributes (`alt`, `title`, `<title>`) cannot carry a language mark; `tests/dist/i18n.test.js` allows the
+names and untranslated news titles from `src/content/` there, and nothing else.

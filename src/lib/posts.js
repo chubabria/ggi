@@ -2,6 +2,7 @@
 // რა წარწერა ჩანდეს, ფორმების შემოწმება გაგზავნამდე და ტექსტში ბმულების უსაფრთხო გამოყოფა.
 
 import { isMediaPath } from './media.js';
+import { KA } from '../i18n/ka-default.js';
 
 // კატეგორიები. გასაღებები იგივეა, რაც ბაზაში.
 export const KINDS = { talk: 'განხილვა', question: 'კითხვა', devlog: 'დევლოგი', team: 'ვეძებ გუნდს' };
@@ -189,17 +190,18 @@ export function segments(body) {
 }
 
 // რამდენი ხნის წინ. ერთ კვირაზე ძველს გვერდი თარიღად აჩვენებს (აბრუნებს null).
-export function ago(ts, now = Date.now()) {
+// loc = { lang, t } (src/i18n); მის გარეშე ქართულია.
+export function ago(ts, now = Date.now(), loc = KA) {
   const ms = new Date(ts).getTime();
   if (Number.isNaN(ms)) return null;
   const min = Math.floor((now - ms) / 60000);
-  if (min < 1) return 'ახლახან';
-  if (min < 60) return `${min} წუთის წინ`;
+  if (min < 1) return loc.t('ago.now');
+  if (min < 60) return loc.t('ago.min', { n: min });
   const hours = Math.floor(min / 60);
-  if (hours < 24) return `${hours} საათის წინ`;
+  if (hours < 24) return loc.t('ago.hour', { n: hours });
   const days = Math.floor(hours / 24);
-  if (days === 1) return 'გუშინ';
-  if (days < 7) return `${days} დღის წინ`;
+  if (days === 1) return loc.t('ago.yesterday');
+  if (days < 7) return loc.t('ago.day', { n: days });
   return null;
 }
 

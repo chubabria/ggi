@@ -1,7 +1,24 @@
 // ორენოვანი საიტი ბრაუზერში: ენის გადამრთველი, „This page is available in English“ ზოლი, ინგლისური მთავარი გვერდი
 // (სლაიდერი, შესული წევრის ზოლი, ბრაუზერში დაწერილი ტექსტი). მისამართები: src/i18n/routes.js.
 import { test, expect } from '@playwright/test';
+import fs from 'node:fs';
+import path from 'node:path';
+import YAML from 'yaml';
 import { mockSupabase, profile } from './mock.js';
+import { hasVersion } from '../../src/i18n/routes.js';
+
+// ქართული გვერდი, რომელსაც ინგლისური ვერსია ჯერ არ აქვს (სია იცვლება, როცა გვერდები ითარგმნება).
+const KA_ONLY = ['/login/', '/privacy/', '/posts/', '/leaderboard/', '/support/', '/rewards/'].find((p) => !hasVersion('en', p));
+// საკუთარი სახელები და ჯერ უთარგმნელი სათაურები ატრიბუტებში (alt, title, aria-label) ქართულად რჩება: მათ ენის ნიშანს
+// ვერ დავსვამთ. ტექსტში ისინი data-content-ითაა მონიშნული. სია კონტენტის ფაილებიდან და ვიდეოების ფიქსტურიდან.
+const frontmatter = (dir) => fs.readdirSync(dir).filter((x) => x.endsWith('.md'))
+  .map((f) => YAML.parse(fs.readFileSync(path.join(dir, f), 'utf8').replace(/\r\n/g, '\n').match(/^---\n([\s\S]*?)\n---/)[1]));
+const NAMES = [
+  ...frontmatter('src/content/games').flatMap((g) => [g.name, g.developer, g.publisher]),
+  ...frontmatter('src/content/studios').map((s) => s.name),
+  ...frontmatter('src/content/news').filter((n) => !n.titleEn).map((n) => n.title),
+  ...JSON.parse(fs.readFileSync('tests/e2e/fixtures/videos.json', 'utf8')).flatMap((v) => [v.title, v.channel]),
+].filter((s) => typeof s === 'string' && /[Ⴀ-ჿ]/.test(s)).sort((a, b) => b.length - a.length);
 
 const switcher = (page) => page.locator('[data-lang-switch]');
 const langLink = (page, l) => switcher(page).locator(`a[data-lang-link="${l}"]`);
@@ -9,7 +26,7 @@ const bar = (page) => page.locator('[data-langbar]');
 const stored = (page, key) => page.evaluate((k) => localStorage.getItem(k), key);
 const noOverflow = async (page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 // ქართული ასოები გვერდის ხილულ ტექსტში, მონიშნული შიგთავსის (data-content, lang="ka") გარდა.
-const georgianLeft = (page) => page.evaluate(() => {
+const georgianLeft = (page) => page.evaluate((names) => {
   const body = document.body.cloneNode(true);
   for (const el of body.querySelectorAll('[data-content], [lang="ka"], script, style, [hidden]')) el.remove();
   const found = [];
@@ -18,11 +35,12 @@ const georgianLeft = (page) => page.evaluate(() => {
   for (const el of body.querySelectorAll('[aria-label], [title], [alt], [placeholder]')) {
     for (const a of ['aria-label', 'title', 'alt', 'placeholder']) {
       const v = el.getAttribute(a);
-      if (v && /[Ⴀ-ჿ]/.test(v) && !(el.dataset.langLink === 'ka' && (a === 'aria-label' || a === 'title'))) found.push(`${a}=${v}`);
+      const rest = names.reduce((s, n) => s.split(n).join(''), v || '');
+      if (/[Ⴀ-ჿ]/.test(rest) && !(el.dataset.langLink === 'ka' && (a === 'aria-label' || a === 'title'))) found.push(`${a}=${v}`);
     }
   }
   return found;
-});
+}, NAMES);
 
 test.describe('ენის გადამრთველი', () => {
   test.beforeEach(async ({ page }) => { await mockSupabase(page, { db: { 'rpc/home_slide_list': [] } }); });
@@ -54,7 +72,7 @@ test.describe('ენის გადამრთველი', () => {
   });
 
   test('გვერდი, რომელიც ინგლისურად ჯერ არ არის: EN ინგლისურ მთავარზე მიდის და ამას ამბობს', async ({ page }) => {
-    await page.goto('/games/');
+    await page.goto(KA_ONLY);
     await expect(langLink(page, 'en')).toHaveAttribute('href', /\/en\/$/);
     await expect(langLink(page, 'en')).toHaveAttribute('title', /ინგლისურად ჯერ არ არის/);
     await langLink(page, 'en').click();
@@ -81,8 +99,11 @@ test.describe('ინგლისური მთავარი გვერდ
     await expect(page.locator('[data-home-stats] a.stat span').first()).toHaveText(/^games?$/);
     await expect(page.locator('.don.header [data-don-status]')).not.toBeEmpty();
     expect(await georgianLeft(page)).toEqual([]);
-    // ბმული, რომელიც ჯერ მხოლოდ ქართულ გვერდზე მიდის, ამას ამბობს.
-    await expect(page.locator('[data-main-menu] a').first()).toHaveAttribute('hreflang', 'ka');
+    // მენიუ: ნათარგმნ გვერდზე ინგლისური ბმული, დანარჩენზე ქართული და ეს ჩანს (hreflang="ka").
+    const menu = await page.locator('[data-main-menu] a').evaluateAll((as) => as.map((a) => [a.getAttribute('href'), a.getAttribute('hreflang')]));
+    expect(menu).toContainEqual(['/en/games/', null]);
+    expect(menu).toContainEqual(['/en/news/', null]);
+    for (const [href, lang] of menu) expect(lang, href).toBe(href.startsWith('/en/') ? null : 'ka');
     await noOverflow(page);
   });
 
@@ -161,7 +182,7 @@ test.describe('„This page is available in English“ (ინგლისურ
   });
 
   test('ქართულის არჩევის შემდეგ ზოლი აღარ ჩანს; ინგლისური ვერსიის არმქონე გვერდზე არ არის', async ({ page }) => {
-    await page.goto('/games/');
+    await page.goto(KA_ONLY);
     await expect(bar(page)).toHaveCount(0);
     await page.goto('/en/');
     await langLink(page, 'ka').click();
@@ -176,5 +197,74 @@ test.describe('ქართულენოვანი ბრაუზერი'
     await page.goto('/');
     await page.waitForLoadState('load');
     await expect(bar(page)).toBeHidden();
+  });
+});
+
+// ეტაპი 2A: კატალოგი ინგლისურად (თამაშები, სტუდიები, სიახლეები, ვიდეოები, ვაკანსიები).
+test.describe('ინგლისური კატალოგი', () => {
+  test.beforeEach(async ({ page }) => { await mockSupabase(page); });
+
+  const firstLink = async (page, sel) => page.locator(sel).first().getAttribute('href');
+
+  test('/en/games/: ინგლისური ჩარჩო, ფილტრის ჩიპი და რიცხვი ბრაუზერშიც ინგლისურია; ბმულები /en/-ზე რჩება', async ({ page }) => {
+    await page.goto('/en/games/');
+    await expect(page.locator('[data-catalog]')).toHaveAttribute('data-ready', '');
+    await expect(page.locator('h1')).toContainText('Georgian games');
+    await expect(page.locator('[data-count-noun]')).toHaveText(/^games?$/);
+    await page.locator('.tile[data-value="released"]').click();
+    await expect(page.locator('[data-chips] [data-chip="status"]')).toContainText('Released');
+    await expect(page.locator('[data-chips] [data-chip="status"]')).toHaveAttribute('aria-label', /^Remove filter: Released/);
+    await expect(page).toHaveURL(/\/en\/games\/\?status=released/);
+    expect(await firstLink(page, '[data-catalog] a[href*="/games/"]')).toMatch(/^\/en\/games\/[^/]+\/$/);
+    expect(await georgianLeft(page)).toEqual([]);
+    await noOverflow(page);
+  });
+
+  test('/en/games/<slug>/: ინგლისური აღწერა და ტექსტი; ქართულზე გადამრთველი იმავე თამაშზე მიდის', async ({ page }) => {
+    await page.goto('/en/games/');
+    const href = await firstLink(page, '[data-catalog] a[href^="/en/games/"]');
+    await page.goto(href);
+    await page.waitForLoadState('networkidle');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await expect(langLink(page, 'ka')).toHaveAttribute('href', href.replace(/^\/en/, ''));
+    expect(await georgianLeft(page)).toEqual([]);
+    await noOverflow(page);
+  });
+
+  test('/en/studios/ და სტუდიის გვერდი: ქართული აღწერა მონიშნულია (lang="ka"), დანარჩენი ინგლისურია', async ({ page }) => {
+    await page.goto('/en/studios/');
+    await page.waitForLoadState('networkidle');
+    await expect(page.locator('h1')).toContainText('Who makes Georgian games');
+    expect(await georgianLeft(page)).toEqual([]);
+    await noOverflow(page);
+    await page.goto('/en/studios/tiga/');
+    await page.waitForLoadState('networkidle');
+    await expect(page.locator('[lang="ka"]').first()).toBeAttached();
+    expect(await georgianLeft(page)).toEqual([]);
+  });
+
+  test('/en/news/ და ამბავი: სათაური ორიგინალის ენაზეა და მონიშნულია, ჩარჩო ინგლისურია', async ({ page }) => {
+    await page.goto('/en/news/');
+    await expect(page.locator('h1')).toHaveText('News');
+    expect(await georgianLeft(page)).toEqual([]);
+    const href = await firstLink(page, 'main a[href^="/en/news/2"]');
+    await page.goto(href);
+    await page.waitForLoadState('networkidle');
+    await expect(page.locator('h1')).toHaveAttribute('lang', 'ka');
+    await expect(page.locator('[data-read-time]')).toHaveText(/^\d+ min read$/);
+    expect(await georgianLeft(page)).toEqual([]);
+    await noOverflow(page);
+  });
+
+  test('/en/videos/ და /en/jobs/: ინგლისურად', async ({ page }) => {
+    await page.goto('/en/videos/');
+    await page.waitForLoadState('networkidle');
+    await expect(page.locator('h1')).toHaveText('Videos');
+    expect(await georgianLeft(page)).toEqual([]);
+    await page.goto('/en/jobs/');
+    await page.waitForLoadState('networkidle');
+    await expect(page.locator('h1')).toHaveText('Jobs');
+    expect(await georgianLeft(page)).toEqual([]);
+    await noOverflow(page);
   });
 });

@@ -1,0 +1,11 @@
+---
+// One news story in English. The page body lives in src/views/NewsPost.astro (shared by both languages).
+import NewsPost from '../../../views/NewsPost.astro';
+import { publishedNews } from '../../../lib/content.js';
+
+export async function getStaticPaths() {
+  const all = await publishedNews();
+  return all.map((post) => ({ params: { slug: post.id }, props: { post, all } }));
+}
+---
+<NewsPost lang="en" {...Astro.props} />
