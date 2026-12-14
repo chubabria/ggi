@@ -1,12 +1,15 @@
 // პოსტის ბარათი ლენტისთვის, პროფილისთვის და თამაშის გვერდისთვის. ტექსტი მხოლოდ textContent-ით ჩაიწერება (h).
 import { h, fmtDate } from './dom.js';
 import { KINDS, kindName, isPostId, ago } from './posts.js';
+import { KA } from '../i18n/ka-default.js';
+import { formatDay } from '../i18n/format.js';
 
-// ახალს სიტყვებით („3 საათის წინ“), ძველს თარიღით.
-export const when = (ts) => ago(ts) || fmtDate(ts);
+// ახალს სიტყვებით („3 საათის წინ“), ძველს თარიღით. loc = { lang, t }; მის გარეშე ქართულია.
+export const when = (ts, loc = KA) => ago(ts, Date.now(), loc) || (loc.lang === 'ka' ? fmtDate(ts) : formatDay(ts, loc.lang));
 
+// სახელი მომხმარებლისაა (data-content: ინგლისურ გვერდზე ქართული სახელი დასაშვებია).
 export const profileLink = (urls, p) =>
-  h('a', { href: `${urls.profile}?u=${encodeURIComponent(p.username)}` }, p.display_name || p.username);
+  h('a', { href: `${urls.profile}?u=${encodeURIComponent(p.username)}`, 'data-content': '' }, p.display_name || p.username);
 
 // კატეგორიისა და თამაშის ნიშნები. games = { slug: სახელი } (კატალოგიდან); უცნობი თამაში არ ჩანს.
 export function postTags(p, { urls, games = {} }) {

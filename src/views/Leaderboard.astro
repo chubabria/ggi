@@ -1,0 +1,199 @@
+---
+// ლიდერბორდი: ყველაზე მეტი ქულის მქონე წევრები ამ თვეში და ყველა დროის. სიას ბაზის leaderboard() ფუნქცია ითვლის;
+// აქ ჩანს მხოლოდ ადგილი, სახელი და ქულა. შესული წევრი თავის ადგილს სიის მიღმაც ხედავს.
+// ორივე ენისთვის ერთი ფაილი (src/pages/leaderboard.astro, src/pages/en/leaderboard.astro). წევრის სახელი არ ითარგმნება.
+import Base from '../layouts/Base.astro';
+import { translator } from '../i18n/index.js';
+import { linker, hrefIn } from '../i18n/link.js';
+
+const { lang = 'ka' } = Astro.props;
+const t = translator(lang);
+const to = linker(lang);
+const board = t('board.lead');
+const [b1, rest] = board.split('{rules}');
+const [b2, b3] = rest.split('{rewards}');
+---
+<Base lang={lang} title={t('board.title')} description={t('board.description')} i18n={['board.', 'level.']}>
+  <h1>{t('board.title')}</h1>
+  <p class="muted lead">
+    {b1}<a {...to('/how-we-work/#points')}>{t('board.rules')}</a>{b2}<a {...to('/rewards/')}>{t('board.rewards')}</a>{b3}
+  </p>
+
+  <div data-board data-profile-url={hrefIn(lang, '/profile/')} data-login-url={hrefIn(lang, '/login/')} data-rules-url={hrefIn(lang, '/how-we-work/#points')}>
+    <div class="periods" role="group" aria-label={t('board.period')}>
+      <button type="button" class="chip" aria-pressed="true" data-period="month">{t('board.month')}</button>
+      <button type="button" class="chip" aria-pressed="false" data-period="all">{t('board.all')}</button>
+    </div>
+
+    <p class="panel gx my-place" data-me hidden></p>
+    <p class="muted" data-state role="status">{t('board.loading')}</p>
+
+    {/* პირველი სამი თვალისთვის. იგივე წევრები ქვემოთ ცხრილშიცაა, ამიტომ ეკრანის მკითხველი და კლავიატურა ცხრილს იყენებს. */}
+    <div class="podium" data-podium aria-hidden="true" hidden></div>
+
+    <div class="panel gx table-scroll" data-table hidden>
+      <table>
+        <thead>
+          <tr><th class="num place">{t('board.place')}</th><th>{t('board.member')}</th><th data-level-col>{t('board.level')}</th><th class="num">{t('board.points')}</th></tr>
+        </thead>
+        <tbody data-rows></tbody>
+      </table>
+    </div>
+    <p class="small muted" data-note hidden>{t('board.note')}</p>
+  </div>
+</Base>
+
+<style>
+  .lead { max-width: 720px; }
+  .periods { display: flex; flex-wrap: wrap; gap: 8px; margin: 24px 0 16px; }
+  .chip { font: 600 .93rem var(--font); color: var(--text); background: var(--panel2); border: 1px solid transparent; border-radius: 999px; padding: 10px 18px; min-height: 44px; cursor: pointer; }
+  .chip:hover { border-color: var(--line2); }
+  .chip[aria-pressed='true'] { background: var(--red); border-color: var(--red); color: var(--white); }
+  .chip:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
+  .chip:disabled { opacity: .5; cursor: default; }
+  .my-place { margin: 0 0 16px; padding: 14px 18px; }
+  .my-place :global(strong) { color: var(--white); }
+  [data-table] { padding: 6px 18px; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: .8rem; font-weight: 600; color: var(--muted); padding: 12px 8px; }
+  th.num { text-align: right; }
+  .place { width: 4.5rem; }
+  [data-board] :global(td) { padding: 12px 8px; border-top: 1px solid var(--line); }
+  [data-board] :global(td.place) { font-weight: 700; color: var(--muted); }
+  [data-board] :global(tr.top td.place) { color: var(--hot); }
+  [data-board] :global(td.who) { overflow-wrap: anywhere; }
+  [data-board] :global(td.who a) { font-weight: 600; }
+  [data-board] :global(td.who .handle) { display: block; font-size: .8rem; color: var(--muted); }
+  [data-board] :global(td.pts) { font-weight: 700; color: var(--white); }
+  [data-board] :global(tr.self td) { background: var(--panel2); }
+  [data-board] :global(.lvl) { display: inline-flex; align-items: center; gap: 8px; }
+  [data-board] :global(.lvl .hex) { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 26px; border-radius: 50%; background: var(--panel2); color: var(--white); font: 700 .75rem var(--mono, monospace); }
+  /* ნომერი ფსევდო-ელემენტშია, რომ უჯრის ტექსტი მხოლოდ დონის სახელი დარჩეს. */
+  [data-board] :global(.lvl .hex::before) { content: attr(data-n); }
+  [data-note] { margin-top: 12px; }
+
+  /* კვარცხლბეკი: სამი სვეტი, პირველი შუაშია და მაღალი; ვიწრო ეკრანზე სტრიქონებად (LeaderboardMobile.dc.html). */
+  .podium { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 12px; margin: 0 0 12px; }
+  .podium[hidden] { display: none; }
+  .podium :global(.pod) { box-sizing: border-box; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center;
+    padding: 20px 16px 22px; background: var(--panel); border: 1px solid var(--pod-line); border-radius: 16px; color: var(--text); text-decoration: none; }
+  .podium :global(.pod[data-rank='1']) { --pod-medal: #f5c542; --pod-line: #4a3f1c; --pod-fg: #f5c542; padding-top: 36px; }
+  .podium :global(.pod[data-rank='2']) { --pod-medal: #c9ccd4; --pod-line: #3a3f4b; --pod-fg: var(--white); padding-top: 24px; }
+  .podium :global(.pod[data-rank='3']) { --pod-medal: #d08a4e; --pod-line: #4a3320; --pod-fg: var(--white); padding-top: 20px; }
+  .podium :global(.pod:hover .pod-name) { text-decoration: underline; }
+  .podium :global(.pod-ava) { position: relative; flex: none; display: inline-flex; }
+  .podium :global(.pod-face) { display: inline-flex; width: 64px; height: 64px; border-radius: 50%; background: #22252e; color: var(--muted); }
+  /* ავატარი ბაზაში არ ინახება: დაფის ზოგადი ადამიანის ნიშანი */
+  .podium :global(.pod-face::before) { content: ''; margin: auto; width: 58%; height: 58%; background: currentColor;
+    -webkit-mask: var(--pod-person) center / contain no-repeat; mask: var(--pod-person) center / contain no-repeat; }
+  .podium { --pod-person: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 20c.6-3.6 3.2-5.5 7-5.5s6.4 1.9 7 5.5'/%3E%3Ccircle cx='12' cy='8.5' r='3.5'/%3E%3C/svg%3E"); }
+  .podium :global(.pod-place) { position: absolute; right: -8px; bottom: -8px; display: inline-flex; align-items: center; justify-content: center;
+    width: 30px; height: 32px; border-radius: 50%; background: var(--pod-medal); color: #0d0e12; font: 700 13px var(--mono, monospace); }
+  .podium :global(.pod-who) { min-width: 0; max-width: 100%; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .podium :global(.pod-name) { font-weight: 700; color: var(--white); overflow-wrap: anywhere; }
+  .podium :global(.pod-lvl) { font-size: .8rem; color: var(--muted); }
+  .podium :global(.pod-pts) { margin-top: 2px; font: 700 2.1rem/1 var(--mono, monospace); letter-spacing: -1px; color: var(--pod-fg); overflow-wrap: anywhere; }
+  @media (max-width: 640px) {
+    .podium { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+    .podium :global(.pod) { grid-area: auto !important; flex-direction: row; gap: 14px; text-align: left; padding: 12px 14px !important; }
+    .podium :global(.pod-face) { width: 44px; height: 44px; }
+    .podium :global(.pod-who) { flex: 1 1 auto; align-items: flex-start; }
+    .podium :global(.pod-pts) { margin: 0 0 0 auto; font-size: 1.4rem; }
+  }
+</style>
+
+<script>
+  import { supabase, currentUser } from '../lib/supabase.js';
+  import { h } from '../lib/dom.js';
+  import { levelFor } from '../lib/levels.js';
+  import { podium } from '../lib/podium.js';
+  import { pageLang, pageT } from '../i18n/client.js';
+  import { formatNumber } from '../i18n/format.js';
+  import { fill } from '../i18n/fill.js';
+
+  const lang = pageLang();
+  const t = pageT();
+  const num = (n) => formatNumber(n, lang, 0);
+  // დონის სახელი ლექსიკონიდან (level.1 … level.7); levels.js-ის ქართული სახელი მხოლოდ სათადარიგოა.
+  const levelName = (lvl) => { const k = `level.${lvl.index}`; const v = t(k); return v === k ? lvl.name : v; };
+
+  const root = document.querySelector('[data-board]');
+  if (root) {
+    const $ = (s) => root.querySelector(s);
+    const state = $('[data-state]');
+    const me = $('[data-me]');
+    const table = $('[data-table]');
+    const pod = $('[data-podium]');
+    const buttons = [...root.querySelectorAll('[data-period]')];
+    const PERIODS = ['month', 'all'];
+    const say = (text, err = false) => { state.className = err ? 'msg err' : 'muted'; state.textContent = text; state.hidden = !text; };
+
+    if (!supabase) {
+      for (const b of buttons) b.disabled = true;
+      say(t('board.offline'));
+    } else {
+      const user = await currentUser();
+      let turn = 0;
+
+      const load = async (period) => {
+        const mine = ++turn;
+        for (const b of buttons) b.setAttribute('aria-pressed', String(b.dataset.period === period));
+        table.hidden = true; pod.hidden = true; me.hidden = true; $('[data-note]').hidden = true;
+        say(t('board.loading'));
+        const [list, place] = await Promise.all([
+          supabase.rpc('leaderboard', { period, lim: 50 }),
+          user ? supabase.rpc('my_place', { period }) : Promise.resolve({ data: null, error: null }),
+        ]);
+        if (mine !== turn) return; // ამასობაში სხვა პერიოდი აირჩიეს
+        if (list.error || !Array.isArray(list.data)) return say(t('board.error'), true);
+
+        const month = period === 'month';
+        $('[data-level-col]').hidden = month;
+        $('[data-rows]').replaceChildren(...list.data.map((r) => h('tr', { class: [r.place <= 3 && 'top', user && r.id === user.id && 'self'].filter(Boolean).join(' ') || null, 'data-rank': r.place <= 3 ? r.place : null },
+          h('td', { class: 'num place' }, r.place),
+          h('td', { class: 'who' },
+            h('a', { href: `${root.dataset.profileUrl}?u=${encodeURIComponent(r.username)}`, 'data-content': '' }, r.display_name || r.username),
+            r.display_name && h('span', { class: 'handle' }, `@${r.username}`)),
+          !month && h('td', {}, h('span', { class: 'lvl' }, h('span', { class: 'hex', 'aria-hidden': 'true', 'data-n': levelFor(r.points).index }), levelName(levelFor(r.points)))),
+          h('td', { class: 'num pts' }, num(r.points)))));
+        table.hidden = list.data.length === 0;
+        const top = podium(list.data);
+        pod.replaceChildren(...top.map((r) => {
+          const lvl = !month && levelFor(r.points);
+          return h('a', { class: 'pod gx', 'data-rank': r.place, style: `grid-area: 1 / ${r.column}`, tabindex: '-1', href: `${root.dataset.profileUrl}?u=${encodeURIComponent(r.username)}` },
+            h('span', { class: 'pod-ava' }, h('span', { class: 'pod-face' }), h('span', { class: 'pod-place hex' }, r.place)),
+            h('span', { class: 'pod-who' },
+              h('span', { class: 'pod-name', 'data-content': '' }, r.display_name || r.username),
+              lvl && h('span', { class: 'pod-lvl' }, t('board.podLevel', { name: levelName(lvl), n: lvl.index }))),
+            h('span', { class: 'pod-pts gn' }, num(r.points)));
+        }));
+        pod.hidden = top.length === 0;
+        $('[data-note]').hidden = !month || list.data.length === 0;
+        say(list.data.length ? '' : month ? t('board.emptyMonth') : t('board.emptyAll'));
+
+        if (!user) {
+          me.replaceChildren(...fill(t('board.guest'), { link: h('a', { href: root.dataset.loginUrl }, t('board.signIn')) }));
+        } else if (place.error) {
+          me.replaceChildren(t('board.placeError'));
+        } else if (place.data?.[0]) {
+          const p = place.data[0];
+          me.replaceChildren(...fill(t(month ? 'board.myPlaceMonth' : 'board.myPlace', { members: num(p.members), n: p.members }), {
+            place: h('strong', { class: 'gn' }, `${p.place}`),
+            points: h('strong', { class: 'gn' }, t('board.pts', { n: p.points, num: num(p.points) })),
+          }));
+        } else {
+          me.replaceChildren(...fill(t(month ? 'board.noPointsMonth' : 'board.noPoints'), { link: h('a', { href: root.dataset.rulesUrl }, t('board.how')) }));
+        }
+        me.hidden = false;
+      };
+
+      for (const b of buttons) b.addEventListener('click', () => {
+        const p = b.dataset.period;
+        history.replaceState(null, '', p === 'month' ? location.pathname : `${location.pathname}?p=${p}`);
+        load(p);
+      });
+      const wanted = new URLSearchParams(location.search).get('p');
+      load(PERIODS.includes(wanted) ? wanted : 'month');
+    }
+  }
+</script>

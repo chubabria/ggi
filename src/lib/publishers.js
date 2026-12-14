@@ -83,7 +83,7 @@ export const OFFERS = {
   funding: { ka: 'დაფინანსება', en: 'Funding' },
   marketing: { ka: 'მარკეტინგი', en: 'Marketing' },
   porting: { ka: 'პორტირება', en: 'Porting' },
-  localization: { ka: 'ლოკალიზაცია', en: 'Localization' },
+  localization: { ka: 'ლოკალიზაცია', en: 'Localisation' },
   qa: { ka: 'QA', en: 'QA' },
   festivals: { ka: 'ფესტივალები', en: 'Festivals & events' },
   user_acquisition: { ka: 'User acquisition', en: 'User acquisition' },
@@ -103,9 +103,9 @@ export const DECLINE_REASONS = {
 export const EMAIL_FREQ = {
   weekly: { ka: 'კვირაში ერთხელ, ერთ წერილად', en: 'Once a week, one email' },
   each: { ka: 'ყოველ თამაშზე ცალკე', en: 'An email per game' },
-  never: { ka: 'არასოდეს: მხოლოდ კაბინეტი', en: 'Never: cabinet only' },
+  never: { ka: 'არასოდეს: მხოლოდ კაბინეტი', en: 'Never: dashboard only' },
 };
-export const DELIVERY_MODES = { account: { ka: 'ანგარიშით', en: 'In cabinet' }, email: { ka: 'მეილით', en: 'By email' } };
+export const DELIVERY_MODES = { account: { ka: 'ანგარიშით', en: 'In dashboard' }, email: { ka: 'მეილით', en: 'By email' } };
 export const LANGS = ['ka', 'en'];
 // კატალოგის ფილები.
 export const TABS = {
@@ -125,7 +125,7 @@ export const PUBLISHER_STATUS = { pending: 'განიხილება', app
 // ── წესები და ტექსტები (საიტზე ჩანს) ─────────────────────────────────────────
 export const RULES = {
   free: { ka: 'GGI დაკავშირებაში ფულს არ იღებს, არც დეველოპერისგან, არც გამომცემლისგან.', en: 'GGI takes no fee from developers or publishers.' },
-  order: { ka: 'ადგილი კატალოგში ვერ იყიდება: ჯერ ის გამომცემლები ჩანან, ვინც ახლა იღებს pitch-ებს, შემდეგ ანბანით.', en: 'Places in the catalog cannot be bought: publishers open to pitches come first, then alphabetical order.' },
+  order: { ka: 'ადგილი კატალოგში ვერ იყიდება: ჯერ ის გამომცემლები ჩანან, ვინც ახლა იღებს pitch-ებს, შემდეგ ანბანით.', en: 'Places in the catalogue cannot be bought: publishers open to pitches come first, then alphabetical order.' },
   review: { ka: 'თამაშს GGI-ის გუნდი ამოწმებს, სანამ გამოგიგზავნით. მეილი მოდის კვირაში ერთხელ. გამოწერის გაუქმება ერთი ღილაკია.', en: 'Every game is checked by the GGI team before it reaches you. One email a week. Unsubscribe in one click.' },
   once: { ka: 'ერთი თამაში ერთ გამომცემელთან მხოლოდ ერთხელ მიდის.', en: 'A game is sent to a publisher only once.' },
   contacts: { ka: 'გამომცემლის მეილი და ტელეფონი საჯაროდ არ ჩანს. დეველოპერი საკონტაქტოს ხედავს მხოლოდ მას შემდეგ, რაც გამომცემელი უპასუხებს: „მაინტერესებს“.', en: 'The publisher’s email and phone are never public. A developer sees contact details only after the publisher answers “Interested”.' },

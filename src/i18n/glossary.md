@@ -53,6 +53,26 @@ A new language gets its own column here and its own dictionary file (`src/i18n/<
 | რეკლამა | ad | label "Ad · {sponsor}" |
 | შემოუერთდი | join | "Join GGI" |
 | ქართული | Georgian | language name in the switcher stays „ქართული“ (endonym) |
+<!-- phase 2B: pages -->
+| ჯემი | game jam | event kind |
+| მითაფი / შეხვედრა | meetup | event kind |
+| ტურნირი | tournament | event kind |
+| კონფერენცია | conference | event kind |
+| ორგანიზატორი | organiser | British spelling |
+| ფინანსური ანგარიში (ივენთის) | financial report | "Open report", "Report promised", "Report overdue"; not "account" |
+| ჟურნალი (ფინანსები) | ledger | "public ledger"; the team's moderation log stays "log" |
+| ნაშთი | balance | |
+| შემოვიდა / დაიხარჯა | came in / spent | report and finance totals |
+| დოკუმენტი (ჩეკი, ინვოისი, ამონაწერი) | document (receipt, invoice, statement) | |
+| ბილეთი | ticket | "Buy tickets ↗" |
+| კომენტარი | comment | "Questions and comments" on events |
+| ლიდერბორდი | leaderboard | |
+| დონე | level | Newcomer, Player, Reviewer, Expert, Veteran, Master, Legend (`level.1`–`level.7`) |
+| pitch | pitch | publishers: "Open to pitches", "Send a pitch" |
+| დაპაუზება | pause | publisher: "Paused until {date}" |
+| გამოწერა / გამოწერის გაუქმება | subscribe / unsubscribe | publisher email |
+| სასარგებლოა / მომწონს | Helpful / Like | button labels |
+| გათამაშება | giveaway | rewards |
 
 ## Not translated yet (phase 1)
 

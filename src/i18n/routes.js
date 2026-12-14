@@ -16,7 +16,14 @@ export const LOCALE_META = {
 // რომელი გვერდი არსებობს ამ ენაზე (წინსართის გარეშე). ქართულზე ყველა არსებობს.
 // '/games/*' = ყველა გვერდი /games/-ის ქვეშ. ეტაპი 1: მხოლოდ მთავარი გვერდი.
 export const TRANSLATED = {
-  en: ['/'],
+  en: [
+    '/',
+    '/calendar/', // 2B
+    '/events/', '/events/view/', // 2B
+    '/leaderboard/', // 2B
+    '/publishers/', '/publishers/view/', '/publishers/join/', '/publishers/answer/', '/publishers/manage/', // 2B
+    '/how-we-work/', '/support/', '/finances/', '/privacy/', // 2B
+  ],
 };
 
 const norm = (p) => {

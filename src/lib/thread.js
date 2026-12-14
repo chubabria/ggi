@@ -8,6 +8,12 @@ import { capture } from './analytics.js';
 import { LIMITS, SORTS, MAX_INDENT, segments, flagArgs, flagAnswer, reasonText, explain, editCommentArgs, voteValue, buildTree, countLive, countReplies, isGone, isPostId } from './posts.js';
 import { profileLink, when } from './post-card.js';
 import { MEDIA_BUCKET, MEDIA_TYPES, EMOJI, mediaCheck, mediaPath, mediaUrl, isGif, prepare, explainUpload, insertAt } from './media.js';
+import { autoLocale } from '../i18n/page-locale.js';
+
+// ტექსტი გვერდის ენაზე (th.*): ქართულ გვერდზე ქართული ლექსიკონი, სხვაზე გვერდის data-i18n ბლოკი (src/i18n/page-locale.js).
+const loc = () => autoLocale();
+const tt = (key, vars) => loc().t(key, vars);
+const said0 = (error) => explain(error, loc());
 
 export const tell = (el, text, kind = '') => { el.textContent = text; el.className = `msg ${kind}`; };
 
@@ -16,7 +22,7 @@ export const rich = (body) => segments(body).map((s) =>
   (s.href ? h('a', { href: s.href, target: '_blank', rel: 'nofollow ugc noopener noreferrer' }, s.text) : s.text));
 
 // შეუქცევადი მოქმედება ორი დაჭერით: პირველი ეკითხება, მეორე ასრულებს.
-export function twice(btn, run, ask = 'ნამდვილად წაიშალოს?') {
+export function twice(btn, run, ask = tt('th.sure')) {
   const label = btn.textContent;
   let timer = null;
   btn.addEventListener('click', async () => {
@@ -60,7 +66,7 @@ export function dotsMenu(items) {
   if (!list.length) return null;
   for (const it of list) { it.setAttribute('role', 'menuitem'); it.classList.add('menu-item'); }
   const box = h('div', { class: 'menu', role: 'menu', hidden: true }, ...list);
-  const btn = h('button', { class: 'dots', type: 'button', 'data-menu': '', 'aria-haspopup': 'menu', 'aria-expanded': 'false', 'aria-label': 'მეტი მოქმედება', title: 'მეტი მოქმედება' }, '⋯');
+  const btn = h('button', { class: 'dots', type: 'button', 'data-menu': '', 'aria-haspopup': 'menu', 'aria-expanded': 'false', 'aria-label': tt('th.more'), title: tt('th.more') }, '⋯');
   const wrap = h('div', { class: 'menu-wrap' }, btn, box);
   btn.addEventListener('click', () => {
     const mine = openMenu?.wrap === wrap;
@@ -76,12 +82,12 @@ export function dotsMenu(items) {
 // ── მიზეზის ფორმა, „შეატყობინე“, გუნდის დამალვა ─────────────────────────────
 // მიზეზის პატარა ფორმა ნაწერის ქვეშ: „შეატყობინე“ (წევრი) და „დამალვა“ (გუნდი). said = ბაზის შეცდომის თარგმანი
 // (ივენთებს საკუთარი აქვს: src/lib/events.js).
-export function askReason(slot, { label, button, check, run, said = explain }) {
+export function askReason(slot, { label, button, check, run, said = said0 }) {
   const input = h('input', { maxlength: '300', required: true, 'aria-label': label, placeholder: label });
   const note = h('p', { class: 'msg', role: 'status' });
   const send = h('button', { class: 'btn small gb gbp', type: 'submit' }, button);
   const form = h('form', { class: 'reason-form ph-no-capture', 'data-reason-form': '' }, input, send,
-    h('button', { class: 'btn small ghost gb', type: 'button', onclick: () => slot.replaceChildren() }, 'გაუქმება'), note);
+    h('button', { class: 'btn small ghost gb', type: 'button', onclick: () => slot.replaceChildren() }, tt('th.cancel')), note);
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const res = check(input.value);
@@ -97,19 +103,19 @@ export function askReason(slot, { label, button, check, run, said = explain }) {
 
 // „შეატყობინე“ ღილაკი პოსტზე ან კომენტარზე. target = { post } ან { comment }.
 export function flagButton(target, already, slot, note, cls = 'btn ghost small gb') {
-  const btn = h('button', { class: cls, type: 'button', 'data-flag': '', disabled: already }, already ? 'შეტყობინებულია' : 'შეატყობინე');
+  const btn = h('button', { class: cls, type: 'button', 'data-flag': '', disabled: already }, tt(already ? 'th.flagged' : 'th.flag'));
   btn.addEventListener('click', () => {
     closeMenu();
     askReason(slot, {
-      label: 'რა წესს არღვევს?', button: 'გაგზავნა',
-      check: (v) => flagArgs(target, v),
+      label: tt('th.flagAsk'), button: tt('th.send'),
+      check: (v) => flagArgs(target, v, loc()),
       run: async (res) => {
         const { data, error } = await supabase.rpc('flag_content', res.args);
         if (error) return error;
-        const said = flagAnswer(data);
+        const said = flagAnswer(data, loc());
         slot.replaceChildren();
         tell(note, said.text, said.ok ? 'ok' : 'err');
-        if (said.ok) { btn.disabled = true; btn.textContent = 'შეტყობინებულია'; capture('content_flag', { target: target.post ? 'post' : 'comment' }); }
+        if (said.ok) { btn.disabled = true; btn.textContent = tt('th.flagged'); capture('content_flag', { target: target.post ? 'post' : 'comment' }); }
         return null;
       },
     });
@@ -123,8 +129,8 @@ export function modButton(fn, key, row, slot, note, after, cls = 'btn ghost smal
     return h('button', { class: cls, type: 'button', 'data-hide': '', onclick: () => {
       closeMenu();
       askReason(slot, {
-        label: 'დამალვის მიზეზი (ავტორი დაინახავს)', button: 'დამალვა',
-        check: reasonText,
+        label: tt('th.hideAsk'), button: tt('th.hide'),
+        check: (v) => reasonText(v, loc()),
         run: async (res) => {
           const { error } = await supabase.rpc(fn, { [key]: row.id, hide: true, reason: res.reason });
           if (error) return error;
@@ -132,7 +138,7 @@ export function modButton(fn, key, row, slot, note, after, cls = 'btn ghost smal
           return null;
         },
       });
-    } }, 'დამალვა');
+    } }, tt('th.hide'));
   }
   // საკუთარ დამალულ ნაწერს გუნდის წევრიც ვერ აბრუნებს.
   if (row.mine) return null;
@@ -140,10 +146,10 @@ export function modButton(fn, key, row, slot, note, after, cls = 'btn ghost smal
     const btn = e.currentTarget; // await-ის შემდეგ e.currentTarget ცარიელია
     btn.disabled = true;
     const { error } = await supabase.rpc(fn, { [key]: row.id, hide: false, reason: null });
-    if (error) { btn.disabled = false; closeMenu(); tell(note, explain(error), 'err'); return; }
+    if (error) { btn.disabled = false; closeMenu(); tell(note, said0(error), 'err'); return; }
     closeMenu();
     await after();
-  } }, 'დაბრუნება');
+  } }, tt('th.restore'));
 }
 
 // ── ტექსტის ველის ზოლი: ემოჯი და სურათი ─────────────────────────────────────
@@ -180,15 +186,15 @@ export function composer(area, { media = false } = {}) {
     area.focus();
     area.setSelectionRange(next.caret, next.caret);
   };
-  const pop = h('div', { class: 'emoji-pop', 'data-emoji-pop': '', role: 'group', 'aria-label': 'ემოჯი', hidden: true },
+  const pop = h('div', { class: 'emoji-pop', 'data-emoji-pop': '', role: 'group', 'aria-label': tt('th.emoji'), hidden: true },
     ...EMOJI.map((g) => h('div', { class: 'emoji-group' },
-      h('p', { class: 'small muted' }, g.name),
+      h('p', { class: 'small muted' }, tt(`th.emoji.${g.key}`)),
       h('div', { class: 'emoji-grid' }, ...g.list.map((e) => h('button', { class: 'emoji', type: 'button', 'data-emoji': e, onclick: () => put(e) }, e))))));
-  const smile = h('button', { class: 'tool gb', type: 'button', 'data-emoji-open': '', 'aria-label': 'ემოჯი', title: 'ემოჯი', 'aria-expanded': 'false' }, '😊');
+  const smile = h('button', { class: 'tool gb', type: 'button', 'data-emoji-open': '', 'aria-label': tt('th.emoji'), title: tt('th.emoji'), 'aria-expanded': 'false' }, '😊');
 
   const preview = h('div', { class: 'media-preview', 'data-media-preview': '', hidden: true });
-  const input = !media ? null : h('input', { type: 'file', accept: Object.keys(MEDIA_TYPES).join(','), hidden: true, 'data-media-input': '', 'aria-label': 'სურათი ან გიფი' });
-  const pick = !media ? null : h('button', { class: 'tool gb', type: 'button', 'data-media-pick': '', title: 'სურათი ან გიფი (მაქსიმუმ ერთი)', onclick: () => input.click() }, '🖼️ ', h('span', {}, 'სურათი / GIF'));
+  const input = !media ? null : h('input', { type: 'file', accept: Object.keys(MEDIA_TYPES).join(','), hidden: true, 'data-media-input': '', 'aria-label': tt('th.pic') });
+  const pick = !media ? null : h('button', { class: 'tool gb', type: 'button', 'data-media-pick': '', title: tt('th.picTitle'), onclick: () => input.click() }, '🖼️ ', h('span', {}, tt('th.picButton')));
   const optional = !area.required;
 
   function clear() {
@@ -204,7 +210,7 @@ export function composer(area, { media = false } = {}) {
   input?.addEventListener('change', () => {
     const picked = input.files[0];
     if (!picked) return;
-    const checked = mediaCheck(picked);
+    const checked = mediaCheck(picked, loc());
     clear();
     if (checked.error) { note.textContent = checked.error; return; }
     file = picked;
@@ -212,18 +218,18 @@ export function composer(area, { media = false } = {}) {
     // სურათიანი კომენტარი ტექსტის გარეშეც იგზავნება.
     area.required = false;
     preview.replaceChildren(
-      h('img', { src: shown, alt: 'არჩეული სურათი' }),
-      h('button', { class: 'btn small ghost gb', type: 'button', 'data-media-clear': '', onclick: clear }, 'სურათის მოხსნა'));
+      h('img', { src: shown, alt: tt('th.picChosen') }),
+      h('button', { class: 'btn small ghost gb', type: 'button', 'data-media-clear': '', onclick: clear }, tt('th.picRemove')));
     preview.hidden = false;
   });
 
   async function upload() {
     if (!file) return { path: null };
-    const ready = await prepare(file);
+    const ready = await prepare(file, loc());
     if (ready.error) return ready;
     const path = mediaPath(crypto.randomUUID(), ready.ext);
     const { error } = await supabase.storage.from(MEDIA_BUCKET).upload(path, ready.blob, { contentType: ready.type, upsert: false });
-    return error ? { error: explainUpload(error) } : { path, gif: ready.ext === 'gif' };
+    return error ? { error: explainUpload(error, loc()) } : { path, gif: ready.ext === 'gif' };
   }
 
   // ემოჯის ფანჯარა ზოლის ქვეშ იშლება და ფორმას ქვემოთ წევს: ღილაკებს არ ფარავს და ტელეფონზეც ეტევა.
@@ -279,7 +285,7 @@ export function mountThread(root, opts) {
     if (res.error || error) {
       // კომენტარი ვერ დაიწერა: ფაილი კალათაში უპატრონოდ არ უნდა დარჩეს.
       if (up.path) await dropMedia(up.path);
-      return res.error || explain(error);
+      return res.error || said0(error);
     }
     if (parent) folded.delete(parent);
     jump = isPostId(data) ? data : null;
@@ -298,7 +304,7 @@ export function mountThread(root, opts) {
     const note = h('p', { class: 'msg', role: 'status' });
     const go = h('button', { class: 'btn small gb gbp', type: 'submit' }, button);
     const el = h('form', { class: 'reply-form ph-no-capture', [attr]: '' }, area, comp.el,
-      h('div', { class: 'acts' }, go, h('button', { class: 'btn small ghost gb', type: 'button', onclick: () => slot.replaceChildren() }, 'გაუქმება')), note);
+      h('div', { class: 'acts' }, go, h('button', { class: 'btn small ghost gb', type: 'button', onclick: () => slot.replaceChildren() }, tt('th.cancel'))), note);
     el.addEventListener('submit', async (e) => {
       e.preventDefault();
       go.disabled = true;
@@ -313,16 +319,16 @@ export function mountThread(root, opts) {
 
   function votes(c, note) {
     const can = Boolean(user) && !c.mine && open && c.status === 'published';
-    const why = !user ? 'ხმის მისაცემად შედი ანგარიშში' : c.mine ? 'საკუთარ კომენტარს ხმას ვერ მისცემ' : null;
-    const up = h('button', { class: 'vote up', type: 'button', 'data-up': '', 'aria-label': 'მომწონს', 'aria-pressed': String(c.my_vote === 1), disabled: !can, title: why || 'მომწონს' }, '▲');
-    const down = h('button', { class: 'vote down', type: 'button', 'data-down': '', 'aria-label': 'არ მომწონს', 'aria-pressed': String(c.my_vote === -1), disabled: !can, title: why || 'არ მომწონს' }, '▼');
-    const score = h('span', { class: 'score', 'data-score': '', title: 'მოწონებებს მინუს არმოწონებები' }, String(Number(c.score) || 0));
+    const why = !user ? tt('th.voteGuest') : c.mine ? tt('th.voteOwn') : null;
+    const up = h('button', { class: 'vote up', type: 'button', 'data-up': '', 'aria-label': tt('th.like'), 'aria-pressed': String(c.my_vote === 1), disabled: !can, title: why || tt('th.like') }, '▲');
+    const down = h('button', { class: 'vote down', type: 'button', 'data-down': '', 'aria-label': tt('th.dislike'), 'aria-pressed': String(c.my_vote === -1), disabled: !can, title: why || tt('th.dislike') }, '▼');
+    const score = h('span', { class: 'score', 'data-score': '', title: tt('th.score') }, String(Number(c.score) || 0));
     const cast = (dir) => async () => {
       const value = voteValue(c.my_vote, dir);
       up.disabled = true; down.disabled = true;
       const { data, error } = await supabase.rpc('vote_comment', { cid: c.id, p_value: value });
       up.disabled = false; down.disabled = false;
-      if (error) { tell(note, explain(error), 'err'); return; }
+      if (error) { tell(note, said0(error), 'err'); return; }
       c.my_vote = value;
       c.score = Number(data) || 0;
       up.setAttribute('aria-pressed', String(value === 1));
@@ -343,7 +349,7 @@ export function mountThread(root, opts) {
       const shut = folded.has(c.id);
       article.classList.toggle('is-folded', shut);
       btn.setAttribute('aria-expanded', String(!shut));
-      btn.setAttribute('aria-label', shut ? 'გაშლა' : 'ჩაკეცვა');
+      btn.setAttribute('aria-label', tt(shut ? 'th.unfold' : 'th.fold'));
       btn.textContent = shut ? (n ? `[+${n}]` : '[+]') : '[–]';
     };
     btn.addEventListener('click', () => { if (folded.has(c.id)) folded.delete(c.id); else folded.add(c.id); paint(); });
@@ -360,7 +366,7 @@ export function mountThread(root, opts) {
       const article = h('article', { class: 'comment is-gone', 'data-comment': c.id, 'data-gone': c.status, id: anchor(c.id) });
       const f = fold(c, article);
       article.append(h('div', { class: 'comment-head' }, h('div', { class: 'comment-who' }, f.btn,
-        h('span', { class: 'small muted' }, c.status === 'deleted' ? 'კომენტარი წაშლილია' : 'კომენტარი დამალა გუნდმა'))), ...[kids].filter(Boolean));
+        h('span', { class: 'small muted' }, tt(c.status === 'deleted' ? 'th.deleted' : 'th.hiddenByTeam')))), ...[kids].filter(Boolean));
       f.paint();
       return article;
     }
@@ -375,20 +381,20 @@ export function mountThread(root, opts) {
     const edit = c.mine && !hidden && open && h('button', { class: item, type: 'button', 'data-edit': '', onclick: () => {
       closeMenu();
       const pictured = Boolean(c.media || c.media_removed);
-      writeForm(slot, { label: 'შენი კომენტარი', button: 'შენახვა', value: c.body, attr: 'data-edit-form', optional: pictured, send: async (value) => {
-        const res = editCommentArgs(c.id, value, pictured);
+      writeForm(slot, { label: tt('th.yourComment'), button: tt('th.save'), value: c.body, attr: 'data-edit-form', optional: pictured, send: async (value) => {
+        const res = editCommentArgs(c.id, value, pictured, loc());
         if (res.error) return res.error;
         const { error } = await supabase.rpc('edit_comment', res.args);
-        if (error) return explain(error);
+        if (error) return said0(error);
         jump = c.id;
         await load();
         return null;
       } });
-    } }, 'შესწორება');
-    const del = c.mine && twice(h('button', { class: item, type: 'button', 'data-delete': '' }, 'წაშლა'), async () => {
+    } }, tt('th.edit'));
+    const del = c.mine && twice(h('button', { class: item, type: 'button', 'data-delete': '' }, tt('th.delete')), async () => {
       const { data, error } = await supabase.rpc('delete_comment', { cid: c.id });
       closeMenu();
-      if (error || data !== true) { tell(note, error ? explain(error) : 'ვერ წაიშალა. განაახლე გვერდი.', 'err'); return; }
+      if (error || data !== true) { tell(note, error ? said0(error) : tt('th.notDeleted'), 'err'); return; }
       // კომენტართან ერთად მისი სურათიც იშლება კალათიდან.
       if (c.media) await dropMedia(c.media);
       await load();
@@ -397,8 +403,8 @@ export function mountThread(root, opts) {
     const unpic = rank >= 1 && c.media && h('button', { class: item, type: 'button', 'data-media-remove': '', onclick: () => {
       closeMenu();
       askReason(slot, {
-        label: 'რატომ იხსნება სურათი (ყველა დაინახავს)', button: 'სურათის მოხსნა',
-        check: (value) => { const res = reasonText(value); return res.error ? { error: explain({ message: 'reason required' }) } : res; },
+        label: tt('th.picWhy'), button: tt('th.picRemove'),
+        check: (value) => { const res = reasonText(value, loc()); return res.error ? { error: said0({ message: 'reason required' }) } : res; },
         run: async (res) => {
           // ჯერ ფაილი იშლება: ბაზა უარს ამბობს, სანამ ფაილი ადგილზეა.
           const gone = await supabase.storage.from(MEDIA_BUCKET).remove([c.media]);
@@ -409,12 +415,12 @@ export function mountThread(root, opts) {
           return null;
         },
       });
-    } }, 'სურათის მოხსნა');
+    } }, tt('th.picRemove'));
     const copy = h('button', { class: item, type: 'button', 'data-link': '', onclick: async () => {
       closeMenu();
-      try { await navigator.clipboard.writeText(linkTo(c.id)); tell(note, 'ბმული დაკოპირდა.', 'ok'); }
+      try { await navigator.clipboard.writeText(linkTo(c.id)); tell(note, tt('th.copied'), 'ok'); }
       catch { tell(note, linkTo(c.id)); }
-    } }, 'ბმულის კოპირება');
+    } }, tt('th.copy'));
     const menu = dotsMenu([
       edit, del,
       user && !c.mine && !hidden && open && flagButton({ comment: c.id }, c.flagged, slot, note, item),
@@ -424,27 +430,27 @@ export function mountThread(root, opts) {
     ]);
 
     const reply = user && !hidden && open && h('button', { class: 'reply', type: 'button', 'data-reply': '', onclick: () => {
-      writeForm(slot, { label: 'შენი პასუხი', button: 'პასუხი', attr: 'data-reply-form', media: true, send: (value, comp) => post(value, c.id, comp) });
-    } }, 'პასუხი');
+      writeForm(slot, { label: tt('th.yourReply'), button: tt('th.reply'), attr: 'data-reply-form', media: true, send: (value, comp) => post(value, c.id, comp) });
+    } }, tt('th.reply'));
 
     // სურათი მხოლოდ ჩვენი კალათიდან იტვირთება; დაჭერით სრული ზომა იხსნება. თუ ფაილი აღარ არსებობს, ადგილი ქრება.
     const src = mediaUrl(supabaseUrl, c.media);
     const pic = src && h('a', { class: 'comment-media', href: src, target: '_blank', rel: 'noopener noreferrer', 'data-media': isGif(c.media) ? 'gif' : 'image' },
-      h('img', { src, alt: isGif(c.media) ? 'კომენტარზე მიბმული გიფი' : 'კომენტარზე მიბმული სურათი', loading: 'lazy', decoding: 'async', onerror: (e) => e.currentTarget.closest('a')?.remove() }));
+      h('img', { src, alt: tt(isGif(c.media) ? 'th.gifAlt' : 'th.picAlt'), loading: 'lazy', decoding: 'async', onerror: (e) => e.currentTarget.closest('a')?.remove() }));
 
     // append null-ს ტექსტად ჩაწერდა („null“), ამიტომ ცარიელი ნაწილები იფილტრება.
     article.append(...[
       h('div', { class: 'comment-head' },
         h('div', { class: 'comment-who' },
           f.btn,
-          c.username ? profileLink(urls, c) : h('span', { class: 'muted' }, 'წაშლილი ანგარიში'),
-          h('time', { class: 'small muted', datetime: c.created_at }, when(c.created_at)),
-          c.edited_at && h('span', { class: 'small muted', 'data-edited': '' }, 'შესწორებულია'),
-          hidden && h('span', { class: 'tag', 'data-hidden': '' }, `დამალულია: ${c.hidden_reason || 'მიზეზი მითითებული არ არის'}`)),
+          c.username ? profileLink(urls, c) : h('span', { class: 'muted' }, tt('th.deletedAccount')),
+          h('time', { class: 'small muted', datetime: c.created_at }, when(c.created_at, loc())),
+          c.edited_at && h('span', { class: 'small muted', 'data-edited': '' }, tt('th.edited')),
+          hidden && h('span', { class: 'tag', 'data-hidden': '' }, tt('th.hiddenTag', { reason: c.hidden_reason || tt('th.noReason') }))),
         menu),
-      c.body && h('p', { class: 'comment-body' }, ...rich(c.body)),
+      c.body && h('p', { class: 'comment-body', 'data-content': '' }, ...rich(c.body)),
       pic,
-      c.media_removed && h('p', { class: 'small muted media-gone', 'data-media-removed': '' }, `სურათი მოხსნა გუნდმა: ${c.media_removed}`),
+      c.media_removed && h('p', { class: 'small muted media-gone', 'data-media-removed': '' }, tt('th.picRemoved', { reason: c.media_removed })),
       !hidden && h('div', { class: 'comment-acts' }, votes(c, note), reply),
       slot, note, kids,
     ].filter(Boolean));
@@ -457,7 +463,7 @@ export function mountThread(root, opts) {
     const live = countLive(rows);
     $('[data-count]').textContent = live ? String(live) : '';
     if (tools) tools.hidden = live < 2;
-    box.replaceChildren(...(tree.length ? tree.map((c) => node(c, 0)) : [h('p', { class: 'muted', 'data-empty': '' }, 'კომენტარი ჯერ არ არის.')]));
+    box.replaceChildren(...(tree.length ? tree.map((c) => node(c, 0)) : [h('p', { class: 'muted', 'data-empty': '' }, tt('th.none'))]));
     const target = jump || (location.hash.startsWith('#c-') ? location.hash.slice(3) : null);
     jump = null;
     const el = target && isPostId(target) ? root.querySelector(`[data-comment="${target}"]`) : null;
@@ -470,7 +476,7 @@ export function mountThread(root, opts) {
 
   async function load() {
     const { data, error } = await opts.list();
-    if (error || !Array.isArray(data)) { box.replaceChildren(h('p', { class: 'msg err' }, 'კომენტარები ვერ ჩაიტვირთა.')); return; }
+    if (error || !Array.isArray(data)) { box.replaceChildren(h('p', { class: 'msg err' }, tt('th.loadError'))); return; }
     rows = data.filter((c) => isPostId(c?.id));
     render();
   }
@@ -484,7 +490,7 @@ export function mountThread(root, opts) {
     e.preventDefault();
     const btn = form.querySelector('button[type="submit"]');
     btn.disabled = true;
-    tell(formNote, mainComp.has() ? 'იტვირთება…' : '');
+    tell(formNote, mainComp.has() ? tt('th.loading') : '');
     const failed = await post(form.elements.body.value, null, mainComp);
     btn.disabled = false;
     if (failed) { tell(formNote, failed, 'err'); return; }
