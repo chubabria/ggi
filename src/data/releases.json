@@ -303,7 +303,7 @@
   "name": "Defilade",
   "date": "2026-12-15",
   "precision": "day",
-  "released": false,
+  "released": true,
   "genres": [
    "Strategy",
    "Early Access"
@@ -313,9 +313,47 @@
    "macOS"
   ],
   "developer": "RBGames",
-  "price": null,
-  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5246700/318c61bb0156ded3e25429d95f92d09a50b56f8c/header.jpg?t=1795706388",
+  "price": "$19.00",
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5246700/318c61bb0156ded3e25429d95f92d09a50b56f8c/header.jpg?t=1797346593",
   "url": "https://store.steampowered.com/app/5246700/"
+ },
+ {
+  "id": "3216520",
+  "name": "Sandcastle",
+  "date": "2026-12-15",
+  "precision": "day",
+  "released": true,
+  "genres": [
+   "Casual",
+   "Indie",
+   "Simulation"
+  ],
+  "platforms": [
+   "Windows",
+   "macOS",
+   "Linux"
+  ],
+  "developer": "Bubblebird Studio",
+  "price": "$6.99",
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3216520/32a096d34be1472a135bf1cf2dfd60d1660f8f4a/header.jpg?t=1797358769",
+  "url": "https://store.steampowered.com/app/3216520/"
+ },
+ {
+  "id": "4818880",
+  "name": "Sakura no Uta -To Dance Over the Cherry Blossoms-",
+  "date": "2026-12-16",
+  "precision": "day",
+  "released": true,
+  "genres": [
+   "Adventure"
+  ],
+  "platforms": [
+   "Windows"
+  ],
+  "developer": "Makura",
+  "price": "$27.99",
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4818880/a1b16bae84c9daf9edbb37ccd87f1b6fb47a3c0c/header.jpg?t=1797475390",
+  "url": "https://store.steampowered.com/app/4818880/"
  },
  {
   "id": "2295170",
@@ -410,6 +448,25 @@
   "url": "https://store.steampowered.com/app/1637460/"
  },
  {
+  "id": "5072600",
+  "name": "Family Time",
+  "date": "2027-01-20",
+  "precision": "day",
+  "released": false,
+  "genres": [
+   "Adventure",
+   "Casual",
+   "Indie"
+  ],
+  "platforms": [
+   "Windows"
+  ],
+  "developer": "sgthale",
+  "price": null,
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5072600/4584069ef5af5221d75a0e82de25155ea32a61d7/header.jpg?t=1797496403",
+  "url": "https://store.steampowered.com/app/5072600/"
+ },
+ {
   "id": "3517740",
   "name": "Frostrail",
   "date": "2027-01-21",
@@ -464,7 +521,7 @@
   ],
   "developer": "Owlcat Games",
   "price": null,
-  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3710600/c9cff4a2e091c0590909762a6d4296eeee5859a1/header.jpg?t=1797246959",
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3710600/c9cff4a2e091c0590909762a6d4296eeee5859a1/header.jpg?t=1797430511",
   "url": "https://store.steampowered.com/app/3710600/"
  },
  {
@@ -649,7 +706,7 @@
   ],
   "developer": "Bandai Namco Studios Inc.",
   "price": "$59.99",
-  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1963680/401a6de47a6fd341b81450034dc3b5d86e657ee3/header.jpg?t=1792422532",
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1963680/401a6de47a6fd341b81450034dc3b5d86e657ee3/header.jpg?t=1797416162",
   "url": "https://store.steampowered.com/app/1963680/"
  },
  {
@@ -785,6 +842,23 @@
   "url": "https://store.steampowered.com/app/2153760/"
  },
  {
+  "id": "4223290",
+  "name": "Mega Man: Dual Override",
+  "date": "2027-04-22",
+  "precision": "day",
+  "released": false,
+  "genres": [
+   "Action"
+  ],
+  "platforms": [
+   "Windows"
+  ],
+  "developer": "CAPCOM Co., Ltd.",
+  "price": "$39.99",
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4223290/114281b3bfaf6f8d3bdd74b732a265b2bed423fc/header.jpg?t=1797466971",
+  "url": "https://store.steampowered.com/app/4223290/"
+ },
+ {
   "id": "2376260",
   "name": "Mariachi Legends",
   "date": "2027-04-27",
@@ -857,5 +931,24 @@
   "price": null,
   "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2861080/5663ddbf2c3536ce85bdde73c9b6eb7381f0896d/header.jpg?t=1793198245",
   "url": "https://store.steampowered.com/app/2861080/"
+ },
+ {
+  "id": "4045720",
+  "name": "Squadron 42",
+  "date": "2027-06-30",
+  "precision": "day",
+  "released": false,
+  "genres": [
+   "Action",
+   "Adventure",
+   "Simulation"
+  ],
+  "platforms": [
+   "Windows"
+  ],
+  "developer": "Cloud Imperium Games Ltd",
+  "price": null,
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4045720/bb659b93138f2881c155b84c8896463acc041e9f/header.jpg?t=1797446964",
+  "url": "https://store.steampowered.com/app/4045720/"
  }
 ]
