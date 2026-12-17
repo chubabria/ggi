@@ -343,8 +343,8 @@ describe('სტუდიის გამოწერა', () => {
     await expect(t.as(dave, 'select * from public.studio_subscribers()')).rejects.toThrow(/permission denied/);
     const { rows } = await t.as(SERVICE, 'select * from public.studio_subscribers() order by email');
     expect(rows).toEqual([
-      { studio_slug: 'anti-gaming-studio', email: 'dave@example.test', token },
-      { studio_slug: 'storm-games', email: 'erin@example.test', token: expect.any(String) },
+      { studio_slug: 'anti-gaming-studio', email: 'dave@example.test', token, lang: 'ka' }, // lang: 024 (მეილის ენა)
+      { studio_slug: 'storm-games', email: 'erin@example.test', token: expect.any(String), lang: 'ka' },
     ]);
   });
 

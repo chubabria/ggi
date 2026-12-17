@@ -85,6 +85,7 @@ const DISCORD = 'M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.0
   import { refFromSearch, storedRef, withRef } from '../lib/invite.js';
   import { authErrorKind, otpMessage } from '../lib/auth-errors.js';
   import { pageLocale } from '../i18n/client.js';
+  import { signUpData, adoptPageLang } from '../lib/member-lang.js';
 
   const loc = pageLocale();
   const box = document.querySelector('[data-login]');
@@ -96,9 +97,12 @@ const DISCORD = 'M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.0
   const next = nextFrom(location.search, base);
   const back = withRef(authRedirect(location.origin, base, next, loc.lang), ref);
 
+  const user = supabase ? await currentUser() : null;
   if (!supabase) {
     box.querySelector('[data-off]').hidden = false;
-  } else if (await currentUser()) {
+  } else if (user) {
+    // Google/Discord-ით ახლად შექმნილი ანგარიში ინგლისური გვერდიდან: მეილების ენა ინგლისური (src/lib/member-lang.js).
+    await adoptPageLang(supabase, user, loc.lang);
     location.replace(afterLogin(location.search, base, loc.lang));
   } else {
     box.querySelector('[data-on]').hidden = false;
@@ -125,7 +129,8 @@ const DISCORD = 'M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.0
       try { captchaToken = await guard.token(); } catch {
         btn.disabled = false; msg.className = 'msg err'; msg.textContent = loc.t('captcha.fail'); return;
       }
-      const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: back, captchaToken } });
+      // data.lang: ახალი ანგარიშის ენა = ამ გვერდის ენა (მეილები და შესვლის მეილი ამ ენაზე; არსებულ ანგარიშს არ ცვლის).
+      const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: back, captchaToken, data: signUpData(loc.lang) } });
       guard.reset();
       btn.disabled = false;
       msg.className = `msg ${error ? 'err' : 'ok'}`;

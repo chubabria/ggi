@@ -1123,6 +1123,11 @@ export default {
   'prof.taken': 'ეს მომხმარებლის სახელი დაკავებულია.',
   'prof.saveFail': 'ვერ შეინახა. შეამოწმე ველები.',
   'prof.saved': 'შენახულია.',
+  // მეილების ენა (profiles.lang, set_my_lang; src/lib/member-lang.js). არჩევანი ენის სახელია თავისივე ენაზე.
+  'prof.langH': 'მეილებისა და შეტყობინებების ენა',
+  'prof.langNote': 'GGI-ის მეილები (სტუდიების სიახლეები, pitch-ის ამბები, შესვლის ბმულები) ამ ენაზე მოგივა.',
+  'prof.langLabel': 'ენა',
+  'prof.langFail': 'ენა ვერ შეინახა. სცადე თავიდან.',
   'prof.confirmDelete': 'წაიშლება ანგარიში, პროფილი, რევიუები, პოსტები, კომენტარები, ხმები, ქულები და შენი ატვირთული სურათები. ეს შეუქცევადია. გავაგრძელო?',
   'prof.mediaFail': 'შენი ატვირთული სურათები ვერ წაიშალა, ამიტომ ანგარიში არ წაშლილა. სცადე თავიდან.',
   'prof.deleteFail': 'ანგარიში ვერ წაიშალა. სცადე თავიდან.',
@@ -1928,4 +1933,25 @@ export default {
   'reply.askNote': 'გაგზავნილი pitch-ები გაუქმდება: გამომცემლები მასალას ვეღარ ნახავენ და მეილის ბმულები აღარ იმუშავებს. ერთხელ გაგზავნილ გამომცემელთან ეს თამაში ხელახლაც აღარ მივა.',
   'reply.done': 'ამოღებულია. გაგზავნილი pitch-ები გაუქმდა.',
   'reply.loadFail': 'პასუხები ვერ ჩაიტვირთა. სცადე გვერდის განახლება.',
+
+  // მეილები (scripts/lib/notify.mjs, scripts/lib/publisher-digest.mjs → composeNotice). იგზავნება წევრის ენაზე (profiles.lang).
+  // {studio}, {title}: კატალოგის სახელები (არ ითარგმნება).
+  'mail.label.game': 'ახალი თამაში',
+  'mail.label.job': 'ახალი ვაკანსია',
+  'mail.label.interview': 'ახალი ინტერვიუ',
+  'mail.label.review': 'ახალი ვიდეო რევიუ',
+  'mail.studio.one': '{studio}: {label} — {title}',
+  'mail.studio.many': '{studio}: {n} სიახლე',
+  'mail.studio.head': '{studio} — სიახლეები GGI-ზე',
+  'mail.studio.page': 'სტუდიის გვერდი',
+  'mail.studio.why': 'ამ მეილს იღებ, რადგან GGI-ზე ამ სტუდიის სიახლეები გამოიწერე.',
+  'mail.unsub': 'გამოწერის გაუქმება',
+  'mail.test': '[საცდელი]',
+  'mail.notice.many': 'GGI: {n} ახალი ამბავი შენს pitch-ზე',
+  'mail.notice.kicker': 'შენი pitch',
+  'mail.notice.kickerGood': 'კარგი ამბავი',
+  'mail.notice.contacts': 'ნახე საკონტაქტო',
+  'mail.notice.open': 'ნახე კაბინეტში',
+  'mail.notice.tip': 'რჩევა: უპასუხე რამდენიმე დღეში. გამომცემლის საკონტაქტო მხოლოდ შენ გიჩანს.',
+  'mail.notice.why': 'ეს მეილი მოგივიდა, რადგან ggi.ge-ზე თამაშს „გამომცემელს ვეძებ“ აქვს ჩართული.',
 };

@@ -1,7 +1,12 @@
 // გამომცემლების მეილები: კვირის შერჩევა გამომცემელს (PubEmail) და შეტყობინება დეველოპერს (NotifyEmail).
 // სუფთა ფუნქციები, ქსელის გარეშე (ქსელი scripts/publisher-digest.mjs-შია), რომ ტესტებმა სრულად შეამოწმოს.
 // სიტყვები და წესები src/lib/publishers.js-იდანაა (ის ფაილი ბრაუზერზე არ არის მიბმული).
-import { ANSWERS, OFFERS, PLATFORMS, STAGES, RULES, labels, noticeText } from '../../src/lib/publishers.js';
+// დეველოპერის შეტყობინება (composeNotice) წევრის ენაზეა (profiles.lang): სათაური და ტექსტი იგივეა, რაც შეტყობინებების
+// გვერდზე (src/lib/notices.js → noticeView), დანარჩენი ლექსიკონიდან (src/i18n, mail.notice.*).
+import { ANSWERS, OFFERS, PLATFORMS, STAGES, RULES, labels } from '../../src/lib/publishers.js';
+import { noticeView } from '../../src/lib/notices.js';
+import { locale } from '../../src/i18n/index.js';
+import { LOCALE_META, isLocale } from '../../src/i18n/routes.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const rootOf = (siteUrl) => String(siteUrl || '').replace(/\/+$/, '');
@@ -17,8 +22,8 @@ export const DECK_LINK_SECONDS = 72 * 3600;
 const langRoot = (siteUrl, lang) => `${rootOf(siteUrl)}${lang === 'en' ? '/en' : ''}`;
 export const answerUrl = (siteUrl, token, answer, lang = 'ka') => `${langRoot(siteUrl, lang)}/publishers/answer/?t=${token}&a=${answer}`;
 export const manageUrl = (siteUrl, token, action = '', lang = 'ka') => `${langRoot(siteUrl, lang)}/publishers/manage/?t=${token}${action ? `&a=${action}` : ''}`;
-export const cabinetUrl = (siteUrl) => `${rootOf(siteUrl)}/publishers/cabinet/`;
-export const devUrl = (siteUrl) => `${rootOf(siteUrl)}/dev/`;
+export const cabinetUrl = (siteUrl, lang = 'ka') => `${langRoot(siteUrl, lang)}/publishers/cabinet/`;
+export const devUrl = (siteUrl, lang = 'ka') => `${langRoot(siteUrl, lang)}/dev/`;
 
 // რა აკლია გასაგზავნად. ცარიელი სია = შეიძლება გაგზავნა.
 export const NEEDS = { read: ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY'], send: ['SITE_URL', 'RESEND_API_KEY', 'MAIL_FROM'] };
@@ -64,7 +69,7 @@ export function composeDigest(pub, items, { siteUrl, games = {} }) {
   const name = (slug) => (Object.hasOwn(games, slug) && games[slug]?.name) || slug;
   const unsubscribeUrl = manageUrl(siteUrl, pub.manage_token, 'unsubscribe', lang);
   const pauseUrl = manageUrl(siteUrl, pub.manage_token, 'pause', lang);
-  const editUrl = pub.has_owner ? cabinetUrl(siteUrl) : manageUrl(siteUrl, pub.manage_token, '', lang);
+  const editUrl = pub.has_owner ? cabinetUrl(siteUrl, lang) : manageUrl(siteUrl, pub.manage_token, '', lang);
   const links = (i) => [[L.trailer, i.trailer], [L.build, i.build], [L.deck, i.deckUrl]].filter(([, u]) => isHttps(u));
   const subject = `GGI: ${L.title(items.length)}`;
   const text = [
@@ -74,7 +79,7 @@ export function composeDigest(pub, items, { siteUrl, games = {} }) {
       ...links(i).map(([l, u]) => `  ${l}: ${u}`),
       ...ANSWER_ORDER.map((a) => `  ${ANSWERS[a][lang]}: ${answerUrl(siteUrl, i.token, a, lang)}`), '',
     ]),
-    L.nologin, ...(pub.has_owner ? [`${L.cabinet}: ${cabinetUrl(siteUrl)}`] : []), '',
+    L.nologin, ...(pub.has_owner ? [`${L.cabinet}: ${cabinetUrl(siteUrl, lang)}`] : []), '',
     RULES.review[lang], L.foot,
     `${L.edit}: ${editUrl}`, `${L.pause}: ${pauseUrl}`, `${L.unsub}: ${unsubscribeUrl}`, '', L.why,
   ].join('\n');
@@ -91,7 +96,7 @@ ${links(i).length ? `<p style="margin:0 0 12px;font-size:14px">${links(i).map(([
 <p style="margin:0">${ANSWER_ORDER.map((a) => `<a href="${esc(answerUrl(siteUrl, i.token, a, lang))}" style="display:inline-block;margin:0 6px 6px 0;background:${BTN[a][0]};color:${BTN[a][1]};text-decoration:none;font-weight:bold;padding:9px 14px;border-radius:10px;border:1px solid #2C303A">${esc(ANSWERS[a][lang])}</a>`).join('')}</p>
 </div>`).join('\n')}
 <p style="margin:0 0 16px;color:#9AA0AC;font-size:13px">${esc(L.nologin)}</p>
-${pub.has_owner ? `<p style="margin:0 0 16px"><a href="${esc(cabinetUrl(siteUrl))}" style="color:#FF6B73;font-weight:bold">${esc(L.cabinet)}</a></p>` : ''}
+${pub.has_owner ? `<p style="margin:0 0 16px"><a href="${esc(cabinetUrl(siteUrl, lang))}" style="color:#FF6B73;font-weight:bold">${esc(L.cabinet)}</a></p>` : ''}
 <p style="margin:0 0 8px;color:#9AA0AC;font-size:13px">${esc(RULES.review[lang])} ${esc(L.foot)}</p>
 <p style="margin:0 0 8px;font-size:13px"><a href="${esc(editUrl)}" style="color:#9AA0AC">${esc(L.edit)}</a> · <a href="${esc(pauseUrl)}" style="color:#9AA0AC">${esc(L.pause)}</a> · <a href="${esc(unsubscribeUrl)}" style="color:#9AA0AC">${esc(L.unsub)}</a></p>
 <p style="margin:0;color:#6B7180;font-size:12px">${esc(L.why)}</p>
@@ -116,36 +121,39 @@ export function planDigest(rows, { siteUrl, games = {}, deckUrls = {} }) {
   return out;
 }
 
-// შეტყობინებები დეველოპერს: ერთ მისამართზე ერთი მეილი ყველა ახალი ამბით. rows: digest_notifications().
-// აბრუნებს [{ to, ids, subject, text, html }].
+// შეტყობინებები დეველოპერს: ერთ მისამართზე ერთი მეილი ყველა ახალი ამბით. rows: digest_notifications()
+// (lang: წევრის ენა, მიგრაცია 024; მის გარეშე ქართული). აბრუნებს [{ to, ids, lang, subject, text, html }].
 export function planNotices(rows, { siteUrl, games = {} }) {
   const names = Object.fromEntries(Object.entries(games).map(([k, v]) => [k, v?.name || k]));
   const by = new Map();
   for (const n of Array.isArray(rows) ? rows : []) {
     if (!EMAIL.test(String(n?.email || ''))) continue;
     const key = n.email.toLowerCase();
-    if (!by.has(key)) by.set(key, { to: n.email, list: [] });
+    if (!by.has(key)) by.set(key, { to: n.email, lang: isLocale(n.lang) ? n.lang : 'ka', list: [] });
     by.get(key).list.push(n);
   }
-  return [...by.values()].map(({ to, list }) => ({ to, ids: list.map((n) => n.id), ...composeNotice(list, { siteUrl, names }) }));
+  return [...by.values()].map(({ to, lang, list }) => ({ to, ids: list.map((n) => n.id), lang, ...composeNotice(list, { siteUrl, names, lang }) }));
 }
 
-export function composeNotice(list, { siteUrl, names = {} }) {
-  const url = devUrl(siteUrl);
-  const items = list.map((n) => noticeText(n, { games: names, devUrl: url }));
+export function composeNotice(list, { siteUrl, names = {}, lang = 'ka' }) {
+  const l = isLocale(lang) ? lang : 'ka';
+  const loc = locale(l);
+  const url = devUrl(siteUrl, l);
+  const items = list.map((n) => noticeView(n, { games: names, devUrl: url, repliesUrl: url, loc }));
   const good = list.some((n) => n.kind === 'pitch_answer' && n.data?.answer === 'interested');
-  const subject = items.length === 1 ? `GGI: ${items[0].title}` : `GGI: ${items.length} ახალი ამბავი შენს pitch-ზე`;
-  const button = good ? 'ნახე საკონტაქტო' : 'ნახე კაბინეტში';
+  const subject = items.length === 1 ? `GGI: ${items[0].title}` : loc.t('mail.notice.many', { n: items.length });
+  const button = loc.t(good ? 'mail.notice.contacts' : 'mail.notice.open');
+  const tip = loc.t('mail.notice.tip');
+  const why = loc.t('mail.notice.why');
   const text = [...items.flatMap((i) => [i.title, i.text, '']), `${button}: ${url}`, '',
-    good ? 'რჩევა: უპასუხე რამდენიმე დღეში. გამომცემლის საკონტაქტო მხოლოდ შენ გიჩანს.' : '',
-    'ეს მეილი მოგივიდა, რადგან ggi.ge-ზე თამაშს „გამომცემელს ვეძებ“ აქვს ჩართული.'].filter((x, k, a) => x !== '' || a[k - 1] !== '').join('\n');
-  const html = `<!doctype html><html lang="ka"><body style="margin:0;padding:24px;background:#0D0E12;color:#C9CCD4;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5">
+    good ? tip : '', why].filter((x, k, a) => x !== '' || a[k - 1] !== '').join('\n');
+  const html = `<!doctype html><html lang="${LOCALE_META[l].html}"><body style="margin:0;padding:24px;background:#0D0E12;color:#C9CCD4;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5">
 <div style="max-width:600px;margin:0 auto;background:#14161C;border:1px solid #262A35;border-radius:14px;padding:24px">
-<p style="margin:0 0 4px;color:#FF6B73;font-size:12px;letter-spacing:.08em">/// ${good ? 'კარგი ამბავი' : 'შენი pitch'}</p>
+<p style="margin:0 0 4px;color:#FF6B73;font-size:12px;letter-spacing:.08em">/// ${esc(loc.t(good ? 'mail.notice.kickerGood' : 'mail.notice.kicker'))}</p>
 ${items.map((i) => `<h1 style="margin:0 0 6px;color:#ECEDF0;font-size:20px">${esc(i.title)}</h1>${i.text ? `<p style="margin:0 0 16px">${esc(i.text)}</p>` : ''}`).join('\n')}
 <p style="margin:0 0 20px"><a href="${esc(url)}" style="display:inline-block;background:#E5202E;color:#FFFFFF;text-decoration:none;font-weight:bold;padding:10px 18px;border-radius:10px">${esc(button)}</a></p>
-${good ? '<p style="margin:0 0 8px;color:#9AA0AC;font-size:13px">რჩევა: უპასუხე რამდენიმე დღეში. გამომცემლის საკონტაქტო მხოლოდ შენ გიჩანს.</p>' : ''}
-<p style="margin:0;color:#6B7180;font-size:12px">ეს მეილი მოგივიდა, რადგან ggi.ge-ზე თამაშს „გამომცემელს ვეძებ“ აქვს ჩართული.</p>
+${good ? `<p style="margin:0 0 8px;color:#9AA0AC;font-size:13px">${esc(tip)}</p>` : ''}
+<p style="margin:0;color:#6B7180;font-size:12px">${esc(why)}</p>
 </div></body></html>`;
   return { subject, text, html };
 }
