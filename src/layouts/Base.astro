@@ -181,7 +181,7 @@ const analyticsOn = Boolean(import.meta.env.PUBLIC_POSTHOG_KEY);
         <div class="langs" role="navigation" aria-label={tr('lang.switch')} data-lang-switch>
           {switcher.map((s) => (
             <a href={s.href} lang={s.html} hreflang={s.html} aria-label={s.name} aria-current={s.current ? 'page' : undefined}
-              title={s.current ? undefined : s.missing ? tr('lang.missing') : s.name} data-lang-link={s.code}>{s.short}</a>
+              title={s.current ? undefined : s.missing ? tr('lang.missing') : s.name} data-lang-link={s.code}><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>{s.short}</a>
           ))}
         </div>
         <button class="nav-toggle" type="button" data-nav-toggle aria-expanded="false" aria-controls="main-menu" aria-label={tr('chrome.menu')}>
@@ -474,7 +474,8 @@ const analyticsOn = Boolean(import.meta.env.PUBLIC_POSTHOG_KEY);
   .auth .btn { flex: none; }
   /* ენის გადამრთველი: შესვლის მარჯვნივ, მენიუს ღილაკამდე. მიმდინარე ენა ისევეა მონიშნული, როგორც მენიუს მიმდინარე გვერდი. */
   .langs { display: flex; order: 2; flex: none; gap: 2px; }
-  .langs a { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; min-height: 44px; padding: 0 6px; border: 1px solid transparent; border-radius: 8px; font: 700 12px/1 var(--mono); letter-spacing: 1px; color: var(--muted); }
+  .langs a { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 34px; min-height: 44px; padding: 0 6px; border: 1px solid transparent; border-radius: 8px; font: 700 12px/1 var(--mono); letter-spacing: 1px; color: var(--soft); }
+  .langs a svg { display: none; flex: none; }
   .langs a:hover { color: var(--white); background: #181a20; text-decoration: none; }
   .langs a[aria-current] { color: var(--white); background: #1c1e25; border-color: #2c303a; }
   .langs a:focus-visible { outline: 2px solid var(--hot); outline-offset: -4px; }
@@ -486,6 +487,13 @@ const analyticsOn = Boolean(import.meta.env.PUBLIC_POSTHOG_KEY);
     .top[data-tabs="9"] nav a { padding: 0 5px; }
     .auth { gap: 8px; }
     .langs a[aria-current] { display: none; }
+    /* ფართო ეკრანზე მეორე ენა ჩანს ღილაკად (ჩარჩო + გლობუსი), როგორც „შესვლა“: პატარა ნაცრისფერი „EN“ შეუმჩნეველი იყო. */
+    .langs a:not([aria-current]) { padding: 0 9px; border-color: var(--line2); color: var(--text); }
+  }
+  /* გლობუსისთვის ადგილი 1280px-დან არის (1200-ზე 9 ღილაკი და გრძელი სახელი ძლივს ეტევა ერთ ხაზზე). */
+  @media (min-width: 1280px) {
+    .langs a:not([aria-current]) { padding: 0 12px; }
+    .langs a:not([aria-current]) svg { display: block; }
   }
   /* „This page is available in English“: ერთი ხაზი ზედა ზოლის ზემოთ; დახურვის შემდეგ აღარ ჩანს. */
   .langbar { background: var(--panel2); border-bottom: 1px solid var(--line2); color: var(--text); font-size: 14px; }

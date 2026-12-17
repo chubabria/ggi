@@ -438,7 +438,7 @@ describe('ეტაპი 4A: სტუდიები ინგლისურ�
   });
 
   it('/en/studios/: სტუდიის ბარათებზე ქართული ტექსტი მონიშნული არ არის (მხოლოდ სახელები)', () => {
-    expect(html('en/studios/index.html')).not.toMatch(/\slang="ka"[^>]*>(?!KA<)/);
+    expect(html('en/studios/index.html')).not.toMatch(/\slang="ka"[^>]*>(?!(?:<svg[^]*?<\/svg>)?KA<)/);
   });
 });
 
