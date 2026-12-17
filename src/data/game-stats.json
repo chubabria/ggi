@@ -11,7 +11,7 @@
     "positive": 26,
     "percent": 93,
     "bought": 21,
-    "price": "$4.99",
+    "price": "$3.49",
     "free": false,
     "basePrice": 4.99,
     "platforms": [
@@ -67,7 +67,7 @@
   },
   "abc-games-phonics-tracing": {
     "store": "googleplay",
-    "total": 32070,
+    "total": 32068,
     "rating": 4.7,
     "free": true,
     "checked": "2026-12-17"
@@ -108,11 +108,11 @@
   },
   "alter-world": {
     "store": "steam",
-    "total": 603,
-    "positive": 413,
-    "percent": 68,
-    "bought": 137,
-    "price": "$4.99",
+    "total": 604,
+    "positive": 414,
+    "percent": 69,
+    "bought": 138,
+    "price": "$0.49",
     "free": false,
     "basePrice": 4.99,
     "platforms": [
@@ -147,35 +147,35 @@
   },
   "baby-games-for-1-3-year-olds": {
     "store": "googleplay",
-    "total": 123316,
+    "total": 123327,
     "rating": 4.5,
     "free": true,
     "checked": "2026-12-17"
   },
   "baby-learning-games-for-kids": {
     "store": "googleplay",
-    "total": 23563,
+    "total": 23568,
     "rating": 4.6,
     "free": true,
     "checked": "2026-12-17"
   },
   "baby-photo-editor": {
     "store": "googleplay",
-    "total": 2681,
+    "total": 2682,
     "rating": 4.5,
     "free": true,
     "checked": "2026-12-17"
   },
   "baby-piano-drums-xylo-more": {
     "store": "googleplay",
-    "total": 5448,
-    "rating": 4.7,
+    "total": 5452,
+    "rating": 4.6,
     "free": true,
     "checked": "2026-12-17"
   },
   "baby-puzzle-games-for-toddlers": {
     "store": "googleplay",
-    "total": 45767,
+    "total": 45768,
     "rating": 4.7,
     "free": true,
     "checked": "2026-12-17"
@@ -226,14 +226,14 @@
   },
   "balloon-pop-kids-learning-game": {
     "store": "googleplay",
-    "total": 46637,
+    "total": 46638,
     "rating": 4.3,
     "free": true,
     "checked": "2026-12-17"
   },
   "bebi-baby-games-for-2-4y-kids": {
     "store": "googleplay",
-    "total": 244232,
+    "total": 244243,
     "rating": 4.6,
     "free": true,
     "checked": "2026-12-17"
@@ -244,7 +244,7 @@
     "positive": 113,
     "percent": 91,
     "bought": 115,
-    "price": "$2.99",
+    "price": "$1.34",
     "free": false,
     "basePrice": 2.99,
     "platforms": [
@@ -288,7 +288,7 @@
     "positive": 39,
     "percent": 61,
     "bought": 49,
-    "price": "$4.99",
+    "price": "$0.49",
     "free": false,
     "basePrice": 4.99,
     "platforms": [
@@ -317,7 +317,7 @@
   },
   "coloring-games-for-kids-2-5-y": {
     "store": "googleplay",
-    "total": 35244,
+    "total": 35248,
     "rating": 4.3,
     "free": true,
     "checked": "2026-12-17"
@@ -340,7 +340,7 @@
     "positive": 12,
     "percent": 75,
     "bought": 11,
-    "price": "$7.99",
+    "price": "$1.19",
     "free": false,
     "basePrice": 7.99,
     "platforms": [
@@ -371,7 +371,7 @@
     "positive": 273,
     "percent": 77,
     "bought": 332,
-    "price": "$9.99",
+    "price": "$0.99",
     "free": false,
     "basePrice": 9.99,
     "platforms": [
@@ -506,7 +506,7 @@
   },
   "fun-dinosaur-games-for-kids": {
     "store": "googleplay",
-    "total": 2674,
+    "total": 2678,
     "rating": 4.7,
     "free": true,
     "checked": "2026-12-17"
@@ -517,7 +517,7 @@
     "positive": 2,
     "percent": 67,
     "bought": 3,
-    "price": "$4.99",
+    "price": "$2.49",
     "free": false,
     "basePrice": 4.99,
     "platforms": [
@@ -634,7 +634,7 @@
   },
   "halloween-room-sinister-tales": {
     "store": "googleplay",
-    "total": 4668,
+    "total": 4669,
     "rating": 4.4,
     "free": true,
     "checked": "2026-12-17"
@@ -721,7 +721,7 @@
   },
   "kids-cooking-games-for-2-5": {
     "store": "googleplay",
-    "total": 1784,
+    "total": 1785,
     "rating": 4.7,
     "free": true,
     "checked": "2026-12-17"
@@ -745,7 +745,7 @@
     "positive": 106,
     "percent": 67,
     "bought": 142,
-    "price": "$9.99",
+    "price": "$3.99",
     "free": false,
     "basePrice": 9.99,
     "platforms": [
@@ -809,7 +809,7 @@
     "positive": 702,
     "percent": 87,
     "bought": 733,
-    "price": "$5.99",
+    "price": "$0.89",
     "free": false,
     "basePrice": 5.99,
     "platforms": [
@@ -1108,7 +1108,7 @@
     "positive": 5,
     "percent": 56,
     "bought": 6,
-    "price": "$9.99",
+    "price": "$2.99",
     "free": false,
     "basePrice": 9.99,
     "platforms": [
@@ -1192,7 +1192,7 @@
     "positive": 57,
     "percent": 95,
     "bought": 23,
-    "price": "$1.99",
+    "price": "$0.69",
     "free": false,
     "basePrice": 1.99,
     "platforms": [
@@ -1254,11 +1254,11 @@
   },
   "the-bunker-notes-horror-drama-visual-novel": {
     "store": "steam",
-    "total": 75,
-    "positive": 58,
-    "percent": 77,
-    "bought": 65,
-    "price": "$0.87",
+    "total": 76,
+    "positive": 59,
+    "percent": 78,
+    "bought": 66,
+    "price": "$0.80",
     "free": false,
     "basePrice": 1.79,
     "platforms": [
@@ -1269,16 +1269,16 @@
     "publisher": "Synthetic Domain",
     "shots": [
       {
-        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1811190/e64c24deff560a6b27ed9c8d2940da736427264b/ss_e64c24deff560a6b27ed9c8d2940da736427264b.600x338.jpg?t=1797243807",
-        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1811190/e64c24deff560a6b27ed9c8d2940da736427264b/ss_e64c24deff560a6b27ed9c8d2940da736427264b.1920x1080.jpg?t=1797243807"
+        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1811190/e64c24deff560a6b27ed9c8d2940da736427264b/ss_e64c24deff560a6b27ed9c8d2940da736427264b.600x338.jpg?t=1797531755",
+        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1811190/e64c24deff560a6b27ed9c8d2940da736427264b/ss_e64c24deff560a6b27ed9c8d2940da736427264b.1920x1080.jpg?t=1797531755"
       },
       {
-        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1811190/cf24495b40c1590bc5c1f5618e64cec3b0a1ddc2/ss_cf24495b40c1590bc5c1f5618e64cec3b0a1ddc2.600x338.jpg?t=1797243807",
-        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1811190/cf24495b40c1590bc5c1f5618e64cec3b0a1ddc2/ss_cf24495b40c1590bc5c1f5618e64cec3b0a1ddc2.1920x1080.jpg?t=1797243807"
+        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1811190/cf24495b40c1590bc5c1f5618e64cec3b0a1ddc2/ss_cf24495b40c1590bc5c1f5618e64cec3b0a1ddc2.600x338.jpg?t=1797531755",
+        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1811190/cf24495b40c1590bc5c1f5618e64cec3b0a1ddc2/ss_cf24495b40c1590bc5c1f5618e64cec3b0a1ddc2.1920x1080.jpg?t=1797531755"
       },
       {
-        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1811190/89d1b2b6d008ac14459ab48f0f3c2c5d263cff48/ss_89d1b2b6d008ac14459ab48f0f3c2c5d263cff48.600x338.jpg?t=1797243807",
-        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1811190/89d1b2b6d008ac14459ab48f0f3c2c5d263cff48/ss_89d1b2b6d008ac14459ab48f0f3c2c5d263cff48.1920x1080.jpg?t=1797243807"
+        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1811190/89d1b2b6d008ac14459ab48f0f3c2c5d263cff48/ss_89d1b2b6d008ac14459ab48f0f3c2c5d263cff48.600x338.jpg?t=1797531755",
+        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1811190/89d1b2b6d008ac14459ab48f0f3c2c5d263cff48/ss_89d1b2b6d008ac14459ab48f0f3c2c5d263cff48.1920x1080.jpg?t=1797531755"
       }
     ],
     "demo": "4423080",
@@ -1290,7 +1290,7 @@
     "positive": 8,
     "percent": 50,
     "bought": 10,
-    "price": "$9.99",
+    "price": "$1.99",
     "free": false,
     "basePrice": 9.99,
     "platforms": [
@@ -1330,16 +1330,16 @@
     "publisher": "Hooded Horse",
     "shots": [
       {
-        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/969330/ss_b135bf0d12ff41c9f25c48d7130f70230e2b6a35.600x338.jpg?t=1796740972",
-        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/969330/ss_b135bf0d12ff41c9f25c48d7130f70230e2b6a35.1920x1080.jpg?t=1796740972"
+        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/969330/ss_b135bf0d12ff41c9f25c48d7130f70230e2b6a35.600x338.jpg?t=1797516138",
+        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/969330/ss_b135bf0d12ff41c9f25c48d7130f70230e2b6a35.1920x1080.jpg?t=1797516138"
       },
       {
-        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/969330/ss_abd3655457363e5ec4e72d7be91e2385053151af.600x338.jpg?t=1796740972",
-        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/969330/ss_abd3655457363e5ec4e72d7be91e2385053151af.1920x1080.jpg?t=1796740972"
+        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/969330/ss_abd3655457363e5ec4e72d7be91e2385053151af.600x338.jpg?t=1797516138",
+        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/969330/ss_abd3655457363e5ec4e72d7be91e2385053151af.1920x1080.jpg?t=1797516138"
       },
       {
-        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/969330/ss_dda2eee5c0a25a36989f21bf0120abe0fd225e85.600x338.jpg?t=1796740972",
-        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/969330/ss_dda2eee5c0a25a36989f21bf0120abe0fd225e85.1920x1080.jpg?t=1796740972"
+        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/969330/ss_dda2eee5c0a25a36989f21bf0120abe0fd225e85.600x338.jpg?t=1797516138",
+        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/969330/ss_dda2eee5c0a25a36989f21bf0120abe0fd225e85.1920x1080.jpg?t=1797516138"
       }
     ],
     "demo": "1320480",
@@ -1354,7 +1354,7 @@
   },
   "toy-phone-baby-learning-games": {
     "store": "googleplay",
-    "total": 2129,
+    "total": 2130,
     "rating": 3.5,
     "free": true,
     "checked": "2026-12-17"
@@ -1378,16 +1378,16 @@
     "publisher": "Revolt Entertainment",
     "shots": [
       {
-        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5471960/3c39f1618784fa16af119f793cdcc8dfcab1fd07/ss_3c39f1618784fa16af119f793cdcc8dfcab1fd07.600x338.jpg?t=1794442876",
-        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5471960/3c39f1618784fa16af119f793cdcc8dfcab1fd07/ss_3c39f1618784fa16af119f793cdcc8dfcab1fd07.1920x1080.jpg?t=1794442876"
+        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5471960/3c39f1618784fa16af119f793cdcc8dfcab1fd07/ss_3c39f1618784fa16af119f793cdcc8dfcab1fd07.600x338.jpg?t=1797540154",
+        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5471960/3c39f1618784fa16af119f793cdcc8dfcab1fd07/ss_3c39f1618784fa16af119f793cdcc8dfcab1fd07.1920x1080.jpg?t=1797540154"
       },
       {
-        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5471960/9051ff77ea92cb4d173ba7643df048414d3cf4b8/ss_9051ff77ea92cb4d173ba7643df048414d3cf4b8.600x338.jpg?t=1794442876",
-        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5471960/9051ff77ea92cb4d173ba7643df048414d3cf4b8/ss_9051ff77ea92cb4d173ba7643df048414d3cf4b8.1920x1080.jpg?t=1794442876"
+        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5471960/9051ff77ea92cb4d173ba7643df048414d3cf4b8/ss_9051ff77ea92cb4d173ba7643df048414d3cf4b8.600x338.jpg?t=1797540154",
+        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5471960/9051ff77ea92cb4d173ba7643df048414d3cf4b8/ss_9051ff77ea92cb4d173ba7643df048414d3cf4b8.1920x1080.jpg?t=1797540154"
       },
       {
-        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5471960/6d54f48b90bdd25e199128c93eaae7767636a0e3/ss_6d54f48b90bdd25e199128c93eaae7767636a0e3.600x338.jpg?t=1794442876",
-        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5471960/6d54f48b90bdd25e199128c93eaae7767636a0e3/ss_6d54f48b90bdd25e199128c93eaae7767636a0e3.1920x1080.jpg?t=1794442876"
+        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5471960/6d54f48b90bdd25e199128c93eaae7767636a0e3/ss_6d54f48b90bdd25e199128c93eaae7767636a0e3.600x338.jpg?t=1797540154",
+        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5471960/6d54f48b90bdd25e199128c93eaae7767636a0e3/ss_6d54f48b90bdd25e199128c93eaae7767636a0e3.1920x1080.jpg?t=1797540154"
       }
     ],
     "checked": "2026-12-17"
@@ -1405,7 +1405,7 @@
     "positive": 22,
     "percent": 71,
     "bought": 30,
-    "price": "$14.99",
+    "price": "$10.49",
     "free": false,
     "basePrice": 14.99,
     "platforms": [
