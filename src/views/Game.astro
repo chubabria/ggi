@@ -31,6 +31,9 @@ const g = game.data;
 // აღწერა: ინგლისურ გვერდზე summaryEn; თუ არ არის, ქართული ორიგინალი ენის ნიშნით.
 const summary = localized(g, 'summary', lang);
 const summaryLang = !ka && summary === g.summary ? 'ka' : undefined;
+// გვერდის აღწერა (meta) ატრიბუტია და ენის ნიშანს ვერ ატარებს: თუ თარგმანი არ არის, ქართული ტექსტის
+// ნაცვლად ფაქტები იწერება (სახელი, ჟანრი, მაღაზია), რომ ინგლისურ გვერდს ქართული აღწერა არ ჰქონდეს.
+const description = summaryLang ? [g.name, g.genre, g.storeName].filter(Boolean).join(' · ') : `${g.name} (${g.developer}). ${summary}`;
 const st = statsOf(game.id);
 const sum = storeSummary(st, loc);
 const demo = demoUrl(st);
@@ -66,7 +69,7 @@ const studioLink = studio ? to(`/studios/${studio.id}/`) : null;
 // ბრაუზერის სკრიპტების ტექსტი: რევიუები, „მაქვს ეს თამაში“, ტესტირება, პოსტები, ქულის შეტყობინება.
 const i18n = ['rev.', 'own.', 'pt.', 'gposts.', 'pcard.', 'ago.', 'post.kind.', 'post.any', 'slide.kind.post', 'act.', 'fail.'];
 ---
-<Base lang={lang} i18n={i18n} title={g.name} description={`${g.name} (${g.developer}). ${summary}`} path={`/games/${game.id}/`} image={g.image}>
+<Base lang={lang} i18n={i18n} title={g.name} description={description} path={`/games/${game.id}/`} image={g.image}>
   <nav class="crumbs" aria-label={t('crumbs.label')}>
     <a {...to('/games/')}>{t('nav.games')}</a><span aria-hidden="true">/</span>
     <a {...to(`/games/?genre=${encodeURIComponent(g.genre)}`)}>{genreLabel(g.genre, lang)}</a><span aria-hidden="true">/</span>
