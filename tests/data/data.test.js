@@ -81,6 +81,39 @@ describe('სიახლეები', () => {
   });
 });
 
+// ინგლისური ვერსია: titleEn / summaryEn frontmatter-ში, ტექსტი src/content/en/news/<იგივე სახელი>.md-ში (src/content.config.ts).
+// გვერდი თარგმანის გარეშეც აიწყობა (ქართულს აჩვენებს), მაგრამ გამოქვეყნებულ ამბავს თარგმანი აუცილებლად უნდა ჰქონდეს.
+describe('სიახლეები ინგლისურად', () => {
+  const GEO = /[Ⴀ-ჿ]/;
+  const news = readCollection('news');
+  const enDir = path.join(root, 'src', 'content', 'en', 'news');
+  const enFiles = fs.existsSync(enDir) ? fs.readdirSync(enDir) : [];
+  const enBody = (file) => fs.readFileSync(path.join(enDir, file), 'utf8').replace(/\r\n/g, '\n').trim();
+  it('ყოველ ინგლისურ ფაილს ქართული წყვილი აქვს (ობოლი ფაილი არ არის)', () => {
+    const ka = new Set(news.map((n) => n.file));
+    expect(enFiles.filter((f) => !f.endsWith('.md') || !ka.has(f))).toEqual([]);
+  });
+  it.each(news.filter((n) => n.data && !n.data.draft).map((n) => [n.file, n]))('%s', (file, n) => {
+    for (const k of ['titleEn', 'summaryEn']) {
+      expect(typeof n.data[k] === 'string' && n.data[k].trim(), `${k} აკლია`).toBeTruthy();
+      expect(n.data[k], `${k}: ქართული ასო`).not.toMatch(GEO);
+    }
+    expect(n.data.titleEn.length, 'titleEn ზედმეტად გრძელია').toBeLessThanOrEqual(120);
+    expect(enFiles, `src/content/en/news/${file} აკლია`).toContain(file);
+    const body = enBody(file);
+    expect(body.startsWith('---'), 'ინგლისურ ფაილს frontmatter არ სჭირდება (სათაური ქართულ ფაილშია)').toBe(false);
+    expect(body.length, 'ინგლისური ტექსტი ცარიელია').toBeGreaterThan(80);
+    expect(body, 'ინგლისურ ტექსტში ქართული ასოა').not.toMatch(GEO);
+    expect(body, 'ინგლისურ ტექსტში HTML ან ბმულია').not.toMatch(/[<>`]|\]\(|!\[/);
+    // GGI-ის საკუთარი ამბავი (AI-ის გადმოცემა არ არის) სრულად ითარგმნება: აბზაცების რაოდენობა ემთხვევა.
+    // AI ამბავს ინგლისურად მოკლე სტატია აქვს (2-3 აბზაცი), სრული მასალა წყაროზეა.
+    if (!n.data.ai) {
+      const paras = (s) => s.split(/\n\s*\n/).filter((x) => x.trim()).length;
+      expect(paras(body), 'ქართული ამბის თარგმანი სრული არ არის').toBe(paras(n.body));
+    }
+  });
+});
+
 describe('სიახლეების წყაროები', () => {
   const sources = json('scripts/news-sources.json');
   it('ყველა წყაროს აქვს სახელი და https მისამართი', () => {
@@ -128,6 +161,34 @@ describe('სტუდიები და ვაკანსიები', () =>
     const files = fs.readdirSync(path.join(root, 'public/img/studios')).sort();
     expect(files).toEqual(studios.filter((s) => s.data.logo).map((s) => `${s.slug}.webp`).sort());
     expect(files.length).toBeGreaterThanOrEqual(28);
+  });
+
+  // ინგლისური ვერსია (ეტაპი 4A, წესი src/content.config.ts-ში): summaryEn და sourceEn ყველა სტუდიას,
+  // ტექსტი (თუ ქართულ ფაილს აქვს) სარკისებურ ფაილში src/content/en/studios/<id>.md.
+  const EN_DIR = path.join(root, 'src/content/en/studios');
+  const enFiles = fs.existsSync(EN_DIR) ? fs.readdirSync(EN_DIR) : [];
+  const enBody = (file) => fs.readFileSync(path.join(EN_DIR, file), 'utf8').replace(/\r\n/g, '\n').replace(/^---\n[\s\S]*?\n---\n?/, '').trim();
+  // ქართული ასო ინგლისურ ტექსტში მხოლოდ სტუდიის სახელში შეიძლება იყოს (მაგ. „Xebas / ხებასი“).
+  const GEO_LETTER = /[Ⴀ-ჿᲐ-Ჿⴀ-⴯]/;
+  const georgianIn = (text, s) => GEO_LETTER.test(String(text).split(s.data.name).join(''));
+
+  it.each(studios.map((s) => [s.file, s]))('სტუდია %s: ინგლისური ვერსია', (_f, s) => {
+    for (const k of ['summaryEn', 'sourceEn']) {
+      const v = s.data[k];
+      expect(typeof v === 'string' && v.trim().length > 0, `${k} აკლია: ახალ სტუდიას ინგლისური ველიც სჭირდება (src/content.config.ts)`).toBe(true);
+      expect(georgianIn(v, s), `${k}: ინგლისურ ტექსტში ქართული ასოა`).toBe(false);
+    }
+    if (s.body) expect(enFiles, `ქართულ ფაილს ტექსტი აქვს: ინგლისური თარგმანი src/content/en/studios/${s.file}-ში`).toContain(s.file);
+  });
+
+  it('src/content/en/studios: ყოველ ფაილს ქართული ორიგინალი აქვს, ტექსტი ინგლისურია', () => {
+    for (const f of enFiles) {
+      const ka = studios.find((s) => s.file === f);
+      expect(ka, `${f}: ქართული ფაილი src/content/studios/-ში არ არის`).toBeTruthy();
+      expect(ka.body, `${f}: ქართულ ფაილს ტექსტი არ აქვს, თარგმანი ზედმეტია`).toBeTruthy();
+      expect(enBody(f), `${f}: ცარიელია`).toBeTruthy();
+      expect(georgianIn(enBody(f), ka), `${f}: ინგლისურ ტექსტში ქართული ასოა`).toBe(false);
+    }
   });
 
   it('თამაშის studio ველი არსებულ სტუდიაზე მიუთითებს', () => {

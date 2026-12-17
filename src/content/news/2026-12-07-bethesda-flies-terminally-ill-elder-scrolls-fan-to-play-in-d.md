@@ -2,6 +2,8 @@
 title: "Bethesda-მ, როგორც ჩანს, უკურნებელი სენით დაავადებულ ფანს The Elder Scrolls 6 ათამაშა"
 date: 2026-12-07T11:24:50.000Z
 summary: "Reddit-ის მომხმარებლის თქმით, Bethesda-მ ის სტუდიაში ჩაიყვანა, სადაც Todd Howard-ს შეხვდა და The Elder Scrolls 6: Sentinel-ის ადრეული ვერსია ითამაშა."
+titleEn: "Bethesda reportedly let a terminally ill fan play The Elder Scrolls 6"
+summaryEn: "A Reddit user says Bethesda brought him to its studio, where he met Todd Howard and played an early build of The Elder Scrolls 6: Sentinel."
 tags: ["The Elder Scrolls 6","Bethesda","Todd Howard"]
 topic: "world"
 ai: true

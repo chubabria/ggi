@@ -2,6 +2,8 @@
 title: "Halo-ს თანაშემქმნელი Marcus Lehto მზადაა Activision-ის ახალ სტუდიას ესაუბროს"
 date: 2026-12-07T19:31:30.000Z
 summary: "Master Chief-ის დიზაინის ავტორმა Methodical Games-ს Halo-ს გადაბარება მიულოცა და თქვა, რომ საუბარს მიესალმება, თუ მისი გამოცდილება გამოადგებათ."
+titleEn: "Halo co-creator Marcus Lehto is open to talking with Activision's new studio"
+summaryEn: "The designer behind Master Chief congratulated Methodical Games on taking over Halo and said he would welcome a conversation if his experience could help."
 tags: ["Halo","Marcus Lehto","Methodical Games"]
 topic: "world"
 ai: true

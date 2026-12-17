@@ -2,6 +2,8 @@
 title: "Activision-მა Methodical Games შეიძინა: სტუდია შემდეგ Halo-ს გაუძღვება"
 date: 2026-12-04T14:15:50.000Z
 summary: "Activision-მა გაუმხელელ თანხად შეიძინა 2022 წელს დაარსებული Methodical Games, რომელიც Halo-ს შემდეგი თამაშის შექმნას უხელმძღვანელებს."
+titleEn: "Activision acquires Methodical Games to lead the next Halo"
+summaryEn: "Activision has bought Methodical Games, a studio founded in 2022, for an undisclosed sum; it will lead development of the next Halo game."
 tags: ["Halo","Activision","Methodical Games"]
 topic: "world"
 ai: true

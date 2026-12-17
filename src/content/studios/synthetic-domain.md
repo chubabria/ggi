@@ -19,6 +19,8 @@ links:
   "itch.io": "https://syntheticdomain.itch.io/"
 logo: "/img/studios/synthetic-domain.webp"
 summary: "Synthetic Domain არის სრულად დისტანციური შემოქმედებითი სტუდია, რომელსაც უყვარს PC-ებისა და კონსოლებისთვის ინდი თამაშების შექმნა. ჩვენ 2017 წელს დავიწყეთ, როგორც მცირე გუნდმა, რომელიც პირად პროექტზე მუშაობდა, მაგრამ დროთა განმავლობაში ვიქეცით სტუდიად, რომელმაც რამდენიმე თამაში და პროგრამული პროექტი გამოუშვა."
+summaryEn: "Synthetic Domain is a fully remote creative studio that loves making indie games for PC and consoles. We started in 2017 as a small team working on a personal project, and over time became a studio that has released several games and software projects."
 source: "GGC-ის საჯარო ბაზა (myggc.ge)"
+sourceEn: "GGC public database (myggc.ge)"
 added: 2026-12-08
 ---

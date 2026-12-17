@@ -2,7 +2,7 @@
 // აზრი: აგენტი (AI) მხოლოდ კანდიდატს წერს მტკიცებულებებით. საიტზე ხვდება მხოლოდ ის, რაც ამ კოდმა
 // თვითონ ნახა გვერდზე. AI-ის ნათქვამს აქ არავინ ენდობა.
 
-export const FIELDS = ['origin', 'kind', 'city', 'hqCountry', 'founded', 'size', 'focus', 'platforms', 'website', 'links', 'summary'];
+export const FIELDS = ['origin', 'kind', 'city', 'hqCountry', 'founded', 'size', 'focus', 'platforms', 'website', 'links', 'summary', 'summaryEn'];
 // ველები, რომლებსაც საკუთარი მტკიცებულება სჭირდება (supports-ში ველის სახელით). მტკიცებულების გარეშე ველი არ იწერება.
 export const NEEDS_EVIDENCE = ['kind', 'city', 'hqCountry', 'founded', 'size', 'focus', 'platforms'];
 const ENUMS = { origin: ['georgian', 'foreign'], kind: ['company', 'team', 'solo'], size: ['1-5', '6-20', '21-50', '51-200', '200+'] };
@@ -123,13 +123,16 @@ export function checkShape(slug, c, { existing = [], rejected = [], include = {}
     if (!f.links || typeof f.links !== 'object' || Array.isArray(f.links)) p.push('fields.links: სახელი → ბმული');
     else for (const [n, u] of Object.entries(f.links)) if (!isUrl(u)) p.push(`fields.links.${n}: ბმული არ არის`);
   }
-  if (typeof f.summary !== 'string' || !f.summary.trim()) p.push('fields.summary აკლია');
-  else {
-    if (f.summary.length > 200) p.push('fields.summary: 200 სიმბოლოზე მეტია');
-    if (!/[ა-ჰ]/.test(f.summary)) p.push('fields.summary: ქართულად');
+  // summary ქართულად, summaryEn იგივე ინგლისურად (საიტის ინგლისური ვერსიისთვის, ეტაპი 4A). ორივე სავალდებულოა.
+  const known = [c.name, ...ev.map((e) => e?.quote)].join(' ').match(/\d+/g) ?? [];
+  for (const [k, max] of [['summary', 200], ['summaryEn', 240]]) {
+    const v = f[k];
+    if (typeof v !== 'string' || !v.trim()) { p.push(`fields.${k} აკლია`); continue; }
+    if (v.length > max) p.push(`fields.${k}: ${max} სიმბოლოზე მეტია`);
+    if (k === 'summary' && !/[ა-ჰ]/.test(v)) p.push('fields.summary: ქართულად');
+    if (k === 'summaryEn' && /[\u10A0-\u10FF\u1C90-\u1CBF]/.test(v.split(c.name ?? '').join(''))) p.push('fields.summaryEn: ინგლისურად (ქართული ასო მხოლოდ სახელში)');
     // აღწერაში რიცხვი მხოლოდ ის შეიძლება იყოს, რაც სახელში, ციტატებში ან დადასტურებულ დაარსების წელში წერია.
-    const known = [c.name, ...ev.map((e) => e?.quote)].join(' ').match(/\d+/g) ?? [];
-    for (const n of f.summary.match(/\d+/g) ?? []) if (Number(n) !== f.founded && !known.includes(n)) p.push(`fields.summary: რიცხვი ${n} არც ციტატებში წერია, არც დაარსების წელია`);
+    for (const n of v.match(/\d+/g) ?? []) if (Number(n) !== f.founded && !known.includes(n)) p.push(`fields.${k}: რიცხვი ${n} არც ციტატებში წერია, არც დაარსების წელია`);
   }
 
   ev.forEach((e, i) => {
@@ -215,7 +218,8 @@ export function toStudioFile(c, today) {
   const o = {
     name: c.name.trim(), origin: f.origin, kind: f.kind, city: f.city, hqCountry: f.hqCountry, founded: f.founded, size: f.size,
     focus: f.focus ?? [], platforms: f.platforms ?? [], website: f.website, links: f.links,
-    summary: f.summary.trim(), source: `ავტომატური ძიება, შემოწმებული წყაროები: ${sources}`,
+    summary: f.summary.trim(), summaryEn: f.summaryEn.trim(),
+    source: `ავტომატური ძიება, შემოწმებული წყაროები: ${sources}`, sourceEn: `automated search, verified sources: ${sources}`,
   };
   const lines = [];
   for (const [k, v] of Object.entries(o)) {

@@ -211,6 +211,8 @@ if (cmd === 'scan') {
     } else {
       const d = newsDraft(it, text);
       fs.writeFileSync(path.join(NEWS, d.file), d.content);
+      fs.mkdirSync(path.join(NEWS, '..', 'en', 'news'), { recursive: true });
+      fs.writeFileSync(path.join(NEWS, '..', 'en', 'news', d.file), d.en); // ინგლისური ტექსტი (checkText ამოწმებს, რომ არის)
       console.log(`✓ ${it.id} → src/content/news/${d.file} (დრაფტი)`);
     }
     mark(); done++;

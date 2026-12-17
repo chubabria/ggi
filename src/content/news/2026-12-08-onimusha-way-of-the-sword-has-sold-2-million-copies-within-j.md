@@ -2,6 +2,8 @@
 title: "Onimusha: Way of the Sword-ის გაყიდვებმა 2 მილიონ ასლს გადააჭარბა"
 date: 2026-12-08T16:05:05.000Z
 summary: "Capcom-ის ცნობით, Onimusha: Way of the Sword-ის 2 მილიონზე მეტი ასლი გაიყიდა; თამაში The Game Awards-ზე სამოქმედო თამაშების კატეგორიაშია ნომინირებული."
+titleEn: "Onimusha: Way of the Sword sales pass 2 million copies"
+summaryEn: "Capcom says Onimusha: Way of the Sword has sold more than 2 million copies; the game is nominated for best action game at The Game Awards."
 tags: ["Onimusha: Way of the Sword","Capcom","გაყიდვები"]
 topic: "world"
 ai: true

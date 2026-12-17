@@ -48,7 +48,8 @@ for (const c of companies) {
     city: c.city || undefined, founded: c.founded > 1900 ? c.founded : undefined, size: SIZE[c.size],
     focus, platforms: [...new Set(mine.flatMap(platformsOf))],
     website: isUrl(c.website) ? c.website : undefined, links,
-    summary: cut(c.about, 420), source: 'GGC-ის საჯარო ბაზა (myggc.ge)', added: TODAY,
+    // summaryEn ხელით ემატება (ინგლისური ვერსია, src/content.config.ts): მის გარეშე tests/data ვერ გაივლის.
+    summary: cut(c.about, 420), source: 'GGC-ის საჯარო ბაზა (myggc.ge)', sourceEn: 'GGC public database (myggc.ge)', added: TODAY,
   }));
   report.studios++;
 }

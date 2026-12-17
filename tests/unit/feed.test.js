@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
-import { strip, parseFeed, freshItems, newestFirst, slugify, draftFileName, draftMarkdown } from '../../scripts/lib/feed.mjs';
+import { strip, parseFeed, freshItems, newestFirst, slugify, draftFileName, draftMarkdown, englishBody } from '../../scripts/lib/feed.mjs';
+import { Draft, SYSTEM, userMessage } from '../../scripts/lib/news-draft.mjs';
 
 const fx = (name) => fs.readFileSync(new URL(`../fixtures/${name}`, import.meta.url), 'utf8');
 
@@ -99,5 +100,31 @@ describe('დრაფტის ფაილი', () => {
     expect(front.match(/^draft:/gm)).toHaveLength(1);
     expect(front).toContain('draft: true');
     expect(md).toContain('tags: ["a","b","c"]');
+  });
+});
+
+// scripts/fetch-news.mjs: ერთი API გამოძახება აბრუნებს ქართულ და ინგლისურ ვერსიას. API-ს ნაცვლად აქ მისი პასუხია.
+describe('fetch-news: ქართული და ინგლისური ერთ პასუხში', () => {
+  const item = { source: 'Eurogamer', url: 'https://example.com/a', title: 'Studio ships a demo', description: 'The demo is out on Steam.', date: new Date('2026-12-08T10:00:00Z') };
+  const reply = {
+    skip: false, title: 'სტუდიამ დემო გამოუშვა', summary: 'დემო Steam-ზეა.', body: 'სტუდიამ დემო Steam-ზე გამოუშვა.', tags: ['Steam'],
+    titleEn: 'Studio releases a demo', summaryEn: 'The demo is on Steam.', bodyEn: 'The studio has released a demo on Steam.\n\nIt is available now.',
+  };
+  it('სქემა ინგლისურ ველებს ითხოვს', () => {
+    expect(Draft.parse(reply)).toEqual(reply);
+    for (const k of ['titleEn', 'summaryEn', 'bodyEn']) expect(Draft.safeParse({ ...reply, [k]: undefined }).success, k).toBe(false);
+  });
+  it('ინსტრუქცია ინგლისურ ვერსიას ითხოვს; წყარო მონაცემად გადაეცემა', () => {
+    expect(SYSTEM).toMatch(/titleEn, summaryEn, bodyEn/);
+    expect(SYSTEM).toMatch(/2–3 აბზაცი/);
+    expect(userMessage(item)).toBe('წყარო: Eurogamer\nსათაური: Studio ships a demo\nაღწერა: The demo is out on Steam.');
+  });
+  it('დრაფტში titleEn და summaryEn, ინგლისური ტექსტი ცალკე ფაილში', () => {
+    const md = draftMarkdown(item, reply);
+    expect(md).toContain('titleEn: "Studio releases a demo"\nsummaryEn: "The demo is on Steam."');
+    expect(md).toContain('draft: true');
+    expect(md).not.toContain('It is available now.');
+    expect(englishBody(reply)).toBe('The studio has released a demo on Steam.\n\nIt is available now.\n');
+    expect(draftMarkdown(item, { ...reply, titleEn: '', summaryEn: undefined })).not.toMatch(/En:/);
   });
 });

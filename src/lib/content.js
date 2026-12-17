@@ -1,9 +1,17 @@
-import { getCollection } from 'astro:content';
+import { getCollection, getEntry } from 'astro:content';
 
 // გამოქვეყნებული სიახლეები, ახლიდან ძველისკენ. დრაფტი (დაუმტკიცებელი AI მასალა) არ ჩანს.
 export async function publishedNews() {
   const all = await getCollection('news', (p) => !p.data.draft);
   return all.sort((a, b) => b.data.date - a.data.date);
+}
+
+// სიახლის ტექსტი ამ ენაზე: ქართულზე თვითონ ამბავი, სხვა ენაზე სარკისებრი ფაილი (src/content/en/news/<id>.md).
+// თარგმანი თუ არ არის, null (გვერდი ორიგინალს აჩვენებს lang="ka"-თი).
+export async function newsBody(post, lang) {
+  if (!lang || lang === 'ka') return post;
+  if (lang !== 'en') return null;
+  return (await getEntry('newsEn', post.id)) ?? null;
 }
 
 export async function allGames() {

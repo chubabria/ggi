@@ -7,7 +7,10 @@ import { asset } from '../../lib/url.js';
 export async function GET() {
   const news = {};
   for (const n of await publishedNews()) {
-    news[n.id] = { title: n.data.title, summary: n.data.summary ?? '', date: n.data.date.toISOString().slice(0, 10) };
+    news[n.id] = {
+      title: n.data.title, summary: n.data.summary ?? '', titleEn: n.data.titleEn ?? '', summaryEn: n.data.summaryEn ?? '',
+      date: n.data.date.toISOString().slice(0, 10),
+    };
   }
   const games = {};
   for (const g of await allGames()) {

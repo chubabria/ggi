@@ -1,0 +1,5 @@
+Silk & Silver, the latest DLC for Crusader Kings 3, has drawn many negative Steam reviews from players who say its text was written with AI. Game director Alexander Oltner confirmed on the Paradox forums that this is true.
+
+Oltner explained that he does not write most expansion events himself, but he wrote these few and used AI to brainstorm ideas and suggest wording. Because the director's sign-off is final, events he approved were treated as checked and were not reviewed by a second person, as the rest of the team's work is. He added that his own taste is close to how AI text sounds, so he let through more AI-suggested passages than he should have.
+
+He said some of the event text falls well short of the studio's quality standard and should not have shipped in that form; the events will be rewritten in the next update, due before Christmas. Rock Paper Shotgun criticised the response, arguing that the problem is using AI in a game that relies so heavily on writing, and noted that AI use had not been disclosed on Steam.

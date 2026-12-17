@@ -1,9 +1,11 @@
 ---
 // ერთი ამბავი: თემა და თარიღი, სათაური, მოკლე აღწერა, AI-ის შენიშვნა წყაროს ბმულით, ტექსტი, გაზიარება,
 // წინა და შემდეგი ამბავი; გვერდით ბოლო ამბები და რეკლამა.
-// ორივე ენისთვის ერთი ფაილი: src/pages/news/[slug].astro (ka) და src/pages/en/news/[slug].astro (en). ამბის ტექსტი
-// ინგლისურად ჯერ არ არის (ეტაპი 4: titleEn, summaryEn): ინგლისურ გვერდზე ორიგინალი ჩანს lang="ka"-თი, ჩარჩო ინგლისურია.
+// ორივე ენისთვის ერთი ფაილი: src/pages/news/[slug].astro (ka) და src/pages/en/news/[slug].astro (en). ინგლისურ გვერდზე
+// სათაური და შეჯამება titleEn / summaryEn-დან, ტექსტი src/content/en/news/<id>.md-დან (newsBody). რაც აკლია,
+// ორიგინალად ჩანს data-content lang="ka"-თი (ცალ-ცალკე: სათაური, შეჯამება, ტექსტი).
 import { render } from 'astro:content';
+import { newsBody } from '../lib/content.js';
 import Base from '../layouts/Base.astro';
 import AdSlot from '../components/AdSlot.astro';
 import { site } from '../config.js';
@@ -18,16 +20,22 @@ const loc = locale(lang);
 const t = loc.t;
 const ka = lang === 'ka';
 const to = (p) => { const l = linkTo(lang, p); return { href: url(l.href), hreflang: l.fallback || undefined, title: l.fallback ? t('chrome.fallbackLink') : undefined }; };
-// სათაური და შეჯამება ამ ენაზე; თარგმანი თუ არ არის, ორიგინალი და მისი ენა (lang="ka").
+// სათაური და შეჯამება ამ ენაზე. თარგმანი თუ აკლია, ორიგინალი ჩანს data-content lang="ka"-თი; ქართულ გვერდზე
+// სიებში სათაური შიგთავსად არის მონიშნული (data-content), როგორც აქამდე.
+const geoMark = { 'data-content': '', lang: 'ka' };
+const mark = (v, orig) => (ka ? {} : v === orig ? geoMark : {});
+const listMark = (v, orig) => (ka ? { 'data-content': '' } : v === orig ? geoMark : {});
 const text = (p) => {
   const title = localized(p.data, 'title', lang);
-  return { title, summary: localized(p.data, 'summary', lang), lang: !ka && title === p.data.title ? 'ka' : undefined };
+  const summary = localized(p.data, 'summary', lang);
+  return { title, summary, tm: mark(title, p.data.title), sm: mark(summary, p.data.summary), lm: listMark(title, p.data.title) };
 };
 const d = post.data;
 const own = text(post);
-// ინგლისურ გვერდზე ამბის ტექსტი (თარგმანამდე) ქართულია: data-content + lang="ka".
-const mark = own.lang ? { 'data-content': '', lang: own.lang } : {};
-const { Content } = await render(post);
+// ტექსტი ამ ენაზე; ინგლისური ფაილი თუ აკლია, ქართული ტექსტი lang="ka"-თი.
+const body = (await newsBody(post, lang)) ?? post;
+const bodyMark = !ka && body === post ? geoMark : {};
+const { Content } = await render(body);
 const topic = topicOf(d.topic);
 const when = kaParts(d.date);
 const { newer, older } = neighbours(all, post.id);
@@ -38,7 +46,7 @@ const shareUrl = shareMeta({ origin: site.deployOrigin, base, path: localePath(l
 const dayOf = (x) => (ka ? kaParts(x) : dayParts(x, lang)).day;
 const geoTag = (s) => (!ka && /[Ⴀ-ჿ]/.test(s) ? 'ka' : undefined);
 // ინგლისურ გვერდზე აღწერაში ქართული შეჯამება არ ჩადის (meta ტეგს ენის ნიშანი ვერ ექნება).
-const description = own.lang ? t('news.post.desc', { topic: topicLabel(d.topic, loc), date: formatDay(d.date, lang) }) : own.summary;
+const description = !ka && own.summary === d.summary ? t('news.post.desc', { topic: topicLabel(d.topic, loc), date: formatDay(d.date, lang) }) : own.summary;
 const arrow = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>';
 ---
 <Base lang={lang} i18n={['act.']} title={own.title} description={description} path={path}>
@@ -54,10 +62,10 @@ const arrow = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24
         <span class="chip"><span class="dot" aria-hidden="true"></span>{topicLabel(d.topic, loc)}</span>
         <span><time datetime={d.date.toISOString()}>{formatDay(d.date, lang)}</time>{when.time && ` · ${when.time}`}</span>
         <span aria-hidden="true">·</span>
-        <span data-read-time>{t('news.post.read', { n: readMinutes(post.body) })}</span>
+        <span data-read-time>{t('news.post.read', { n: readMinutes(body.body) })}</span>
       </div>
-      <h1 {...mark}>{own.title}</h1>
-      {own.summary && <p class="deck" {...mark}>{own.summary}</p>}
+      <h1 {...own.tm}>{own.title}</h1>
+      {own.summary && <p class="deck" {...own.sm}>{own.summary}</p>}
 
       {d.ai && (
         <div class="ainote gx gs" data-ai-note>
@@ -80,7 +88,7 @@ const arrow = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24
         </figure>
       )}
 
-      <div class="body" {...mark}><Content /></div>
+      <div class="body" {...bodyMark}><Content /></div>
 
       {d.tags.length > 0 && <div class="tags">{d.tags.map((tag) => <span class="tagchip" data-content lang={geoTag(tag)}>{tag}</span>)}</div>}
 
@@ -112,8 +120,8 @@ const arrow = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24
 
       {(newer || older) && (
         <nav class="around" aria-label={t('news.post.around')}>
-          {newer && <a class="around-card gx gs" {...to(`/news/${newer.id}/`)} data-newer><span>{t('news.post.newer')}</span><strong class="ttl" data-content lang={text(newer).lang}>{text(newer).title}</strong></a>}
-          {older && <a class="around-card right gx gs" {...to(`/news/${older.id}/`)} data-older><span>{t('news.post.older')}</span><strong class="ttl" data-content lang={text(older).lang}>{text(older).title}</strong></a>}
+          {newer && <a class="around-card gx gs" {...to(`/news/${newer.id}/`)} data-newer><span>{t('news.post.newer')}</span><strong class="ttl" {...text(newer).lm}>{text(newer).title}</strong></a>}
+          {older && <a class="around-card right gx gs" {...to(`/news/${older.id}/`)} data-older><span>{t('news.post.older')}</span><strong class="ttl" {...text(older).lm}>{text(older).title}</strong></a>}
         </nav>
       )}
     </article>
@@ -128,7 +136,7 @@ const arrow = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24
             return (
               <a class="side-row" {...to(`/news/${p.id}/`)} style={`--c: ${tp.color}`}>
                 <span class="side-meta"><span class="dot" aria-hidden="true"></span>{[topicLabel(p.data.topic, loc), p.data.ai && p.data.sourceName, dayOf(p.data.date)].filter(Boolean).join(' · ')}</span>
-                <strong class="ttl" data-content lang={x.lang}>{x.title}</strong>
+                <strong class="ttl" {...x.lm}>{x.title}</strong>
               </a>
             );
           })}

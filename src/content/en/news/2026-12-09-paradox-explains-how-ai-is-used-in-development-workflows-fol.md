@@ -1,0 +1,5 @@
+Several Paradox Interactive leads have described how AI is used in development, following the backlash over AI use in a Crusader Kings 3 DLC. Last Friday game director Alexander Oltner said he had used AI in Silk & Silver to brainstorm ideas and suggest wording, and that because the director's sign-off is final, his work was not checked by a second person.
+
+Since then, the directors of Stellaris, Victoria 3, Afterworld and Tinto have also spoken about AI use. The main areas are programming, bug tracking, prototyping, analysis and design documentation; Stellaris also uses AI to create voices, and Afterworld for some concept art. Paradox Development Studios head Thomas Johansson called AI a support tool with both potential and risk, and said games are made by developers' creative vision and work.
+
+Johansson also said AI use for Crusader Kings 3 was not originally disclosed on Steam and that this has now been fixed; in the coming weeks the company will be more transparent and expand its AI disclosures. Steam changed its rules this year so developers no longer have to disclose AI used for efficiency.

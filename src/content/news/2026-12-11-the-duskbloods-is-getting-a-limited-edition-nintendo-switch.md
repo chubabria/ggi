@@ -2,6 +2,8 @@
 title: "The Duskbloods-ს $519.99-იანი Switch 2, კოლექციური გამოცემა და amiibo მოჰყვება"
 date: 2026-12-11T09:39:20.000Z
 summary: "FromSoftware-ის The Duskbloods 18 მარტს გამოდის Switch 2-ზე; იმავე დღეს გამოვა თემატური კონსოლი $519.99-ად."
+titleEn: "The Duskbloods gets a $519.99 Switch 2, a collector's edition and an amiibo"
+summaryEn: "FromSoftware's The Duskbloods launches on Switch 2 on 18 March; a themed console arrives the same day for $519.99."
 tags: ["The Duskbloods","FromSoftware","Nintendo Switch 2"]
 topic: "world"
 ai: true
