@@ -130,6 +130,34 @@ describe('სტუდიები და ვაკანსიები', () =>
     expect(files.length).toBeGreaterThanOrEqual(28);
   });
 
+  // ინგლისური ვერსია (ეტაპი 4A, წესი src/content.config.ts-ში): summaryEn და sourceEn ყველა სტუდიას,
+  // ტექსტი (თუ ქართულ ფაილს აქვს) სარკისებურ ფაილში src/content/en/studios/<id>.md.
+  const EN_DIR = path.join(root, 'src/content/en/studios');
+  const enFiles = fs.existsSync(EN_DIR) ? fs.readdirSync(EN_DIR) : [];
+  const enBody = (file) => fs.readFileSync(path.join(EN_DIR, file), 'utf8').replace(/\r\n/g, '\n').replace(/^---\n[\s\S]*?\n---\n?/, '').trim();
+  // ქართული ასო ინგლისურ ტექსტში მხოლოდ სტუდიის სახელში შეიძლება იყოს (მაგ. „Xebas / ხებასი“).
+  const GEO_LETTER = /[Ⴀ-ჿᲐ-Ჿⴀ-⴯]/;
+  const georgianIn = (text, s) => GEO_LETTER.test(String(text).split(s.data.name).join(''));
+
+  it.each(studios.map((s) => [s.file, s]))('სტუდია %s: ინგლისური ვერსია', (_f, s) => {
+    for (const k of ['summaryEn', 'sourceEn']) {
+      const v = s.data[k];
+      expect(typeof v === 'string' && v.trim().length > 0, `${k} აკლია: ახალ სტუდიას ინგლისური ველიც სჭირდება (src/content.config.ts)`).toBe(true);
+      expect(georgianIn(v, s), `${k}: ინგლისურ ტექსტში ქართული ასოა`).toBe(false);
+    }
+    if (s.body) expect(enFiles, `ქართულ ფაილს ტექსტი აქვს: ინგლისური თარგმანი src/content/en/studios/${s.file}-ში`).toContain(s.file);
+  });
+
+  it('src/content/en/studios: ყოველ ფაილს ქართული ორიგინალი აქვს, ტექსტი ინგლისურია', () => {
+    for (const f of enFiles) {
+      const ka = studios.find((s) => s.file === f);
+      expect(ka, `${f}: ქართული ფაილი src/content/studios/-ში არ არის`).toBeTruthy();
+      expect(ka.body, `${f}: ქართულ ფაილს ტექსტი არ აქვს, თარგმანი ზედმეტია`).toBeTruthy();
+      expect(enBody(f), `${f}: ცარიელია`).toBeTruthy();
+      expect(georgianIn(enBody(f), ka), `${f}: ინგლისურ ტექსტში ქართული ასოა`).toBe(false);
+    }
+  });
+
   it('თამაშის studio ველი არსებულ სტუდიაზე მიუთითებს', () => {
     for (const g of games) if (g.data.studio) expect(ids.has(g.data.studio), `${g.file}: სტუდია არ არსებობს: ${g.data.studio}`).toBe(true);
   });

@@ -87,10 +87,19 @@ const studios = defineCollection({
       game: z.string().optional(),
     })).default([]),
     summary: z.string(),
+    summaryEn: z.string().optional(),
     // საიდან არის ინფორმაცია (სტუდიის საიტი, თვითონ სტუდიამ მოგვაწოდა…). გვერდზე ჩანს.
     source: z.string(),
+    sourceEn: z.string().optional(),
     added: z.coerce.date(),
   }),
 });
 
+// სტუდიის ინგლისური ვერსია (ეტაპი 4A). ერთი წესი ყველა სტუდიისთვის:
+// - summaryEn და sourceEn: იმავე ფაილის frontmatter-ში, summary-სა და source-ის გვერდით;
+// - ტექსტი (markdown, ---ის ქვემოთ), თუ ქართულ ფაილს აქვს: სარკისებურ ფაილში src/content/en/studios/<იგივე id>.md,
+//   frontmatter-ის გარეშე. ცალკე კოლექცია არ არის (ცარიელ საქაღალდეზე glob გაფრთხილებას წერს): სტუდიის გვერდი
+//   ფაილს import.meta.glob-ით კითხულობს (src/views/Studio.astro); studios-ის glob ამ საქაღალდეს ვერ ხედავს.
+// სქემაში ველები არასავალდებულოა (აკლია = ინგლისურ გვერდზე ქართული ორიგინალი lang="ka"-თი), მაგრამ
+// tests/data/data.test.js ყველას ითხოვს: ახალი სტუდია ინგლისური ველების გარეშე ტესტს ვერ გაივლის.
 export const collections = { news, games, studios };

@@ -137,6 +137,8 @@ Supabase-ის გარეშეც მუშაობს: რეგისტ�
 
 - **სტუდიის დამატება:** ფაილი `src/content/studios/`-ში (ნიმუში: `anti-gaming-studio.md`).
   `origin`: `georgian` ან `foreign` (უცხოური, საქართველოში გუნდით). `focus` არის თემების სია, რომლითაც იფილტრება.
+  ინგლისური ვერსია სავალდებულოა (`tests/data` ამოწმებს): `summaryEn` და `sourceEn` იმავე ფაილში, ხოლო თუ ფაილს
+  `---`-ის ქვემოთ ტექსტი აქვს, მისი თარგმანი `src/content/en/studios/<იგივე სახელი>.md`-ში (წესი: `src/content.config.ts`).
 - **ვაკანსიების წყარო:** `scripts/job-sources.json`
 
       { "studio": "studio-file-name", "type": "jsonld", "url": "https://studio.example/careers",

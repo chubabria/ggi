@@ -1,6 +1,7 @@
 ---
 // სტუდიის გვერდი. ორივე ენისთვის ერთი ფაილი: src/pages/studios/[slug].astro (ka) და src/pages/en/studios/[slug].astro (en).
-// სტუდიის აღწერა ინგლისურად ჯერ არ არის (ეტაპი 4: descriptionEn): ინგლისურ გვერდზე ქართული ორიგინალი ჩანს lang="ka"-თი.
+// ინგლისურ გვერდზე: აღწერა summaryEn-იდან, წყარო sourceEn-იდან, ტექსტი src/content/en/studios/<id>.md-დან
+// (წესი აღწერილია src/content.config.ts-ში). რაც აკლია, ქართული ორიგინალით ჩანს lang="ka"-თი.
 // თემა, ქალაქი, ქვეყანა და წყარო ითარგმნება (src/lib/studio-terms.js); სახელები, ვიდეოს სათაურები და არხები ორიგინალია.
 import { render } from 'astro:content';
 import Base from '../layouts/Base.astro';
@@ -13,7 +14,7 @@ import { initials } from '../lib/facets.js';
 import { studioTerm, sourceText } from '../lib/studio-terms.js';
 import { url } from '../lib/url.js';
 import { youtubeId } from '../lib/video.js';
-import { locale, linkTo, formatDay } from '../i18n/index.js';
+import { locale, linkTo, formatDay, localized } from '../i18n/index.js';
 
 const { studio, lang = 'ka' } = Astro.props;
 const loc = locale(lang);
@@ -24,7 +25,14 @@ const videoHref = (v) => (youtubeId(v.url) ? `${to('/videos/').href}#v-${youtube
 // ქართული ტექსტი ინგლისურ გვერდზე: ენის ნიშანი (ორიგინალი, მომხმარებლის ან სტუდიის ტექსტი).
 const geo = (s) => (!ka && /[Ⴀ-ჿ]/.test(String(s ?? '')) ? 'ka' : undefined);
 const s = studio.data;
-const { Content } = await render(studio);
+// ტექსტი: ინგლისურ გვერდზე სარკისებური ფაილი, თუ არის; თუ არა, ქართული (ცარიელი ტექსტი ენის ნიშანს არ იღებს).
+const EN_BODIES = import.meta.glob('../content/en/studios/*.md');
+const enBody = ka ? undefined : EN_BODIES[`../content/en/studios/${studio.id}.md`];
+const bodyEn = enBody ? (await enBody()).Content : null;
+const Content = bodyEn ?? (await render(studio)).Content;
+const bodyLang = !ka && !bodyEn && studio.body?.trim() ? 'ka' : undefined;
+const summary = localized(s, 'summary', lang);
+const summaryLang = geo(summary);
 const games = (await allGames()).filter((g) => g.data.studio === studio.id);
 const jobs = jobsOf(studio.id);
 const releasedCount = games.filter((g) => g.data.status === 'released').length;
@@ -47,9 +55,9 @@ const tiles = [
   [videoReviews.length, 'reviews', '#video-reviews', videoReviews.length > 0],
 ].filter((x) => x[3]).map(([n, key, href]) => [n, t(`studio.tile.${key}`, { n }), href]);
 const focus = s.focus.map((f) => ({ label: studioTerm('focus', f, loc), value: ka ? f : studioTerm('focus', f, loc) }));
-// ინგლისურ გვერდზე აღწერაში მხოლოდ ინგლისური წინადადებაა (ქართული აღწერა ჯერ არ არის თარგმნილი).
-const description = ka ? t(`studio.desc.${whose}`, { name: s.name, summary: s.summary }) : `${t(`studio.desc.${whose}`, { name: s.name, summary: '' }).trim()} ${kicker.join(' · ')}.`;
-const source = sourceText(s.source, loc);
+// საძიებო აღწერა: ამ ენის აღწერით; თუ ინგლისური აღწერა აკლია, ქართულის ნაცვლად სტუდიის ტიპი და ქალაქი.
+const description = !summaryLang ? t(`studio.desc.${whose}`, { name: s.name, summary }) : `${t(`studio.desc.${whose}`, { name: s.name, summary: '' }).trim()} ${kicker.join(' · ')}.`;
+const source = ka ? s.source : (s.sourceEn?.trim() || sourceText(s.source, loc));
 const own = t('studio.own').split('{link}');
 ---
 <Base lang={lang} i18n={['sub.', 'captcha.', 'otp.', 'fail.']} title={s.name} description={description} path={`/studios/${studio.id}/`}>
@@ -65,7 +73,7 @@ const own = t('studio.own').split('{link}');
     <div class="hero-text">
       <div class="small muted">{kicker.join(' · ')}</div>
       <h1 data-content>{s.name}</h1>
-      <p data-content={ka ? undefined : ''} lang={geo(s.summary)}>{s.summary}</p>
+      <p data-content={summaryLang && ''} lang={summaryLang}>{summary}</p>
       {focus.length > 0 && <p class="tags">{focus.map((f) => <a class="tag" {...to(`/studios/?focus=${encodeURIComponent(f.value)}`)}>{f.label}</a>)}</p>}
     </div>
     <div class="hero-links">
@@ -90,7 +98,7 @@ const own = t('studio.own').split('{link}');
     ))}
   </section>
 
-  <div class="prose" data-content={ka ? undefined : ''} lang={ka ? undefined : 'ka'}><Content /></div>
+  <div class="prose" data-content={bodyLang && ''} lang={bodyLang}><Content /></div>
 
   <section id="games">
     <div class="section-head left"><h2 class="gh">{t('studio.games')}</h2><span>{[t('studio.released', { n: releasedCount }), devCount > 0 && t('studio.inDev', { n: devCount })].filter(Boolean).join(' · ')}</span></div>

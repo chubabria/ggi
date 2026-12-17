@@ -109,7 +109,8 @@ A new language gets its own column here and its own dictionary file (`src/i18n/<
 
 News titles, summaries and bodies, studio descriptions, user posts and names are content, not UI. They stay in
 the original language and are marked `data-content` (Georgian text also `lang="ka"`) until they get English fields.
-Games already have `summaryEn`; news will get `titleEn` / `summaryEn`, studios an English summary.
+Games already have `summaryEn`; news will get `titleEn` / `summaryEn`. Studios (phase 4A) have `summaryEn` and `sourceEn`
+in their file and, if the Georgian file has body text, an English body in `src/content/en/studios/<id>.md`.
 Names inside attributes (`alt`, `title`, `<title>`) cannot carry a language mark; `tests/dist/i18n.test.js` allows the
 names and untranslated news titles from `src/content/` there, and nothing else.
 

@@ -394,6 +394,47 @@ describe('ეტაპი 3B: ფორმები და კაბინეტ
   });
 });
 
+// ეტაპი 4A: სტუდიის ტექსტი ინგლისურ გვერდზე ინგლისურია (summaryEn, sourceEn, src/content/en/studios/<id>.md) და
+// ენის ნიშანი აღარ აქვს; ქართულ გვერდზე ორიგინალი იგივე რჩება.
+describe('ეტაპი 4A: სტუდიები ინგლისურად', () => {
+  const dir = path.join(root, 'src/content/studios');
+  const enDir = path.join(root, 'src/content/en/studios');
+  const studios = fs.readdirSync(dir).filter((f) => f.endsWith('.md')).map((f) => ({
+    ...YAML.parse(fs.readFileSync(path.join(dir, f), 'utf8').replace(/\r\n/g, '\n').match(/^---\n([\s\S]*?)\n---/)[1]),
+    slug: f.replace(/\.md$/, ''),
+    mirror: fs.existsSync(path.join(enDir, f)),
+  }));
+  const hero = (h) => h.match(/<\/h1><p([^>]*)>([^<]*)<\/p>/);
+  const prose = (h) => h.match(/<div class="prose"([^>]*)>([\s\S]*?)<\/div>\s*<section id="games"/);
+  const srcLine = (h) => h.match(/<p class="small muted src"[^>]*>([\s\S]*?)<\/p>/)[1];
+
+  it('ყველა სტუდიას ინგლისური გვერდი აქვს', () => {
+    expect(studios.length).toBeGreaterThan(40);
+    for (const s of studios) expect(html(`en/studios/${s.slug}/index.html`), s.slug).toBeTruthy();
+  });
+
+  it.each(studios.map((s) => [s.slug, s]))('%s: აღწერა, ტექსტი და წყარო ინგლისურად, lang="ka"-ს გარეშე', (slug, s) => {
+    const page = html(`en/studios/${slug}/index.html`);
+    const [, attrsP, text] = hero(page);
+    expect(text).toBe(esc(s.summaryEn));
+    expect(attrsP).not.toMatch(/lang=|data-content/);
+    expect(attr(tagsOf(page, 'meta').find((t) => attr(t, 'name') === 'description'), 'content')).toContain(s.summaryEn.replace(/&/g, '&amp;'));
+    const [, attrsBody, body] = prose(page);
+    expect(attrsBody).not.toMatch(/lang=|data-content/);
+    if (s.mirror) expect(body).not.toMatch(GEO);
+    expect(srcLine(page)).toContain(`Source: ${esc(s.sourceEn)}.`);
+    expect(srcLine(page)).not.toContain('lang="ka"');
+    // ქართული გვერდი: ორიგინალი.
+    const kaPage = html(`studios/${slug}/index.html`);
+    expect(hero(kaPage)[2]).toBe(esc(s.summary));
+    expect(srcLine(kaPage)).toContain(esc(s.source));
+  });
+
+  it('/en/studios/: სტუდიის ბარათებზე ქართული ტექსტი მონიშნული არ არის (მხოლოდ სახელები)', () => {
+    expect(html('en/studios/index.html')).not.toMatch(/\slang="ka"[^>]*>(?!KA<)/);
+  });
+});
+
 describe('საიტის რუკა და მონაცემი', () => {
   it('sitemap-ში /en/ არის და ორივე ვერსიას alternate ბმულები აქვს', () => {
     const maps = fs.readdirSync(dist).filter((f) => /^sitemap-\d+\.xml$/.test(f)).map((f) => fs.readFileSync(path.join(dist, f), 'utf8')).join('');
