@@ -2,6 +2,8 @@
 title: "Exodus-ის ავტორები BioWare-ის დახურვაზე: „ეს შესაძლებლობაა“"
 date: 2026-12-12T18:00:30.000Z
 summary: "Archetype-ის თანადამფუძნებელი Chad Robertson ამბობს, რომ BioWare-ის დახურვა სამწუხაროა, მაგრამ Exodus-ით სტუდია ინდუსტრიაში ადგილის დამკვიდრებას ცდილობს."
+titleEn: "Exodus developers on BioWare's closure: \"It's an opportunity\""
+summaryEn: "Archetype co-founder Chad Robertson says BioWare's closure is sad, but with Exodus the studio is trying to make its mark in the industry."
 tags: ["Archetype","Exodus","BioWare"]
 topic: "world"
 ai: true

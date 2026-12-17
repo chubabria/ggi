@@ -2,6 +2,8 @@
 title: "FromSoftware-მა Armored Core: Prisoner's Vigil გამოაცხადა"
 date: 2026-12-11T03:36:13.000Z
 summary: "The Game Awards-ზე FromSoftware-მა Armored Core 6-ის გაგრძელება წარადგინა: თამაში 2027 წელს გამოვა და სერიაში პირველად co-op რეჟიმი ექნება."
+titleEn: "FromSoftware announces Armored Core: Prisoner's Vigil"
+summaryEn: "At The Game Awards, FromSoftware revealed the follow-up to Armored Core 6: it launches in 2027 and is the first in the series with co-op."
 tags: ["FromSoftware","Armored Core","The Game Awards"]
 topic: "world"
 ai: true

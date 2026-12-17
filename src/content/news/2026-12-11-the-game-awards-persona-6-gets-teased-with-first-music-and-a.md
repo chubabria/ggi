@@ -2,6 +2,8 @@
 title: "The Game Awards-ზე Persona 6-ის მუსიკა და მთავარი გმირი აჩვენეს"
 date: 2026-12-11T03:47:22.000Z
 summary: "Persona-ს მუსიკის საორკესტრო შესრულების დროს Persona 6-ის მოკლე ტიზერი აჩვენეს."
+titleEn: "Persona 6's music and protagonist teased at The Game Awards"
+summaryEn: "A short Persona 6 teaser was shown during an orchestral performance of Persona music."
 tags: ["Persona 6","The Game Awards"]
 topic: "world"
 ai: true

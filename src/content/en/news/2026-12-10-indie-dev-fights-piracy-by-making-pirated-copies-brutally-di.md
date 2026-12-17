@@ -1,0 +1,5 @@
+Independent developer AeKay has found an unusual answer to piracy in his first game, The Fight for Beardlandia. When the game detects an illegal copy, it automatically switches on a "Pirate Mode" with a pirate-themed interface, the developer wrote on Reddit.
+
+In this mode every enemy becomes a pirate and drops no gold when defeated, and each successful enemy hit takes 1% of the player's gold, which comes back if the battle is won and is lost if it is not. The mode does not lock the game: a message invites players to buy the $10 game if they like it, or to support the developer in other ways. AeKay says the aim is not to stop piracy but to make the free version harder and more fun, and that people who pirate the game would not have bought it anyway.
+
+The Fight for Beardlandia is a roguelike auto-battler that launched in Early Access on Steam on 5 December. For buyers, Pirate Mode unlocks as a difficulty option after the first successful run, and launching from Steam unlocks the "Legally Acquired" achievement.

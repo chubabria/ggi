@@ -2,6 +2,8 @@
 title: "BioShock Memento Mori-ს ტრეილერი განზრახ იყო ბუნდოვანი"
 date: 2026-12-11T18:25:36.000Z
 summary: "Rod Fergusson-ის თქმით, Memento Mori-ს ტრეილერი მსჯელობის გამოსაწვევად შეიქმნა და არა კითხვებზე პასუხის გასაცემად."
+titleEn: "The BioShock Memento Mori trailer was meant to be vague"
+summaryEn: "According to Rod Fergusson, the Memento Mori trailer was made to spark discussion, not to answer questions."
 tags: ["BioShock","2K"]
 topic: "world"
 ai: true

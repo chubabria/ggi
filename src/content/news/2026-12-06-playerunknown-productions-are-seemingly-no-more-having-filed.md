@@ -2,6 +2,8 @@
 title: "PlayerUnknown Productions-მა, როგორც ჩანს, გაკოტრება გამოაცხადა"
 date: 2026-12-06T18:53:00.000Z
 summary: "ნიდერლანდების სახელმწიფო დოკუმენტის მიხედვით, Prologue: Go Wayback-ის სტუდია 18 აგვისტოს გაკოტრებულად გამოცხადდა; საჯარო განცხადება არ გაკეთებულა."
+titleEn: "PlayerUnknown Productions has apparently been declared bankrupt"
+summaryEn: "According to a Dutch government record, the studio behind Prologue: Go Wayback was declared bankrupt on 18 August; there has been no public announcement."
 tags: ["PlayerUnknown Productions","Prologue: Go Wayback","გაკოტრება"]
 topic: "world"
 ai: true

@@ -2,6 +2,8 @@
 title: "South of Midnight-ის მიხედვით სერიალს გადაიღებენ ობამების კომპანიის მონაწილეობით"
 date: 2026-12-09T10:52:00.000Z
 summary: "Compulsion Games სერიალზე Higher Ground-თან და Undisputed Cinema-სთან თანამშრომლობს; აღმასრულებელი პროდიუსერები Gina Prince-Bythewood და Greg Rucka არიან."
+titleEn: "South of Midnight is getting a TV series with the Obamas' company on board"
+summaryEn: "Compulsion Games is working on the series with Higher Ground and Undisputed Cinema; Gina Prince-Bythewood and Greg Rucka are executive producers."
 tags: ["South of Midnight","Compulsion Games","სერიალი"]
 topic: "world"
 ai: true

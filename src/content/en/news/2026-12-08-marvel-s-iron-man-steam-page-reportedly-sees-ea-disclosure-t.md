@@ -1,0 +1,5 @@
+A notice about the possible use of generative AI reportedly disappeared briefly from the Steam page of Motive Studio's Marvel's Iron Man and then returned unchanged. Kotaku and Eurogamer reported the change, and the game's update history on SteamDB appears to confirm it.
+
+The notice says generative AI may have been used to create pre-rendered or live-generated content, and that such content is the result of a human-led creative process. An EA representative told Rock Paper Shotgun that it is the company's standard AI disclosure for Steam and is already back on the page. Last week Marvel's Iron Man was given a 2027 release window.
+
+The same text appears on the pages for EA Sports FC 27 and Madden NFL 27, suggesting it is company-wide. Some other EA games have more specific notices, such as EA Sports College Football 27 (more realistic plays by computer-controlled teams) and the 30th anniversary edition of Wing Commander 4: The Price of Freedom (higher resolution and frame rate for video footage). EA is reportedly betting heavily on generative AI to cut costs after this year's acquisition.
