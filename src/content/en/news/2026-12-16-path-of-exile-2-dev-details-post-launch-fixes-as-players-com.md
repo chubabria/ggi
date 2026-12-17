@@ -1,0 +1,5 @@
+Path of Exile 2 reached 1.0 earlier this month. According to SteamDB, it hit a new peak of 682,000 concurrent players over the weekend, with only Dota 2 and Counter-Strike 2 ahead of it in daily active users. Grinding Gear has already set out a list of things it wants to fix.
+
+Most of them concern the Conquerors of Wraeclast endgame mode, built around army recruitment, tactical battles and sieges, which players have reported as too hard. In a blog post the studio said that quite a few things in the endgame did not get enough balance attention before launch. The cost of buying and upgrading units has been halved, tougher troop variants have been added, and vampires in the enemy army no longer grow stronger the more of them are on the battlefield. Maps that missed the 1.0 launch because of what the studio calls significant problems are also being added.
+
+Outside the endgame, the new Shadow class has been buffed against multiple targets, and the Duelist's Cyclone ability deals more damage and channels faster. Further Duelist adjustments are planned but have not yet been fully investigated. The changes are due over the coming days.
