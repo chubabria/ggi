@@ -23,7 +23,21 @@ const news = defineCollection({
     gameUrl: z.string().url().startsWith('https://store.steampowered.com/app/').optional(),
     // draft: true საიტზე არ ჩანს (ჯერ არ არის გამოსაქვეყნებლად მზად).
     draft: z.boolean().default(false),
+    // ინგლისური ვერსია (/en/news/…): სათაური და შეჯამება აქვე, ტექსტი სარკისებრ ფაილში (newsEn, ქვემოთ).
+    titleEn: z.string().optional(),
+    summaryEn: z.string().optional(),
   }),
+});
+
+// სიახლის ინგლისური ტექსტი. ერთი წესი ყველა თარგმნილი შიგთავსისთვის:
+//   - მოკლე ველები (სათაური, შეჯამება) იმავე ფაილის frontmatter-შია სუფიქსით: titleEn, summaryEn (localized() კითხულობს);
+//   - ტექსტი (Markdown) სარკისებრ ფაილშია src/content/en/<კოლექცია>/<იგივე id>.md, frontmatter-ის გარეშე.
+// ამ ფაილებს ცალკე კოლექცია კითხულობს: news-ის glob (base: src/content/news) მათ ვერ ხედავს, ამიტომ სიახლეების სია,
+// ციფრები, sitemap და /news/slides.json ორჯერ არ ითვლის. ინგლისურ გვერდზე ფაილი თუ აკლია, ჩანს ქართული ტექსტი
+// lang="ka"-თი (გვერდი არ ტყდება); tests/data ასეთ ამბავს მაინც შეცდომად თვლის.
+const newsEn = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/content/en/news' }),
+  schema: z.object({}).strict(),
 });
 
 const games = defineCollection({
@@ -93,4 +107,4 @@ const studios = defineCollection({
   }),
 });
 
-export const collections = { news, games, studios };
+export const collections = { news, newsEn, games, studios };

@@ -66,12 +66,15 @@ const yaml = (s) => JSON.stringify(String(s)); // JSON სტრიქონი 
 export const draftFileName = (item) => `${item.date.toISOString().slice(0, 10)}-${slugify(item.title)}.md`;
 
 // დრაფტის ფაილის შიგთავსი. ყოველთვის draft: true და ai: true: გამოქვეყნებას ადამიანი წყვეტს.
+// ინგლისური სათაური და შეჯამება (titleEn, summaryEn) აქვეა, ინგლისური ტექსტი ცალკე ფაილშია (englishBody).
 export function draftMarkdown(item, d) {
   return [
     '---',
     `title: ${yaml(d.title)}`,
     `date: ${item.date.toISOString()}`,
     `summary: ${yaml(d.summary)}`,
+    ...(d.titleEn ? [`titleEn: ${yaml(d.titleEn)}`] : []),
+    ...(d.summaryEn ? [`summaryEn: ${yaml(d.summaryEn)}`] : []),
     `tags: ${JSON.stringify(d.tags.slice(0, 3))}`,
     'ai: true',
     `sourceName: ${yaml(item.source)}`,
@@ -83,3 +86,7 @@ export function draftMarkdown(item, d) {
     '',
   ].join('\n');
 }
+
+// ინგლისური ტექსტის ფაილი (src/content/en/news/<იგივე სახელი>): მხოლოდ Markdown ტექსტი, frontmatter-ის გარეშე
+// (სათაური და შეჯამება ქართულ ფაილშია, titleEn / summaryEn). null, თუ ინგლისური ტექსტი არ არის.
+export const englishBody = (d) => (typeof d?.bodyEn === 'string' && d.bodyEn.trim() ? `${d.bodyEn.trim()}\n` : null);

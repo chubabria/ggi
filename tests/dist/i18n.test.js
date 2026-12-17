@@ -43,6 +43,13 @@ const kaOnly = all.map((p) => p.rel).filter((rel) => !rel.startsWith('en/') && r
 const frontmatter = (dir) => fs.readdirSync(path.join(root, dir)).filter((x) => x.endsWith('.md'))
   .map((f) => YAML.parse(fs.readFileSync(path.join(root, dir, f), 'utf8').replace(/\r\n/g, '\n').match(/^---\n([\s\S]*?)\n---/)[1]));
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+// სიახლეები, რომლებსაც ინგლისური ვერსია აქვს: titleEn / summaryEn და ტექსტი src/content/en/news/<id>.md-ში.
+const newsEn = fs.readdirSync(path.join(root, 'src/content/news')).filter((f) => f.endsWith('.md')).map((f) => {
+  const raw = fs.readFileSync(path.join(root, 'src/content/news', f), 'utf8').replace(/\r\n/g, '\n');
+  const fm = YAML.parse(raw.match(/^---\n([\s\S]*?)\n---/)[1]);
+  const enFile = path.join(root, 'src/content/en/news', f);
+  return { id: f.replace(/\.md$/, ''), ...fm, kaBody: raw.replace(/^---\n[\s\S]*?\n---\n/, '').trim(), enBody: fs.existsSync(enFile) ? fs.readFileSync(enFile, 'utf8').trim() : null };
+}).filter((n) => !n.draft && n.titleEn && n.enBody);
 // ატრიბუტებსა და <title>-ში ენის ნიშანს ვერ დავსვამთ, ამიტომ იქ ქართულად დარჩენილი საკუთარი სახელები
 // (თამაში, დეველოპერი, სტუდია) და ჯერ უთარგმნელი სიახლის სათაური ცალკე სიითაა დაშვებული.
 const CONTENT = [...new Set([
@@ -413,6 +420,14 @@ describe('საიტის რუკა და მონაცემი', () =
     }
   });
 
+  it('სლაიდების მასალაში სიახლის ინგლისური სათაური და შეჯამებაა (titleEn, summaryEn)', () => {
+    const data = JSON.parse(fs.readFileSync(path.join(dist, 'news', 'slides.json'), 'utf8'));
+    for (const n of newsEn) {
+      expect(data.news[n.id].titleEn, n.id).toBe(n.titleEn);
+      expect(data.news[n.id].summaryEn, n.id).toBe(n.summaryEn);
+    }
+  });
+
   it('ინგლისური მთავარი: ციფრები ქართულს ემთხვევა, ამბები და თამაშები იგივეა', () => {
     const ka = html('index.html');
     const enHtml = html('en/index.html');
@@ -425,5 +440,61 @@ describe('საიტის რუკა და მონაცემი', () =
     expect(enHtml.match(/data-store-rating[^>]*>(?:<i[^>]*><\/i>)?Steam: \d+% positive · [\d,]+ reviews?/g)).toHaveLength(4);
     expect(enHtml).toMatch(/<h1[^>]*>Built in <em[^>]*>Georgia<\/em>\./);
     expect(enHtml).not.toContain('<!--');
+  });
+});
+
+// ეტაპი 4B: სიახლეები ინგლისურად. სათაური, შეჯამება და ტექსტი ინგლისურია და lang="ka" აღარ აქვს; ქართული გვერდი უცვლელია.
+describe('სიახლეები ინგლისურად', () => {
+  const GEO_KA = /[Ⴀ-ჿ]/;
+  const escAttr = (x) => x.replace(/&/g, '&amp;').replace(/"/g, '&quot;'); // ატრიბუტში აპოსტროფი არ იცვლება
+  const bodyOf = (h) => h.match(/<div class="body"[^>]*>([\s\S]*?)<\/div>/);
+  // ტექსტის პირველი სიტყვები (Markdown-ის ნიშნებისა და ბრჭყალების გარეშე: smartypants მათ ცვლის).
+  const opening = (md) => (md.replace(/^[-*\s]+/, '').replace(/\*\*/g, '').match(/^[A-Za-z0-9 ,]+/)?.[0] ?? '').trim();
+
+  it('სიახლეების უმეტესობას ინგლისური ვერსია აქვს', () => expect(newsEn.length).toBeGreaterThan(30));
+
+  it.each(newsEn.map((n) => [n.id, n]))('/en/news/%s/', (id, n) => {
+    const h = html(`en/news/${id}/index.html`);
+    expect(h, id).toBeTruthy();
+    const h1 = h.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/);
+    expect(h1[0]).not.toMatch(/\slang=|data-content/);
+    expect(h1[1]).toBe(esc(n.titleEn));
+    expect(h).toMatch(new RegExp(`<p class="deck"(?![^>]*lang=)[^>]*>${esc(n.summaryEn).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}</p>`));
+    const body = bodyOf(h);
+    expect(body[0]).not.toMatch(/^<div class="body"[^>]*\slang=/);
+    expect(body[1]).not.toMatch(GEO_KA);
+    const first = opening(n.enBody);
+    if (first.length >= 20) expect(body[1]).toContain(first);
+    // ქართული ტექსტი და სათაური ინგლისურ გვერდზე აღარ ჩანს.
+    expect(h).not.toContain(esc(n.title));
+    expect(h).toContain(`<meta name="description" content="${escAttr(n.summaryEn)}"`);
+    expect(h).toContain(`<meta property="og:title" content="${escAttr(n.titleEn)}`);
+    expect(h).toContain(`<title>${esc(n.titleEn)}`);
+  });
+
+  it('ქართული ამბის გვერდი უცვლელია: ქართული სათაური და ტექსტი, ინგლისურის გარეშე', () => {
+    for (const n of newsEn) {
+      const h = html(`news/${n.id}/index.html`);
+      expect(h.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/)[1], n.id).toBe(esc(n.title));
+      expect(bodyOf(h)[1], n.id).toMatch(GEO_KA);
+      expect(h, n.id).not.toContain(esc(n.titleEn));
+    }
+  });
+
+  it('/en/news/ და ინგლისური მთავარი: სათაურები და შეჯამებები ინგლისურია, lang="ka"-ს გარეშე', () => {
+    const list = html('en/news/index.html');
+    for (const n of newsEn) expect(list, n.id).toContain(esc(n.titleEn));
+    expect(list).not.toMatch(/class="(ttl|nrow-sum|nlead-sum|ngeo-sum)"[^>]*lang="ka"/);
+    expect(list).not.toContain(en['news.langNote']);
+    const home = html('en/index.html');
+    expect(home).not.toMatch(/class="(ttl|sum)"[^>]*lang="ka"/);
+    expect(home.match(/<a class="hrow"/g)?.length).toBeGreaterThan(0);
+  });
+
+  it('ინგლისური ტექსტის ფაილები ცალკე გვერდად ან ამბად არ ჩნდება (სია და ციფრები ორჯერ არ ითვლის)', () => {
+    const ka = fs.readdirSync(path.join(root, 'src/content/news')).filter((f) => f.endsWith('.md')).length;
+    const pagesKa = all.filter((p) => /^news\/[^/]+\/index\.html$/.test(p.rel)).length;
+    expect(pagesKa).toBeLessThanOrEqual(ka);
+    expect(all.some((p) => p.rel.startsWith('en/news/en/') || p.rel.startsWith('news/en/'))).toBe(false);
   });
 });

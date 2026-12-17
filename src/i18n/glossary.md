@@ -107,9 +107,15 @@ A new language gets its own column here and its own dictionary file (`src/i18n/<
 
 ## Not translated yet (phases 1–2A)
 
-News titles, summaries and bodies, studio descriptions, user posts and names are content, not UI. They stay in
-the original language and are marked `data-content` (Georgian text also `lang="ka"`) until they get English fields.
-Games already have `summaryEn`; news will get `titleEn` / `summaryEn`, studios an English summary.
+Studio descriptions, user posts and names are content, not UI. They stay in the original language and are marked
+`data-content` (Georgian text also `lang="ka"`) until they get English fields. Games have `summaryEn`.
+
+News (phase 4B) is translated: `titleEn` / `summaryEn` in the post's frontmatter, the English text in
+`src/content/en/news/<same id>.md` (collection `newsEn`, see `src/content.config.ts`). World, release and piracy stories
+(AI rewrites of English sources) get a short English article of 2–3 paragraphs plus the link to the source; GGI's own
+Georgian stories are translated in full. A post without English still builds and shows the Georgian original with
+`lang="ka"`, but `tests/data` fails for it. The news bots (`scripts/fetch-news.mjs`, `news-candidates.mjs`,
+`watch-catalog.mjs`) write both languages.
 Names inside attributes (`alt`, `title`, `<title>`) cannot carry a language mark; `tests/dist/i18n.test.js` allows the
 names and untranslated news titles from `src/content/` there, and nothing else.
 

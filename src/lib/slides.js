@@ -49,7 +49,7 @@ export function slideView(row, { catalog = null, urls, supabaseUrl = '', today =
   if (kind === 'news') {
     const n = own(catalog?.news, ref);
     if (!n || !str(n.title)) return null;
-    // სიახლის თარგმანი (titleEn, summaryEn) ეტაპი 4-ში ემატება; მანამდე ორიგინალი ჩანს.
+    // სიახლის თარგმანი: titleEn, summaryEn (/news/slides.json); თუ აკლია, ორიგინალი ჩანს.
     return { ...base, meta: day(n.date), title: str(localized(n, 'title', lang)), text: clip(localized(n, 'summary', lang)), buttons: [{ label: t('slide.read'), href: `${urls.news}${ref}/` }] };
   }
   if (kind === 'game') {
