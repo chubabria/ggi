@@ -2,6 +2,8 @@
 title: "ბრიტანეთის მთავრობა ინდუსტრიას loot box-ებზე დაცვის გამკაცრებას სთხოვს"
 date: 2026-12-04T15:12:20.000Z
 summary: "კვლევის მიხედვით, ბრიტანეთში ბავშვების 45%-ს loot box-ებში ნამდვილი ფული დაუხარჯავს; DCMS-მა დაცვის გასაძლიერებლად ოთხპუნქტიანი გეგმა გამოაქვეყნა."
+titleEn: "UK government asks the games industry to tighten loot box safeguards"
+summaryEn: "Research shows 45% of children in the UK have spent real money on loot boxes; DCMS has published a four-point plan to strengthen protections."
 tags: ["loot box","დიდი ბრიტანეთი","რეგულაცია"]
 topic: "world"
 ai: true

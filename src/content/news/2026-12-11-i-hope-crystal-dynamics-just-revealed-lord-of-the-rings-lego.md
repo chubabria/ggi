@@ -2,6 +2,8 @@
 title: "Crystal Dynamics-მა The Lord of the Rings: Legolas გამოაცხადა"
 date: 2026-12-11T12:30:00.000Z
 summary: "Crystal Dynamics Legolas-ზე თამაშს აკეთებს; ტიზერის მიხედვით, ეს მესამე პირიდან სათამაშო წარმოშობის ისტორია იქნება."
+titleEn: "Crystal Dynamics announces The Lord of the Rings: Legolas"
+summaryEn: "Crystal Dynamics is making a game about Legolas; judging by the teaser, it will be a third-person origin story."
 tags: ["Crystal Dynamics","The Lord of the Rings","Legolas"]
 topic: "world"
 ai: true

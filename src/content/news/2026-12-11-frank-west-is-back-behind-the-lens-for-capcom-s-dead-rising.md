@@ -2,6 +2,8 @@
 title: "Capcom-მა Dead Rising: Wreckoning გამოაცხადა, მთავარ როლში Frank West ბრუნდება"
 date: 2026-12-11T15:00:00.000Z
 summary: "The Game Awards-ზე Capcom-მა Dead Rising: Wreckoning აჩვენა, სადაც ფოტოჟურნალისტი Frank West კინოგადასაღებ მოედანზე ზომბებს ებრძვის."
+titleEn: "Capcom announces Dead Rising: Wreckoning, with Frank West back in the lead"
+summaryEn: "At The Game Awards, Capcom showed Dead Rising: Wreckoning, in which photojournalist Frank West fights zombies on a film set."
 tags: ["Dead Rising","Capcom"]
 topic: "world"
 ai: true

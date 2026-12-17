@@ -2,6 +2,8 @@
 title: "BioShock-ის რიმეიკი Rapture-ს ისე აჩვენებს, როგორც ორიგინალი ვერ შეძლო"
 date: 2026-12-11T22:48:52.000Z
 summary: "Certain Affinity-ის არტ-დირექტორის თქმით, BioShock-ის რიმეიკში ქალაქი სრულად განხორციელდება; თამაში 2028 წლის დასაწყისში გამოვა."
+titleEn: "The BioShock remake will show Rapture in a way the original could not"
+summaryEn: "According to Certain Affinity's art director, the BioShock remake will fully realise the city; the game launches in early 2028."
 tags: ["BioShock","2K","The Game Awards"]
 topic: "world"
 ai: true

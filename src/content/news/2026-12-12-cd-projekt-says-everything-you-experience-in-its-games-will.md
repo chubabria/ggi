@@ -2,6 +2,8 @@
 title: "CD Projekt: თამაშების შინაარსს ისევ ადამიანები შექმნიან"
 date: 2026-12-12T20:41:42.000Z
 summary: "CD Projekt Red-ის ფინანსური დირექტორის თქმით, სტუდია AI-ზე დაფუძნებულ ხელსაწყოებზე მუშაობს, მაგრამ სიუჟეტს, გრაფიკას და მუსიკას ადამიანები ქმნიან."
+titleEn: "CD Projekt: people will still create the content of its games"
+summaryEn: "CD Projekt Red's CFO says the studio is working on AI-based tools, but the story, art and music are made by people."
 tags: ["CD Projekt Red","AI"]
 topic: "world"
 ai: true

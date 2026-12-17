@@ -2,6 +2,8 @@
 title: "Sony-მ გამომცემლებს PlayStation-ის დისკების შეკვეთის ბოლო ვადა დაუწესა"
 date: 2026-12-09T14:20:20.000Z
 summary: "ახალი PlayStation-თამაშების დისკების შეკვეთა 2027 წლის 1 დეკემბრამდე შეიძლება; Sony ფიზიკური წარმოების შეწყვეტას 2028 წლის იანვრისთვის გეგმავს."
+titleEn: "Sony sets a deadline for publishers to order PlayStation discs"
+summaryEn: "Discs for new PlayStation games can be ordered until 1 December 2027; Sony plans to end physical production by January 2028."
 tags: ["Sony","PlayStation","ფიზიკური გამოცემები"]
 topic: "world"
 ai: true

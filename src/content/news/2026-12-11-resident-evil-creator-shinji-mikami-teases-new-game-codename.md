@@ -2,6 +2,8 @@
 title: "Shinji Mikami-ს სტუდია UNBOUND-მა Project Sanguis აჩვენა"
 date: 2026-12-11T02:05:02.000Z
 summary: "Resident Evil-ის შემქმნელის ახალი სტუდიის თამაში Project Sanguis-ს სამხრეთკორეული Shift Up გამოსცემს."
+titleEn: "Shinji Mikami's studio UNBOUND shows Project Sanguis"
+summaryEn: "The first game from the Resident Evil creator's new studio, Project Sanguis, will be published by South Korea's Shift Up."
 tags: ["Shinji Mikami","UNBOUND","Shift Up"]
 topic: "world"
 ai: true

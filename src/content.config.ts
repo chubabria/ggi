@@ -23,7 +23,21 @@ const news = defineCollection({
     gameUrl: z.string().url().startsWith('https://store.steampowered.com/app/').optional(),
     // draft: true საიტზე არ ჩანს (ჯერ არ არის გამოსაქვეყნებლად მზად).
     draft: z.boolean().default(false),
+    // ინგლისური ვერსია (/en/news/…): სათაური და შეჯამება აქვე, ტექსტი სარკისებრ ფაილში (newsEn, ქვემოთ).
+    titleEn: z.string().optional(),
+    summaryEn: z.string().optional(),
   }),
+});
+
+// სიახლის ინგლისური ტექსტი. ერთი წესი ყველა თარგმნილი შიგთავსისთვის:
+//   - მოკლე ველები (სათაური, შეჯამება) იმავე ფაილის frontmatter-შია სუფიქსით: titleEn, summaryEn (localized() კითხულობს);
+//   - ტექსტი (Markdown) სარკისებრ ფაილშია src/content/en/<კოლექცია>/<იგივე id>.md, frontmatter-ის გარეშე.
+// ამ ფაილებს ცალკე კოლექცია კითხულობს: news-ის glob (base: src/content/news) მათ ვერ ხედავს, ამიტომ სიახლეების სია,
+// ციფრები, sitemap და /news/slides.json ორჯერ არ ითვლის. ინგლისურ გვერდზე ფაილი თუ აკლია, ჩანს ქართული ტექსტი
+// lang="ka"-თი (გვერდი არ ტყდება); tests/data ასეთ ამბავს მაინც შეცდომად თვლის.
+const newsEn = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/content/en/news' }),
+  schema: z.object({}).strict(),
 });
 
 const games = defineCollection({
@@ -87,10 +101,19 @@ const studios = defineCollection({
       game: z.string().optional(),
     })).default([]),
     summary: z.string(),
+    summaryEn: z.string().optional(),
     // საიდან არის ინფორმაცია (სტუდიის საიტი, თვითონ სტუდიამ მოგვაწოდა…). გვერდზე ჩანს.
     source: z.string(),
+    sourceEn: z.string().optional(),
     added: z.coerce.date(),
   }),
 });
 
-export const collections = { news, games, studios };
+// სტუდიის ინგლისური ვერსია (ეტაპი 4A). ერთი წესი ყველა სტუდიისთვის:
+// - summaryEn და sourceEn: იმავე ფაილის frontmatter-ში, summary-სა და source-ის გვერდით;
+// - ტექსტი (markdown, ---ის ქვემოთ), თუ ქართულ ფაილს აქვს: სარკისებურ ფაილში src/content/en/studios/<იგივე id>.md,
+//   frontmatter-ის გარეშე. ცალკე კოლექცია არ არის (ცარიელ საქაღალდეზე glob გაფრთხილებას წერს): სტუდიის გვერდი
+//   ფაილს import.meta.glob-ით კითხულობს (src/views/Studio.astro); studios-ის glob ამ საქაღალდეს ვერ ხედავს.
+// სქემაში ველები არასავალდებულოა (აკლია = ინგლისურ გვერდზე ქართული ორიგინალი lang="ka"-თი), მაგრამ
+// tests/data/data.test.js ყველას ითხოვს: ახალი სტუდია ინგლისური ველების გარეშე ტესტს ვერ გაივლის.
+export const collections = { news, newsEn, games, studios };

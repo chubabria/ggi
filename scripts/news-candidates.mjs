@@ -4,16 +4,18 @@
 //   node scripts/news-candidates.mjs scan         კითხულობს წყაროებს და წერს agents/news/findings.json-ს
 //   node scripts/news-candidates.mjs check        ამოწმებს აგენტის ტექსტებს (agents/news/texts/)
 //   node scripts/news-candidates.mjs for-review   ამბავი + ტექსტი + კითხვები გადამმოწმებლისთვის
-//   node scripts/news-candidates.mjs apply        წერს src/content/news/-ში მხოლოდ იმას, რასაც დადებითი რევიუ აქვს
+//   node scripts/news-candidates.mjs apply        წერს src/content/news/-ში (და ინგლისურ ტექსტს src/content/en/news/-ში)
+//                                                მხოლოდ იმას, რასაც დადებითი რევიუ აქვს
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseFeed, feedImages } from './lib/feed.mjs';
-import { topicOf, pick, RELEASES_URL, releaseAppIds, releaseFinding, checkNewsText, newsFileName, pickReadable, newsMarkdown, ogImage, safeImage, withImage, withoutImage, articleText, STORE_SEARCH, storeMatch, newsId } from './lib/news.mjs';
+import { topicOf, pick, RELEASES_URL, releaseAppIds, releaseFinding, checkNewsText, newsFileName, pickReadable, newsMarkdown, englishBody, ogImage, safeImage, withImage, withoutImage, articleText, STORE_SEARCH, storeMatch, newsId } from './lib/news.mjs';
 import { QUESTIONS, fingerprint, reviewProblems } from './lib/review.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const NEWS = path.join(root, 'src/content/news');
+const NEWS_EN = path.join(root, 'src/content/en/news'); // ინგლისური ტექსტი, იგივე ფაილის სახელით
 const BOX = path.join(root, 'agents/news');
 const FINDINGS = path.join(BOX, 'findings.json');
 const SEEN = path.join(BOX, 'seen.json');
@@ -209,6 +211,8 @@ if (cmd === 'images') {
     // replaces: უკვე გამოქვეყნებული მოკლე ამბავი, რომელიც თავიდან იწერება (refresh): ფაილი იგივე რჩება.
     const file = it.replaces ?? newsFileName(it, taken); taken.add(file);
     fs.writeFileSync(path.join(NEWS, file), newsMarkdown({ ...it, gameLink: await gameLink(text.game) }, text));
+    fs.mkdirSync(NEWS_EN, { recursive: true });
+    fs.writeFileSync(path.join(NEWS_EN, file), englishBody(text));
     console.log(`✓ ${it.id} → src/content/news/${file} [${it.topic}]`);
     if (it.topic !== 'release' && !it.replaces) titles.push(it.title);
     mark(); done++;

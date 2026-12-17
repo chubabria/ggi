@@ -47,7 +47,8 @@ describe('განცხადებები', () => {
 describe('ქართული ტექსტის შემოწმება', () => {
   const game = { kind: 'game', facts: steamGame(details(), '10') };
   const news = { kind: 'news', game: 'Kolkhi Quest', title: 'Demo out on 12 December', text: 'The demo has 3 levels.', date: '2026-12-08T10:00:00.000Z', url: 'https://store.steampowered.com/news/app/10/view/1' };
-  const ka = { title: 'Kolkhi Quest-ის დემო 12 დეკემბერს გამოდის', summary: 'დემოში 3 დონეა.', body: 'დეველოპერმა გამოაცხადა, რომ დემო 12 დეკემბერს გამოვა. მასში 3 დონეა.', tags: ['Kolkhi Quest'] };
+  const ka = { title: 'Kolkhi Quest-ის დემო 12 დეკემბერს გამოდის', summary: 'დემოში 3 დონეა.', body: 'დეველოპერმა გამოაცხადა, რომ დემო 12 დეკემბერს გამოვა. მასში 3 დონეა.', tags: ['Kolkhi Quest'],
+    titleEn: 'Kolkhi Quest demo out on 12 December', summaryEn: 'The demo has 3 levels.', bodyEn: 'The developer announced that the demo comes out on 12 December. It has 3 levels.' };
   it('სწორი ტექსტები გადის', () => {
     expect(checkText(game, { summary: 'სათავგადასავლო თამაში 3 კუნძულზე.' })).toEqual([]);
     expect(checkText(news, ka)).toEqual([]);
@@ -66,6 +67,13 @@ describe('ქართული ტექსტის შემოწმებ�
     expect(checkText(game, { skip: true, reason: 'x' }).join()).toMatch(/თამაშს ვერ გამოტოვებ/);
     expect(checkText(game, { summary: 'სათავგადასავლო თამაში 🌟' }).join()).toMatch(/სმაილი/);
   });
+  it('სიახლეს ინგლისური ვერსიაც სჭირდება; თამაშის აღწერას არა', () => {
+    expect(checkText(news, { ...ka, bodyEn: undefined }).join()).toMatch(/bodyEn აკლია/);
+    expect(checkText(news, { ...ka, titleEn: 'Kolkhi Quest-ის დემო' }).join()).toMatch(/titleEn: ინგლისურად/);
+    expect(checkText(news, { ...ka, summaryEn: 'The demo has 30 levels.' }).join()).toMatch(/ინგლისურში რიცხვი წყაროში არ წერია: 30/);
+    expect(checkText(news, { ...ka, titleEn: 'Demo out now!' }).join()).toMatch(/titleEn: შეფასება/);
+    expect(checkText(game, { summary: 'სათავგადასავლო თამაში 3 კუნძულზე.' })).toEqual([]);
+  });
   it('თამაშზე AI მხოლოდ აღწერას წერს', () => {
     expect(checkText(game, { summary: 'სათავგადასავლო თამაში.', genre: 'RPG' }).join()).toMatch(/genre: თამაშზე მხოლოდ summary/);
   });
@@ -75,6 +83,8 @@ describe('ქართული ტექსტის შემოწმებ�
     const d = newsDraft(news, ka);
     expect(d.file).toBe('2026-12-08-demo-out-on-12-december.md');
     expect(d.content).toContain('draft: true'); expect(d.content).toContain('ai: true'); expect(d.content).toContain('sourceName: "Steam: Kolkhi Quest"');
+    expect(d.content).toContain('titleEn: "Kolkhi Quest demo out on 12 December"');
+    expect(d.en).toBe(`${ka.bodyEn}\n`);
   });
   it('სახელი არ მეორდება; სტატუსი იცვლება მხოლოდ თავის ხაზზე', () => {
     expect(gameSlug('Kolkhi Quest', new Set(['kolkhi-quest']))).toBe('kolkhi-quest-2');

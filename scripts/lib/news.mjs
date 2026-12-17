@@ -1,8 +1,9 @@
 // სიახლეების აგენტი: მსოფლიო ამბები, თამაშების გამოსვლები და პირატობის ამბები.
 // სუფთა ფუნქციები: ქსელს და დისკს არ ეხება. ამბავს კოდი არჩევს წყაროებიდან (RSS, Steam);
-// AI წერს მხოლოდ ქართულ გადმოცემას, და ისიც აქ მოწმდება.
+// AI წერს მხოლოდ გადმოცემას (ქართულად და მოკლე ინგლისურ ვერსიას), და ისიც აქ მოწმდება.
 import crypto from 'node:crypto';
-import { slugify } from './feed.mjs';
+import { slugify, englishBody } from './feed.mjs';
+export { englishBody };
 import { checkText } from './watch.mjs';
 
 export const TOPICS = ['world', 'release', 'piracy'];
@@ -144,7 +145,7 @@ const MARKUP = /[<>`]|\]\(|!\[|\]:|\b(?:javascript|vbscript|data):/i;
 export function checkNewsText(finding, text) {
   const p = [...checkText(finding, text, { bodyMax: BODY_MAX }), ...checkDepth(finding, text)];
   if (text && typeof text === 'object' && text.skip !== true) {
-    const all = [text.title, text.summary, text.body, ...(Array.isArray(text.tags) ? text.tags : [])].filter((x) => typeof x === 'string').join(' ');
+    const all = [text.title, text.summary, text.body, text.titleEn, text.summaryEn, text.bodyEn, ...(Array.isArray(text.tags) ? text.tags : [])].filter((x) => typeof x === 'string').join(' ');
     // ტექსტში მისამართი არ იწერება: ერთადერთი ბმული წყაროა, და ის კოდს გადმოაქვს. პირატობის ამბავში ეს ჩამოსატვირთ საიტებსაც ეხება.
     if (LINK.test(all.replace(PLATFORM_NAMES, ' '))) p.push('ტექსტში ბმული ან საიტის მისამართი არ იწერება');
     // body გვერდზე Markdown-ად იხატება, იქ კი HTML და ბმული სრულდება. წყაროს ტექსტი უცხოა და აგენტს
@@ -165,11 +166,13 @@ export function newsFileName(finding, taken = new Set()) {
   return `${name}.md`;
 }
 // draft: false. gameLink-ს კოდი ამატებს (Steam-ის ზუსტი დამთხვევა), აგენტი ბმულს ვერ წერს.
+// ინგლისური ტექსტი ცალკე ფაილშია: englishBody(text) → src/content/en/news/<იგივე სახელი> (src/content.config.ts).
 export function newsMarkdown(finding, text) {
   // წყაროს ბმული გვერდზე href-ში ხვდება: მხოლოდ https (ფიდიდან javascript: ან სხვა სქემა არ გადის).
   if (!safeImage(finding.url)) throw new Error(`წყაროს ბმული https არ არის: ${String(finding.url).slice(0, 80)}`);
   return ['---',
     `title: ${y(text.title.trim())}`, `date: ${finding.date}`, `summary: ${y(text.summary.trim())}`,
+    `titleEn: ${y(text.titleEn.trim())}`, `summaryEn: ${y(text.summaryEn.trim())}`,
     `tags: ${JSON.stringify(text.tags.slice(0, 3).map((t) => String(t).trim()))}`, `topic: ${y(finding.topic)}`,
     'ai: true', `sourceName: ${y(finding.source)}`, `sourceUrl: ${y(finding.url)}`, ...(safeImage(finding.image) ? [`image: ${y(safeImage(finding.image))}`] : []),
     ...(finding.gameLink ? [`gameName: ${y(finding.gameLink.name)}`, `gameUrl: ${y(finding.gameLink.url)}`] : []), 'draft: false', '---', '', text.body.trim(), ''].join('\n');
@@ -215,6 +218,9 @@ export function checkDepth(finding, text) {
   if (finding.topic !== 'release' && src.length >= LONG_SOURCE) {
     if (body.length < 700) p.push('body: წყარო ვრცელია, ამბავი კი მოკლე. დაწერე 3-5 აბზაცი (700 სიმბოლოდან): რა მოხდა, დეტალები, კონტექსტი, რა იქნება შემდეგ');
     if (paras.length < 3) p.push('body: დაყავი აბზაცებად (ცარიელი ხაზით), მინიმუმ 3');
+    // ინგლისურად მოკლე, მაგრამ სრული სტატია: 2-3 აბზაცი.
+    const en = String(text.bodyEn ?? '').split(/\n\s*\n/).filter((x) => x.trim());
+    if (en.length < 2 || en.length > 3) p.push('bodyEn: ინგლისური ტექსტი 2-3 აბზაცია (ცარიელი ხაზით გაყოფილი): რა მოხდა, დეტალები, რა იქნება შემდეგ');
   }
   // გადმოცემაა და არა თარგმანი: ქართული ტექსტი წყაროს ნახევარზე მეტი არ უნდა იყოს.
   if (src.length >= 600 && body.length > src.length * 0.6) p.push('body: წყაროსთან შედარებით ძალიან გრძელია; ეს გადმოცემაა და არა თარგმანი');

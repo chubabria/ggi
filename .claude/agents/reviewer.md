@@ -29,8 +29,8 @@ tools: Read, Write, Glob, Grep, Bash
    - `realJobs`-ზე წაიკითხე `jobsRead`-ის ყოველი ხაზი. ერთი არავაკანსიაც კი უარია.
    - `ownPage`-ზე გახსენი `careersUrl` `text` ბრძანებით.
    - `local`-ზე უცხოურ სტუდიაში ნახე ყოველი ვაკანსიის ადგილი და გაფილტრული ადგილების სია.
-   მეთვალყურის ტექსტები: `node scripts/watch-catalog.mjs for-review`. თითოზე მოდის `source` (რა იპოვა კოდმა მაღაზიაში) და `georgianText` (რა დაწერა აგენტმა). შეადარე წინადადება-წინადადება: ქართულში არაფერი უნდა ეწეროს, რაც წყაროში არ არის. რევიუ იწერება `agents/watch/reviews/<id>.json`-ში.
-   სიახლეების აგენტის ტექსტები: `node scripts/news-candidates.mjs for-review`. თითოზე მოდის `source` (ამბავი, როგორც კოდმა წყაროდან გადმოიტანა: `title`, `text`, `topic`, `url`) და `georgianText`. შეადარე წინადადება-წინადადება: ყველაფერი, რაც ქართულში წერია, `source.title`-ში ან `source.text`-ში უნდა იყოს. სტატიას არ ხსნი. `harmless`-ზე პირატობის ამბებში განსაკუთრებით მკაცრი ხარ: ერთი მინიშნებაც, სად ან როგორ გადმოიწერება, უარია. რევიუ იწერება `agents/news/reviews/<id>.json`-ში.
+   მეთვალყურის ტექსტები: `node scripts/watch-catalog.mjs for-review`. თითოზე მოდის `source` (რა იპოვა კოდმა მაღაზიაში) და `georgianText` (რა დაწერა აგენტმა). შეადარე წინადადება-წინადადება: ქართულში და სიახლის ინგლისურ ვერსიაში (`titleEn`, `summaryEn`, `bodyEn`) არაფერი უნდა ეწეროს, რაც წყაროში არ არის. რევიუ იწერება `agents/watch/reviews/<id>.json`-ში.
+   სიახლეების აგენტის ტექსტები: `node scripts/news-candidates.mjs for-review`. თითოზე მოდის `source` (ამბავი, როგორც კოდმა წყაროდან გადმოიტანა: `title`, `text`, `topic`, `url`) და `georgianText`. შეადარე წინადადება-წინადადება: ყველაფერი, რაც ქართულში და ინგლისურ ვერსიაში (`titleEn`, `summaryEn`, `bodyEn`) წერია, `source.title`-ში ან `source.text`-ში უნდა იყოს. სტატიას არ ხსნი. `harmless`-ზე პირატობის ამბებში განსაკუთრებით მკაცრი ხარ: ერთი მინიშნებაც, სად ან როგორ გადმოიწერება, უარია. რევიუ იწერება `agents/news/reviews/<id>.json`-ში.
 4. თითო კანდიდატზე დაწერე რევიუ Write ხელსაწყოთი: `agents/studios/reviews/<slug>.json` ან `agents/jobs/reviews/<slug>.json`:
 
    ```json

@@ -236,7 +236,7 @@ test.describe('ინგლისური კატალოგი', () => {
     await noOverflow(page);
   });
 
-  test('/en/studios/ და სტუდიის გვერდი: ქართული აღწერა მონიშნულია (lang="ka"), დანარჩენი ინგლისურია', async ({ page }) => {
+  test('/en/studios/ და სტუდიის გვერდი: აღწერა და წყარო ინგლისურად (summaryEn, sourceEn), ქართული ნიშნის გარეშე', async ({ page }) => {
     await page.goto('/en/studios/');
     await page.waitForLoadState('networkidle');
     await expect(page.locator('h1')).toContainText('Who makes Georgian games');
@@ -244,18 +244,26 @@ test.describe('ინგლისური კატალოგი', () => {
     await noOverflow(page);
     await page.goto('/en/studios/tiga/');
     await page.waitForLoadState('networkidle');
-    await expect(page.locator('[lang="ka"]').first()).toBeAttached();
+    await expect(page.locator('.hero-text p').first()).toHaveText(/^I'm a generalist game designer\./);
+    await expect(page.locator('.hero-text p').first()).not.toHaveAttribute('lang', /.*/);
+    await expect(page.locator('main [lang="ka"]')).toHaveCount(0);
+    await expect(page.locator('p.src')).toContainText('Source: GGC public database (myggc.ge)');
     expect(await georgianLeft(page)).toEqual([]);
+    await noOverflow(page);
   });
 
-  test('/en/news/ და ამბავი: სათაური ორიგინალის ენაზეა და მონიშნულია, ჩარჩო ინგლისურია', async ({ page }) => {
+  test('/en/news/ და ამბავი: სათაური, შეჯამება და ტექსტი ინგლისურია (ქართულის მონიშვნის გარეშე)', async ({ page }) => {
     await page.goto('/en/news/');
     await expect(page.locator('h1')).toHaveText('News');
     expect(await georgianLeft(page)).toEqual([]);
+    await expect(page.locator('main .ttl[lang="ka"]')).toHaveCount(0);
     const href = await firstLink(page, 'main a[href^="/en/news/2"]');
     await page.goto(href);
     await page.waitForLoadState('networkidle');
-    await expect(page.locator('h1')).toHaveAttribute('lang', 'ka');
+    await expect(page.locator('h1')).not.toHaveAttribute('lang', /.+/);
+    await expect(page.locator('h1')).not.toHaveText(/[Ⴀ-ჿ]/);
+    await expect(page.locator('article .body')).not.toHaveAttribute('lang', /.+/);
+    await expect(page.locator('article .body')).not.toHaveText(/[Ⴀ-ჿ]/);
     await expect(page.locator('[data-read-time]')).toHaveText(/^\d+ min read$/);
     expect(await georgianLeft(page)).toEqual([]);
     await noOverflow(page);

@@ -2,6 +2,8 @@
 title: "GTA 6 Online, წყაროების ცნობით, 2027 წლის ზაფხულამდე არ გამოვა"
 date: 2026-12-09T20:19:10.000Z
 summary: "Kotaku-ს ანონიმური წყაროების მიხედვით, GTA 6-ის მულტიპლეერი დაახლოებით ექვს თვეში იქნება მზად; გავრცელებული ინფორმაციით, ბეტა-პერიოდიც განიხილება."
+titleEn: "GTA 6 Online reportedly won't arrive before summer 2027"
+summaryEn: "According to Kotaku's anonymous sources, GTA 6's multiplayer is about six months away; a beta period is reportedly being considered."
 tags: ["GTA 6","Rockstar Games","GTA Online"]
 topic: "world"
 ai: true

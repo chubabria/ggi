@@ -2,8 +2,8 @@
 // სიახლეები: დიდი ბარათი, ქვემოთ ამბები დღეებად; გვერდით ქართული ამბები, ახალი გამოსვლები და რეკლამა.
 // გვერდი სტატიკურია: ყველა ამბავი HTML-შია, ჩანართი და „მეტის ჩვენება“ მხოლოდ მალავს და აჩენს.
 // „ყველა“ ჩანართში გამოსვლები სიაში არ ჩანს (გვერდით საკუთარი ბლოკი აქვს), რომ ამბებს არ ფარავდეს.
-// ორივე ენისთვის ერთი ფაილი: src/pages/news/index.astro (ka) და src/pages/en/news/index.astro (en). ამბის სათაური და
-// შეჯამება ინგლისურად ჯერ არ არის (ეტაპი 4: titleEn, summaryEn): ინგლისურ გვერდზე ორიგინალი ჩანს lang="ka"-თი.
+// ორივე ენისთვის ერთი ფაილი: src/pages/news/index.astro (ka) და src/pages/en/news/index.astro (en). ინგლისურ გვერდზე
+// ამბის სათაური და შეჯამება titleEn / summaryEn-დან; რომელსაც თარგმანი აკლია, ორიგინალი ჩანს data-content lang="ka"-თი.
 import Base from '../layouts/Base.astro';
 import AdSlot from '../components/AdSlot.astro';
 import { publishedNews } from '../lib/content.js';
@@ -17,14 +17,19 @@ const { lang = 'ka' } = Astro.props;
 const loc = locale(lang);
 const t = loc.t;
 const to = (p) => { const l = linkTo(lang, p); return { href: url(l.href), hreflang: l.fallback || undefined, title: l.fallback ? t('chrome.fallbackLink') : undefined }; };
-// სათაური და შეჯამება ამ ენაზე; თარგმანი თუ არ არის, ორიგინალი და მისი ენა (lang="ka").
+// სათაური და შეჯამება ამ ენაზე. ქართულ გვერდზე შიგთავსია (data-content); ინგლისურზე თარგმანი ჩვეულებრივი ტექსტია,
+// ხოლო თარგმანი თუ აკლია, ორიგინალი ჩანს data-content lang="ka"-თი.
+const mark = (v, orig) => (lang === 'ka' ? { 'data-content': '' } : v === orig ? { 'data-content': '', lang: 'ka' } : {});
 const text = (p) => {
   const title = localized(p.data, 'title', lang);
-  return { title, summary: localized(p.data, 'summary', lang), lang: lang !== 'ka' && title === p.data.title ? 'ka' : undefined };
+  const summary = localized(p.data, 'summary', lang);
+  return { title, summary, tm: mark(title, p.data.title), sm: mark(summary, p.data.summary) };
 };
 const dayOf = (d) => (lang === 'ka' ? kaParts(d) : dayParts(d, lang)).day;
 
 const news = await publishedNews();
+// ინგლისურ გვერდზე შენიშვნა მხოლოდ მაშინ, თუ რომელიმე ამბავს თარგმანი ჯერ აკლია.
+const untranslated = lang !== 'ka' && news.some((p) => localized(p.data, 'title', lang) === p.data.title);
 const href = (p) => to(`/news/${p.id}/`).href;
 const count = (t) => (t === 'all' ? news.length : news.filter((p) => p.data.topic === t).length);
 // ჩანართები: თემა → სახელი. მისამართში ინახება (#piracy), რომ ჩანართზე ბმულის გაზიარება შეიძლებოდეს.
@@ -55,7 +60,7 @@ const i18n = ['news.dayCount'];
     <h1>{t('news.title')}</h1>
     <p class="nintro">
       {t('news.intro')}{' '}
-      {lang !== 'ka' && <>{t('news.langNote')}{' '}</>}
+      {untranslated && <>{t('news.langNote')}{' '}</>}
       <a {...to('/how-we-work/#news')}>{t('news.how')}</a>
     </p>
   </section>
@@ -79,8 +84,8 @@ const i18n = ['news.dayCount'];
         </span>
         <span class="nlead-body">
           <span class="nmeta"><span class="dot" aria-hidden="true"></span><span class="ntopic">{topicLabel(lead.data.topic, loc)}</span><span>{metaLine(lead.data, loc)}</span></span>
-          <strong class="ttl" data-content lang={leadText.lang}>{leadText.title}</strong>
-          {leadText.summary && <span class="nlead-sum" data-content lang={leadText.lang}>{leadText.summary}</span>}
+          <strong class="ttl" {...leadText.tm}>{leadText.title}</strong>
+          {leadText.summary && <span class="nlead-sum" {...leadText.sm}>{leadText.summary}</span>}
         </span>
       </a>
     )}
@@ -105,8 +110,8 @@ const i18n = ['news.dayCount'];
                     {w.time && <span>· <time datetime={p.data.date.toISOString()}>{w.time}</time></span>}
                     {p.data.ai && <span>· {t('news.ai')}</span>}
                   </span>
-                  <strong class="ttl" data-content lang={x.lang}>{x.title}</strong>
-                  {x.summary && <span class="nrow-sum" data-content lang={x.lang}>{x.summary}</span>}
+                  <strong class="ttl" {...x.tm}>{x.title}</strong>
+                  {x.summary && <span class="nrow-sum" {...x.sm}>{x.summary}</span>}
                 </span>
               </a>
             );
@@ -124,8 +129,8 @@ const i18n = ['news.dayCount'];
           <h2><span class="dot" aria-hidden="true"></span>{t('news.geo')}</h2>
           {geo.map((p) => { const x = text(p); return (
             <a class="ngeo-item" href={href(p)}>
-              <strong class="ttl" data-content lang={x.lang}>{x.title}</strong>
-              {x.summary && <span class="ngeo-sum" data-content lang={x.lang}>{x.summary}</span>}
+              <strong class="ttl" {...x.tm}>{x.title}</strong>
+              {x.summary && <span class="ngeo-sum" {...x.sm}>{x.summary}</span>}
               <span class="ngeo-day">{dayOf(p.data.date)}</span>
             </a>
           ); })}

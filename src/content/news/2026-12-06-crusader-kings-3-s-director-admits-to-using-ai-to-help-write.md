@@ -2,6 +2,8 @@
 title: "Crusader Kings 3-ის დირექტორმა დაადასტურა, რომ DLC-ის ტექსტებში AI გამოიყენა"
 date: 2026-12-06T17:00:20.000Z
 summary: "Alexander Oltner-მა აღიარა, რომ Silk & Silver-ის რამდენიმე მოვლენის წერისას AI გამოიყენა; ეს ტექსტები შემდეგ განახლებაში გადაიწერება."
+titleEn: "Crusader Kings 3 director confirms AI was used to write DLC text"
+summaryEn: "Alexander Oltner admitted using AI while writing several events in Silk & Silver; the text will be rewritten in the next update."
 tags: ["Crusader Kings 3","Paradox","AI"]
 topic: "world"
 ai: true

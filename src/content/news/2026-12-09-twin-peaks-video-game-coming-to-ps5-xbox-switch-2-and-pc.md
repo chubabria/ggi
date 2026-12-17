@@ -2,6 +2,8 @@
 title: "Twin Peaks-ის მიხედვით თამაში გამოვა PS5-ზე, Xbox-ზე, Switch 2-სა და PC-ზე"
 date: 2026-12-09T20:08:10.000Z
 summary: "სერიალ Twin Peaks-ის მიხედვით შექმნილი დეტექტიური თამაში Day of the Devs-ზე აჩვენეს; გამოსვლის თარიღი ჯერ არ გამოცხადებულა."
+titleEn: "Twin Peaks game coming to PS5, Xbox, Switch 2 and PC"
+summaryEn: "A detective game based on the Twin Peaks series was shown at Day of the Devs; no release date has been announced yet."
 tags: ["Twin Peaks","Day of the Devs","ანონსი"]
 topic: "world"
 ai: true

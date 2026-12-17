@@ -2,6 +2,8 @@
 title: "Square Enix აღადგენს ინდი-გამომცემლობას Square Enix Collective"
 date: 2026-12-08T14:19:40.000Z
 summary: "სამწლიანი პაუზის შემდეგ Square Enix Collective ბრუნდება; ახალი კონტრაქტით ის BetaDwarf-ის ექშენ-RPG Vaultbreakers-ს გამოსცემს."
+titleEn: "Square Enix revives its indie publishing label, Square Enix Collective"
+summaryEn: "After a three-year pause, Square Enix Collective is back; its first new deal is to publish BetaDwarf's action RPG Vaultbreakers."
 tags: ["Square Enix","Square Enix Collective","ინდი"]
 topic: "world"
 ai: true

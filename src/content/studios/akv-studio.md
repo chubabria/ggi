@@ -16,6 +16,8 @@ links:
   "Google Play": "https://play.google.com/store/apps/developer?id=AKV+Studio"
 logo: "/img/studios/akv-studio.webp"
 summary: "Solo indie developer. Rally Flow, a side-view rally with honest physics, is out on Google Play and App Store."
+summaryEn: "Solo indie developer. Rally Flow, a side-view rally with honest physics, is out on Google Play and App Store."
 source: "GGC-ის საჯარო ბაზა (myggc.ge)"
+sourceEn: "GGC public database (myggc.ge)"
 added: 2026-12-08
 ---

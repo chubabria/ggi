@@ -2,6 +2,8 @@
 title: "ggi.ge მზადდება: რა იქნება აქ"
 date: 2026-12-08
 summary: "GGI არის ღია პლატფორმა ქართველი გეიმერებისა და გეიმდეველოპერებისთვის. აი, რა ჩაირთვება პირველ ეტაპზე."
+titleEn: "ggi.ge is on its way: what you will find here"
+summaryEn: "GGI is an open platform for Georgian gamers and game developers. Here is what goes live first."
 tags: ["GGI"]
 ---
 

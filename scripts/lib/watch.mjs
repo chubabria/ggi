@@ -1,7 +1,7 @@
 // კვირეული მეთვალყურე: რა შეიცვალა მაღაზიაში იმ სტუდიებზე და თამაშებზე, რომლებიც უკვე კატალოგშია.
 // სუფთა ფუნქციები: ქსელს და დისკს არ ეხება. ყველა ფაქტი (სახელი, ჟანრი, პლატფორმა, სტატუსი, თარიღი, ბმული)
 // მაღაზიის პასუხიდან კოდს გადმოაქვს. AI წერს მხოლოდ ქართულ ტექსტს, და ისიც აქ მოწმდება.
-import { slugify, draftFileName, draftMarkdown } from './feed.mjs';
+import { slugify, draftFileName, draftMarkdown, englishBody } from './feed.mjs';
 
 // Steam-ის ძებნის პასუხიდან (json=1) აპების ნომრები: ნომერი სურათის მისამართშია.
 export function searchAppIds(json) {
@@ -62,7 +62,8 @@ const strayNumbers = (ka, source) => {
 };
 const hype = /!|საუკეთესო|უნიკალურ|გასაოცარ|არნახულ|შეუდარებელ/;
 
-// AI-ის დაწერილი ქართული ტექსტის შემოწმება. finding: { kind: 'game' | 'news', ... }; text: { summary } | { title, summary, body, tags } | { skip, reason }.
+// AI-ის დაწერილი ტექსტის შემოწმება. finding: { kind: 'game' | 'news', ... }; text: { summary } | { title, summary, body, tags, titleEn, summaryEn, bodyEn } | { skip, reason }.
+// სიახლეს ქართულთან ერთად ინგლისური ვერსიაც სჭირდება (checkEnglish), თამაშის აღწერას არა (summaryEn მაღაზიიდან მოდის).
 export function checkText(finding, text, { bodyMax = 700 } = {}) {
   if (!text || typeof text !== 'object') return ['ტექსტი ჯერ არ არის'];
   if (text.skip === true && finding.kind === 'game') return ['თამაშს ვერ გამოტოვებ: skip მხოლოდ სიახლეზეა'];
@@ -86,6 +87,25 @@ export function checkText(finding, text, { bodyMax = 700 } = {}) {
   }
   const stray = strayNumbers([text.title, text.summary, text.body].filter(Boolean).join(' '), source);
   if (stray.length) p.push(`რიცხვი წყაროში არ წერია: ${stray.join(', ')}`);
+  if (finding.kind !== 'game') p.push(...checkEnglish(text, source, { bodyMax }));
+  return p;
+}
+
+// სიახლის ინგლისური ვერსია (/en/news/…): titleEn, summaryEn, bodyEn. იგივე წესები, რაც ქართულზე, ოღონდ ინგლისურად.
+const hypeEn = /!|\b(amazing|incredible|unmissable|groundbreaking|mind-blowing)\b/i;
+export function checkEnglish(text, source, { bodyMax = 700 } = {}) {
+  const p = [];
+  const en = (k, max) => {
+    const v = text[k];
+    if (typeof v !== 'string' || !v.trim()) return p.push(`${k} აკლია (ინგლისური ვერსია)`);
+    if (v.length > max) p.push(`${k}: ${max} სიმბოლოზე მეტია`);
+    if (/[Ⴀ-ჿ]/.test(v) || !/[a-z]{3}/i.test(v)) p.push(`${k}: ინგლისურად, ქართული ასოების გარეშე`);
+    if (hypeEn.test(v)) p.push(`${k}: შეფასება ან ძახილის ნიშანი`);
+    if (/\p{Extended_Pictographic}/u.test(v)) p.push(`${k}: სმაილი`);
+  };
+  en('titleEn', 110); en('summaryEn', 220); en('bodyEn', bodyMax);
+  const stray = strayNumbers([text.titleEn, text.summaryEn, text.bodyEn].filter((x) => typeof x === 'string').join(' '), source);
+  if (stray.length) p.push(`ინგლისურში რიცხვი წყაროში არ წერია: ${stray.join(', ')}`);
   return p;
 }
 
@@ -105,9 +125,10 @@ export const gameSlug = (name, taken) => { const base = slugify(name); let s = b
 export const setStatus = (md, status) => md.replace(/^status:.*$/m, () => `status: ${y(status)}`);
 
 // სიახლის დრაფტი: ყოველთვის draft: true და ai: true, გამოქვეყნებას ადამიანი წყვეტს.
+// en: ინგლისური ტექსტი, იწერება src/content/en/news/<file>-ში.
 export function newsDraft(finding, text) {
   const item = { title: finding.title, date: new Date(finding.date), source: `Steam: ${finding.game}`, url: finding.url };
-  return { file: draftFileName(item), content: draftMarkdown(item, text) };
+  return { file: draftFileName(item), content: draftMarkdown(item, text), en: englishBody(text) };
 }
 
 // სტუდიის ფაილის თავში (frontmatter) ჩაწერილი Steam-ის თამაშების ნომრები.

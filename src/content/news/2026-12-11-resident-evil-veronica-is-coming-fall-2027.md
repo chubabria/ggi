@@ -2,6 +2,8 @@
 title: "Capcom: Resident Evil: Veronica 2027 წლის შემოდგომაზე გამოვა"
 date: 2026-12-11T04:17:40.000Z
 summary: "Capcom-მა The Game Awards-ზე Resident Evil: Veronica-ს ახალი თრეილერი აჩვენა და გამოსვლის პერიოდი დაასახელა: 2027 წლის შემოდგომა."
+titleEn: "Capcom: Resident Evil: Veronica launches in autumn 2027"
+summaryEn: "At The Game Awards, Capcom showed a new trailer for Resident Evil: Veronica and gave a release window: autumn 2027."
 tags: ["Resident Evil","Capcom","The Game Awards"]
 topic: "world"
 ai: true

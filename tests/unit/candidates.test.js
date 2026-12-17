@@ -11,6 +11,7 @@ const good = () => ({
     origin: 'georgian', city: 'თბილისი', founded: 2021, website: SITE,
     links: { Steam: STEAM, Facebook: 'https://www.facebook.com/kolkhigames' },
     summary: 'თბილისური ინდი სტუდია, დაარსდა 2021 წელს.',
+    summaryEn: 'Tbilisi indie studio, founded in 2021.',
   },
   evidence: [
     { supports: ['georgia', 'games', 'city', 'founded'], url: SITE, quote: 'Kolkhi Games is an indie game studio founded in 2021 in Tbilisi, Georgia.' },
@@ -82,6 +83,16 @@ describe('ფორმის შემოწმება', () => {
   it('აღწერაში დაუდასტურებელი რიცხვი არ გადის', () => {
     const c = good(); c.fields.summary = 'სტუდია 15 თანამშრომლით, დაარსდა 2021 წელს.';
     expect(checkShape('kolkhi-games', c).join()).toMatch(/რიცხვი 15/);
+    const d = good(); d.fields.summaryEn = 'Studio with 15 people, founded in 2021.';
+    expect(checkShape('kolkhi-games', d).join()).toMatch(/fields\.summaryEn: რიცხვი 15/);
+  });
+  it('ინგლისური აღწერა (summaryEn) სავალდებულოა და ინგლისურია', () => {
+    const a = good(); delete a.fields.summaryEn;
+    expect(checkShape('kolkhi-games', a).join()).toMatch(/fields\.summaryEn აკლია/);
+    const b = good(); b.fields.summaryEn = 'თბილისური ინდი სტუდია.';
+    expect(checkShape('kolkhi-games', b).join()).toMatch(/fields\.summaryEn: ინგლისურად/);
+    const c = good(); c.fields.summaryEn = 'x'.repeat(241);
+    expect(checkShape('kolkhi-games', c).join()).toMatch(/fields\.summaryEn: 240/);
   });
   it('თამაშების მტკიცებულება სავალდებულოა', () => {
     const c = good(); c.evidence[0].supports = ['georgia', 'city', 'founded'];
@@ -142,6 +153,8 @@ describe('საიტის ფაილი', () => {
     expect(md).toContain('founded: 2021');
     expect(md).toContain('  "Steam": "https://store.steampowered.com/developer/kolkhi"');
     expect(md).toContain('source: "ავტომატური ძიება, შემოწმებული წყაროები: kolkhi.example, example.ge"');
+    expect(md).toContain('summaryEn: "Tbilisi indie studio, founded in 2021."');
+    expect(md).toContain('sourceEn: "automated search, verified sources: kolkhi.example, example.ge"');
     expect(md).toContain('added: 2026-12-09');
     expect(md).not.toContain('size:');
   });

@@ -1,0 +1,5 @@
+FromSoftware announced a new game, Armored Core: Prisoner's Vigil, at The Game Awards. PC Gamer writes that it is a follow-up to Armored Core 6 and launches in 2027; it can already be wishlisted on Steam. The pre-rendered trailer shows mechs fighting among huge structures, with radio chatter about anti-government terrorists and prisoner workers, and a new yellow mech that appears to carry a katana-like melee weapon.
+
+According to its Steam page, it is "the biggest entry in the series" and has a branching story. In a country sealed off by thick iron walls, a civil war rages as the government fights civilian factions over an artificial sun, the planet's main source of energy. The player is part of a government prison unit forced to fight on the front line, caught between the plans of the government and the rebels.
+
+The Game Awards host Geoff Keighley confirmed crossplay multiplayer, and the game will be the first in the series with co-op; details are scarce, but the Steam page suggests it is limited to two players.

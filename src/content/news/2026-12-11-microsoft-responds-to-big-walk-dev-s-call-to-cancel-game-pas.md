@@ -2,6 +2,8 @@
 title: "Microsoft-მა უპასუხა Big Walk-ის ავტორის მოწოდებას Xbox-ის ბოიკოტზე"
 date: 2026-12-11T07:11:17.000Z
 summary: "House House-ის თანადიზაინერმა The Game Awards-ის სცენიდან Xbox-ის ბოიკოტისა და Game Pass-ის გაუქმებისკენ მოუწოდა; Microsoft-მა განცხადებით უპასუხა."
+titleEn: "Microsoft responds to Big Walk developer's call to boycott Xbox"
+summaryEn: "House House's co-designer used The Game Awards stage to call for an Xbox boycott and Game Pass cancellations; Microsoft responded with a statement."
 tags: ["Microsoft","Xbox","Big Walk"]
 topic: "world"
 ai: true

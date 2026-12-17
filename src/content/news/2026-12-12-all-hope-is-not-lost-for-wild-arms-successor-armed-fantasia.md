@@ -2,6 +2,8 @@
 title: "Armed Fantasia-ს დეველოპერები ახალ გამომცემელს ეძებენ"
 date: 2026-12-12T19:09:40.000Z
 summary: "505 Games-მა Wild Arms-ის სულიერი მემკვიდრე Armed Fantasia გააუქმა, მაგრამ დეველოპერები ამბობენ, რომ თამაშის გამოშვებას სხვა გზით ცდილობენ."
+titleEn: "Armed Fantasia developers are looking for a new publisher"
+summaryEn: "505 Games cancelled Armed Fantasia, the spiritual successor to Wild Arms, but the developers say they are trying to release it another way."
 tags: ["Armed Fantasia","505 Games"]
 topic: "world"
 ai: true
