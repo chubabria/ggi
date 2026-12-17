@@ -9,15 +9,20 @@ export const statsOf = (slug) => stats[slug] || null;
 // Steam გამოშვების თარიღს ინგლისურად გვაწვდის („Nov 19, 2025“, „19 Nov, 2025“, „Nov 2025“): ქართულად ვწერთ.
 // უცნობი ფორმა („Q1 2027“, „2027“) უცვლელად რჩება.
 const EN_MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
-export function releasedLabel(text) {
+// lang = 'en': იგივე ფორმა ბრიტანულად („19 November 2025“, „November 2025“).
+const EN_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+export function releasedLabel(text, lang = 'ka') {
   const s = String(text ?? '').trim();
   const month = (name) => EN_MONTHS.indexOf(String(name).slice(0, 3).toLowerCase());
+  const en = lang !== 'ka';
+  const full = (d, mo, y) => (en ? `${Number(d)} ${EN_NAMES[mo]} ${y}` : `${Number(d)} ${MONTHS[mo]}, ${y}`);
+  const part = (mo, y) => (en ? `${EN_NAMES[mo]} ${y}` : `${MONTHS[mo]}, ${y}`);
   let m = s.match(/^([A-Za-z]{3,9})\.? (\d{1,2}), (\d{4})$/);
-  if (m && month(m[1]) >= 0) return `${Number(m[2])} ${MONTHS[month(m[1])]}, ${m[3]}`;
+  if (m && month(m[1]) >= 0) return full(m[2], month(m[1]), m[3]);
   m = s.match(/^(\d{1,2}) ([A-Za-z]{3,9})\.?,? (\d{4})$/);
-  if (m && month(m[2]) >= 0) return `${Number(m[1])} ${MONTHS[month(m[2])]}, ${m[3]}`;
+  if (m && month(m[2]) >= 0) return full(m[1], month(m[2]), m[3]);
   m = s.match(/^([A-Za-z]{3,9})\.?,? (\d{4})$/);
-  if (m && month(m[1]) >= 0) return `${MONTHS[month(m[1])]}, ${m[2]}`;
+  if (m && month(m[1]) >= 0) return part(month(m[1]), m[2]);
   return s;
 }
 
@@ -64,22 +69,27 @@ export function ratingTone(s) {
 }
 
 // თამაშის გვერდის ბლოკებისთვის: მოკლე ხაზი, დიდი რიცხვი, ზოლის სიგანე. რევიუების გარეშე — null.
-export function storeSummary(s) {
+// loc = { lang, t } (src/i18n); მის გარეშე ქართულია.
+export function storeSummary(s, loc = KA) {
   if (!s || !s.total) return null;
+  const n = (x) => (loc.lang === 'ka' ? num(x) : formatNumber(x, loc.lang));
+  const t = (key, vars) => loc.t(key, vars);
   if (s.store === 'steam') {
     if (s.percent == null) return null;
     const neg = s.total - (s.positive ?? 0);
+    const v = { pct: s.percent, total: n(s.total), n: s.total };
     return {
-      short: `${s.percent}% დადებითი · ${num(s.total)} რევიუ`,
-      big: `${s.percent}%`, bigNote: `დადებითი · სულ ${num(s.total)} რევიუ`,
-      fill: s.percent, aria: `${num(s.positive ?? 0)} დადებითი, ${num(neg)} უარყოფითი`,
+      short: t('store.steam.short', v),
+      big: `${s.percent}%`, bigNote: t('store.steam.note', v),
+      fill: s.percent, aria: t('store.steam.aria', { pos: n(s.positive ?? 0), neg: n(neg) }),
     };
   }
   if (s.rating == null) return null;
+  const v = { rating: s.rating, total: n(s.total), n: s.total };
   return {
-    short: `${s.rating} / 5 · ${num(s.total)} შეფასება`,
-    big: String(s.rating), bigNote: `5-დან · სულ ${num(s.total)} შეფასება`,
-    fill: Math.round(s.rating * 20), aria: `შეფასება ${s.rating} 5-დან, ${num(s.total)} შემფასებელი`,
+    short: t('store.rating.short', v),
+    big: String(s.rating), bigNote: t('store.rating.note', v),
+    fill: Math.round(s.rating * 20), aria: t('store.rating.aria', v),
   };
 }
 

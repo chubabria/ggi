@@ -1,0 +1,12 @@
+---
+// Game page in English. The page body lives in src/views/Game.astro (shared by both languages).
+import Game from '../../../views/Game.astro';
+import { allGames } from '../../../lib/content.js';
+import { relatedGames } from '../../../lib/stats.js';
+
+export async function getStaticPaths() {
+  const games = await allGames();
+  return games.map((game) => ({ params: { slug: game.id }, props: { game, related: relatedGames(games, game, 4) } }));
+}
+---
+<Game lang="en" {...Astro.props} />

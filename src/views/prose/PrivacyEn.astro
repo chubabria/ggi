@@ -1,0 +1,134 @@
+---
+// კონფიდენციალურობის ტექსტი ინგლისურად (მხოლოდ შიგთავსი), PrivacyKa.astro-ს ზუსტი თარგმანი. გვერდი და ბრაუზერის სკრიპტი: src/views/Privacy.astro.
+// ტექსტის შეცვლისას ორივე ფაილი ერთად უნდა შეიცვალოს.
+import { site } from '../../config.js';
+import { parseProviders, providerName } from '../../lib/providers.js';
+import { linker } from '../../i18n/link.js';
+const to = linker('en');
+const analyticsOn = Boolean(import.meta.env.PUBLIC_POSTHOG_KEY);
+// შესვლის გარე სერვისები: ტექსტში მხოლოდ ჩართულები ჩანს (PUBLIC_AUTH_PROVIDERS, მაგ. "google,discord").
+const oauth = parseProviders(import.meta.env.PUBLIC_AUTH_PROVIDERS);
+// providerList() ქართულ ბრუნვას აწყობს („Google-ით ან Discord-ით“), ამიტომ ინგლისური სია აქვეა:
+// "with Google", "with Google or Discord", "with Google, Discord or X"; ცარიელ სიაზე ''.
+const names = oauth.map(providerName);
+const via = names.length === 0 ? '' : `with ${names.length < 2 ? names[0] : `${names.slice(0, -1).join(', ')} or ${names.at(-1)}`}`;
+// რას გვაწვდის თითოეული: Supabase-ის ნაგულისხმევი ნებართვები (Google: email profile; Discord: identify email).
+const GIVES = {
+  google: { name: 'Google', gives: 'your email address, name and profile picture link' },
+  discord: { name: 'Discord', gives: 'your email address, username and profile picture link. We do not request your servers, friends or messages' },
+};
+---
+<article class="prose">
+  <h1>Privacy</h1>
+  <p class="notice small">This is a working draft. A lawyer must review it before launch.</p>
+
+  <h2>What we store</h2>
+  <ul>
+    <li><strong>Account:</strong> your email address (for signing in){via ? <> and, if you sign in {via}, the name</> : <>. If you sign in with an external service, the name</>} that this service gives us. This name is not shown publicly on the site: a new account gets a random name as its display name (e.g. “Brave Player”), which you can change or delete in your <a {...to('/profile/')}>profile</a> at any time. If you created your account earlier, your display name may be the name supplied by the service: you can change it there with the 🎲 button or by hand.</li>
+    <li><strong>Profile:</strong> your username, display name and the description you write yourself. This is public.</li>
+    <li><strong>Contributions:</strong> your reviews, ratings, points and badges. For a vote on a review (“Helpful”), we store who cast it; only the count is shown publicly. The rest is public: points determine the <a {...to('/leaderboard/')}>leaderboard</a>, which shows your name, position and points.</li>
+    <li><strong>Activity:</strong> which news stories you read, which videos you watched, which game's store page you went to and on which days you visited. You earn points for this. This is not public: only you see the list; others see only your points total.</li>
+    <li><strong>“I own this game”:</strong> the game and the proof you write yourself. Seen by you and the GGI team.</li>
+    <li><strong>Invitations:</strong> if you came via a member's invitation link, your browser remembers its code (for up to 30 days) until you register; after that, the database stores who invited you. The person who invited you sees only numbers: how many registered and how many took part. Who exactly is not shown.</li>
+    <li><strong>Rewards:</strong> if you claim a reward or win a giveaway, your username is shown publicly on the <a {...to('/rewards/')}>rewards page</a>, so that everyone can see who received what. Who entered a giveaway is not public: only the number is shown. Only you can see the key. You can withdraw from a giveaway before it takes place.</li>
+    <li><strong>Playtest reports:</strong> if you <a {...to('/playtests/')}>playtest a game</a>, your report is stored: what you played on, for how long and what you wrote. It is seen by you, the GGI team and the game's developer, under your username: a verified representative of the studio reads the report in the <a {...to('/how-we-work/#developers')}>developer dashboard</a>; otherwise the team passes it on. The developer cannot see your email address, nor a report that the team has rejected. Only the number of reports is shown publicly.</li>
+    <li><strong>Developer dashboard:</strong> if you <a {...to('/dev/')}>request verification for a studio</a>, we store which studio you chose and what you wrote in your explanation. Seen by you and the GGI admin. Approvals, rejections and revocations are recorded in the team log. If you submit a game card, we store the card text, the uploaded cover and who submitted it: the GGI admin sees the submitter, and other verified members of your studio also see the submission. An approved card and cover are public and stay in the catalogue; your name is not shown there. The uploaded cover file is available to anyone with the link.</li>
+    <li><strong>Events and reports:</strong> an <a {...to('/events/')}>event</a> you add is public and is shown under your name. Financial report lines and uploaded documents (receipts, invoices, statements) are visible to everyone once published, and anyone with the link can open the file: cover up personal data before uploading. We do not store the file's original name. The event cover and photos are public too: before uploading, the site redraws the image, so the location and camera data written in the file are not stored. A published event, with its images and report, stays after the account is deleted, but without your name.</li>
+    <li><strong>Posts and comments:</strong> what you write in <a {...to('/posts/')}>posts</a> is public and is shown under your name. For a “Like”, we store who liked it, but only the count is shown publicly. For a vote on a comment (“Like” or “Dislike”), we also store who cast it; only the total is shown publicly. An image or GIF attached to a comment is public, just like the text. A photo is made smaller in your browser and saved again before uploading, so the location, date and device written in the file never reach us; a GIF is uploaded unchanged, so do not upload a GIF in which anything private can be seen. A random number is stored as the file name, not the name of your file. If you delete a comment that others have replied to, the text and your name are deleted and only the label “Comment deleted” remains. If you report something to the team, we store what you reported and for what reason; the team sees the reason, the author sees nothing.</li>
+    <li><strong>Subscriptions:</strong> which studios' news you have subscribed to. This is not public: only you see the list.</li>
+  </ul>
+  <p>Your email address is not public and is not passed to third parties, except the email delivery service if you subscribe to studio news (see below). We do not store passwords: you sign in with a link sent to your email or with an external service.</p>
+
+  <h2 id="subscriptions">Subscribing to studio news</h2>
+  <p>
+    When you subscribe, you receive a confirmation link by email; confirming it creates an account (if you did not have one) and turns on the subscription.
+    We email you only when a new game, job, interview or video review appears for a studio you subscribe to; no ads and
+    no news about other studios. To send the email, your address is passed to the email delivery service (Resend), for this purpose only.
+  </p>
+  <p>
+    You can unsubscribe at any time: every email contains an “Unsubscribe” link (no sign-in needed), or press
+    “Unsubscribe” on the studio's page. Deleting your account also removes all subscriptions.
+  </p>
+
+  <h2 id="browser">What is stored in your browser</h2>
+  <ul>
+    <li><strong>Sign-in session:</strong> while you are signed in, a sign-in key is stored in your browser's local storage. It is deleted when you sign out.</li>
+    <li><strong>Activity markers:</strong> which news story, video or store link has already been counted, so that we do not ask the database again about the same thing. Only for signed-in members.</li>
+    <li><strong>The invitation code</strong> (if you came via an invitation link; for up to 30 days) and <strong>your answer to the analytics banner</strong>.</li>
+  </ul>
+  <p>The site does not use advertising cookies.</p>
+
+  <h2 id="external">Images from other servers and technical logs</h2>
+  <p>
+    Game covers are loaded from the stores' servers (Steam, Google Play, App Store, itch.io), video images from YouTube,
+    and some news images from the source website. When an image loads, that server sees your IP address and browser type, as
+    when opening any website; it is not told which page you came from.
+  </p>
+  <p>
+    The site's files are served by GitHub Pages, and accounts and data are stored by Supabase. Like any hosting, both record the
+    IP address and time of each request in a technical log, for security and to keep things working properly. We do not use these logs
+    to track visitors.
+  </p>
+
+  <h2 id="videos">Videos</h2>
+  <p>
+    On the videos page, a video loads only after you click it. At that point the player is shown to you by YouTube, and your
+    IP address and browser data are sent to it, under YouTube's own rules. Before you click, only the video's image is shown
+    (it too is loaded from YouTube's server, see <a href="#external">above</a>), but not the player or its cookies.
+  </p>
+
+  <h2 id="captcha">{via ? `Signing in ${via} and protection from bots` : 'Protection from bots'}</h2>
+  {oauth.filter((p) => GIVES[p]).map((p) => (
+    <p>
+      If you choose the “Sign in with {GIVES[p].name}” button, {GIVES[p].name} gives us {GIVES[p].gives}. We do not show the name publicly. We cannot see your password.
+      Nothing is sent to {GIVES[p].name} before you click the button.
+    </p>
+  ))}
+  <p>
+    Forms that send emails (signing in and subscribing to a studio) are protected by Cloudflare Turnstile, so that a bot cannot send links
+    to other people's addresses. The check turns on only when you interact with the form; at that point your IP address
+    and browser data are sent to Cloudflare, under Cloudflare's own rules. This data is not used for advertising purposes.
+  </p>
+
+  {analyticsOn && (
+    <>
+      <h2 id="analytics">Visit analytics</h2>
+      <p>
+        Analytics turns on only if you press “I agree” on the banner. Until then, and if you say no, the analytics code is not
+        even loaded and nothing is sent. We use PostHog, with a server located in the European Union.
+      </p>
+      <ul>
+        <li><strong>What we see:</strong> which pages you open, how long you stay and how far you scroll, where you came from (the previous site, link tags), what you click (filters, store links, videos, opening a playtest build and sending a report, publishing a post, commenting, replying, voting and liking, adding an event and publishing a financial report; without the text), your browser and device type, your approximate location (country, city), which PostHog works out from your IP address, and whether you are signed in (only yes or no).</li>
+        <li><strong>What we do not do:</strong> we do not link visits to your account, name or email address; we do not record your screen; text typed into forms is not sent; we remove sign-in codes, subscription keys and invitation codes from addresses before sending; we do not use the data for advertising and do not give it to anyone.</li>
+        <li><strong>What is stored in the browser:</strong> a random PostHog identifier (a cookie and local storage), so that a repeat visit is not counted as a new visitor, and your answer on the banner (for one year).</li>
+        <li><strong>Who sees it:</strong> the site's admins, and only totals: how many visitors opened a page, how many used a particular feature. We do not look through individual people's visits.</li>
+        <li><strong>How to turn it off:</strong> with the button below, at any time; when you turn it off, PostHog's records are deleted from your browser. If your browser sends the “Global Privacy Control” signal, we do not show you the banner and analytics stays off.</li>
+      </ul>
+      <p class="panel analytics-choice" data-analytics>
+        <span data-analytics-status>JavaScript is required to see the status.</span>
+        <button class="btn small ghost gb" type="button" data-analytics-toggle hidden></button>
+      </p>
+    </>
+  )}
+
+  <h2>Where it is stored</h2>
+  <p>
+    Accounts and reviews are stored in a Supabase database. Event documents (photos and PDFs) and images attached to comments are stored in Supabase file storage, with a public link. The site does not use advertising trackers.
+    {analyticsOn && <>Visit analytics, if you have agreed to it, is stored in PostHog (EU server); details <a href="#analytics">above</a>.</>}
+  </p>
+
+  <h2>How to delete</h2>
+  <p>
+    On the <a {...to('/profile/')}>profile page</a> there is a “Delete account” button. It deletes your account, profile,
+    reviews, ratings, posts, comments, likes, votes, points, badges, activity records, playtest reports, studio verification requests, game card submissions and subscriptions. Uploaded cover files are also deleted from storage. A game card already published in the catalogue stays: it is public information about the studio's game, not your personal data. Images uploaded to comments are deleted from storage before the account is deleted. A comment that others have replied to stays as an empty space, without the text or your name. An event you added and its published financial report stay, without your name: a published financial record is not deleted. Deletion is irreversible. A playtest report that a developer has already copied, or that the team has passed on, stays with them.
+  </p>
+
+  <h2>Donations</h2>
+  <p>
+    Payments are processed by a payment system; GGI cannot see and does not store card details. A donor's name
+    appears in the public ledger only with their consent.
+  </p>
+
+  <h2>Contact</h2>
+  <p>{site.contactEmail ? <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a> : 'The contact address will be added soon.'}</p>
+</article>

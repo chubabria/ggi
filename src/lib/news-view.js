@@ -2,6 +2,7 @@
 // მონაცემი src/content/news-იდან მოდის; აქ მხოლოდ ის არის, როგორ ჩანს.
 import { kaParts } from './ka.js';
 import { KA } from '../i18n/ka-default.js';
+import { dayParts } from '../i18n/format.js';
 
 // label = ნიშანი ამბავზე, tab = ჩანართის სახელი, color = წერტილი, ink = ტექსტი მუქ ფონზე.
 export const TOPICS = {
@@ -24,8 +25,9 @@ export const HOME_NEWS = 5;
 export const HOME_GAMES = 4;
 
 // ამბის ქვედა ხაზი: „· წყარო · 00:40 · AI გადმოცემა“ (რაც არ არის, გამოტოვებულია).
-export function metaLine({ sourceName, date, ai } = {}) {
-  return [ai && sourceName, date != null && kaParts(date).time, ai && 'AI გადმოცემა'].filter(Boolean).map((x) => `· ${x}`).join(' ');
+// loc = { lang, t } (src/i18n); მის გარეშე ქართულია.
+export function metaLine({ sourceName, date, ai } = {}, loc = KA) {
+  return [ai && sourceName, date != null && kaParts(date).time, ai && loc.t('news.ai')].filter(Boolean).map((x) => `· ${x}`).join(' ');
 }
 
 // როდის გამოქვეყნდა, მთავარი გვერდის სიისთვის: დღეს მხოლოდ საათი, გუშინ „გუშინ, 21:51“, უფრო ადრე „8 დეკემბერი, 18:19“.
@@ -42,12 +44,13 @@ export function whenLabel(parts, today, loc = KA) {
 
 // გვერდითი ბლოკი „ახალი გამოსვლები Steam-ზე“: კალენდრის მონაცემიდან (src/data/releases.json) უკვე გამოსული
 // თამაშები, ახლიდან ძველისკენ. sub = „10 დეკემბერი · $7.64“. არასწორი ჩანაწერი გამოტოვებულია.
-export function recentReleases(list, n = RELEASES_SHOWN) {
+// lang: დღის სახელის ენა („10 December“).
+export function recentReleases(list, n = RELEASES_SHOWN, lang = 'ka') {
   return (Array.isArray(list) ? list : [])
     .filter((e) => e && e.released && typeof e.name === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(e.date || ''))
     .sort((a, b) => b.date.localeCompare(a.date) || a.name.localeCompare(b.name))
     .slice(0, n)
-    .map((e) => ({ id: e.id, name: e.name, url: e.url, image: e.image || '', sub: [kaParts(e.date).day, e.price].filter(Boolean).join(' · ') }));
+    .map((e) => ({ id: e.id, name: e.name, url: e.url, image: e.image || '', sub: [(lang === 'ka' ? kaParts(e.date) : dayParts(e.date, lang)).day, e.price].filter(Boolean).join(' · ') }));
 }
 
 // „N წუთის საკითხავი“: წუთში 200 სიტყვა, არანაკლებ 1 წუთისა.

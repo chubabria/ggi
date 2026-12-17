@@ -1,0 +1,114 @@
+---
+// ვიდეოები ქართულ გეიმინგზე: პოდკასტები, ინტერვიუები, რევიუები. ვიდეო იტვირთება მხოლოდ დაჭერის შემდეგ
+// (მანამდე YouTube-ის ფლეერი და მისი ქუქიები არ იტვირთება; მხოლოდ ვიდეოს სურათი მოდის i.ytimg.com-იდან, საიდან მოხვედი არ ეგზავნება). შესულ წევრს ნაყურები ვიდეო ქულას აძლევს.
+// ორივე ენისთვის ერთი ფაილი: src/pages/videos.astro (ka) და src/pages/en/videos.astro (en). ვიდეოს სათაური, არხი და
+// სტუმარი ორიგინალის ენაზე რჩება (data-content, ქართულზე lang="ka").
+import Base from '../layouts/Base.astro';
+import { allVideos } from '../lib/videos.js';
+import { POINTS } from '../lib/levels.js';
+import { url } from '../lib/url.js';
+import { locale, linkTo, formatDay } from '../i18n/index.js';
+
+const { lang = 'ka' } = Astro.props;
+const loc = locale(lang);
+const t = loc.t;
+const to = (p) => { const l = linkTo(lang, p); return { href: url(l.href), hreflang: l.fallback || undefined, title: l.fallback ? t('chrome.fallbackLink') : undefined }; };
+const geo = (s) => (lang !== 'ka' && /[Ⴀ-ჿ]/.test(String(s ?? '')) ? 'ka' : undefined);
+const videos = await allVideos();
+---
+<Base lang={lang} i18n={['act.']} title={t('videos.title')} path="/videos/" description={t('videos.desc')}>
+  <h1>{t('videos.title')}</h1>
+  <p class="muted lead">
+    {t('videos.lead', { n: POINTS.watch })}{' '}(<a {...to('/how-we-work/#points')}>{t('videos.rules')}</a>).
+  </p>
+
+  {videos.length === 0 && <p class="panel muted empty">{t('videos.empty')}</p>}
+
+  <div class="grid videos" data-videos>
+    {videos.map((v) => (
+      <article class="video" id={`v-${v.id}`} data-video={v.id}>
+        <div class="frame">
+          <button type="button" class="play" data-play aria-label={t('videos.play', { title: v.title })}>
+            <img src={`https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`} alt="" loading="lazy" width="480" height="360" referrerpolicy="no-referrer" />
+            <svg aria-hidden="true" width="68" height="48" viewBox="0 0 28 20"><rect width="28" height="20" rx="5" fill="#FF0000"></rect><path d="M11.5 5.5v9l7.5-4.5z" fill="#FFFFFF"></path></svg>
+            <span class="badge">{t(`vkind.${v.kind}`)}</span>
+          </button>
+        </div>
+        <h2 data-content lang={geo(v.title)}>{v.title}</h2>
+        <p class="small muted"><span data-content lang={geo(v.channel)}>{v.channel}</span>{v.date && ` · ${formatDay(v.date, lang)}`}</p>
+        {v.studioName && <p class="small">{t('videos.studio')} <a {...to(`/studios/${v.studio}/`)}>{v.studioName}</a></p>}
+        {v.guest && <p class="small soft">{t('video.guest')} <span data-content lang={geo(v.guest)}>{v.guest}</span></p>}
+        {v.game && <p class="small soft">{t('video.game')} <span data-content lang={geo(v.game)}>{v.game}</span></p>}
+        <p class="small"><a href={v.url} target="_blank" rel="noopener">{t('videos.open')}</a> <span class="tag good" data-watched hidden>{t('videos.watched')}</span></p>
+      </article>
+    ))}
+  </div>
+</Base>
+
+<style>
+  .lead { max-width: 720px; }
+  .empty { margin-top: 20px; }
+  .videos { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); margin-top: 24px; }
+  .video { display: flex; flex-direction: column; gap: 6px; scroll-margin-top: 90px; }
+  .video h2 { font-size: 1.05rem; margin: 6px 0 0; }
+  .video p { margin: 0; }
+  .frame { position: relative; aspect-ratio: 16 / 9; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: #000; }
+  .play { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .play img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .85; }
+  .play svg { position: relative; }
+  .play:hover img, .play:focus-visible img { opacity: 1; }
+  .badge { position: absolute; left: 10px; top: 10px; padding: 3px 8px; border-radius: 6px; background: var(--bg); color: var(--text); font-size: .8rem; font-weight: 600; }
+  .soft { color: var(--soft); }
+  .frame :global(iframe) { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+</style>
+
+<script>
+  import { track } from '../lib/activity.js';
+  import { capture } from '../lib/analytics.js';
+  import { watchGoal } from '../lib/video.js';
+  import { pageLocale } from '../i18n/client.js';
+
+  // YouTube-ის ფლეერის კოდი იტვირთება ერთხელ, პირველ დაჭერაზე.
+  let api;
+  const loadApi = () => api || (api = new Promise((ok) => {
+    if (window.YT?.Player) return ok(window.YT);
+    const prev = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => { prev?.(); ok(window.YT); };
+    const s = document.createElement('script');
+    s.src = 'https://www.youtube.com/iframe_api';
+    document.head.append(s);
+  }));
+
+  for (const card of document.querySelectorAll('[data-video]')) {
+    const id = card.dataset.video;
+    const btn = card.querySelector('[data-play]');
+    btn.addEventListener('click', async () => {
+      capture('video_play', { video: id });
+      const holder = document.createElement('div');
+      btn.replaceWith(holder);
+      const YT = await loadApi();
+      let played = 0, timer = null, done = false;
+      const player = new YT.Player(holder, {
+        videoId: id, host: 'https://www.youtube-nocookie.com',
+        playerVars: { autoplay: 1, rel: 0, playsinline: 1 },
+        events: {
+          // ითვლება მხოლოდ რეალურად გასული დრო: გადახვევა ბოლოში ქულას არ იძლევა.
+          onStateChange: (e) => {
+            clearInterval(timer);
+            if (e.data !== YT.PlayerState.PLAYING || done) return;
+            timer = setInterval(async () => {
+              played += 1;
+              if (played < watchGoal(player.getDuration())) return;
+              done = true;
+              clearInterval(timer);
+              card.querySelector('[data-watched]').hidden = false;
+              capture('video_watched', { video: id });
+              await track('watch', id, pageLocale());
+            }, 1000);
+          },
+        },
+      });
+    }, { once: true });
+  }
+  // ბმულით მოსული (#v-<id>) პირდაპირ იმ ვიდეოსთან ხვდება; ბრაუზერი თვითონ ჩამოსქროლავს.
+</script>

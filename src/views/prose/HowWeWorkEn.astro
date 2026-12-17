@@ -1,0 +1,220 @@
+---
+// How we work: the English text. Shell and meta: src/views/HowWeWork.astro; Georgian: HowWeWorkKa.astro (same structure).
+// Lib values that are Georgian (level names, post and event kinds, badges) come from the dictionary or the map below.
+import { POINTS, LEVELS, BADGES } from '../../lib/levels.js';
+import { MODEL, NET_SHARE } from '../../lib/revenue.js';
+import { KINDS, LIMITS } from '../../lib/posts.js';
+import { MEDIA_LIMITS } from '../../lib/media.js';
+import { KINDS as EVENT_KINDS, LIMITS as EVENT_LIMITS } from '../../lib/events.js';
+import { SLIDE_LIMIT } from '../../lib/slides.js';
+import { site } from '../../config.js';
+import { translator } from '../../i18n/index.js';
+import { linker } from '../../i18n/link.js';
+
+const t = translator('en');
+const to = linker('en');
+// BADGES in levels.js is Georgian; same keys, English name and text.
+const BADGES_EN = {
+  first_review: { name: 'First review', text: 'Wrote their first review' },
+  tester: { name: 'Tester', text: 'Playtested a Georgian game and wrote a useful report' },
+  contributor: { name: 'Contributor', text: 'Added or corrected a catalogue entry' },
+  guide: { name: 'Guide', text: 'Wrote a guide' },
+  donor: { name: 'Supporter', text: 'Supported a GGI goal' },
+  founder: { name: 'Founding member', text: 'Joined in the first days after launch' },
+};
+const badge = (key) => BADGES_EN[key] || { name: key, text: '' };
+const postKinds = Object.keys(KINDS).map((k) => t(`post.kind.${k}`)).join(', ');
+const eventKinds = Object.keys(EVENT_KINDS).map((k) => t(`ev.kind.${k}`)).join(', ');
+const steamPlaytests = to('/playtests/#steam-playtests');
+const demos = to('/playtests/#demos');
+const ads = to('/support/#ads');
+const inGroup = 'in the GGI group';
+---
+<article class="prose">
+  <h1>How we work</h1>
+  <p class="muted">These rules are the same for everyone, the GGI team included. If we break any of them, tell us.</p>
+
+  <h2 id="principles">Principles</h2>
+  <ol>
+    <li><strong>Editorial and advertising are kept apart.</strong> Ad space and sponsored material are always labelled.</li>
+    <li><strong>Reviews and ratings are not for sale.</strong> Nor is a place in the catalogue.</li>
+    <li><strong>News has a source.</strong> Material rewritten by AI is labelled and the link to the original is shown.</li>
+    <li><strong>A contribution belongs to its author.</strong> The profile shows who wrote what.</li>
+    <li><strong>Money is public.</strong> All income and spending is published.</li>
+  </ol>
+
+  <h2 id="money">Money</h2>
+  <ul>
+    <li>Every amount received and spent is recorded in the <a {...to('/finances/')}>public ledger</a>: date, amount, from or to whom, purpose and document.</li>
+    <li>A published entry is never deleted. A mistake is corrected with a new entry that states the reason.</li>
+    <li>Every goal states in advance what happens if it is not reached and where any surplus goes.</li>
+    <li>Before documents are uploaded, account and card numbers, personal ID numbers and other people's transfers are covered.</li>
+    <li>A donor's name is published only with their consent. Otherwise it says "Anonymous".</li>
+    <li>Sponsors and advertisers know in advance that the amount will be public.</li>
+  </ul>
+
+  <h2 id="news">News</h2>
+  <ul>
+    <li>World news is retold briefly in Georgian by AI. Full articles are not translated or reprinted: the material always comes with a link to the original.</li>
+    <li>Stories are picked by code from gaming outlets and Steam; AI only retells them. The text is checked first by code (numbers and names must match the source), then by a separate checker.</li>
+    <li data-news-check>A person does not read every text before it is published: the checking is done by code and an AI checker. When we learn of a mistake, we correct it and note what changed (<a href="#corrections">corrections</a>).</li>
+    <li>The <a {...to('/calendar/')}>release calendar</a> is filled without AI: date, price and image come straight from Steam and are updated once a week.</li>
+    <li>The piracy tab carries news only: what was cracked, where protection was removed, what the disputes are. We do not publish download links or instructions.</li>
+    <li>AI material is labelled "AI rewrite".</li>
+    <li id="slider"><strong>The home page banner.</strong> The first slide is fixed. The rest (up to {SLIDE_LIMIT}) are chosen by an admin: a news story, a game, an event or a post. Every addition and removal is recorded in the team log; a hidden post or event disappears from the banner on its own.</li>
+  </ul>
+
+  <h2 id="corrections">Corrections</h2>
+  <p>
+    Spotted a mistake in the news, the catalogue or the ledger? Write to us{' '}
+    {site.contactEmail ? <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a> : inGroup}.
+    Corrected material states what changed and when.
+  </p>
+
+  <h2 id="reviews">Reviews</h2>
+  <ul>
+    <li>Reviews are written by registered members, one per game. A review can be edited.</li>
+    <li>You cannot review your own game. A review commissioned or paid for by the developer is deleted.</li>
+    <li>A review is hidden if it contains insults or spam, or is not about the game. A negative opinion is not a reason to hide it.</li>
+  </ul>
+
+  <h2 id="points">Points and levels</h2>
+  <p>Points are given for useful contributions, not for volume: big points for what genuinely helps Georgian games, small ones for watching and reading.</p>
+  <div class="panel table-scroll">
+    <table>
+      <thead><tr><th>Action</th><th class="num">Points</th></tr></thead>
+      <tbody>
+        <tr><td>Published review</td><td class="num">+{POINTS.review}</td></tr>
+        <tr><td>Each "Helpful" your review receives</td><td class="num">+{POINTS.helpful}</td></tr>
+        <tr><td>"I own this game": you bought or downloaded a Georgian game (with proof, approved by a moderator)</td><td class="num">+{POINTS.claim}</td></tr>
+        <tr><td>A playtest report the team found useful (<a {...to('/playtests/')}>Playtest a game</a>)</td><td class="num">+{POINTS.test}</td></tr>
+        <tr><td>Each "Like" your <a {...to('/posts/')}>post</a> receives (up to {POINTS.likeCap} per post)</td><td class="num">+{POINTS.like}</td></tr>
+        <tr><td>An invited friend who published a review or had ownership of a game confirmed (the link is on your <a {...to('/profile/')}>profile</a>)</td><td class="num">+{POINTS.invite}</td></tr>
+        <tr><td>A video watched on the <a {...to('/videos/')}>videos page</a> (once per video)</td><td class="num">+{POINTS.watch}</td></tr>
+        <tr><td>A news story read to the end (once per story)</td><td class="num">+{POINTS.read}</td></tr>
+        <tr><td>Visiting a game's store page (once per game)</td><td class="num">+{POINTS.store}</td></tr>
+        <tr><td>Visiting the site (once a day)</td><td class="num">+{POINTS.visit}</td></tr>
+        <tr><td>Catalogue entry, guide (approved by a moderator)</td><td class="num">Case by case</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="small muted">Watching, reading, store visits and site visits together earn at most {POINTS.dailyCap} points a day. Points for a hidden review are cancelled. Donating does not earn points: a donor only gets a badge. An invitation does not earn points on registration alone: the invited member has to take part, and if their review is hidden, the points are cancelled too. An invitation only counts for a new member (an account less than 7 days old), and each member has one inviter.</p>
+  <p>The members with the most points appear on the <a {...to('/leaderboard/')}>leaderboard</a>: one list for this month and one for all time. The monthly list starts afresh on the first day of each month (Tbilisi time); points and levels you have earned are not lost.</p>
+  <div class="panel table-scroll">
+    <table>
+      <thead><tr><th>Level</th><th>Name</th><th class="num">From points</th></tr></thead>
+      <tbody>
+        {LEVELS.map((l, i) => <tr><td>{i + 1}</td><td>{t(`level.${i + 1}`)}</td><td class="num">{l.min}</td></tr>)}
+      </tbody>
+    </table>
+  </div>
+  <h3>Badges</h3>
+  <ul>
+    {Object.keys(BADGES).map((k) => <li><strong>{badge(k).name}</strong> — {badge(k).text}</li>)}
+  </ul>
+
+  <h2 id="rewards">Rewards</h2>
+  <p>Active members can win real prizes: game keys donated by Georgian studios, access to beta tests and more. What is up for grabs right now and who got what is shown on the <a {...to('/rewards/')}>rewards page</a>.</p>
+  <ul>
+    <li><strong>Points are not spent.</strong> Claiming a reward does not lower your level: points only open the door. A reward may have a minimum level and a minimum number of points earned this month.</li>
+    <li><strong>There are two types.</strong> "First come, first served": anyone who meets the conditions gets one while stocks last. "Giveaway": those interested sign up and the database picks the winner at random. A giveaway is drawn once and nobody can change the result, not even the team.</li>
+    <li><strong>One per member.</strong> Each member can get a given reward only once.</li>
+    <li><strong>The team does not take part.</strong> Admins who add and draw rewards can neither claim them nor sign up.</li>
+    <li><strong>Results are public.</strong> Winners' names are shown on the page; only the winner sees the key. Every addition, draw and closure is recorded in the team log.</li>
+    <li><strong>No money is involved.</strong> Taking part is free and a reward never requires buying anything.</li>
+  </ul>
+
+  <h2 id="playtests">Playtest a game</h2>
+  <p>A developer posts a test build of a game before release; members play it and write what broke, what was confusing and what they liked. Open playtests are shown on the <a {...to('/playtests/')}>playtests page</a> and on the game's page.</p>
+  <ul>
+    <li><strong>Only members see the build link.</strong> The link belongs to the developer (itch.io, Steam Playtest, a Google Play test and so on) and leads to another site; GGI does not store the files.</li>
+    <li><strong>Reports are not public.</strong> They are seen by the author, the GGI team and the game's developer, under the author's username: a <a href="#developers">verified developer</a> reads reports in their own dashboard, for others the team passes them on. The developer cannot see a report the team rejected. Only the number of reports is public.</li>
+    <li><strong>Points are for usefulness, not volume.</strong> +{POINTS.test} points and the "{badge('tester').name}" badge are given when the team finds a report useful: it says what you played on, what happened where and what got in your way. "Good" or "didn't like it" without explanation does not count. A negative opinion is not a reason to reject a report.</li>
+    <li><strong>One report per playtest.</strong> Until the team reviews it, the author can edit or withdraw it.</li>
+    <li><strong>Nobody reviews their own.</strong> Team members can playtest too, but their report is reviewed by another team member. Every decision is recorded in the log.</li>
+    <li><strong>Steam playtests are listed automatically.</strong> Once a day we ask Steam whether the developer of each catalogue game is taking testers (Steam Playtest). If so, the game appears in the <a {...steamPlaytests}>list of open playtests on Steam</a> and a "Join the Playtest" button appears on its page. Some playtests are open to everyone; for others you request access and the developer lets people in in waves. Joining happens on Steam; when the developer closes the playtest, it disappears from the list too. No points are given here: points are only for a GGI playtest report.</li>
+    <li><strong>Demos are listed automatically.</strong> Once a day we ask Steam whether each catalogue game has a free demo. If it does, a "Play the free demo" button appears on the game's page and the game appears in the <a {...demos}>list of demos</a>. The developer has nothing to do; when the demo disappears from Steam, it disappears from the list too. No points are given for demos: you can share your opinion in a review on the game's page.</li>
+    <li><strong>Free for developers.</strong> The developer opens a playtest themselves from the <a {...to('/dev/')}>developer dashboard</a> as soon as their studio is verified (see below).</li>
+  </ul>
+
+  <h2 id="developers">Developer dashboard</h2>
+  <p>A Georgian game developer manages their games' cards and playtests themselves from the <a {...to('/dev/')}>dashboard</a>.</p>
+  <ul>
+    <li><strong>An admin verifies the studio once.</strong> In the dashboard you choose your studio and write who you are and how we can check. The admin approves only once they are sure: write to us from the studio's official e-mail or page{site.contactEmail && <> (<a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>)</>}. Only you and the admin see your explanation.</li>
+    <li><strong>What a developer does.</strong> For their own studio's games they open, edit and close playtests and read the reports; they add new games and edit existing games' cards. A studio can have several verified members.</li>
+    <li id="cards"><strong>Game cards are moderated.</strong> A new game and every edit go to an admin first: they check that the game belongs to this studio, that the description is accurate and that the cover is an image of this game. An approved card appears on the site by itself within a few hours; a rejection comes with a reason, which the developer sees in the dashboard. An admin cannot approve their own card: another admin reviews it. The only exception is the site's super admin, and such a decision of theirs is marked separately in the log. A card holds the name, genre, platforms, stage, price, a link to the store or the game's page, a short description and the cover; none of this changes the order or position in the catalogue.</li>
+    <li><strong>What a developer cannot do.</strong> They cannot award points or reject reports: that is still decided by the team, so points do not depend on the developer's taste. They cannot touch other studios' games. They cannot change reviews, ratings or figures pulled from the store.</li>
+    <li><strong>We do not store game files.</strong> Both the game and the test build stay with the developer (itch.io, Steam, Google Play, Drive); the dashboard only records an https link. The only thing we store is the card's cover image.</li>
+    <li><strong>Access can be revoked.</strong> If a person has left the studio or the verification turns out to be wrong, an admin revokes access and states the reason. Approvals, rejections, revocations and playtests opened or closed by developers are recorded in the log.</li>
+    <li><strong>Studio not in the catalogue?</strong> It first has to be <a href="#catalog">added to the catalogue</a>; then it will appear in the dashboard list and you can add your games yourself.</li>
+  </ul>
+
+  <h2 id="posts">Posts and comments</h2>
+  <p>All registered members can write <a {...to('/posts/')}>posts</a>. The categories are: {postKinds}. Posts and comments are published straight away: nobody checks them beforehand.</p>
+  <ul>
+    <li><strong>What is not allowed.</strong> Insults and personal attacks; spam and off-topic advertising; publishing other people's personal data; links to pirated copies; fraud. Showing your own game is not advertising: that is exactly what the devlog is for.</li>
+    <li><strong>Criticism is allowed.</strong> A negative opinion about a game, a studio or GGI is not a reason to hide anything, as long as it does not insult a person.</li>
+    <li><strong>"Report".</strong> If something breaks the rules, a signed-in member can report it to the team and give a reason. The author cannot see who reported it.</li>
+    <li><strong>Hidden with a reason.</strong> Content that breaks the rules is hidden by a moderator or admin, who states the reason. The author sees the hidden content and the reason; others do not. Content hidden by mistake is restored. The team cannot edit or delete other people's content; every hiding and restoring is recorded in the log.</li>
+    <li><strong>What you write is yours.</strong> You can edit and delete your posts and comments (for a comment, from the "⋯" menu). Edited content shows that it was edited.</li>
+    <li><strong>Replies and deletion.</strong> You can reply to a comment, and to a reply. If a deleted or hidden comment has replies, a note "Comment deleted" or "Comment hidden by the team" stays in its place, without the text or the author, so that other people's replies are not lost.</li>
+    <li><strong>Votes on comments.</strong> A signed-in member can give a comment a "Like" or "Dislike"; only the total is shown, not who voted how. Votes only change the order of comments ("Best" are at the top): they neither give nor take away points. You cannot vote on your own comment.</li>
+    <li><strong>Points are for likes, not volume.</strong> Publishing and commenting earn no points. The author gets +{POINTS.like} points for every "Like", up to {POINTS.likeCap} per post. You cannot like your own post; points for a hidden or deleted post are cancelled.</li>
+    <li><strong>Limits.</strong> Up to {LIMITS.perDay} posts and {LIMITS.commentsPerDay} comments a day. Text is plain text: links become clickable by themselves.</li>
+    <li><strong>Images, GIFs and emoji.</strong> You can attach one image (JPG, PNG, WebP) or GIF to a comment, up to {MEDIA_LIMITS.bytes / 1048576} MB; a comment can also be sent with just an image. A photo is shrunk and re-saved in your browser before upload, so the location and device recorded in it never reach us; a GIF is uploaded unchanged. Up to {MEDIA_LIMITS.perDay} files a day. Emoji are ordinary text: type them or pick them below the text box. Images follow the same rules as text: no one else's personal data, insults or advertising. An image that breaks the rules is removed by a moderator with a reason: the file is deleted, the text stays and the reason is visible to everyone. Deleting a comment also deletes its image.</li>
+  </ul>
+
+  <h2 id="events">Events and open reports</h2>
+  <p>On the <a {...to('/events/')}>events page</a> any registered member can add a Georgian gaming event: {eventKinds}. The organiser can also post the event's financial report there. This is voluntary.</p>
+  <ul>
+    <li><strong>An admin publishes the event.</strong> An added event goes to the team first: we only check that it is a real gaming event and not advertising or spam. A rejection or hiding comes with a reason, which the organiser sees, and everything is recorded in the log.</li>
+    <li><strong>The report belongs to the organiser.</strong> GGI does not audit other people's bookkeeping: the organiser is responsible for the accuracy of the figures and documents. This is stated at the top of the report.</li>
+    <li><strong>What the report contains.</strong> Every item of income and spending on its own line: date, amount, from or to whom, what for. A receipt, invoice or statement (photo or PDF, up to {EVENT_LIMITS.fileBytes / 1048576} MB) is attached to a line or to the whole report. The totals are shown at the top: received, spent, balance.</li>
+    <li><strong>The "Open report" badge.</strong> An event whose report has been published carries this badge in the list and on its own page. Anyone can see the report, even without registering.</li>
+    <li><strong>Deadline.</strong> Whoever promised a report publishes it within {EVENT_LIMITS.reportDays} days of the event ending. After the deadline the event shows "Report overdue". On a published event the promise cannot be withdrawn.</li>
+    <li><strong>A published entry is never deleted.</strong> In a draft, lines and documents can be deleted; after publication a mistake is corrected by cancelling (with a reason) and adding a new line. A cancelled line stays crossed out and is not counted in the totals; a line added later shows when it was added.</li>
+    <li><strong>Personal data.</strong> Before uploading, the organiser covers account and card numbers, personal ID numbers and other people's transfers. A donor's name is recorded only with their consent; otherwise it says "Anonymous". A file showing personal data is removed by the team: the file is deleted, while the entry and the reason for removal stay.</li>
+    <li id="event-page"><strong>Cover, photos and links.</strong> The organiser can add a cover, up to {EVENT_LIMITS.photos} photos and up to {EVENT_LIMITS.links} links (a Facebook event, Discord, a registration form) to an event. They upload only what they have the right to publish. Someone else's or an unsuitable image is removed by the team with a reason, and this is recorded in the team log.</li>
+    <li id="tickets"><strong>Tickets.</strong> GGI does not sell tickets or take money. The organiser gives the price and a link to the seller's site; the button goes straight there. The organiser and the seller are responsible for sales and refunds. Once an event has ended, the button is no longer shown.</li>
+    <li><strong>Questions.</strong> Every event has comments underneath, under the same rules as <a href="#posts">posts</a>: any member can ask about a specific expense.</li>
+  </ul>
+
+  <h2 id="catalog">Catalogue</h2>
+  <ul>
+    <li>The catalogue includes games made by Georgian developers or by teams working in Georgia.</li>
+    <li>Inclusion is free. Order and position do not depend on money.</li>
+    <li>Every game has a store link so that the information can be checked.</li>
+    <li>A verified developer adds and edits their game themselves from the <a {...to('/dev/')}>dashboard</a>; an admin checks the card (<a href="#cards">how</a>).</li>
+    <li>Otherwise, to add or correct a game, write to us{' '}
+      {site.contactEmail ? <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a> : inGroup}:
+      name, developer, genre, platform, status, store link and one image.</li>
+  </ul>
+
+  <h2 id="revenue">Sales estimates</h2>
+  <p>Steam does not publish sales, so the figures shown on a game's page are <strong>an estimate, not data</strong>. We calculate them from public information using a method accepted in the industry: only a small share of buyers write a review, so the number of reviews gives a likely range of sales.</p>
+  <ul>
+    <li><strong>Copies sold</strong> = buyers' reviews on Steam × {MODEL.perReview.low} to {MODEL.perReview.high} (on average {MODEL.perReview.mid}). We do not count reviews from people who activated the game with a free key.</li>
+    <li><strong>Paid by buyers</strong> = copies × full price × {Math.round(MODEL.paid.low * 100)}–{Math.round(MODEL.paid.high * 100)}%. The average buyer does not pay full price: there are discounts and regional prices.</li>
+    <li><strong>After Steam's share and taxes</strong> = roughly {Math.round(NET_SHARE * 100)}% of what was paid: taxes (on average {Math.round(MODEL.tax * 100)}%) and Steam's {Math.round(MODEL.storeCut * 100)}% are taken off. This amount is split between the developer and the publisher; their costs are not shown here.</li>
+  </ul>
+  <p>We do not show an estimate if a game has fewer than {MODEL.minReviews} buyer reviews, is free or has not been released yet. With fewer than {MODEL.shakyBelow} reviews the margin of error is especially large, and we say so. For mobile games (App Store, Google Play) there is not enough public data, so we do not calculate anything there. The real figure may fall outside the range: bundles, free giveaways and very deep discounts change the picture.</p>
+  <p>Are you a developer who does not want your game's estimate shown, or would like to share the real figure? Write to us{' '}
+    {site.contactEmail ? <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a> : inGroup}{' '}
+    and we will remove or correct the estimate.</p>
+
+  <h2 id="studios">Studios and jobs</h2>
+  <ul>
+    <li>The list includes Georgian studios and foreign studios with an office or team in Georgia. Inclusion is free.</li>
+    <li>Every studio shows where its information comes from. A studio can ask for a correction or removal.</li>
+    <li>A program reads job openings once a day from each studio's own careers page. We show only the title,
+      location and link; we do not copy the text. If a job disappears from the studio's site, it disappears from ours too.</li>
+    <li>Posting a job is free and there is no paid "boost".</li>
+    <li>A game's AI label is declared by the developer: whether they used generative AI or not. If we do not know, no label is shown.</li>
+  </ul>
+
+  <h2 id="ads">Advertising</h2>
+  <p>
+    There are only a few ad spaces; they are always labelled and do not affect the content.
+    <a {...ads}>Spaces and terms</a>
+  </p>
+</article>

@@ -1,6 +1,9 @@
 // ჯილდოები საიტზე. წესებს ბაზა წყვეტს (supabase/migrations/006_rewards.sql); აქ მხოლოდ ის არის,
 // რა წარწერა და რომელი ღილაკი ჩანდეს, და გუნდის ფორმის შემოწმება გაგზავნამდე.
+// წევრის გვერდის ტექსტი ლექსიკონიდანაა (rw.*): ბოლო არგუმენტი loc = { lang, t } (src/i18n); მის გარეშე ქართულია.
+// KIND_NAMES და KIND_HELP ქართული სიაა (გუნდის გვერდი); ka.js-ის rw.kind.* და rw.help.* იგივე უნდა იყოს (ტესტი ამოწმებს).
 import { LEVELS } from './levels.js';
+import { KA } from '../i18n/ka-default.js';
 
 export const KIND_NAMES = { claim: 'ვინც მოასწრებს', raffle: 'გათამაშება' };
 export const KIND_HELP = {
@@ -17,15 +20,18 @@ export function phase(r, now = Date.now()) {
 export const left = (r) => Math.max(0, (r.quantity || 0) - (r.taken || 0));
 
 // რა პირობაა: დონის ზღვარი და ამ თვის აქტივობა. დონის სახელი ჩანს, თუ ზღვარი ზუსტად დონეს ემთხვევა.
-export function requirements(r) {
+export function requirements(r, loc = KA) {
   const out = [];
   if (r.min_points > 0) {
-    const lvl = LEVELS.find((l) => l.min === r.min_points);
-    out.push(lvl ? `დონე „${lvl.name}“ ან მაღალი (${r.min_points} ქულა)` : `მინიმუმ ${r.min_points} ქულა`);
+    const i = LEVELS.findIndex((l) => l.min === r.min_points);
+    out.push(i >= 0 ? loc.t('rw.req.level', { name: loc.t(`level.${i + 1}`), n: r.min_points }) : loc.t('rw.req.points', { n: r.min_points }));
   }
-  if (r.min_month > 0) out.push(`ამ თვეში მინიმუმ ${r.min_month} ქულა`);
-  return out.length ? out : ['ყველა წევრისთვის'];
+  if (r.min_month > 0) out.push(loc.t('rw.req.month', { n: r.min_month }));
+  return out.length ? out : [loc.t('rw.req.all')];
 }
+
+export const kindName = (k, loc = KA) => (Object.hasOwn(KIND_NAMES, k) ? loc.t(`rw.kind.${k}`) : String(k ?? ''));
+export const kindHelp = (k, loc = KA) => (Object.hasOwn(KIND_HELP, k) ? loc.t(`rw.help.${k}`) : '');
 
 // შეუძლია თუ არა ამ წევრს აღება ან ჩაწერა. me = null (სტუმარი) ან { points, month, rank }.
 // პასუხი: { can, why: null | 'login' | 'staff' | 'points' | 'month', need } — need = რამდენი ქულა აკლია.
@@ -37,30 +43,21 @@ export function gate(r, me) {
   return { can: true, why: null, need: 0 };
 }
 
-export function gateText(g) {
+export function gateText(g, loc = KA) {
   switch (g.why) {
-    case 'staff': return 'ჯილდოებს შენ მართავ, ამიტომ თვითონ ვერ მიიღებ.';
-    case 'points': return `გაკლია ${g.need} ქულა საჭირო დონემდე.`;
-    case 'month': return `ამ თვეში გაკლია კიდევ ${g.need} ქულა.`;
+    case 'staff': return loc.t('rw.staff');
+    case 'points': return loc.t('rw.gate.points', { n: g.need });
+    case 'month': return loc.t('rw.gate.month', { n: g.need });
     default: return '';
   }
 }
 
 // ბაზის პასუხი (claim_reward / enter_reward) წევრის ენაზე. ok: true = წარმატება.
-const ANSWERS = {
-  claim: { ok: 'მიღებულია. ნახე ზემოთ, „ჩემი ჯილდოები“.' },
-  raffle: { ok: 'ჩაწერილი ხარ. წარმატებები!' },
-  already: 'ეს უკვე გაკეთებული გაქვს.',
-  closed: 'ეს ჯილდო უკვე დახურულია.',
-  gone: 'სამწუხაროდ, მარაგი ამოიწურა.',
-  staff: 'ჯილდოებს შენ მართავ, ამიტომ თვითონ ვერ მიიღებ.',
-  points: 'ამ ჯილდოსთვის შენი დონე ჯერ არ არის საკმარისი.',
-  month: 'ამ თვეში ჯერ საკმარისი ქულა არ დაგიგროვებია.',
-  unknown: 'ასეთი ჯილდო ვერ მოიძებნა. განაახლე გვერდი.',
-};
-export function answer(kind, code) {
-  if (code === 'ok') return { ok: true, text: ANSWERS[kind]?.ok || 'მზადაა.' };
-  return { ok: false, text: (typeof ANSWERS[code] === 'string' && ANSWERS[code]) || 'ვერ მოხერხდა. სცადე ცოტა ხანში.' };
+// კოდი → ლექსიკონის გასაღები (rw.ans.*). claim/raffle: წარმატების ტექსტი ჯილდოს ტიპის მიხედვით.
+const ANSWERS = ['already', 'closed', 'gone', 'staff', 'points', 'month', 'unknown'];
+export function answer(kind, code, loc = KA) {
+  if (code === 'ok') return { ok: true, text: loc.t(kind === 'claim' || kind === 'raffle' ? `rw.ans.${kind}` : 'rw.ans.done') };
+  return { ok: false, text: ANSWERS.includes(code) ? loc.t(code === 'staff' ? 'rw.staff' : `rw.ans.${code}`) : loc.t('fail.retry') };
 }
 
 // ── გუნდის ფორმები ─────────────────────────────────────────────────────────

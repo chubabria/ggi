@@ -83,7 +83,7 @@ export const OFFERS = {
   funding: { ka: 'დაფინანსება', en: 'Funding' },
   marketing: { ka: 'მარკეტინგი', en: 'Marketing' },
   porting: { ka: 'პორტირება', en: 'Porting' },
-  localization: { ka: 'ლოკალიზაცია', en: 'Localization' },
+  localization: { ka: 'ლოკალიზაცია', en: 'Localisation' },
   qa: { ka: 'QA', en: 'QA' },
   festivals: { ka: 'ფესტივალები', en: 'Festivals & events' },
   user_acquisition: { ka: 'User acquisition', en: 'User acquisition' },
@@ -103,9 +103,9 @@ export const DECLINE_REASONS = {
 export const EMAIL_FREQ = {
   weekly: { ka: 'კვირაში ერთხელ, ერთ წერილად', en: 'Once a week, one email' },
   each: { ka: 'ყოველ თამაშზე ცალკე', en: 'An email per game' },
-  never: { ka: 'არასოდეს: მხოლოდ კაბინეტი', en: 'Never: cabinet only' },
+  never: { ka: 'არასოდეს: მხოლოდ კაბინეტი', en: 'Never: dashboard only' },
 };
-export const DELIVERY_MODES = { account: { ka: 'ანგარიშით', en: 'In cabinet' }, email: { ka: 'მეილით', en: 'By email' } };
+export const DELIVERY_MODES = { account: { ka: 'ანგარიშით', en: 'In dashboard' }, email: { ka: 'მეილით', en: 'By email' } };
 export const LANGS = ['ka', 'en'];
 // კატალოგის ფილები.
 export const TABS = {
@@ -125,17 +125,17 @@ export const PUBLISHER_STATUS = { pending: 'განიხილება', app
 // ── წესები და ტექსტები (საიტზე ჩანს) ─────────────────────────────────────────
 export const RULES = {
   free: { ka: 'GGI დაკავშირებაში ფულს არ იღებს, არც დეველოპერისგან, არც გამომცემლისგან.', en: 'GGI takes no fee from developers or publishers.' },
-  order: { ka: 'ადგილი კატალოგში ვერ იყიდება: ჯერ ის გამომცემლები ჩანან, ვინც ახლა იღებს pitch-ებს, შემდეგ ანბანით.', en: 'Places in the catalog cannot be bought: publishers open to pitches come first, then alphabetical order.' },
+  order: { ka: 'ადგილი კატალოგში ვერ იყიდება: ჯერ ის გამომცემლები ჩანან, ვინც ახლა იღებს pitch-ებს, შემდეგ ანბანით.', en: 'Places in the catalogue cannot be bought: publishers open to pitches come first, then alphabetical order.' },
   review: { ka: 'თამაშს GGI-ის გუნდი ამოწმებს, სანამ გამოგიგზავნით. მეილი მოდის კვირაში ერთხელ. გამოწერის გაუქმება ერთი ღილაკია.', en: 'Every game is checked by the GGI team before it reaches you. One email a week. Unsubscribe in one click.' },
   once: { ka: 'ერთი თამაში ერთ გამომცემელთან მხოლოდ ერთხელ მიდის.', en: 'A game is sent to a publisher only once.' },
   contacts: { ka: 'გამომცემლის მეილი და ტელეფონი საჯაროდ არ ჩანს. დეველოპერი საკონტაქტოს ხედავს მხოლოდ მას შემდეგ, რაც გამომცემელი უპასუხებს: „მაინტერესებს“.', en: 'The publisher’s email and phone are never public. A developer sees contact details only after the publisher answers “Interested”.' },
-  privacy: { ka: 'შენს pitch deck-ს, ბილდს და ტრეილერს ნახავენ მხოლოდ ის გამომცემლები, ვისაც თამაში მოერგება. საჯაროდ ეს მასალა არ ჩანს.', en: '' },
+  privacy: { ka: 'შენს pitch deck-ს, ბილდს და ტრეილერს ნახავენ მხოლოდ ის გამომცემლები, ვისაც თამაში მოერგება. საჯაროდ ეს მასალა არ ჩანს.', en: 'Your pitch deck, build and trailer are seen only by the publishers your game matches. This material is never public.' },
   demo: { ka: 'დემო ჩანაწერი: გამომცემელი გამოგონილია და pitch-ს არ იღებს.', en: 'Demo entry: this publisher is fictional and does not receive pitches.' },
 };
 export const TEXTS = {
   title: { ka: 'გამომცემლები', en: 'Publishers' },
   subtitle: { ka: 'გამომცემლები, რომლებიც ქართულ თამაშებს ეძებენ. მონიშნე თამაში და ის თავისით მივა მათთან, ვისაც მოერგება.', en: 'Publishers looking for games from Georgia. Tell us what you are looking for and matching games come to you.' },
-  devButton: { ka: 'გამომცემელს ვეძებ', en: '' },
+  devButton: { ka: 'გამომცემელს ვეძებ', en: 'Find a publisher' },
   joinButton: { ka: 'გამომცემელი ხარ? დაემატე', en: 'Are you a publisher? Join' },
   emptyFilter: { ka: 'ამ ფილტრებით გამომცემელი ვერ მოიძებნა. მოხსენი ერთი ფილტრი.', en: 'No publishers match these filters.' },
   emptyCabinet: { ka: 'ჯერ ცარიელია. როცა შენს კრიტერიუმებს თამაში დაემთხვევა, აქ და მეილში მოვა.', en: 'No matching games yet. We will email you when one comes in.' },
@@ -159,11 +159,12 @@ const DECK_PATH = new RegExp(`^${UUID}/${UUID}[.]pdf$`);
 export const isDeckPath = (p) => typeof p === 'string' && DECK_PATH.test(p);
 export const deckPath = (userId, id) => `${userId}/${id}.pdf`;
 // ფაილი ატვირთვამდე: მხოლოდ PDF, 10 MB-მდე. → null (კარგია) ან შეცდომის ტექსტი.
-export function deckCheck(file) {
-  if (!file) return 'აირჩიე ფაილი.';
-  if (file.type !== 'application/pdf' && !/\.pdf$/i.test(String(file.name || ''))) return 'pitch deck უნდა იყოს PDF.';
-  if (!(file.size > 0)) return 'ფაილი ცარიელია.';
-  if (file.size > DECK_LIMITS.bytes) return 'pitch deck 10 MB-ზე დიდია. შეკუმშე ან დაყავი.';
+export function deckCheck(file, lang = 'ka') {
+  const L = (ka, en) => (lang === 'en' ? en : ka);
+  if (!file) return L('აირჩიე ფაილი.', 'Choose a file.');
+  if (file.type !== 'application/pdf' && !/\.pdf$/i.test(String(file.name || ''))) return L('pitch deck უნდა იყოს PDF.', 'The pitch deck must be a PDF.');
+  if (!(file.size > 0)) return L('ფაილი ცარიელია.', 'The file is empty.');
+  if (file.size > DECK_LIMITS.bytes) return L('pitch deck 10 MB-ზე დიდია. შეკუმშე ან დაყავი.', 'The pitch deck is larger than 10 MB. Compress or split it.');
   return null;
 }
 
@@ -387,22 +388,24 @@ export function applyArgs(f, lang = 'ka') {
 }
 
 // pitch-ის ფორმა → submit_pitch-ის არგუმენტები ან { error }. f: { game, stage, needs, deck, trailer, build, note }.
-export function pitchArgs(f) {
+export function pitchArgs(f, lang = 'ka') {
+  const L = (ka, en) => (lang === 'en' ? en : ka);
   const game = text(f?.game);
   const stage = text(f?.stage);
   const trailer = text(f?.trailer);
   const build = text(f?.build);
   const note = text(f?.note);
   const deck = f?.deck ? String(f.deck) : null;
-  if (!SLUG.test(game)) return { error: 'აირჩიე თამაში.' };
-  if (!Object.hasOwn(STAGES, stage)) return { error: 'აირჩიე სტადია.' };
+  // field: რომელ ველს ეკუთვნის შეცდომა (გვერდი მას ველის ქვეშ წერს).
+  if (!SLUG.test(game)) return { error: L('აირჩიე თამაში.', 'Choose a game.'), field: 'game' };
+  if (!Object.hasOwn(STAGES, stage)) return { error: L('აირჩიე სტადია.', 'Choose a stage.'), field: 'stage' };
   const needs = codesIn(f?.needs, Object.keys(OFFERS));
-  if (!needs) return { error: 'მონიშნე, რა გჭირდება.' };
-  if (!HTTPS.test(trailer) || len(trailer) < LIMITS.url[0] || len(trailer) > LIMITS.url[1]) return { error: 'ტრეილერი სავალდებულოა: ზოგი გამომცემელი უამისოდ pitch-ს არ იღებს. ბმული https://-ით.' };
-  if (build && (!HTTPS.test(build) || len(build) < LIMITS.url[0] || len(build) > LIMITS.url[1])) return { error: 'ბილდის ბმული https://-ით უნდა იწყებოდეს.' };
-  if (deck && !isDeckPath(deck)) return { error: 'pitch deck ვერ აიტვირთა. სცადე თავიდან.' };
-  if (!deck && !build) return { error: 'დაამატე pitch deck ან ბილდის ბმული: ერთი მაინც უნდა იყოს.' };
-  if (len(note) > LIMITS.note) return { error: `ტექსტი ძალიან გრძელია (მაქსიმუმ ${LIMITS.note} სიმბოლო).` };
+  if (!needs) return { error: L('მონიშნე, რა გჭირდება.', 'Tick what you need.'), field: 'needs' };
+  if (!HTTPS.test(trailer) || len(trailer) < LIMITS.url[0] || len(trailer) > LIMITS.url[1]) return { error: L('ტრეილერი სავალდებულოა: ზოგი გამომცემელი უამისოდ pitch-ს არ იღებს. ბმული https://-ით.', 'A trailer is required: some publishers do not take pitches without one. The link must start with https://.'), field: 'trailer' };
+  if (build && (!HTTPS.test(build) || len(build) < LIMITS.url[0] || len(build) > LIMITS.url[1])) return { error: L('ბილდის ბმული https://-ით უნდა იწყებოდეს.', 'The build link must start with https://.'), field: 'build' };
+  if (deck && !isDeckPath(deck)) return { error: L('pitch deck ვერ აიტვირთა. სცადე თავიდან.', 'The pitch deck could not be uploaded. Try again.'), field: 'deck' };
+  if (!deck && !build) return { error: L('დაამატე pitch deck ან ბილდის ბმული: ერთი მაინც უნდა იყოს.', 'Add a pitch deck or a build link: at least one is required.'), field: 'deck' };
+  if (len(note) > LIMITS.note) return { error: L(`ტექსტი ძალიან გრძელია (მაქსიმუმ ${LIMITS.note} სიმბოლო).`, `The text is too long (${LIMITS.note} characters at most).`), field: 'note' };
   return { args: { p_game: game, p_stage: stage, p_needs: needs, p_deck: deck, p_trailer: trailer, p_build: build, p_note: note } };
 }
 
@@ -417,25 +420,25 @@ export function answerArgs(answer, reason = '', note = '') {
 
 // ბაზის უარი გასაგებ ენაზე.
 const ERRORS = {
-  forbidden: { ka: 'ამის უფლება არ გაქვს. თუ სტუდია ახლახან დაგიმტკიცეს, განაახლე გვერდი.', en: 'You are not allowed to do this.' },
+  forbidden: { ka: 'ამის უფლება არ გაქვს. თუ სტუდია ახლახან დაგიმტკიცეს, განაახლე გვერდი.', en: 'You are not allowed to do this. If your studio was approved just now, refresh the page.' },
   'not signed in': { ka: 'ჯერ შედი ანგარიშში.', en: 'Please sign in first.' },
   'consent required': { ka: 'საჯაროობაზე თანხმობა აუცილებელია.', en: 'Public listing consent is required.' },
   'bad publisher': { ka: 'განაცხადის ველები არასწორია. შეამოწმე სახელი, მეილი, ქვეყანა და კრიტერიუმები.', en: 'Some fields are invalid. Check the name, email, country and criteria.' },
   'too many applications': { ka: 'ახლა ძალიან ბევრი განაცხადია. სცადე ხვალ.', en: 'Too many applications right now. Please try again tomorrow.' },
-  'bad pitch': { ka: 'pitch-ის ველები არასწორია. შეამოწმე სტადია, საჭიროებები და ბმულები.', en: '' },
-  'bad deck': { ka: 'pitch deck ვერ მოიძებნა. ატვირთე თავიდან.', en: '' },
-  'deck or build required': { ka: 'დაამატე pitch deck ან ბილდის ბმული.', en: '' },
-  'game meta unknown': { ka: 'თამაშის ჟანრი ან პლატფორმა ბაზაში ჯერ არ ჩანს. სცადე მოგვიანებით ან მოგვწერე.', en: '' },
-  'pitch exists': { ka: 'ამ თამაშზე pitch უკვე იგზავნება. შეაჩერე ან ამოიღე ძველი.', en: '' },
-  'too many pitches': { ka: 'დღეს ძალიან ბევრი pitch გაგზავნე. სცადე ხვალ.', en: '' },
+  'bad pitch': { ka: 'pitch-ის ველები არასწორია. შეამოწმე სტადია, საჭიროებები და ბმულები.', en: 'Some pitch fields are not valid. Check the stage, needs and links.' },
+  'bad deck': { ka: 'pitch deck ვერ მოიძებნა. ატვირთე თავიდან.', en: 'The pitch deck was not found. Upload it again.' },
+  'deck or build required': { ka: 'დაამატე pitch deck ან ბილდის ბმული.', en: 'Add a pitch deck or a build link.' },
+  'game meta unknown': { ka: 'თამაშის ჟანრი ან პლატფორმა ბაზაში ჯერ არ ჩანს. სცადე მოგვიანებით ან მოგვწერე.', en: 'The game’s genre or platform is not in the database yet. Try later or contact us.' },
+  'pitch exists': { ka: 'ამ თამაშზე pitch უკვე იგზავნება. შეაჩერე ან ამოიღე ძველი.', en: 'A pitch for this game is already being sent. Pause or withdraw the old one.' },
+  'too many pitches': { ka: 'დღეს ძალიან ბევრი pitch გაგზავნე. სცადე ხვალ.', en: 'You have sent too many pitches today. Try again tomorrow.' },
   'bad answer': { ka: 'პასუხი არასწორია.', en: 'Invalid answer.' },
   'bad date': { ka: 'თარიღი უნდა იყოს მომავალში, ერთ წლამდე.', en: 'The date must be in the future, within a year.' },
   'bad state': { ka: 'ეს მოქმედება ახლა შეუძლებელია. განაახლე გვერდი.', en: 'Not possible right now. Refresh the page.' },
-  'already decided': { ka: 'უკვე განხილულია. განაახლე გვერდი.', en: '' },
-  'reason required': { ka: `ჩაწერე მიზეზი (${LIMITS.reason[0]} სიმბოლოდან).`, en: '' },
-  'not yourself': { ka: 'საკუთარ განაცხადს სხვა ადმინი განიხილავს.', en: '' },
-  'email in use': { ka: 'ეს მეილი სხვა გამომცემელს აქვს.', en: '' },
-  'not found': { ka: 'ვერ მოიძებნა. განაახლე გვერდი.', en: 'Not found.' },
+  'already decided': { ka: 'უკვე განხილულია. განაახლე გვერდი.', en: 'Already reviewed. Refresh the page.' },
+  'reason required': { ka: `ჩაწერე მიზეზი (${LIMITS.reason[0]} სიმბოლოდან).`, en: `Write a reason (at least ${LIMITS.reason[0]} characters).` },
+  'not yourself': { ka: 'საკუთარ განაცხადს სხვა ადმინი განიხილავს.', en: 'Another admin reviews your own application.' },
+  'email in use': { ka: 'ეს მეილი სხვა გამომცემელს აქვს.', en: 'Another publisher already uses this email.' },
+  'not found': { ka: 'ვერ მოიძებნა. განაახლე გვერდი.', en: 'Not found. Refresh the page.' },
 };
 export const FAIL = { ka: 'ვერ მოხერხდა. სცადე ცოტა ხანში.', en: 'Something went wrong. Please try again.' };
 export function explain(error, lang = 'ka') {

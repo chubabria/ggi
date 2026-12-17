@@ -1,0 +1,240 @@
+---
+// „გატესტე თამაში“: ღია და ახლახან დასრულებული ტესტების სია. რა არის ღია, ბაზამ იცის
+// (supabase/migrations/007_playtests.sql); თამაშის სახელი და სურათი კატალოგიდან მოდის აწყობისას.
+// Steam-ის Playtest-ებისა და დემოების სია ავტომატურია: Steam-ს ყოველდღე ვეკითხებით (scripts/fetch-stats.mjs),
+// დეველოპერს არაფერი აქვს გასაკეთებელი. ორივე ენისთვის ერთი ფაილი (src/pages/playtests.astro, src/pages/en/playtests.astro).
+// თამაშის და დეველოპერის სახელი, ტესტის ფოკუსი და პლატფორმები დეველოპერის ტექსტია: data-content.
+import Base from '../layouts/Base.astro';
+import StoreIcon from '../components/StoreIcon.astro';
+import { allGames } from '../lib/content.js';
+import { POINTS } from '../lib/levels.js';
+import { asset } from '../lib/url.js';
+import { statsOf, demoGames, steamPlaytestGames } from '../lib/stats.js';
+import { gameFacets } from '../lib/facets.js';
+import { genreLabel } from '../lib/genres.js';
+import { translator } from '../i18n/index.js';
+import { linker, hrefIn } from '../i18n/link.js';
+
+const { lang = 'ka' } = Astro.props;
+const t = translator(lang);
+const to = linker(lang);
+const all = await allGames();
+const games = Object.fromEntries(all.map((g) => [g.id, { name: g.data.name, developer: g.data.developer, image: asset(g.data.image) }]));
+const demos = demoGames(all);
+const steamTests = steamPlaytestGames(all);
+const freeCount = all.filter((g) => gameFacets(g.data, statsOf(g.id)).price.includes('free')).length;
+// წინადადება ბმულით: 'ტექსტი {key} ტექსტი' → [წინ, შემდეგ].
+const around = (s, key) => { const i = s.indexOf(`{${key}}`); return i < 0 ? [s, ''] : [s.slice(0, i), s.slice(i + key.length + 2)]; };
+const [l1, l2] = around(t('pts.lead', { n: POINTS.test, badge: t('badge.tester.name') }), 'rules');
+const belowKey = steamTests.length > 0 && demos.length > 0 ? 'both' : steamTests.length > 0 ? 'steam' : 'demos';
+const below = t(`pts.below.${belowKey}`);
+const [b1, bRest] = around(below, 'steam');
+const [b2, b3] = belowKey === 'demos' ? around(below, 'demos') : around(bRest, 'demos');
+const [f1, f2] = around(t('pts.free'), 'link');
+---
+<Base lang={lang} title={t('pts.title')} description={t('pts.description')} i18n={['pts.', 'pt.', 'game.status.']}>
+  <h1>{t('pts.title')}</h1>
+  <p class="muted lead">
+    {l1}<a {...to('/how-we-work/#playtests')}>{t('pts.rules')}</a>{l2}
+    {(steamTests.length > 0 || demos.length > 0) && <>{' '}
+      {belowKey === 'demos'
+        ? <>{b2}<a href="#demos">{t('pts.demosLink')}</a>{b3}</>
+        : <>{b1}<a href="#steam-playtests">{t('pts.steamLink')}</a>{belowKey === 'both' ? <>{b2}<a href="#demos">{t('pts.demosLink')}</a>{b3}</> : bRest}</>}</>}
+  </p>
+
+  <div data-playtests data-games={JSON.stringify(games)} data-games-url={hrefIn(lang, '/games/')}>
+    <p class="muted" data-state role="status">{t('pts.loading')}</p>
+
+    <section data-open hidden>
+      <div class="section-head"><h2 class="gh">{t('pts.open')}</h2></div>
+      <div class="pt-list" data-open-list></div>
+    </section>
+
+    {steamTests.length > 0 && (
+      <section id="steam-playtests" data-steam-playtests>
+        <div class="section-head"><h2 class="gh">{t('pts.steamH')}</h2><span data-steam-count>{t('pts.games', { n: steamTests.length })}</span></div>
+        <p class="muted demo-lead">{t('pts.steamLead')}</p>
+        <div class="grid demo-grid">
+          {steamTests.map(({ game, mode }) => (
+            <article class="demo" data-steam-playtest={game.id} data-mode={mode}>
+              <a class="demo-img" {...to(`/games/${game.id}/`)} tabindex="-1" aria-hidden="true">
+                <img src={asset(game.data.image)} referrerpolicy="no-referrer" alt="" loading="lazy" width="480" height="270" />
+              </a>
+              <h3><a {...to(`/games/${game.id}/`)}><span data-content>{game.data.name}</span></a></h3>
+              <span class="small muted"><span data-content>{game.data.developer}</span> · {genreLabel(game.data.genre, lang)}</span>
+              <span class="tags"><span class:list={['tag', 'dot', { good: mode === 'open' }]}>{t(`pts.mode.${mode === 'open' ? 'open' : 'request'}`)}</span></span>
+              <a class="btn small ghost gb" href={game.data.storeUrl} target="_blank" rel="noopener" data-steam-playtest-link={game.id} data-from="playtests" aria-label={t('pts.joinAria', { name: game.data.name })}>
+                <StoreIcon store="steam" size={16} />{t('pts.join')}
+              </a>
+            </article>
+          ))}
+        </div>
+      </section>
+    )}
+
+    {demos.length > 0 && (
+      <section id="demos" data-demos>
+        <div class="section-head"><h2 class="gh">{t('pts.demosH')}</h2><span>{t('pts.games', { n: demos.length })}</span></div>
+        <p class="muted demo-lead">{t('pts.demosLead')}</p>
+        <div class="grid demo-grid">
+          {demos.map(({ game, demo }) => (
+            <article class="demo" data-demo={game.id}>
+              <a class="demo-img" {...to(`/games/${game.id}/`)} tabindex="-1" aria-hidden="true">
+                <img src={asset(game.data.image)} referrerpolicy="no-referrer" alt="" loading="lazy" width="480" height="270" />
+              </a>
+              <h3><a {...to(`/games/${game.id}/`)}><span data-content>{game.data.name}</span></a></h3>
+              <span class="small muted"><span data-content>{game.data.developer}</span> · {genreLabel(game.data.genre, lang)}</span>
+              <span class="tags"><span class:list={['tag', 'dot', { good: game.data.status === 'released' }]}>{t(`game.status.${game.data.status}`)}</span></span>
+              <a class="btn small ghost gb" href={demo} target="_blank" rel="noopener" data-demo-link={game.id} data-demo-from="playtests" aria-label={t('pts.demoAria', { name: game.data.name })}>
+                <StoreIcon store="steam" size={16} />{t('pts.playDemo')}
+              </a>
+            </article>
+          ))}
+        </div>
+        {freeCount > 0 && (
+          <p class="muted" data-free-games>
+            {f1}<a href={`${hrefIn(lang, '/games/')}?price=free`} hreflang={to('/games/').hreflang}>{t('pts.freeLink', { n: freeCount })}</a>{f2}
+          </p>
+        )}
+      </section>
+    )}
+
+    <section data-past hidden>
+      <div class="section-head"><h2 class="gh">{t('pts.past')}</h2><span>{t('pts.pastSub')}</span></div>
+      <div class="pt-list" data-past-list></div>
+    </section>
+  </div>
+
+  <p class="panel dev">
+    <strong>{t('pts.devQ')}</strong> {t('pts.devText')}{' '}
+    <a class="btn small gb gbp" {...to('/dev/')} data-dev-link>{t('pts.devCabinet')}</a>{' '}
+    <a {...to('/how-we-work/#developers')}>{t('pts.devHow')}</a>
+  </p>
+</Base>
+
+<style>
+  .lead { max-width: 720px; }
+  [data-state] { margin-top: 24px; }
+  .dev { margin-top: 48px; max-width: 720px; }
+  #demos, #steam-playtests { scroll-margin-top: 90px; }
+  .demo-lead { max-width: 720px; margin-top: 0; }
+  .demo-grid { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+  .demo { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .demo[hidden] { display: none; }
+  .demo-img img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+  .demo h3 { margin: 2px 0 0; font-size: 1rem; overflow-wrap: anywhere; }
+  .demo h3 a { color: var(--white); }
+  .demo .btn { gap: 8px; margin-top: auto; align-self: flex-start; }
+  [data-free-games] { margin-top: 20px; }
+  .dev strong { color: var(--white); }
+  .pt-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  [data-playtests] :global(.pt-card) { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; min-width: 0; }
+  [data-playtests] :global(.pt-card img) { flex: 0 1 240px; min-width: 0; width: 240px; max-width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border: 1px solid var(--line); border-radius: 10px; background: var(--panel2); }
+  [data-playtests] :global(.pt-body) { flex: 1 1 320px; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  [data-playtests] :global(.pt-body h3) { margin: 0; font-size: 1.2rem; overflow-wrap: anywhere; }
+  [data-playtests] :global(.pt-body p) { margin: 0; overflow-wrap: anywhere; }
+  [data-playtests] :global(.pt-focus) { white-space: pre-wrap; }
+  [data-playtests] :global(.pt-facts) { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; margin: 0; }
+  [data-playtests] :global(.pt-facts dt) { color: var(--muted); font-size: .87rem; }
+  [data-playtests] :global(.pt-facts dd) { margin: 0; color: var(--white); font-weight: 600; overflow-wrap: anywhere; }
+  [data-playtests] :global(.pt-act) { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  [data-playtests] :global(.pt-past) { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; padding: 14px 18px; }
+  [data-playtests] :global(.pt-past a) { font-weight: 600; }
+  @media (max-width: 520px) { [data-playtests] :global(.pt-card img) { flex-basis: 100%; width: 100%; } }
+</style>
+
+<script>
+  import { supabase } from '../lib/supabase.js';
+  import { h, fmtDate } from '../lib/dom.js';
+  import { num as kaNum } from '../lib/stats.js';
+  import { phase } from '../lib/playtests.js';
+  import { capture } from '../lib/analytics.js';
+  import { pageLocale, hrefLang } from '../i18n/client.js';
+  import { formatDay, formatNumber } from '../i18n/format.js';
+
+  const loc = pageLocale();
+  const t = loc.t;
+  const num = (n) => (loc.lang === 'ka' ? kaNum(n) : formatNumber(n, loc.lang, 0));
+  const date = (ts) => (loc.lang === 'ka' ? fmtDate(ts) : formatDay(ts, loc.lang));
+  // ანგარიშის სტატუსი ლექსიკონიდან (pt.status.*); უცნობი კოდი ისე ჩანს, როგორც მოვიდა.
+  const status = (s) => { const k = `pt.status.${s}`; const v = t(k); return v === k ? s : v; };
+
+  // დემოზე გადასვლა (ახალ ჩანართში იხსნება). ბაზა აქ საჭირო არ არის: სია აწყობისას იწერება.
+  for (const a of document.querySelectorAll('[data-demo-link]')) a.addEventListener('click', () => {
+    capture('demo_click', { game: a.dataset.demoLink, from: a.dataset.demoFrom || '' });
+  });
+  for (const a of document.querySelectorAll('[data-steam-playtest-link]')) a.addEventListener('click', () => {
+    capture('steam_playtest_click', { game: a.dataset.steamPlaytestLink, from: a.dataset.from || '' });
+  });
+
+  const root = document.querySelector('[data-playtests]');
+  if (root) {
+    const $ = (s) => root.querySelector(s);
+    const state = $('[data-state]');
+    const say = (text, err = false) => { state.className = err ? 'msg err' : 'muted'; state.textContent = text; state.hidden = !text; };
+    let games = {};
+    try { games = JSON.parse(root.dataset.games) || {}; } catch { games = {}; }
+    const gamesUrl = root.dataset.gamesUrl;
+    const link = (slug) => `${gamesUrl}${encodeURIComponent(slug)}/#playtest`;
+    const a = (slug, attrs, ...kids) => h('a', { ...attrs, href: link(slug), hreflang: hrefLang(gamesUrl) }, ...kids);
+    const own = (text) => h('span', { 'data-content': '' }, text);
+    const mineTag = (x) => x.mine && h('span', { class: x.mine === 'useful' ? 'tag good' : 'tag', 'data-mine': x.mine }, t('pts.mine', { status: status(x.mine) }));
+
+    function openCard(x) {
+      const g = games[x.game_slug];
+      const facts = [
+        x.platforms && [t('pt.f.platform'), own(x.platforms)],
+        x.closes_at && [t('pt.f.closes'), date(x.closes_at)],
+        [t('pt.f.reports'), num(Number(x.reports) || 0)],
+      ].filter(Boolean);
+      return h('article', { class: 'panel gx pt-card', 'data-test': x.game_slug },
+        h('img', { src: g.image, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer', width: '480', height: '270' }),
+        h('div', { class: 'pt-body' },
+          h('h3', {}, a(x.game_slug, {}, own(g.name))),
+          h('p', { class: 'small muted' }, own(g.developer)),
+          h('p', { class: 'pt-focus', 'data-content': '' }, x.focus),
+          h('dl', { class: 'pt-facts' }, ...facts.flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, v)])),
+          h('div', { class: 'pt-act' },
+            a(x.game_slug, { class: 'btn gb gbp' }, x.mine ? t('pts.see') : t('pts.go')),
+            mineTag(x))));
+    }
+
+    function pastCard(x) {
+      const g = games[x.game_slug];
+      const ended = x.closed_at || x.closes_at;
+      return h('article', { class: 'panel gx gs pt-past', 'data-test': x.game_slug },
+        a(x.game_slug, {}, own(g.name)),
+        h('span', { class: 'small muted' }, [ended && t('pts.ended', { date: date(ended) }), t('pts.reports', { n: num(Number(x.reports) || 0) })].filter(Boolean).join(' · ')),
+        mineTag(x));
+    }
+
+    if (!supabase) say(t('pts.offline'));
+    else {
+      const { data, error } = await supabase.rpc('playtest_list');
+      if (error || !Array.isArray(data)) say(t('pts.loadFail'), true);
+      else {
+        // კატალოგიდან ამოღებული თამაშის ტესტი არ ჩანს: მისი გვერდი აღარ არსებობს.
+        const known = data.filter((x) => Object.hasOwn(games, x.game_slug));
+        const open = known.filter((x) => phase(x) === 'open');
+        const past = known.filter((x) => phase(x) !== 'open');
+        $('[data-open-list]').replaceChildren(...open.map(openCard));
+        $('[data-past-list]').replaceChildren(...past.map(pastCard));
+        $('[data-open]').hidden = open.length === 0;
+        $('[data-past]').hidden = past.length === 0;
+        // თამაში, რომელსაც აქ ანგარიშიანი ტესტი აქვს ღია, Steam-ის სიაში მეორედ არ ჩანს.
+        const steam = $('[data-steam-playtests]');
+        if (steam) {
+          const taken = new Set(open.map((x) => x.game_slug));
+          let left = 0;
+          for (const card of steam.querySelectorAll('[data-steam-playtest]')) { card.hidden = taken.has(card.dataset.steamPlaytest); if (!card.hidden) left++; }
+          steam.hidden = left === 0;
+          steam.querySelector('[data-steam-count]').textContent = t('pts.games', { n: left });
+        }
+        const hasSteam = Boolean(steam && !steam.hidden);
+        const hasDemos = Boolean($('[data-demos]'));
+        const below = hasSteam && hasDemos ? 'both' : hasSteam ? 'steam' : hasDemos ? 'demos' : '';
+        say(open.length ? '' : `${t('pts.none')}${below ? ` ${t(`pts.meanwhile.${below}`)}` : ''}`);
+      }
+    }
+  }
+</script>

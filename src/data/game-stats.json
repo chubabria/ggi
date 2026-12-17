@@ -3,7 +3,7 @@
     "store": "googleplay",
     "total": 0,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "a-difficult-game-about-letters": {
     "store": "steam",
@@ -35,7 +35,7 @@
       }
     ],
     "demo": "3523220",
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "ab-aeterno": {
     "store": "steam",
@@ -47,30 +47,30 @@
       "Windows"
     ],
     "comingSoon": true,
-    "publisher": "VR Kemono",
+    "publisher": "VRKemono",
     "shots": [
       {
-        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1625630/ss_414b81896cd4983b57d325b43d16376c177e6507.600x338.jpg?t=1764076011",
-        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1625630/ss_414b81896cd4983b57d325b43d16376c177e6507.1920x1080.jpg?t=1764076011"
+        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1625630/c233e8bf8b9ca5928ebc96fea3a29ea07c8436c5/ss_c233e8bf8b9ca5928ebc96fea3a29ea07c8436c5.600x338.jpg?t=1797345470",
+        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1625630/c233e8bf8b9ca5928ebc96fea3a29ea07c8436c5/ss_c233e8bf8b9ca5928ebc96fea3a29ea07c8436c5.1920x1080.jpg?t=1797345470"
       },
       {
-        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1625630/ss_b849f98e6ad60b6c63ef4787a7ef53f2f4441b16.600x338.jpg?t=1764076011",
-        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1625630/ss_b849f98e6ad60b6c63ef4787a7ef53f2f4441b16.1920x1080.jpg?t=1764076011"
+        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1625630/1480f079bc9271495cc317de49d62f80ec6a99b2/ss_1480f079bc9271495cc317de49d62f80ec6a99b2.600x338.jpg?t=1797345470",
+        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1625630/1480f079bc9271495cc317de49d62f80ec6a99b2/ss_1480f079bc9271495cc317de49d62f80ec6a99b2.1920x1080.jpg?t=1797345470"
       },
       {
-        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1625630/ss_81a3c7e9c743beaedc8306fdcb2b2af032694e3a.600x338.jpg?t=1764076011",
-        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1625630/ss_81a3c7e9c743beaedc8306fdcb2b2af032694e3a.1920x1080.jpg?t=1764076011"
+        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1625630/9e69e550dc2ee662c8866b03ba7cb91f8cfb4963/ss_9e69e550dc2ee662c8866b03ba7cb91f8cfb4963.600x338.jpg?t=1797345470",
+        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1625630/9e69e550dc2ee662c8866b03ba7cb91f8cfb4963/ss_9e69e550dc2ee662c8866b03ba7cb91f8cfb4963.1920x1080.jpg?t=1797345470"
       }
     ],
-    "checked": "2026-12-13",
+    "checked": "2026-12-17",
     "playtest": "open"
   },
   "abc-games-phonics-tracing": {
     "store": "googleplay",
-    "total": 32056,
+    "total": 32070,
     "rating": 4.7,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "aim-war-protocol": {
     "store": "steam",
@@ -85,26 +85,26 @@
     "publisher": "SkyRiver Studios",
     "shots": [
       {
-        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1171340/0fe86162ec6f148afdee3ec79bf947e0e086bffd/ss_0fe86162ec6f148afdee3ec79bf947e0e086bffd.600x338.jpg?t=1796554696",
-        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1171340/0fe86162ec6f148afdee3ec79bf947e0e086bffd/ss_0fe86162ec6f148afdee3ec79bf947e0e086bffd.1920x1080.jpg?t=1796554696"
+        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1171340/0fe86162ec6f148afdee3ec79bf947e0e086bffd/ss_0fe86162ec6f148afdee3ec79bf947e0e086bffd.600x338.jpg?t=1797183137",
+        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1171340/0fe86162ec6f148afdee3ec79bf947e0e086bffd/ss_0fe86162ec6f148afdee3ec79bf947e0e086bffd.1920x1080.jpg?t=1797183137"
       },
       {
-        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1171340/1780627d9cadd98a2e2aef298887e02284210be9/ss_1780627d9cadd98a2e2aef298887e02284210be9.600x338.jpg?t=1796554696",
-        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1171340/1780627d9cadd98a2e2aef298887e02284210be9/ss_1780627d9cadd98a2e2aef298887e02284210be9.1920x1080.jpg?t=1796554696"
+        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1171340/1780627d9cadd98a2e2aef298887e02284210be9/ss_1780627d9cadd98a2e2aef298887e02284210be9.600x338.jpg?t=1797183137",
+        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1171340/1780627d9cadd98a2e2aef298887e02284210be9/ss_1780627d9cadd98a2e2aef298887e02284210be9.1920x1080.jpg?t=1797183137"
       },
       {
-        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1171340/84769bd12f36b094dd9bab461e6f8b247b0e5ee8/ss_84769bd12f36b094dd9bab461e6f8b247b0e5ee8.600x338.jpg?t=1796554696",
-        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1171340/84769bd12f36b094dd9bab461e6f8b247b0e5ee8/ss_84769bd12f36b094dd9bab461e6f8b247b0e5ee8.1920x1080.jpg?t=1796554696"
+        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1171340/84769bd12f36b094dd9bab461e6f8b247b0e5ee8/ss_84769bd12f36b094dd9bab461e6f8b247b0e5ee8.600x338.jpg?t=1797183137",
+        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1171340/84769bd12f36b094dd9bab461e6f8b247b0e5ee8/ss_84769bd12f36b094dd9bab461e6f8b247b0e5ee8.1920x1080.jpg?t=1797183137"
       }
     ],
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "alien-invader-ufo-game": {
     "store": "googleplay",
-    "total": 79,
+    "total": 78,
     "rating": 3.5,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "alter-world": {
     "store": "steam",
@@ -112,7 +112,7 @@
     "positive": 413,
     "percent": 68,
     "bought": 137,
-    "price": "$0.49",
+    "price": "$4.99",
     "free": false,
     "basePrice": 4.99,
     "platforms": [
@@ -137,55 +137,55 @@
         "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/357280/ss_b2b7df8932cc72e883963cc4f3af0112451d19c7.1920x1080.jpg?t=1784050563"
       }
     ],
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "attack-and-loot": {
     "store": "googleplay",
     "total": 0,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "baby-games-for-1-3-year-olds": {
     "store": "googleplay",
-    "total": 123270,
+    "total": 123316,
     "rating": 4.5,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "baby-learning-games-for-kids": {
     "store": "googleplay",
-    "total": 23543,
+    "total": 23563,
     "rating": 4.6,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "baby-photo-editor": {
     "store": "googleplay",
-    "total": 2678,
+    "total": 2681,
     "rating": 4.5,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "baby-piano-drums-xylo-more": {
     "store": "googleplay",
-    "total": 5441,
+    "total": 5448,
     "rating": 4.7,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "baby-puzzle-games-for-toddlers": {
     "store": "googleplay",
-    "total": 45759,
+    "total": 45767,
     "rating": 4.7,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "baby-rattle-giggles-lullaby": {
     "store": "googleplay",
-    "total": 1804,
+    "total": 1807,
     "rating": 4.8,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "back-to-the-collis": {
     "store": "steam",
@@ -215,28 +215,28 @@
       }
     ],
     "demo": "3684420",
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "bakery-manager": {
     "store": "googleplay",
     "total": 20,
     "rating": 4,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "balloon-pop-kids-learning-game": {
     "store": "googleplay",
-    "total": 46629,
+    "total": 46637,
     "rating": 4.3,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "bebi-baby-games-for-2-4y-kids": {
     "store": "googleplay",
-    "total": 244196,
+    "total": 244232,
     "rating": 4.6,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "besos-shawarma": {
     "store": "steam",
@@ -267,20 +267,20 @@
         "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4186870/014c520815a882b6da4796f789e2f895e8fb6175/ss_014c520815a882b6da4796f789e2f895e8fb6175.1920x1080.jpg?t=1782824234"
       }
     ],
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "border-officer": {
     "store": "googleplay",
-    "total": 50,
+    "total": 51,
     "rating": 3.9,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "chain-melody-arrow-puzzle": {
     "store": "googleplay",
     "total": 0,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "circularity": {
     "store": "steam",
@@ -288,7 +288,7 @@
     "positive": 39,
     "percent": 61,
     "bought": 49,
-    "price": "$0.49",
+    "price": "$4.99",
     "free": false,
     "basePrice": 4.99,
     "platforms": [
@@ -313,26 +313,26 @@
         "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/709380/ss_a5b451db2c25a3f9f03919b6d1b2fb252a53378a.1920x1080.jpg?t=1784075151"
       }
     ],
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "coloring-games-for-kids-2-5-y": {
     "store": "googleplay",
-    "total": 35205,
+    "total": 35244,
     "rating": 4.3,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "dark-room": {
     "store": "googleplay",
     "total": 0,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "deadwood-hero-last-lumberjack": {
     "store": "googleplay",
     "total": 0,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "draft": {
     "store": "steam",
@@ -340,7 +340,7 @@
     "positive": 12,
     "percent": 75,
     "bought": 11,
-    "price": "$1.19",
+    "price": "$7.99",
     "free": false,
     "basePrice": 7.99,
     "platforms": [
@@ -363,7 +363,7 @@
         "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/678200/ss_1197e8a2b0bf1f7ef171cd0d41005fca7a0f38a7.1920x1080.jpg?t=1796204205"
       }
     ],
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "drift-king": {
     "store": "steam",
@@ -371,7 +371,7 @@
     "positive": 273,
     "percent": 77,
     "bought": 332,
-    "price": "$0.99",
+    "price": "$9.99",
     "free": false,
     "basePrice": 9.99,
     "platforms": [
@@ -395,13 +395,13 @@
       }
     ],
     "demo": "1624250",
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "drown-land": {
     "store": "googleplay",
     "total": 0,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "dumbriel-magnificent-adventure-in-hell": {
     "store": "steam",
@@ -429,7 +429,7 @@
       }
     ],
     "demo": "3335430",
-    "checked": "2026-12-13",
+    "checked": "2026-12-17",
     "playtest": "request"
   },
   "eggcellent-vr": {
@@ -461,14 +461,14 @@
         "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/727840/ss_80d053250552bf4565682e7ffc52288be8c7be06.1920x1080.jpg?t=1545843604"
       }
     ],
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "escape-vortex": {
     "store": "appstore",
     "total": 6,
     "rating": 4,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "fearless-crew": {
     "store": "steam",
@@ -496,20 +496,20 @@
       }
     ],
     "demo": "5321240",
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "fish-eat-fish-go-feed-to-grow": {
     "store": "googleplay",
     "total": 0,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "fun-dinosaur-games-for-kids": {
     "store": "googleplay",
-    "total": 2656,
+    "total": 2674,
     "rating": 4.7,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "gatekeeper-simulator-inner-circle": {
     "store": "steam",
@@ -540,20 +540,20 @@
         "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4487100/f5738f43af1388363a11e97d54077b9213976d0a/ss_f5738f43af1388363a11e97d54077b9213976d0a.1920x1080.jpg?t=1782219525"
       }
     ],
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "geogap": {
     "store": "googleplay",
     "total": 0,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "geometry-men": {
     "store": "appstore",
     "total": 94,
     "rating": 4,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "glass-cannon": {
     "store": "steam",
@@ -586,7 +586,7 @@
         "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3325030/ss_514b7ee95817411a72a791493a360444f41bbfca.1920x1080.jpg?t=1765731363"
       }
     ],
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "gnomber": {
     "store": "steam",
@@ -618,126 +618,126 @@
         "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2800770/ss_66d62b9696b13ea441947c7870f6663509c14ec1.1920x1080.jpg?t=1765731319"
       }
     ],
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "gold-miner": {
     "store": "googleplay",
     "total": 0,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "grow-and-sell-animal-farm": {
     "store": "googleplay",
     "total": 0,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "halloween-room-sinister-tales": {
     "store": "googleplay",
-    "total": 4667,
+    "total": 4668,
     "rating": 4.4,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "hero-wings": {
     "store": "googleplay",
     "total": 473,
     "rating": 4.1,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "highway-officer": {
     "store": "googleplay",
     "total": 101,
     "rating": 2.9,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "hole-ball-puzzle-game": {
     "store": "googleplay",
     "total": 0,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "hospital-fever": {
     "store": "googleplay",
     "total": 16,
     "rating": 4.4,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "hospital-manager": {
     "store": "googleplay",
     "total": 120,
     "rating": 3.4,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "house-builder": {
     "store": "googleplay",
     "total": 335,
     "rating": 3.5,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "hunt-master": {
     "store": "googleplay",
     "total": 0,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "i-am-ball": {
     "store": "appstore",
     "total": 59,
     "rating": 3.7,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "idle-wars-tank-merger": {
     "store": "googleplay",
     "total": 0,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "jelly-fish-bubble": {
     "store": "appstore",
     "total": 85,
     "rating": 3.7,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "jump-on-stack": {
     "store": "appstore",
     "total": 206,
     "rating": 4.1,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "jurassic-explorer": {
     "store": "googleplay",
     "total": 0,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "kids-cooking-games-for-2-5": {
     "store": "googleplay",
-    "total": 1766,
-    "rating": 4.6,
+    "total": 1784,
+    "rating": 4.7,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "kingdom-siege": {
     "store": "googleplay",
     "total": 0,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "laundry-mania": {
     "store": "googleplay",
     "total": 64,
     "rating": 1.8,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "lords-of-ravage": {
     "store": "steam",
@@ -745,7 +745,7 @@
     "positive": 106,
     "percent": 67,
     "bought": 142,
-    "price": "$4.99",
+    "price": "$9.99",
     "free": false,
     "basePrice": 9.99,
     "platforms": [
@@ -769,7 +769,7 @@
         "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1830320/f4f17f4af64d98b68479fe14187326ad215eb7bc/ss_f4f17f4af64d98b68479fe14187326ad215eb7bc.1920x1080.jpg?t=1774882925"
       }
     ],
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "mad-farm-vr": {
     "store": "steam",
@@ -801,14 +801,14 @@
       }
     ],
     "demo": "768160",
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "mainframe-defenders": {
     "store": "steam",
-    "total": 804,
-    "positive": 703,
+    "total": 803,
+    "positive": 702,
     "percent": 87,
-    "bought": 734,
+    "bought": 733,
     "price": "$5.99",
     "free": false,
     "basePrice": 5.99,
@@ -821,19 +821,19 @@
     "publisher": "Synthetic Domain",
     "shots": [
       {
-        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1184810/ss_f0090674133726c198bf0ac8082a5d588fcc23fa.600x338.jpg?t=1795458596",
-        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1184810/ss_f0090674133726c198bf0ac8082a5d588fcc23fa.1920x1080.jpg?t=1795458596"
+        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1184810/ss_f0090674133726c198bf0ac8082a5d588fcc23fa.600x338.jpg?t=1797149617",
+        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1184810/ss_f0090674133726c198bf0ac8082a5d588fcc23fa.1920x1080.jpg?t=1797149617"
       },
       {
-        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1184810/ss_d1286a370bd8471bbc2fb52e15cc7796305f7bd1.600x338.jpg?t=1795458596",
-        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1184810/ss_d1286a370bd8471bbc2fb52e15cc7796305f7bd1.1920x1080.jpg?t=1795458596"
+        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1184810/ss_d1286a370bd8471bbc2fb52e15cc7796305f7bd1.600x338.jpg?t=1797149617",
+        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1184810/ss_d1286a370bd8471bbc2fb52e15cc7796305f7bd1.1920x1080.jpg?t=1797149617"
       },
       {
-        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1184810/ss_b0b10e4a97d31f2e1659ba487bed92267097eec7.600x338.jpg?t=1795458596",
-        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1184810/ss_b0b10e4a97d31f2e1659ba487bed92267097eec7.1920x1080.jpg?t=1795458596"
+        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1184810/ss_b0b10e4a97d31f2e1659ba487bed92267097eec7.600x338.jpg?t=1797149617",
+        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1184810/ss_b0b10e4a97d31f2e1659ba487bed92267097eec7.1920x1080.jpg?t=1797149617"
       }
     ],
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "man-pit": {
     "store": "steam",
@@ -864,14 +864,14 @@
         "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2871950/ss_cbe15e92a326d956fbea6b11dc879e746fae1692.1920x1080.jpg?t=1733687095"
       }
     ],
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "merge-horizons-village-builder": {
     "store": "appstore",
     "total": 3,
     "rating": 5,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "mistcaller": {
     "store": "steam",
@@ -902,13 +902,13 @@
         "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2253360/ss_1f90e88a947aa4a4db1c09fd4678f3e89f1411dc.1920x1080.jpg?t=1679352993"
       }
     ],
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "monster-truck": {
     "store": "googleplay",
     "total": 0,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "mother-dear": {
     "store": "steam",
@@ -936,7 +936,7 @@
       }
     ],
     "demo": "2333730",
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "mountain-rescue-caucasus": {
     "store": "steam",
@@ -951,19 +951,19 @@
     "publisher": "Lutor Games",
     "shots": [
       {
-        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5219000/35a73bb18d8a23371d49b6d19582318daa982080/ss_35a73bb18d8a23371d49b6d19582318daa982080.600x338.jpg?t=1796230387",
-        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5219000/35a73bb18d8a23371d49b6d19582318daa982080/ss_35a73bb18d8a23371d49b6d19582318daa982080.1920x1080.jpg?t=1796230387"
+        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5219000/35a73bb18d8a23371d49b6d19582318daa982080/ss_35a73bb18d8a23371d49b6d19582318daa982080.600x338.jpg?t=1797446447",
+        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5219000/35a73bb18d8a23371d49b6d19582318daa982080/ss_35a73bb18d8a23371d49b6d19582318daa982080.1920x1080.jpg?t=1797446447"
       },
       {
-        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5219000/546871da28efffae5ffb810f6bdf075a16ecea39/ss_546871da28efffae5ffb810f6bdf075a16ecea39.600x338.jpg?t=1796230387",
-        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5219000/546871da28efffae5ffb810f6bdf075a16ecea39/ss_546871da28efffae5ffb810f6bdf075a16ecea39.1920x1080.jpg?t=1796230387"
+        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5219000/546871da28efffae5ffb810f6bdf075a16ecea39/ss_546871da28efffae5ffb810f6bdf075a16ecea39.600x338.jpg?t=1797446447",
+        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5219000/546871da28efffae5ffb810f6bdf075a16ecea39/ss_546871da28efffae5ffb810f6bdf075a16ecea39.1920x1080.jpg?t=1797446447"
       },
       {
-        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5219000/40f04e79f2b5f926364f52e7b7e66b178fce344c/ss_40f04e79f2b5f926364f52e7b7e66b178fce344c.600x338.jpg?t=1796230387",
-        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5219000/40f04e79f2b5f926364f52e7b7e66b178fce344c/ss_40f04e79f2b5f926364f52e7b7e66b178fce344c.1920x1080.jpg?t=1796230387"
+        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5219000/40f04e79f2b5f926364f52e7b7e66b178fce344c/ss_40f04e79f2b5f926364f52e7b7e66b178fce344c.600x338.jpg?t=1797446447",
+        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5219000/40f04e79f2b5f926364f52e7b7e66b178fce344c/ss_40f04e79f2b5f926364f52e7b7e66b178fce344c.1920x1080.jpg?t=1797446447"
       }
     ],
-    "checked": "2026-12-13",
+    "checked": "2026-12-17",
     "playtest": "request"
   },
   "my-flower-shop": {
@@ -971,21 +971,21 @@
     "total": 39,
     "rating": 2.5,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "my-spa-resort": {
     "store": "googleplay",
-    "total": 35,
+    "total": 36,
     "rating": 3.6,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "nuts-and-bolts": {
     "store": "googleplay",
     "total": 21,
     "rating": 3.6,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "one-more-bite": {
     "store": "steam",
@@ -1012,14 +1012,14 @@
         "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5681920/4c382b44a595410163d0913d2c8765d48e5a5eb6/ss_4c382b44a595410163d0913d2c8765d48e5a5eb6.1920x1080.jpg?t=1796673178"
       }
     ],
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "pet-games-for-kids": {
     "store": "googleplay",
-    "total": 448,
+    "total": 447,
     "rating": 4.4,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "plague-doctor-vs-the-profane": {
     "store": "steam",
@@ -1046,7 +1046,7 @@
         "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3713680/ee00aecf9365b6bf81f9ec79bf83804f70733e83/ss_ee00aecf9365b6bf81f9ec79bf83804f70733e83.1920x1080.jpg?t=1790697490"
       }
     ],
-    "checked": "2026-12-13",
+    "checked": "2026-12-17",
     "playtest": "open"
   },
   "post-office-manager": {
@@ -1054,14 +1054,14 @@
     "total": 125,
     "rating": 4.4,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "project-dark": {
     "store": "googleplay",
-    "total": 34,
+    "total": 33,
     "rating": 4.1,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "queue-queen": {
     "store": "steam",
@@ -1094,13 +1094,13 @@
         "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3941130/c2775d75f4e2a4bc840f5f5975cb49d9b5d8a16b/ss_c2775d75f4e2a4bc840f5f5975cb49d9b5d8a16b.1920x1080.jpg?t=1768738076"
       }
     ],
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "rally-flow": {
     "store": "googleplay",
     "total": 0,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "realms-of-eternity": {
     "store": "steam",
@@ -1131,12 +1131,12 @@
         "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1343110/ss_baa4b36fb4ba6c2745fb73f847fb6fb2b6db3486.1920x1080.jpg?t=1611792289"
       }
     ],
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "retro-coder-2000": {
     "store": "steam",
-    "total": 8,
-    "positive": 8,
+    "total": 9,
+    "positive": 9,
     "percent": 100,
     "bought": 5,
     "price": "$5.99",
@@ -1163,28 +1163,28 @@
       }
     ],
     "demo": "5472480",
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "roller-cactus": {
     "store": "appstore",
     "total": 6,
     "rating": 5,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "school-driver": {
     "store": "googleplay",
     "total": 68,
     "rating": 4.2,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "slapper-battle-cheek-slap": {
     "store": "googleplay",
-    "total": 1064,
+    "total": 1066,
     "rating": 3,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "slice": {
     "store": "steam",
@@ -1217,40 +1217,40 @@
         "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/840310/ss_514eead87a429b798f9b8e831909165e98819369.1920x1080.jpg?t=1635454552"
       }
     ],
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "smash-down-blocks": {
     "store": "appstore",
     "total": 13,
     "rating": 3.8,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "snakes-vs-bricks": {
     "store": "googleplay",
     "total": 0,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "space-adventure": {
     "store": "googleplay",
     "total": 0,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "sword-fish-3d": {
     "store": "appstore",
     "total": 5,
     "rating": 4.2,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "taxi-manager": {
     "store": "googleplay",
     "total": 5,
     "rating": 1.8,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "the-bunker-notes-horror-drama-visual-novel": {
     "store": "steam",
@@ -1269,20 +1269,20 @@
     "publisher": "Synthetic Domain",
     "shots": [
       {
-        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1811190/e64c24deff560a6b27ed9c8d2940da736427264b/ss_e64c24deff560a6b27ed9c8d2940da736427264b.600x338.jpg?t=1796408036",
-        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1811190/e64c24deff560a6b27ed9c8d2940da736427264b/ss_e64c24deff560a6b27ed9c8d2940da736427264b.1920x1080.jpg?t=1796408036"
+        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1811190/e64c24deff560a6b27ed9c8d2940da736427264b/ss_e64c24deff560a6b27ed9c8d2940da736427264b.600x338.jpg?t=1797243807",
+        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1811190/e64c24deff560a6b27ed9c8d2940da736427264b/ss_e64c24deff560a6b27ed9c8d2940da736427264b.1920x1080.jpg?t=1797243807"
       },
       {
-        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1811190/cf24495b40c1590bc5c1f5618e64cec3b0a1ddc2/ss_cf24495b40c1590bc5c1f5618e64cec3b0a1ddc2.600x338.jpg?t=1796408036",
-        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1811190/cf24495b40c1590bc5c1f5618e64cec3b0a1ddc2/ss_cf24495b40c1590bc5c1f5618e64cec3b0a1ddc2.1920x1080.jpg?t=1796408036"
+        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1811190/cf24495b40c1590bc5c1f5618e64cec3b0a1ddc2/ss_cf24495b40c1590bc5c1f5618e64cec3b0a1ddc2.600x338.jpg?t=1797243807",
+        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1811190/cf24495b40c1590bc5c1f5618e64cec3b0a1ddc2/ss_cf24495b40c1590bc5c1f5618e64cec3b0a1ddc2.1920x1080.jpg?t=1797243807"
       },
       {
-        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1811190/89d1b2b6d008ac14459ab48f0f3c2c5d263cff48/ss_89d1b2b6d008ac14459ab48f0f3c2c5d263cff48.600x338.jpg?t=1796408036",
-        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1811190/89d1b2b6d008ac14459ab48f0f3c2c5d263cff48/ss_89d1b2b6d008ac14459ab48f0f3c2c5d263cff48.1920x1080.jpg?t=1796408036"
+        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1811190/89d1b2b6d008ac14459ab48f0f3c2c5d263cff48/ss_89d1b2b6d008ac14459ab48f0f3c2c5d263cff48.600x338.jpg?t=1797243807",
+        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1811190/89d1b2b6d008ac14459ab48f0f3c2c5d263cff48/ss_89d1b2b6d008ac14459ab48f0f3c2c5d263cff48.1920x1080.jpg?t=1797243807"
       }
     ],
     "demo": "4423080",
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "the-seven-enchantments": {
     "store": "steam",
@@ -1290,7 +1290,7 @@
     "positive": 8,
     "percent": 50,
     "bought": 10,
-    "price": "$1.99",
+    "price": "$9.99",
     "free": false,
     "basePrice": 9.99,
     "platforms": [
@@ -1313,7 +1313,7 @@
         "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3612720/b6054347c32e6f90129691df7a60ee448ae7a639/ss_b6054347c32e6f90129691df7a60ee448ae7a639.1920x1080.jpg?t=1765543362"
       }
     ],
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "the-way-of-wrath": {
     "store": "steam",
@@ -1343,27 +1343,27 @@
       }
     ],
     "demo": "1320480",
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "toddler-space-learning-games": {
     "store": "googleplay",
-    "total": 26,
+    "total": 27,
     "rating": 3.7,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "toy-phone-baby-learning-games": {
     "store": "googleplay",
-    "total": 2124,
+    "total": 2129,
     "rating": 3.5,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "train-wreck-rail-rage": {
     "store": "googleplay",
     "total": 0,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "unobserved": {
     "store": "steam",
@@ -1390,14 +1390,14 @@
         "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5471960/6d54f48b90bdd25e199128c93eaae7767636a0e3/ss_6d54f48b90bdd25e199128c93eaae7767636a0e3.1920x1080.jpg?t=1794442876"
       }
     ],
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "upperland": {
     "store": "appstore",
     "total": 97,
     "rating": 4,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "valiant-tactics": {
     "store": "steam",
@@ -1428,41 +1428,41 @@
         "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2412280/55a407ac1720b62afeb6d5c0f6633420e8948a76/ss_55a407ac1720b62afeb6d5c0f6633420e8948a76.1920x1080.jpg?t=1772596616"
       }
     ],
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "vet-house-manager": {
     "store": "googleplay",
     "total": 13,
     "rating": 3.4,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "water-planet": {
     "store": "appstore",
     "total": 2075,
     "rating": 4.5,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "where-embers-stay": {
     "store": "appstore",
     "total": 1,
     "rating": 5,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "wild-west-adventure": {
     "store": "googleplay",
     "total": 50,
     "rating": 3.5,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   },
   "zombie-basketball-feed-monster": {
     "store": "appstore",
     "total": 6,
     "rating": 4.3,
     "free": true,
-    "checked": "2026-12-13"
+    "checked": "2026-12-17"
   }
 }

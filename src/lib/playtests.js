@@ -1,6 +1,7 @@
 // „გატესტე თამაში“. წესებს ბაზა წყვეტს (supabase/migrations/007_playtests.sql); აქ მხოლოდ ის არის,
 // რა წარწერა ჩანდეს, ფორმების შემოწმება გაგზავნამდე და ანგარიშების შეჯამება დეველოპერისთვის.
 import { closesAt } from './rewards.js';
+import { KA } from '../i18n/ka-default.js';
 
 export const REPORT_STATUS = { new: 'განხილვაშია', useful: 'სასარგებლოა', rejected: 'არ ჩაითვალა' };
 // ანგარიშის ტექსტში (სამ ველში ჯამში) მინიმუმ ამდენი სიმბოლო უნდა იყოს. იგივეა ბაზაში.
@@ -36,11 +37,12 @@ export function isBuildUrl(s) {
   try { return new URL(s).protocol === 'https:'; } catch { return false; }
 }
 
-export const minutesText = (m) => {
+// „1 სთ 30 წთ“ / „1 h 30 min“ (ლექსიკონი: dash.min.*).
+export const minutesText = (m, loc = KA) => {
   if (!m) return '';
   const hours = Math.floor(m / 60);
   const rest = m % 60;
-  return hours ? `${hours} სთ${rest ? ` ${rest} წთ` : ''}` : `${m} წთ`;
+  return hours ? loc.t(rest ? 'dash.min.hm' : 'dash.min.h', { h: hours, m: rest }) : loc.t('dash.min.m', { m });
 };
 
 // დრო (ბაზიდან) → თბილისის დღე 'YYYY-MM-DD' ფორმის ველისთვის. closesAt-ის შებრუნებული.
@@ -51,76 +53,72 @@ export function dayOf(ts) {
 
 // ── წევრის ანგარიში ─────────────────────────────────────────────────────────
 // ფორმა → submit_report-ის არგუმენტები ან შეცდომა.
-export function reportArgs(pid, f) {
+// loc = { lang, t } (src/i18n); მის გარეშე ქართულია (ტექსტი იგივეა, რაც აქამდე).
+export function reportArgs(pid, f, loc = KA) {
   const device = text(f.device);
   const liked = text(f.liked);
   const problems = text(f.problems);
   const ideas = text(f.ideas);
   const raw = text(f.minutes);
   const minutes = raw === '' ? null : Number(raw);
-  if (len(device) < LIMITS.device[0] || len(device) > LIMITS.device[1]) return { error: 'ჩაწერე, რაზე ითამაშე (2-დან 80 სიმბოლომდე).' };
-  if (minutes !== null && (!Number.isInteger(minutes) || minutes < LIMITS.minutes[0] || minutes > LIMITS.minutes[1])) return { error: 'წუთები უნდა იყოს მთელი რიცხვი 1-დან 6000-მდე, ან დატოვე ცარიელი.' };
-  if (len(liked) > LIMITS.liked) return { error: '„რა მოგეწონა“ ძალიან გრძელია (მაქსიმუმ 1000 სიმბოლო).' };
-  if (len(problems) > LIMITS.problems) return { error: '„რა გაფუჭდა“ ძალიან გრძელია (მაქსიმუმ 2000 სიმბოლო).' };
-  if (len(ideas) > LIMITS.ideas) return { error: '„რას შეცვლიდი“ ძალიან გრძელია (მაქსიმუმ 1000 სიმბოლო).' };
-  if (len(liked) + len(problems) + len(ideas) < REPORT_MIN) return { error: `ანგარიში ძალიან მოკლეა: დაწერე მინიმუმ ${REPORT_MIN} სიმბოლო, რომ დეველოპერს გამოადგეს.` };
+  if (len(device) < LIMITS.device[0] || len(device) > LIMITS.device[1]) return { error: loc.t('pt.err.device') };
+  if (minutes !== null && (!Number.isInteger(minutes) || minutes < LIMITS.minutes[0] || minutes > LIMITS.minutes[1])) return { error: loc.t('pt.err.minutes') };
+  if (len(liked) > LIMITS.liked) return { error: loc.t('pt.err.liked') };
+  if (len(problems) > LIMITS.problems) return { error: loc.t('pt.err.problems') };
+  if (len(ideas) > LIMITS.ideas) return { error: loc.t('pt.err.ideas') };
+  if (len(liked) + len(problems) + len(ideas) < REPORT_MIN) return { error: loc.t('pt.err.short', { n: REPORT_MIN }) };
   return { args: { pid, p_device: device, p_minutes: minutes, p_liked: liked, p_problems: problems, p_ideas: ideas } };
 }
 
-// ბაზის პასუხი (submit_report) წევრის ენაზე.
-const ANSWERS = {
-  ok: 'ანგარიში გაგზავნილია. წაიკითხავს GGI-ს გუნდი და თამაშის დეველოპერი.',
-  updated: 'ანგარიში შესწორდა.',
-  unknown: 'ასეთი ტესტი ვერ მოიძებნა. განაახლე გვერდი.',
-  closed: 'ტესტი უკვე დახურულია, ანგარიში აღარ მიიღება.',
-  locked: 'ანგარიში უკვე შეფასებულია და აღარ იცვლება.',
-};
-export function answer(code) {
+// ბაზის პასუხი (submit_report) წევრის ენაზე: ლექსიკონის pt.ans.* (ok, updated, unknown, closed, locked).
+const ANSWERS = ['ok', 'updated', 'unknown', 'closed', 'locked'];
+export function answer(code, loc = KA) {
   const ok = code === 'ok' || code === 'updated';
-  return { ok, text: (Object.hasOwn(ANSWERS, code) && ANSWERS[code]) || 'ვერ მოხერხდა. სცადე ცოტა ხანში.' };
+  return { ok, text: loc.t(ANSWERS.includes(code) ? `pt.ans.${code}` : 'fail.retry') };
 }
 
-// ── გუნდის ფორმა ────────────────────────────────────────────────────────────
-function fields(f, now) {
+// ── გუნდის და დეველოპერის ფორმა (ტექსტი: dash.pt.*) ─────────────────────────
+function fields(f, now, loc = KA) {
   const link = text(f.url);
   const focus = text(f.focus);
   const platforms = text(f.platforms);
-  if (!isBuildUrl(link)) return { error: 'ბმული უნდა იწყებოდეს https://-ით, ჰარების გარეშე (12-დან 300 სიმბოლომდე).' };
-  if (len(focus) < LIMITS.focus[0] || len(focus) > LIMITS.focus[1]) return { error: 'ჩაწერე, რა უნდა შემოწმდეს (10-დან 600 სიმბოლომდე).' };
-  if (len(platforms) > LIMITS.platforms) return { error: 'პლატფორმა ძალიან გრძელია (მაქსიმუმ 80 სიმბოლო).' };
+  if (!isBuildUrl(link)) return { error: loc.t('dash.pt.url', { min: LIMITS.url[0], max: LIMITS.url[1] }) };
+  if (len(focus) < LIMITS.focus[0] || len(focus) > LIMITS.focus[1]) return { error: loc.t('dash.pt.focus', { min: LIMITS.focus[0], max: LIMITS.focus[1] }) };
+  if (len(platforms) > LIMITS.platforms) return { error: loc.t('dash.pt.platforms', { n: LIMITS.platforms }) };
   const closes = closesAt(text(f.closes));
-  if (closes && !(new Date(closes).getTime() > now)) return { error: 'ვადა მომავალში უნდა იყოს.' };
+  if (closes && !(new Date(closes).getTime() > now)) return { error: loc.t('dash.pt.closes') };
   return { args: { p_url: link, p_focus: focus, p_platforms: platforms, p_closes_at: closes } };
 }
 
 // ახალი ტესტის ფორმა → open_playtest-ის არგუმენტები ან შეცდომა.
-export function openArgs(f, now = Date.now()) {
+export function openArgs(f, now = Date.now(), loc = KA) {
   const game = text(f.game);
-  if (!/^[a-z0-9-]{1,80}$/.test(game)) return { error: 'აირჩიე თამაში.' };
-  const res = fields(f, now);
+  if (!/^[a-z0-9-]{1,80}$/.test(game)) return { error: loc.t('dash.pt.game') };
+  const res = fields(f, now, loc);
   return res.error ? res : { args: { p_game: game, ...res.args } };
 }
 
 // ღია ტესტის შესწორება → edit_playtest-ის არგუმენტები ან შეცდომა.
-export function editArgs(pid, f, now = Date.now()) {
-  const res = fields(f, now);
+export function editArgs(pid, f, now = Date.now(), loc = KA) {
+  const res = fields(f, now, loc);
   return res.error ? res : { args: { pid, ...res.args } };
 }
 
 // ── შეჯამება დეველოპერისთვის ────────────────────────────────────────────────
 // უბრალო ტექსტი, რომელსაც გუნდი აკოპირებს და დეველოპერს უგზავნის. უარყოფილი ანგარიშები არ შედის.
-export function digest(test, reports, gameName = '') {
+export function digest(test, reports, gameName = '', loc = KA) {
+  const t = loc.t;
   const rows = (Array.isArray(reports) ? reports : []).filter((r) => r.status !== 'rejected');
   const out = [
-    `${gameName || test?.game_slug || 'თამაში'}: ტესტის ანგარიშები (GGI)`,
-    test?.focus ? `რა მოწმდებოდა: ${test.focus}` : null,
-    `ანგარიში: ${rows.length}`,
+    t('dash.dg.title', { game: gameName || test?.game_slug || t('dash.dg.game') }),
+    test?.focus ? t('dash.dg.focus', { text: test.focus }) : null,
+    t('dash.dg.count', { n: rows.length }),
   ].filter(Boolean);
   rows.forEach((r, i) => {
-    out.push('', `${i + 1}. ${r.display_name || r.username} (@${r.username}) · ${r.device}${r.minutes ? ` · ${minutesText(r.minutes)}` : ''}`);
-    if (r.liked) out.push(`მოეწონა: ${r.liked}`);
-    if (r.problems) out.push(`პრობლემები: ${r.problems}`);
-    if (r.ideas) out.push(`რას შეცვლიდა: ${r.ideas}`);
+    out.push('', `${i + 1}. ${r.display_name || r.username} (@${r.username}) · ${r.device}${r.minutes ? ` · ${minutesText(r.minutes, loc)}` : ''}`);
+    if (r.liked) out.push(t('dash.dg.liked', { text: r.liked }));
+    if (r.problems) out.push(t('dash.dg.problems', { text: r.problems }));
+    if (r.ideas) out.push(t('dash.dg.ideas', { text: r.ideas }));
   });
   return out.join('\n');
 }

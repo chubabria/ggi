@@ -1,30 +1,35 @@
 ---
 // კომენტარების სექცია პოსტის ან ივენთის ქვეშ. შიგთავსს ავსებს src/lib/thread.js (mountThread);
 // აქ მხოლოდ ჩარჩოა: სათაური, დალაგება, სია და ახალი კომენტარის ფორმა.
+// lang: გვერდის ენა. ბრაუზერის ტექსტი (th.*) გვერდმა უნდა ჩადოს data-i18n-ში (Base-ის i18n={['th.']}), ქართულის გარდა.
 import { LIMITS, SORTS } from '../lib/posts.js';
-import { url } from '../lib/url.js';
+import { translator } from '../i18n/index.js';
+import { linker } from '../i18n/link.js';
 
-const { heading = 'კომენტარები', label = 'შენი კომენტარი', guest = 'კომენტარის დასაწერად' } = Astro.props;
+const { lang = 'ka' } = Astro.props;
+const t = translator(lang);
+const to = linker(lang);
+const { heading = t('th.heading'), label = t('th.yourComment'), guest = t('th.guest') } = Astro.props;
 ---
 <section class="comments" id="comments" data-comments hidden>
   <div class="section-head">
     <h2 class="gh">{heading}</h2><span data-count></span>
   </div>
   <div class="thread-tools" data-tools hidden>
-    <label for="comment-sort">დალაგება</label>
+    <label for="comment-sort">{t('th.sort')}</label>
     <select id="comment-sort" data-sort>
-      {Object.entries(SORTS).map(([key, name]) => <option value={key}>{name}</option>)}
+      {Object.keys(SORTS).map((key) => <option value={key}>{t(`th.sort.${key}`)}</option>)}
     </select>
   </div>
   <div class="thread" data-comment-list></div>
   <div class="panel comment-box ph-no-capture" data-comment-box>
-    <p class="muted" data-guest hidden>{guest} <a href={url('/login/')}>შედი ანგარიშში</a>.</p>
+    <p class="muted" data-guest hidden>{guest} <a {...to('/login/')}>{t('th.signIn')}</a>.</p>
     <form data-comment-form hidden>
       <div class="field">
         <label for="comment-body">{label}</label>
         <textarea id="comment-body" name="body" maxlength={LIMITS.comment[1]} required></textarea>
       </div>
-      <button class="btn gb gbp" type="submit">დაწერა</button>
+      <button class="btn gb gbp" type="submit">{t('th.submit')}</button>
       <p class="msg" data-comment-msg role="status"></p>
     </form>
   </div>

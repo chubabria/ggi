@@ -3,32 +3,39 @@
 // სტუმარი წერს მისამართს → მისდის დასადასტურებელი ბმული → ბმულით დაბრუნებისას გამოწერა ირთვება.
 // შესული წევრი ერთი დაჭერით იწერს და აუქმებს. Supabase-ის გარეშე ფორმა გამორთულია და ამას პირდაპირ ამბობს.
 // solo: სოლო დეველოპერის გვერდი („სტუდიის“ ნაცვლად „დეველოპერის“ ვწერთ).
+// lang: გვერდის ენა; ბრაუზერის ტექსტი sub.*-იდან (გვერდი ჩადებს data-i18n-ში).
 import { url } from '../lib/url.js';
-const { slug, name, solo = false } = Astro.props;
-const whose = solo ? 'დეველოპერის' : 'სტუდიის';
+import { translator, linkTo } from '../i18n/index.js';
+const { slug, name, solo = false, lang = 'ka' } = Astro.props;
+const t = translator(lang);
+const whose = solo ? 'solo' : 'studio';
+const privacy = linkTo(lang, '/privacy/#subscriptions');
+const [before, after = ''] = t('sub.account').split('{link}');
+// სახელი შიგთავსია (შეიძლება ქართულად იყოს): ცალკე span-ში, data-content-ით.
+const [textBefore, textAfter = ''] = t('sub.text').split('{name}');
 ---
 <section id="subscribe" class="panel sub gx" data-subscribe data-slug={slug}>
   <div class="sub-text">
-    <h2 class="gh">გამოიწერე {whose} სიახლეები</h2>
-    <p class="muted">მეილზე მოგწერთ, როცა {name}-ზე რამე ახალი გამოჩნდება: თამაში, ვაკანსია, ინტერვიუ ან რევიუ.</p>
+    <h2 class="gh">{t(`sub.title.${whose}`)}</h2>
+    <p class="muted">{textBefore}<span data-content>{name}</span>{textAfter}</p>
   </div>
   <div class="sub-act">
-    <p class="muted" data-off hidden>გამოწერა რეგისტრაციასთან ერთად ჩაირთვება. ჯერ გამორთულია.</p>
+    <p class="muted" data-off hidden>{t('sub.off')}</p>
     <form data-guest hidden>
-      <label for="sub-email">ელფოსტა</label>
+      <label for="sub-email">{t('sub.email')}</label>
       <div class="sub-row">
         <input id="sub-email" class="ph-no-capture" name="email" type="email" autocomplete="email" placeholder="name@example.com" required />
-        <button class="btn gb gbp" type="submit">გამოწერა</button>
+        <button class="btn gb gbp" type="submit">{t('sub.subscribe')}</button>
       </div>
       <div class="captcha" data-captcha hidden></div>
-      <p class="small muted sub-acc" data-account-note>მისამართის დადასტურებით GGI-ზე ანგარიშიც შეიქმნება (თუ ჯერ არ გაქვს): <a href={url('/privacy/#subscriptions')}>რას ვინახავთ</a>.</p>
+      <p class="small muted sub-acc" data-account-note>{before}<a href={url(privacy.href)} hreflang={privacy.fallback || undefined}>{t('sub.privacy')}</a>{after}</p>
     </form>
     <div data-member hidden>
       <p class="sub-state" data-state></p>
       <button class="btn gb gbp" type="button" data-toggle></button>
     </div>
     <p class="msg" data-msg role="status"></p>
-    <p class="small muted">მხოლოდ ამ {whose} სიახლეები. გაუქმება ნებისმიერ დროს შეგიძლია.</p>
+    <p class="small muted">{t(`sub.only.${whose}`)}</p>
   </div>
 </section>
 
@@ -51,8 +58,12 @@ const whose = solo ? 'დეველოპერის' : 'სტუდიი�
 
 <script>
   import { supabase, currentUser } from '../lib/supabase.js';
-  import { captcha, CAPTCHA_FAIL } from '../lib/captcha.js';
+  import { captcha } from '../lib/captcha.js';
   import { otpErrorText } from '../lib/auth-errors.js';
+  import { pageLocale } from '../i18n/client.js';
+
+  const loc = pageLocale();
+  const t = loc.t;
 
   const box = document.querySelector('[data-subscribe]');
   if (box) {
@@ -60,7 +71,7 @@ const whose = solo ? 'დეველოპერის' : 'სტუდიი�
     const $ = (s) => box.querySelector(s);
     const msg = $('[data-msg]');
     const say = (text, kind = '') => { msg.className = `msg ${kind}`.trim(); msg.textContent = text; };
-    const FAIL = 'ვერ მოხერხდა. სცადე ცოტა ხანში.';
+    const FAIL = t('fail.retry');
 
     if (!supabase) {
       $('[data-off]').hidden = false;
@@ -77,31 +88,31 @@ const whose = solo ? 'დეველოპერის' : 'სტუდიი�
       if (!user) {
         const form = $('[data-guest]');
         form.hidden = false;
-        if (wanted) say('ბმული ვადაგასულია ან უკვე გამოყენებულია. ჩაწერე მისამართი და ახალს გამოგიგზავნით.', 'err');
+        if (wanted) say(t('sub.expired'), 'err');
         const guard = captcha($('[data-captcha]'), form);
         form.addEventListener('submit', async (e) => {
           e.preventDefault();
           const email = form.email.value.trim();
           const btn = form.querySelector('button');
           btn.disabled = true;
-          say('იგზავნება…');
+          say(t('sub.sending'));
           const back = `${location.origin}${location.pathname}?subscribe=1`;
           let captchaToken;
-          try { captchaToken = await guard.token(); } catch { btn.disabled = false; return say(CAPTCHA_FAIL, 'err'); }
+          try { captchaToken = await guard.token(); } catch { btn.disabled = false; return say(t('captcha.fail'), 'err'); }
           const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: back, captchaToken } });
           guard.reset();
           btn.disabled = false;
-          if (error) return say(otpErrorText(error), 'err');
+          if (error) return say(otpErrorText(error, loc), 'err');
           form.reset();
-          say('დასადასტურებელი ბმული გამოგიგზავნეთ. გახსენი მეილიდან და გამოწერა ჩაირთვება.', 'ok');
+          say(t('sub.sent'), 'ok');
         });
       } else {
         const state = $('[data-state]');
         const btn = $('[data-toggle]');
         let on = false;
         const paint = () => {
-          state.textContent = on ? 'გამოწერილია. სიახლეებს მეილზე მიიღებ.' : `მეილი მოვა მისამართზე ${user.email || 'შენი ანგარიშის ელფოსტა'}.`;
-          btn.textContent = on ? 'გამოწერის გაუქმება' : 'გამოწერა';
+          state.textContent = on ? t('sub.on') : t('sub.to', { email: user.email || t('sub.yourEmail') });
+          btn.textContent = on ? t('sub.cancel') : t('sub.subscribe');
           btn.className = on ? 'btn ghost gb' : 'btn gb gbp';
           btn.setAttribute('aria-pressed', String(on));
         };
@@ -113,14 +124,14 @@ const whose = solo ? 'დეველოპერის' : 'სტუდიი�
         const unsubscribe = async () => {
           const { error } = await supabase.from('studio_follows').delete().eq('studio_slug', slug).eq('user_id', user.id);
           if (error) return say(FAIL, 'err');
-          on = false; paint(); say('გამოწერა გაუქმებულია.', 'ok');
+          on = false; paint(); say(t('sub.cancelled'), 'ok');
         };
 
         const { data, error } = await supabase.from('studio_follows').select('studio_slug').eq('studio_slug', slug).eq('user_id', user.id);
         on = !error && data.length > 0;
         paint();
         $('[data-member]').hidden = false;
-        if (error) say('გამოწერის მდგომარეობა ვერ წავიკითხეთ. სცადე გვერდის განახლება.', 'err');
+        if (error) say(t('sub.readFail'), 'err');
         else if (wanted && !on) await subscribe();
         btn.addEventListener('click', async () => {
           btn.disabled = true;

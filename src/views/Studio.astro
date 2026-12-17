@@ -1,0 +1,164 @@
+---
+// სტუდიის გვერდი. ორივე ენისთვის ერთი ფაილი: src/pages/studios/[slug].astro (ka) და src/pages/en/studios/[slug].astro (en).
+// სტუდიის აღწერა ინგლისურად ჯერ არ არის (ეტაპი 4: descriptionEn): ინგლისურ გვერდზე ქართული ორიგინალი ჩანს lang="ka"-თი.
+// თემა, ქალაქი, ქვეყანა და წყარო ითარგმნება (src/lib/studio-terms.js); სახელები, ვიდეოს სათაურები და არხები ორიგინალია.
+import { render } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import GameCard from '../components/GameCard.astro';
+import JobRow from '../components/JobRow.astro';
+import Subscribe from '../components/Subscribe.astro';
+import { allGames } from '../lib/content.js';
+import { jobsOf } from '../lib/jobs.js';
+import { initials } from '../lib/facets.js';
+import { studioTerm, sourceText } from '../lib/studio-terms.js';
+import { url } from '../lib/url.js';
+import { youtubeId } from '../lib/video.js';
+import { locale, linkTo, formatDay } from '../i18n/index.js';
+
+const { studio, lang = 'ka' } = Astro.props;
+const loc = locale(lang);
+const t = loc.t;
+const ka = lang === 'ka';
+const to = (p) => { const l = linkTo(lang, p); return { href: url(l.href), hreflang: l.fallback || undefined, title: l.fallback ? t('chrome.fallbackLink') : undefined }; };
+const videoHref = (v) => (youtubeId(v.url) ? `${to('/videos/').href}#v-${youtubeId(v.url)}` : v.url);
+// ქართული ტექსტი ინგლისურ გვერდზე: ენის ნიშანი (ორიგინალი, მომხმარებლის ან სტუდიის ტექსტი).
+const geo = (s) => (!ka && /[Ⴀ-ჿ]/.test(String(s ?? '')) ? 'ka' : undefined);
+const s = studio.data;
+const { Content } = await render(studio);
+const games = (await allGames()).filter((g) => g.data.studio === studio.id);
+const jobs = jobsOf(studio.id);
+const releasedCount = games.filter((g) => g.data.status === 'released').length;
+const devCount = games.length - releasedCount;
+const interviews = s.videos.filter((v) => v.kind === 'interview');
+const videoReviews = s.videos.filter((v) => v.kind === 'review');
+const links = Object.entries(s.links || {});
+const solo = s.kind === 'solo';
+const whose = solo ? 'solo' : 'studio';
+const kicker = [
+  s.kind === 'solo' ? t('studio.kind.solo') : t(`studio.kind.${s.origin}.${s.kind === 'team' ? 'team' : 'studio'}`),
+  s.city && studioTerm('city', s.city, loc), s.hqCountry && studioTerm('country', s.hqCountry, loc),
+  s.founded && t('studio.founded', { year: s.founded }), s.size && t('studio.team', { size: t(`studio.size.${s.size}`) }),
+].filter(Boolean);
+const tiles = [
+  [releasedCount, 'released', '#games', true],
+  [devCount, 'dev', '#games', true],
+  [jobs.length, 'jobs', '#jobs', jobs.length > 0],
+  [interviews.length, 'interviews', '#interviews', interviews.length > 0],
+  [videoReviews.length, 'reviews', '#video-reviews', videoReviews.length > 0],
+].filter((x) => x[3]).map(([n, key, href]) => [n, t(`studio.tile.${key}`, { n }), href]);
+const focus = s.focus.map((f) => ({ label: studioTerm('focus', f, loc), value: ka ? f : studioTerm('focus', f, loc) }));
+// ინგლისურ გვერდზე აღწერაში მხოლოდ ინგლისური წინადადებაა (ქართული აღწერა ჯერ არ არის თარგმნილი).
+const description = ka ? t(`studio.desc.${whose}`, { name: s.name, summary: s.summary }) : `${t(`studio.desc.${whose}`, { name: s.name, summary: '' }).trim()} ${kicker.join(' · ')}.`;
+const source = sourceText(s.source, loc);
+const own = t('studio.own').split('{link}');
+---
+<Base lang={lang} i18n={['sub.', 'captcha.', 'otp.', 'fail.']} title={s.name} description={description} path={`/studios/${studio.id}/`}>
+  <nav class="crumbs" aria-label={t('crumbs.label')}>
+    <a {...to('/studios/')}>{t('nav.studios')}</a><span aria-hidden="true">/</span>
+    <span aria-current="page" data-content>{s.name}</span>
+  </nav>
+
+  <section class="hero gx">
+    {s.logo
+      ? <img class="logo-box" src={url(s.logo)} alt="" width="120" height="120" />
+      : <div class="logo-box display" aria-hidden="true" data-content>{initials(s.name)}</div>}
+    <div class="hero-text">
+      <div class="small muted">{kicker.join(' · ')}</div>
+      <h1 data-content>{s.name}</h1>
+      <p data-content={ka ? undefined : ''} lang={geo(s.summary)}>{s.summary}</p>
+      {focus.length > 0 && <p class="tags">{focus.map((f) => <a class="tag" {...to(`/studios/?focus=${encodeURIComponent(f.value)}`)}>{f.label}</a>)}</p>}
+    </div>
+    <div class="hero-links">
+        <a class="btn ghost gb" href="#subscribe" data-sub-link>
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg>
+          {t('sub.subscribe')}
+        </a>
+        {s.website && <a class="btn gb gbp" href={s.website} target="_blank" rel="noopener">{t('studio.website')}</a>}
+        {s.careersUrl && <a class="btn ghost gb" href={s.careersUrl} target="_blank" rel="noopener">{t('studio.careers')}</a>}
+        {links.map(([label, href]) => (
+          <a class="btn ghost gb" href={href} target="_blank" rel="noopener">
+            {label === 'YouTube' && <svg aria-hidden="true" width="22" height="16" viewBox="0 0 28 20"><rect width="28" height="20" rx="5" fill="#FF0000"></rect><path d="M11.5 5.5v9l7.5-4.5z" fill="#FFFFFF"></path></svg>}
+            {label}
+          </a>
+        ))}
+    </div>
+  </section>
+
+  <section class="tiles" aria-label={t('studio.tiles')}>
+    {tiles.map(([n, label, href]) => (
+      <a class="tile gx" href={href}><span class="display gn">{n}</span><span class="small muted">{label}</span></a>
+    ))}
+  </section>
+
+  <div class="prose" data-content={ka ? undefined : ''} lang={ka ? undefined : 'ka'}><Content /></div>
+
+  <section id="games">
+    <div class="section-head left"><h2 class="gh">{t('studio.games')}</h2><span>{[t('studio.released', { n: releasedCount }), devCount > 0 && t('studio.inDev', { n: devCount })].filter(Boolean).join(' · ')}</span></div>
+    {games.length > 0
+      ? <div class="grid cards">{games.map((game) => <GameCard game={game} lang={lang} />)}</div>
+      : <p class="muted">{t(`studio.noGames.${whose}`)}</p>}
+  </section>
+
+  <section id="jobs">
+    <div class="section-head left"><h2 class="gh">{t('studio.jobs')}</h2><span>{jobs.length}</span></div>
+    <div class="panel gx">
+      {jobs.map((job) => <JobRow job={job} lang={lang} />)}
+      {!jobs.length && <p class="muted empty">{t(`studio.noJobs.${whose}`)}</p>}
+    </div>
+  </section>
+
+  {[['interviews', t('studio.interviews'), t('studio.interviewsNote'), interviews, t('vkind.interview')],
+    ['video-reviews', t('studio.videoReviews'), t('studio.videoReviewsNote'), videoReviews, t('vkind.review')]].map(([id, title, note, list, badge]) => list.length > 0 && (
+    <section id={id}>
+      <div class="section-head stack"><h2 class="gh">{title}</h2><p class="small muted">{note}</p></div>
+      <div class="grid videos">
+        {list.map((v) => (
+          <a class="video" href={videoHref(v)}>
+            <span class="video-thumb"><svg aria-hidden="true" width="56" height="40" viewBox="0 0 28 20"><rect width="28" height="20" rx="5" fill="#FF0000"></rect><path d="M11.5 5.5v9l7.5-4.5z" fill="#FFFFFF"></path></svg><span class="badge">{badge}</span></span>
+            <strong data-content lang={geo(v.title)}>{v.title}</strong>
+            <span class="small muted"><span data-content lang={geo(v.channel)}>{v.channel}</span>{v.date && ` · ${formatDay(v.date, lang)}`}</span>
+            {v.guest && <span class="small soft">{t('video.guest')} <span data-content lang={geo(v.guest)}>{v.guest}</span></span>}
+            {v.game && <span class="small soft">{t('video.game')} <span data-content lang={geo(v.game)}>{v.game}</span></span>}
+          </a>
+        ))}
+      </div>
+    </section>
+  ))}
+
+  <Subscribe slug={studio.id} name={s.name} solo={solo} lang={lang} />
+
+  <p class="small muted own" data-own-studio>{own[0]}<a {...to(`/dev/?studio=${studio.id}`)}>{t('studio.ownLink')}</a>{own[1]}</p>
+  <p class="small muted src">{t('studio.source')} {source ?? <span data-content lang="ka">{s.source}</span>}. {t('studio.added', { date: formatDay(s.added, lang) })} {t('studio.mistake')} <a {...to('/how-we-work/#studios')}>{t('studio.report')}</a>.</p>
+</Base>
+
+<style>
+  .hero { display: flex; flex-wrap: wrap; gap: 28px; align-items: center; padding: 28px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; }
+  .logo-box { flex: none; width: 120px; height: 120px; border: 1px solid var(--line); border-radius: 20px; object-fit: contain; background: repeating-linear-gradient(135deg, #171920 0 14px, #1b1e26 14px 28px); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 2.4rem; color: var(--hot); }
+  .hero-text { flex: 999 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+  .hero-text h1 { margin: 0; }
+  .hero-text p { margin: 0; max-width: 640px; color: var(--soft); }
+  .hero-links { flex: 1 1 200px; display: flex; flex-wrap: wrap; gap: 10px; }
+  .hero-links .btn { flex: 1 1 auto; padding: 0 18px; gap: 8px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-top: 16px; }
+  .tile { display: flex; flex-direction: column; gap: 4px; padding: 20px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+  .tile:hover { text-decoration: none; border-color: var(--line2); }
+  .tile .display { font-weight: 700; font-size: 2.4rem; line-height: 1; color: var(--white); }
+  .prose:not(:empty) { margin-top: 28px; }
+  .section-head h2 { display: flex; align-items: center; }
+  .section-head.left { justify-content: flex-start; }
+  .section-head.stack { flex-direction: column; gap: 4px; align-items: flex-start; }
+  .section-head.stack p { margin: 0; }
+  .cards { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+  .videos { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+  .video { display: flex; flex-direction: column; gap: 6px; color: var(--text); }
+  .video:hover { text-decoration: none; }
+  .video strong { color: var(--white); font-weight: 600; margin-top: 4px; }
+  .video-thumb { position: relative; aspect-ratio: 16 / 9; border: 1px solid var(--line); border-radius: 10px; display: flex; align-items: center; justify-content: center; background: repeating-linear-gradient(135deg, #171920 0 14px, #1b1e26 14px 28px); }
+  .badge { position: absolute; left: 10px; top: 10px; padding: 3px 8px; border-radius: 6px; background: var(--bg); font-size: .8rem; font-weight: 600; }
+  .soft { color: var(--soft); }
+  .empty { margin: 0; }
+  .own { margin: 40px 0 0; }
+  .own + .src { margin-top: 8px; }
+  .src { margin-top: 40px; }
+  @media (max-width: 520px) { .hero { padding: 20px; gap: 18px; } .logo-box { width: 84px; height: 84px; font-size: 1.7rem; border-radius: 16px; } }
+</style>

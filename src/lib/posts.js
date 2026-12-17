@@ -1,9 +1,13 @@
 // პოსტები და კომენტარები. წესებს ბაზა წყვეტს (supabase/migrations/008_posts.sql); აქ მხოლოდ ის არის,
 // რა წარწერა ჩანდეს, ფორმების შემოწმება გაგზავნამდე და ტექსტში ბმულების უსაფრთხო გამოყოფა.
 
+// ტექსტი ლექსიკონიდანაა (კომენტარები th.*, პოსტები post.*): ბოლო არგუმენტი loc = { lang, t } (src/i18n);
+// მის გარეშე ქართულია.
 import { isMediaPath } from './media.js';
+import { KA } from '../i18n/ka-default.js';
 
-// კატეგორიები. გასაღებები იგივეა, რაც ბაზაში.
+// კატეგორიები. გასაღებები იგივეა, რაც ბაზაში. ქართული სახელები და მინიშნებები ka.js-ის post.kind.* და post.hint.*-ია
+// (ტესტი ამოწმებს); სხვა ენაზე იქიდან იკითხება: kindName(k, loc), kindHint(k, loc).
 export const KINDS = { talk: 'განხილვა', question: 'კითხვა', devlog: 'დევლოგი', team: 'ვეძებ გუნდს' };
 export const KIND_HINTS = {
   talk: 'აზრი, გამოცდილება ან თემა სასაუბროდ.',
@@ -25,64 +29,65 @@ const USERNAME = /^[a-z0-9_]{3,24}$/;
 const CONTROL = /[\u0000-\u001f\u007f]/;
 
 export const isPostId = (s) => typeof s === 'string' && UUID.test(s);
-export const kindName = (k) => (Object.hasOwn(KINDS, k) ? KINDS[k] : 'პოსტი');
+export const kindName = (k, loc = KA) => loc.t(Object.hasOwn(KINDS, k) ? `post.kind.${k}` : 'post.any');
+export const kindHint = (k, loc = KA) => (Object.hasOwn(KINDS, k) ? loc.t(`post.hint.${k}`) : '');
 
 // ── ფორმები ─────────────────────────────────────────────────────────────────
-function fields(f) {
+function fields(f, loc = KA) {
   const kind = text(f.kind);
   const title = text(f.title);
   const body = text(f.body);
   const game = text(f.game);
-  if (!Object.hasOwn(KINDS, kind)) return { error: 'აირჩიე კატეგორია.' };
-  if (CONTROL.test(title)) return { error: 'სათაური ერთ ხაზზე უნდა იყოს.' };
-  if (len(title) < LIMITS.title[0] || len(title) > LIMITS.title[1]) return { error: `სათაური უნდა იყოს ${LIMITS.title[0]}-დან ${LIMITS.title[1]} სიმბოლომდე.` };
-  if (len(body) < LIMITS.body[0]) return { error: `ტექსტი ძალიან მოკლეა: დაწერე მინიმუმ ${LIMITS.body[0]} სიმბოლო.` };
-  if (len(body) > LIMITS.body[1]) return { error: `ტექსტი ძალიან გრძელია (მაქსიმუმ ${LIMITS.body[1]} სიმბოლო).` };
-  if (game && !SLUG.test(game)) return { error: 'თამაში აირჩიე სიიდან.' };
+  if (!Object.hasOwn(KINDS, kind)) return { error: loc.t('post.err.kind') };
+  if (CONTROL.test(title)) return { error: loc.t('post.err.titleLine') };
+  if (len(title) < LIMITS.title[0] || len(title) > LIMITS.title[1]) return { error: loc.t('post.err.titleLen', { min: LIMITS.title[0], max: LIMITS.title[1] }) };
+  if (len(body) < LIMITS.body[0]) return { error: loc.t('post.err.short', { n: LIMITS.body[0] }) };
+  if (len(body) > LIMITS.body[1]) return { error: loc.t('post.err.long', { n: LIMITS.body[1] }) };
+  if (game && !SLUG.test(game)) return { error: loc.t('post.err.game') };
   return { args: { p_kind: kind, p_title: title, p_body: body, p_game: game || null } };
 }
 
 // ახალი პოსტის ფორმა → create_post-ის არგუმენტები ან შეცდომა.
-export const postArgs = (f) => fields(f || {});
+export const postArgs = (f, loc = KA) => fields(f || {}, loc);
 
 // შესწორება → edit_post-ის არგუმენტები ან შეცდომა.
-export function editArgs(pid, f) {
-  if (!isPostId(pid)) return { error: 'პოსტი ვერ მოიძებნა.' };
-  const res = fields(f || {});
+export function editArgs(pid, f, loc = KA) {
+  if (!isPostId(pid)) return { error: loc.t('post.err.missing') };
+  const res = fields(f || {}, loc);
   return res.error ? res : { args: { pid, ...res.args } };
 }
 
 // კომენტარის ტექსტი → მოჭრილი ტექსტი ან შეცდომა. სურათიან კომენტარს (withMedia) ტექსტი შეიძლება არ ჰქონდეს.
-function commentBody(body, withMedia = false) {
+function commentBody(body, withMedia = false, loc = KA) {
   const b = text(body);
   if (withMedia && b === '') return { body: '' };
-  if (len(b) < LIMITS.comment[0]) return { error: withMedia ? 'ტექსტი ძალიან მოკლეა: დაწერე მეტი ან დატოვე მხოლოდ სურათი.' : 'კომენტარი ცარიელია.' };
-  if (len(b) > LIMITS.comment[1]) return { error: `კომენტარი ძალიან გრძელია (მაქსიმუმ ${LIMITS.comment[1]} სიმბოლო).` };
+  if (len(b) < LIMITS.comment[0]) return { error: loc.t(withMedia ? 'th.err.shortWithMedia' : 'th.err.empty') };
+  if (len(b) > LIMITS.comment[1]) return { error: loc.t('th.err.long', { n: LIMITS.comment[1] }) };
   return { body: b };
 }
 
 // კომენტარი ან პასუხი → დაწერის ფუნქციის არგუმენტები ან შეცდომა. key = რის ქვეშ იწერება ('pid' პოსტი, 'eid' ივენთი);
 // parent = კომენტარი, რომელსაც ვპასუხობთ (ან null).
 // media = ატვირთული ფაილის სახელი (src/lib/media.js), ან true: „სურათი იქნება“, როცა ტექსტს ატვირთვამდე ვამოწმებთ.
-export function threadArgs(key, id, body, parent = null, media = null) {
-  if (!isPostId(id) || (parent != null && !isPostId(parent))) return { error: 'ვერ მოიძებნა. განაახლე გვერდი.' };
-  if (media != null && media !== true && !isMediaPath(media)) return { error: 'სურათი ვერ მიება. სცადე თავიდან.' };
-  const res = commentBody(body, media != null);
+export function threadArgs(key, id, body, parent = null, media = null, loc = KA) {
+  if (!isPostId(id) || (parent != null && !isPostId(parent))) return { error: loc.t('th.err.missing') };
+  if (media != null && media !== true && !isMediaPath(media)) return { error: loc.t('th.err.badMedia') };
+  const res = commentBody(body, media != null, loc);
   if (res.error) return res;
   const args = { [key]: id, p_body: res.body, p_parent: parent ?? null };
   return { args: typeof media === 'string' ? { ...args, p_media: media } : args };
 }
 
 // კომენტარი პოსტზე → add_comment-ის არგუმენტები ან შეცდომა.
-export function commentArgs(pid, body, parent = null, media = null) {
-  if (!isPostId(pid)) return { error: 'პოსტი ვერ მოიძებნა.' };
-  return threadArgs('pid', pid, body, parent, media);
+export function commentArgs(pid, body, parent = null, media = null, loc = KA) {
+  if (!isPostId(pid)) return { error: loc.t('post.err.missing') };
+  return threadArgs('pid', pid, body, parent, media, loc);
 }
 
 // კომენტარის შესწორება → edit_comment-ის არგუმენტები ან შეცდომა.
-export function editCommentArgs(cid, body, withMedia = false) {
-  if (!isPostId(cid)) return { error: 'ვერ მოიძებნა. განაახლე გვერდი.' };
-  const res = commentBody(body, withMedia);
+export function editCommentArgs(cid, body, withMedia = false, loc = KA) {
+  if (!isPostId(cid)) return { error: loc.t('th.err.missing') };
+  const res = commentBody(body, withMedia, loc);
   return res.error ? res : { args: { cid, p_body: res.body } };
 }
 
@@ -90,50 +95,51 @@ export function editCommentArgs(cid, body, withMedia = false) {
 export const voteValue = (current, pressed) => (Number(current) === pressed ? 0 : pressed);
 
 // „შეატყობინე“ → flag_content-ის არგუმენტები ან შეცდომა. target = { post } ან { comment }.
-export function flagArgs(target, reason) {
+export function flagArgs(target, reason, loc = KA) {
   const post = target?.post ?? null;
   const comment = target?.comment ?? null;
   const why = text(reason);
-  if ((post === null) === (comment === null) || !isPostId(post ?? comment)) return { error: 'ვერ მოხერხდა. განაახლე გვერდი.' };
-  if (len(why) < LIMITS.reason[0] || len(why) > LIMITS.reason[1]) return { error: `დაწერე მიზეზი (${LIMITS.reason[0]}-დან ${LIMITS.reason[1]} სიმბოლომდე).` };
+  if ((post === null) === (comment === null) || !isPostId(post ?? comment)) return { error: loc.t('th.err.refresh') };
+  if (len(why) < LIMITS.reason[0] || len(why) > LIMITS.reason[1]) return { error: loc.t('th.err.reason', { min: LIMITS.reason[0], max: LIMITS.reason[1] }) };
   return { args: { p_post: post, p_comment: comment, p_reason: why } };
 }
 
 // დამალვის მიზეზი (გუნდი) → ტექსტი ან შეცდომა.
-export function reasonText(reason) {
+export function reasonText(reason, loc = KA) {
   const why = text(reason);
-  if (len(why) < LIMITS.reason[0] || len(why) > LIMITS.reason[1]) return { error: `დამალვას მიზეზი სჭირდება (${LIMITS.reason[0]}-დან ${LIMITS.reason[1]} სიმბოლომდე): ავტორი მას დაინახავს.` };
+  if (len(why) < LIMITS.reason[0] || len(why) > LIMITS.reason[1]) return { error: loc.t('th.err.hideReason', { min: LIMITS.reason[0], max: LIMITS.reason[1] }) };
   return { reason: why };
 }
 
 // ── ბაზის შეცდომები წევრის ენაზე ────────────────────────────────────────────
+// კოდი → ლექსიკონის გასაღები (th.err.*) და მისი რიცხვები.
 const ERR = {
-  'not signed in': 'ჯერ შედი ანგარიშში.',
-  'bad post': 'პოსტი ვერ შეინახა: შეამოწმე კატეგორია, სათაური და ტექსტის სიგრძე.',
-  'too many posts': `დღეში მაქსიმუმ ${LIMITS.perDay} პოსტი შეიძლება. სცადე ხვალ.`,
-  'bad comment': 'კომენტარი ცარიელია ან ძალიან გრძელი.',
-  'too many comments': `დღეში მაქსიმუმ ${LIMITS.commentsPerDay} კომენტარი შეიძლება. სცადე ხვალ.`,
-  'not found': 'ვერ მოიძებნა: შეიძლება წაიშალა ან დაიმალა. განაახლე გვერდი.',
-  'not yourself': 'საკუთარ ნაწერზე ეს არ მუშაობს.',
-  'reason required': `დაწერე მიზეზი (${LIMITS.reason[0]}-დან ${LIMITS.reason[1]} სიმბოლომდე).`,
-  'too many flags': 'დღეს უკვე ბევრი შეტყობინება გააგზავნე. სცადე ხვალ.',
-  'bad vote': 'ხმა ვერ ჩაითვალა. განაახლე გვერდი.',
-  'bad media': 'სურათი ვერ მიება. სცადე თავიდან.',
-  'no file': 'სურათი ვერ აიტვირთა. სცადე თავიდან.',
-  'file not removed': 'ჯერ ფაილი უნდა წაიშალოს. სცადე თავიდან.',
-  forbidden: 'ამის უფლება არ გაქვს.',
+  'not signed in': ['signIn'],
+  'bad post': ['badPost'],
+  'too many posts': ['tooManyPosts', { n: LIMITS.perDay }],
+  'bad comment': ['badComment'],
+  'too many comments': ['tooManyComments', { n: LIMITS.commentsPerDay }],
+  'not found': ['notFound'],
+  'not yourself': ['notYourself'],
+  'reason required': ['reason', { min: LIMITS.reason[0], max: LIMITS.reason[1] }],
+  'too many flags': ['tooManyFlags'],
+  'bad vote': ['badVote'],
+  'bad media': ['badMedia'],
+  'no file': ['noFile'],
+  'file not removed': ['fileNotRemoved'],
+  forbidden: ['forbidden'],
 };
-export function explain(error) {
+export function explain(error, loc = KA) {
   const msg = String(error?.message ?? '');
-  for (const [key, said] of Object.entries(ERR)) if (msg.includes(key)) return said;
-  return 'ვერ მოხერხდა. სცადე ცოტა ხანში.';
+  for (const [code, [key, vars]] of Object.entries(ERR)) if (msg.includes(code)) return loc.t(`th.err.${key}`, vars);
+  return loc.t('th.err.generic');
 }
 
 // flag_content-ის პასუხი წევრის ენაზე.
-export const flagAnswer = (code) =>
-  (code === 'ok' ? { ok: true, text: 'გმადლობთ. გუნდი ნახავს.' }
-    : code === 'already' ? { ok: true, text: 'ამაზე უკვე შეატყობინე. გუნდი ნახავს.' }
-      : { ok: false, text: 'ვერ მოხერხდა. სცადე ცოტა ხანში.' });
+export const flagAnswer = (code, loc = KA) =>
+  (code === 'ok' ? { ok: true, text: loc.t('th.flag.ok') }
+    : code === 'already' ? { ok: true, text: loc.t('th.flag.already') }
+      : { ok: false, text: loc.t('th.err.generic') });
 
 // ── ლენტის ფილტრები ─────────────────────────────────────────────────────────
 // მისამართის ?kind=…&game=…&u=… → ფილტრები. უცნობი ან არასწორი მნიშვნელობა იგნორირდება.
@@ -189,17 +195,18 @@ export function segments(body) {
 }
 
 // რამდენი ხნის წინ. ერთ კვირაზე ძველს გვერდი თარიღად აჩვენებს (აბრუნებს null).
-export function ago(ts, now = Date.now()) {
+// loc = { lang, t } (src/i18n); მის გარეშე ქართულია.
+export function ago(ts, now = Date.now(), loc = KA) {
   const ms = new Date(ts).getTime();
   if (Number.isNaN(ms)) return null;
   const min = Math.floor((now - ms) / 60000);
-  if (min < 1) return 'ახლახან';
-  if (min < 60) return `${min} წუთის წინ`;
+  if (min < 1) return loc.t('ago.now');
+  if (min < 60) return loc.t('ago.min', { n: min });
   const hours = Math.floor(min / 60);
-  if (hours < 24) return `${hours} საათის წინ`;
+  if (hours < 24) return loc.t('ago.hour', { n: hours });
   const days = Math.floor(hours / 24);
-  if (days === 1) return 'გუშინ';
-  if (days < 7) return `${days} დღის წინ`;
+  if (days === 1) return loc.t('ago.yesterday');
+  if (days < 7) return loc.t('ago.day', { n: days });
   return null;
 }
 

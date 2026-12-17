@@ -1,0 +1,179 @@
+---
+// პოსტების ლენტა: წევრების ნაწერი ახლიდან ძველისკენ. რა ჩანს და ვის, წყვეტს ბაზა
+// (supabase/migrations/008_posts.sql); თამაშის სახელი კატალოგიდან მოდის აწყობისას. ორივე ენისთვის ერთი ფაილი
+// (src/pages/posts/index.astro, src/pages/en/posts/index.astro). პოსტის სათაური, ტექსტი და ავტორი წევრისაა: data-content.
+import Base from '../../layouts/Base.astro';
+import { allGames } from '../../lib/content.js';
+import { KINDS, LIMITS, kindName, kindHint } from '../../lib/posts.js';
+import { POINTS } from '../../lib/levels.js';
+import { translator, locale } from '../../i18n/index.js';
+import { linker, hrefIn } from '../../i18n/link.js';
+
+const { lang = 'ka' } = Astro.props;
+const t = translator(lang);
+const loc = locale(lang);
+const to = linker(lang);
+const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.name]));
+const kinds = Object.keys(KINDS);
+const feedUrl = hrefIn(lang, '/posts/');
+const newUrl = hrefIn(lang, '/posts/new/');
+const [l1, l2] = t('feed.lead').split('{link}');
+---
+<Base lang={lang} title={t('feed.title')} description={t('feed.description')} i18n={['feed.', 'post.kind.', 'post.any', 'pcard.', 'ago.']}>
+  <h1>{t('feed.title')}</h1>
+  <p class="muted lead">{l1}<a {...to('/how-we-work/#posts')}>{t('feed.leadLink')}</a>{l2}</p>
+
+  <div data-feed data-games={JSON.stringify(games)} data-feed-url={feedUrl} data-view-url={hrefIn(lang, '/posts/view/')}
+    data-new-url={newUrl} data-profile-url={hrefIn(lang, '/profile/')} data-games-url={hrefIn(lang, '/games/')}>
+    <div class="feed-grid">
+    <div class="feed-main">
+    <div class="feed-bar">
+      <nav class="tags" aria-label={t('feed.kinds')} data-kinds>
+        <a class="tag" {...to('/posts/')} data-kind="">{t('feed.all')}</a>
+        {kinds.map((k) => <a class="tag" href={`${feedUrl}?kind=${k}`} data-kind={k}>{kindName(k, loc)}</a>)}
+      </nav>
+      <a class="btn gb gbp" {...to('/posts/new/')} data-write>{t('feed.write')}</a>
+    </div>
+
+    <p class="panel feed-filter" data-filter hidden></p>
+    <p class="muted" data-state role="status">{t('feed.loading')}</p>
+    <div class="post-list" data-list></div>
+    <p class="feed-more"><button class="btn ghost gb" type="button" data-more hidden>{t('feed.more')}</button></p>
+    </div>
+
+    <aside class="feed-side" aria-label={t('feed.side')}>
+      <section class="side-box gx" aria-labelledby="side-write">
+        <h2 id="side-write">{t('feed.what')}</h2>
+        <ul class="side-kinds">
+          {kinds.map((k) => (
+            <li><a class="side-kind" href={`${newUrl}?kind=${k}`} data-side-kind={k}>
+              <span class="dot" data-dot={k} aria-hidden="true"></span>
+              <span><strong>{kindName(k, loc)}</strong><span class="small muted">{kindHint(k, loc)}</span></span>
+            </a></li>
+          ))}
+        </ul>
+        <a class="btn gb gbp side-btn" {...to('/posts/new/')} data-side-write>
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>{t('feed.write')}
+        </a>
+      </section>
+      <section class="side-box gx" aria-labelledby="side-rules">
+        <h2 id="side-rules">{t('feed.rules')}</h2>
+        <ul class="side-rules">
+          <li>{t('feed.rule.live')}</li>
+          <li>{t('feed.rule.limit', { posts: LIMITS.perDay, comments: LIMITS.commentsPerDay })}</li>
+          <li>{t('feed.rule.like', { n: POINTS.like, cap: POINTS.likeCap })}</li>
+          <li>{t('feed.rule.tone')}</li>
+        </ul>
+        <a class="side-more" {...to('/how-we-work/#posts')}>{t('feed.allRules')}</a>
+      </section>
+    </aside>
+    </div>
+  </div>
+</Base>
+
+<style>
+  .lead { max-width: 720px; }
+  .feed-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 20px; margin: 24px 0 18px; }
+  .feed-bar .tag { min-height: 34px; padding: 6px 14px; font-size: .87rem; }
+  .feed-bar .tag[aria-current] { color: var(--white); background: var(--red); }
+  .feed-filter { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; padding: 12px 18px; margin: 0 0 14px; }
+  .feed-filter :global(strong) { color: var(--white); }
+  [data-state] { margin: 8px 0 14px; }
+  .feed-more { margin: 18px 0 0; }
+
+  /* გვერდითი ბლოკები: ფართო ეკრანზე ლენტის მარჯვნივ, ვიწროზე ლენტის ქვემოთ (PostsMobile დაფა). */
+  .feed-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  .feed-main { min-width: 0; }
+  .feed-side { min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+  @media (min-width: 1000px) {
+    .feed-grid { grid-template-columns: minmax(0, 1fr) 300px; gap: 40px; align-items: start; }
+    .feed-side { margin-top: 24px; }
+  }
+  .side-box { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; }
+  .side-box h2 { margin: 0; font-size: 1rem; font-weight: 700; color: var(--white); }
+  .side-kinds { list-style: none; margin: 6px 0 0; padding: 0; }
+  .side-kind { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; border-bottom: 1px solid #22252e; color: var(--text); }
+  .side-kind:hover { text-decoration: none; }
+  .side-kind:hover strong { color: var(--hot); }
+  .side-kind > span:last-child { display: grid; gap: 2px; min-width: 0; }
+  .side-kind strong { color: var(--white); transition: color .15s; }
+  .dot { flex: none; width: 10px; height: 10px; margin-top: 7px; border-radius: 3px; background: var(--red); }
+  .dot[data-dot='talk'] { background: #3b82f6; }
+  .dot[data-dot='question'] { background: #e0a91b; }
+  .dot[data-dot='devlog'] { background: #22c57a; }
+  .dot[data-dot='team'] { background: #e5202e; }
+  .side-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; box-sizing: border-box; margin-top: 16px; min-height: 48px; }
+  .side-rules { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 10px; font-size: .9rem; color: var(--text); }
+  .side-rules li { position: relative; padding-left: 28px; }
+  .side-rules li::before { content: ""; position: absolute; left: 2px; top: 5px; width: 12px; height: 6px; border-left: 2.4px solid #6fd99a; border-bottom: 2.4px solid #6fd99a; transform: rotate(-45deg); }
+  .side-more { display: inline-flex; align-items: center; min-height: 44px; margin-top: 6px; font-size: .9rem; font-weight: 600; }
+  .side-kind:focus-visible { outline: 2px solid var(--hot); outline-offset: -4px; }
+  @media (prefers-reduced-motion: reduce) { .side-kind strong { transition: none; } }
+</style>
+
+<script>
+  import { supabase } from '../../lib/supabase.js';
+  import { h } from '../../lib/dom.js';
+  import { PAGE, readFilters, filterQuery, feedArgs } from '../../lib/posts.js';
+  import { postCard } from '../../lib/post-card.js';
+  import { pageLocale } from '../../i18n/client.js';
+  import { fill } from '../../i18n/fill.js';
+
+  const loc = pageLocale();
+  const t = loc.t;
+  const root = document.querySelector('[data-feed]');
+  if (root) {
+    const $ = (s) => root.querySelector(s);
+    const d = root.dataset;
+    const urls = { feed: d.feedUrl, view: d.viewUrl, profile: d.profileUrl, games: d.gamesUrl };
+    let games = {};
+    try { games = JSON.parse(d.games) || {}; } catch { games = {}; }
+    const state = $('[data-state]');
+    const list = $('[data-list]');
+    const more = $('[data-more]');
+    const say = (text, err = false) => { state.className = err ? 'msg err' : 'muted'; state.textContent = text; state.hidden = !text; };
+
+    const filters = readFilters(location.search);
+    // კატეგორიის ღილაკები ინარჩუნებს თამაშისა და ავტორის ფილტრს.
+    for (const a of root.querySelectorAll('[data-kinds] a')) {
+      const kind = a.dataset.kind || null;
+      a.href = d.feedUrl + filterQuery({ ...filters, kind });
+      if (kind === filters.kind) a.setAttribute('aria-current', 'true');
+    }
+    // ახალი პოსტი იმავე თამაშზე და კატეგორიაში იწყება, რასაც ვიზიტორი უყურებს.
+    $('[data-write]').href = d.newUrl + filterQuery({ kind: filters.kind, game: filters.game });
+    $('[data-side-write]').href = $('[data-write]').href;
+    for (const a of root.querySelectorAll('[data-side-kind]')) a.href = d.newUrl + filterQuery({ kind: a.dataset.sideKind, game: filters.game });
+
+    if (filters.game || filters.author) {
+      const note = $('[data-filter]');
+      // თამაშის სახელი და ავტორის სახელი კატალოგის / წევრის ტექსტია: data-content.
+      const strong = (text) => h('strong', { 'data-content': '' }, text);
+      note.replaceChildren(...[
+        filters.game && h('span', {}, ...fill(t('feed.game'), { name: strong(Object.hasOwn(games, filters.game) ? games[filters.game] : filters.game) })),
+        filters.author && h('span', {}, ...fill(t('feed.author'), { name: strong(`@${filters.author}`) })),
+        h('a', { href: d.feedUrl + filterQuery({ kind: filters.kind }) }, t('feed.showAll')),
+      ].filter(Boolean));
+      note.hidden = false;
+    }
+
+    let last = null;
+    async function load() {
+      more.disabled = true;
+      const { data, error } = await supabase.rpc('post_feed', feedArgs(filters, last));
+      more.disabled = false;
+      if (error || !Array.isArray(data)) { say(t('feed.loadFail'), true); return; }
+      list.append(...data.map((p) => postCard(p, { urls, games, loc })).filter(Boolean).map((c) => { c.classList.add('gx'); return c; }));
+      if (data.length) last = data[data.length - 1].created_at;
+      more.hidden = data.length < PAGE;
+      if (list.children.length) say('');
+      else say(filters.kind || filters.game || filters.author ? t('feed.noneFiltered') : t('feed.none'));
+    }
+
+    if (!supabase) say(t('feed.offline'));
+    else {
+      more.addEventListener('click', load);
+      await load();
+    }
+  }
+</script>

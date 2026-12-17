@@ -5,62 +5,66 @@
 import { POINTS, BADGES } from '../lib/levels.js';
 import { LIMITS } from '../lib/playtests.js';
 import { url } from '../lib/url.js';
-const { slug } = Astro.props;
+import { translator, linkTo } from '../i18n/index.js';
+// lang: გვერდის ენა; ბრაუზერის ტექსტი pt.*-იდან (გვერდი ჩადებს data-i18n-ში).
+const { slug, lang = 'ka' } = Astro.props;
+const t = translator(lang);
+const to = (p) => { const l = linkTo(lang, p); return { href: url(l.href), hreflang: l.fallback || undefined }; };
+const badge = lang === 'ka' ? BADGES.tester.name : t('pt.badge');
 ---
 <section class="panel gx pt ph-no-capture" id="playtest" data-playtest data-slug={slug} hidden>
   <div class="pt-head">
-    <h2>გატესტე თამაში</h2>
+    <h2>{t('pt.title')}</h2>
     <span class="tag" data-pt-status></span>
   </div>
   <p class="pt-focus" data-pt-focus></p>
   <dl class="pt-facts" data-pt-facts></dl>
 
   <div class="pt-box" data-pt-guest hidden>
-    <p>სატესტო ვერსიის ბმულს მხოლოდ GGI-ს წევრები ხედავენ. სასარგებლო ანგარიშზე +{POINTS.test} ქულა და ბეჯი „{BADGES.tester.name}“.</p>
-    <a class="btn gb gbp" href={url('/login/')}>შედი ანგარიშში</a>
+    <p>{t('pt.guestText', { n: POINTS.test, badge })}</p>
+    <a class="btn gb gbp" {...to('/login/')}>{t('act.signIn')}</a>
   </div>
 
   <div class="pt-box" data-pt-member hidden>
-    <a class="btn gb gbp" data-pt-build target="_blank" rel="noopener noreferrer">სატესტო ვერსია
+    <a class="btn gb gbp" data-pt-build target="_blank" rel="noopener noreferrer">{t('pt.build')}
       <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h7v7M13 3 4 12"></path></svg>
     </a>
-    <p class="small muted" data-pt-build-note>ბმული დეველოპერისაა და სხვა საიტზე გადაგიყვანს. ითამაშე, მერე დაბრუნდი და დაწერე, რა ნახე.</p>
+    <p class="small muted" data-pt-build-note>{t('pt.buildNote')}</p>
   </div>
 
   <p class="pt-mine" data-pt-mine hidden><span class="tag" data-pt-mine-tag></span> <span data-pt-mine-text></span></p>
 
   <form class="pt-form" data-pt-form hidden>
-    <h3 data-pt-form-title>ანგარიში</h3>
+    <h3 data-pt-form-title>{t('pt.report')}</h3>
     <div class="pt-row">
       <div class="field">
-        <label for="pt-device">რაზე ითამაშე</label>
-        <input id="pt-device" name="device" required minlength={LIMITS.device[0]} maxlength={LIMITS.device[1]} placeholder="მაგ. Windows 11, GTX 1060 ან Pixel 7" />
+        <label for="pt-device">{t('pt.device')}</label>
+        <input id="pt-device" name="device" required minlength={LIMITS.device[0]} maxlength={LIMITS.device[1]} placeholder={t('pt.devicePh')} />
       </div>
       <div class="field narrow">
-        <label for="pt-minutes">რამდენი წუთი (არასავალდებულო)</label>
+        <label for="pt-minutes">{t('pt.minutes')}</label>
         <input id="pt-minutes" name="minutes" type="number" min={LIMITS.minutes[0]} max={LIMITS.minutes[1]} step="1" inputmode="numeric" />
       </div>
     </div>
     <div class="field">
-      <label for="pt-problems">რა გაფუჭდა ან გაუგებარი იყო</label>
-      <textarea id="pt-problems" name="problems" maxlength={LIMITS.problems} placeholder="სად, რა გააკეთე და რა მოხდა. რაც უფრო ზუსტად, მით უფრო გამოადგება დეველოპერს."></textarea>
+      <label for="pt-problems">{t('pt.problems')}</label>
+      <textarea id="pt-problems" name="problems" maxlength={LIMITS.problems} placeholder={t('pt.problemsPh')}></textarea>
     </div>
     <div class="field">
-      <label for="pt-liked">რა მოგეწონა</label>
+      <label for="pt-liked">{t('pt.liked')}</label>
       <textarea class="short" id="pt-liked" name="liked" maxlength={LIMITS.liked}></textarea>
     </div>
     <div class="field">
-      <label for="pt-ideas">რას შეცვლიდი</label>
+      <label for="pt-ideas">{t('pt.ideas')}</label>
       <textarea class="short" id="pt-ideas" name="ideas" maxlength={LIMITS.ideas}></textarea>
     </div>
     <p class="small muted">
-      ანგარიშს ხედავთ შენ, GGI-ს გუნდი და თამაშის დეველოპერი (შენი მომხმარებლის სახელით); საჯარო არ არის.
-      +{POINTS.test} ქულა ირიცხება, როცა გუნდი ანგარიშს სასარგებლოდ ჩათვლის.{' '}
-      <a href={url('/how-we-work/#playtests')}>წესები</a>
+      {t('pt.privacy', { n: POINTS.test })}{' '}
+      <a {...to('/how-we-work/#playtests')}>{t('pt.rules')}</a>
     </p>
     <div class="pt-act">
-      <button class="btn gb gbp" type="submit" data-pt-send>ანგარიშის გაგზავნა</button>
-      <button class="btn ghost gb" type="button" data-pt-withdraw hidden>ანგარიშის გაუქმება</button>
+      <button class="btn gb gbp" type="submit" data-pt-send>{t('pt.send')}</button>
+      <button class="btn ghost gb" type="button" data-pt-withdraw hidden>{t('pt.withdraw')}</button>
     </div>
   </form>
   <p class="msg" data-pt-msg role="status"></p>
@@ -93,7 +97,15 @@ const { slug } = Astro.props;
   import { num } from '../lib/stats.js';
   import { capture } from '../lib/analytics.js';
   import { POINTS } from '../lib/levels.js';
-  import { REPORT_STATUS, phase, testFor, isBuildUrl, reportArgs, answer } from '../lib/playtests.js';
+  import { phase, testFor, isBuildUrl, reportArgs, answer } from '../lib/playtests.js';
+  import { pageLocale } from '../i18n/client.js';
+  import { formatDay, formatNumber } from '../i18n/format.js';
+
+  const loc = pageLocale();
+  const t = loc.t;
+  const ka = loc.lang === 'ka';
+  const date = (d) => (ka ? fmtDate(d) : formatDay(d, loc.lang));
+  const count = (n) => (ka ? num(n) : formatNumber(n, loc.lang));
 
   const box = document.querySelector('[data-playtest]');
   if (box && supabase) {
@@ -104,14 +116,15 @@ const { slug } = Astro.props;
     const send = $('[data-pt-send]');
     const withdraw = $('[data-pt-withdraw]');
     const here = document.querySelector('[data-playtest-here]');
-    const FAIL = 'ვერ მოხერხდა. სცადე ცოტა ხანში.';
+    const FAIL = t('fail.retry');
     const say = (ok, text) => { msg.className = text ? `msg ${ok ? 'ok' : 'err'}` : 'msg'; msg.textContent = text || ''; };
     const MINE = {
-      new: 'შენი ანგარიში გაგზავნილია. სანამ გუნდი შეაფასებს, შეგიძლია შეასწორო ან გააუქმო.',
-      newClosed: 'შენი ანგარიში გაგზავნილია და გუნდის შეფასებას ელოდება.',
-      useful: `შენი ანგარიში სასარგებლოდ ჩაითვალა: +${POINTS.test} ქულა. გმადლობთ!`,
-      rejected: 'შენი ანგარიში ამჯერად არ ჩაითვალა: დეველოპერს გამოსადეგი დეტალები აკლდა.',
+      new: t('pt.mine.new'),
+      newClosed: t('pt.mine.newClosed'),
+      useful: t('pt.mine.useful', { n: POINTS.test }),
+      rejected: t('pt.mine.rejected'),
     };
+    const STATUS = { new: t('pt.status.new'), useful: t('pt.status.useful'), rejected: t('pt.status.rejected') };
 
     const user = await currentUser();
     let test = null;
@@ -121,13 +134,13 @@ const { slug } = Astro.props;
       const open = phase(t) === 'open';
       const status = $('[data-pt-status]');
       status.className = open ? 'tag good' : 'tag';
-      status.textContent = open ? 'ღიაა' : 'დასრულდა';
+      status.textContent = open ? loc.t('pt.open') : loc.t('pt.ended');
       $('[data-pt-focus]').textContent = t.focus;
       const ended = t.closed_at || t.closes_at;
       const facts = [
-        t.platforms && ['პლატფორმა', t.platforms],
-        open ? t.closes_at && ['ვადა', fmtDate(t.closes_at)] : ended && ['დასრულდა', fmtDate(ended)],
-        ['ანგარიშები', num(Number(t.reports) || 0)],
+        t.platforms && [loc.t('pt.f.platform'), t.platforms],
+        open ? t.closes_at && [loc.t('pt.f.closes'), date(t.closes_at)] : ended && [loc.t('pt.ended'), date(ended)],
+        [loc.t('pt.f.reports'), count(Number(t.reports) || 0)],
       ].filter(Boolean);
       $('[data-pt-facts]').replaceChildren(...facts.flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, v)]));
 
@@ -139,8 +152,8 @@ const { slug } = Astro.props;
         link.hidden = !safe;
         if (safe) link.href = t.build_url; else link.removeAttribute('href');
         $('[data-pt-build-note]').textContent = safe
-          ? 'ბმული დეველოპერისაა და სხვა საიტზე გადაგიყვანს. ითამაშე, მერე დაბრუნდი და დაწერე, რა ნახე.'
-          : 'სატესტო ვერსიის ბმული ვერ ჩაიტვირთა. სცადე გვერდის განახლება.';
+          ? loc.t('pt.buildNote')
+          : loc.t('pt.buildFail');
       }
 
       const st = mine?.status || t.mine || null;
@@ -149,7 +162,7 @@ const { slug } = Astro.props;
       if (st) {
         const tag = $('[data-pt-mine-tag]');
         tag.className = st === 'useful' ? 'tag good' : 'tag';
-        tag.textContent = REPORT_STATUS[st] || st;
+        tag.textContent = STATUS[st] || st;
         $('[data-pt-mine-text]').textContent = st === 'new' ? (open ? MINE.new : MINE.newClosed) : MINE[st] || '';
       }
 
@@ -157,10 +170,10 @@ const { slug } = Astro.props;
       form.hidden = !canWrite;
       if (canWrite) {
         for (const k of ['device', 'minutes', 'liked', 'problems', 'ideas']) form.elements[k].value = mine?.[k] ?? '';
-        $('[data-pt-form-title]').textContent = st ? 'შენი ანგარიში' : 'დაწერე ანგარიში';
-        send.textContent = st ? 'ცვლილების შენახვა' : 'ანგარიშის გაგზავნა';
+        $('[data-pt-form-title]').textContent = st ? loc.t('pt.yours') : loc.t('pt.write');
+        send.textContent = st ? loc.t('pt.save') : loc.t('pt.send');
         withdraw.hidden = !st;
-        withdraw.textContent = 'ანგარიშის გაუქმება';
+        withdraw.textContent = loc.t('pt.withdraw');
         armed = false;
       }
     }
@@ -181,26 +194,26 @@ const { slug } = Astro.props;
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const res = reportArgs(test.id, Object.fromEntries(new FormData(form)));
+      const res = reportArgs(test.id, Object.fromEntries(new FormData(form)), loc);
       if (res.error) return say(false, res.error);
       send.disabled = true; say(true, '');
       const { data, error } = await supabase.rpc('submit_report', res.args);
       send.disabled = false;
       if (error) return say(false, FAIL);
-      const a = answer(data);
+      const a = answer(data, loc);
       if (a.ok) capture('playtest_report', { game: slug, kind: data });
       await load();
       say(a.ok, a.text);
     });
 
     withdraw.addEventListener('click', async () => {
-      if (!armed) { armed = true; withdraw.textContent = 'დაადასტურე გაუქმება'; return say(true, ''); }
+      if (!armed) { armed = true; withdraw.textContent = t('pt.confirmWithdraw'); return say(true, ''); }
       withdraw.disabled = true;
       const { data, error } = await supabase.rpc('withdraw_report', { pid: test.id });
       withdraw.disabled = false;
       if (error) return say(false, FAIL);
       await load();
-      say(Boolean(data), data ? 'ანგარიში გაუქმდა.' : 'ვერ გაუქმდა: ანგარიში უკვე შეფასებულია.');
+      say(Boolean(data), data ? t('pt.withdrawn') : t('pt.withdrawFail'));
     });
 
     $('[data-pt-build]').addEventListener('click', () => capture('playtest_build', { game: slug }));

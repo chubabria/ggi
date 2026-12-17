@@ -833,7 +833,7 @@ describe('ივენთები', () => {
 
   it('ივენთის გვერდი აწყობისას ცარიელია; ანგარიშზე წერია, რომ GGI არ ამოწმებს', () => {
     const html = page('events/view/index.html');
-    expect(html).toMatch(/<h1[^>]*data-title[^>]*><\/h1>/);
+    expect(html).toMatch(/<h1[^>]*><span data-title data-content[^>]*><\/span><\/h1>/); // სათაური ივენთის ტექსტია: data-content
     expect(html).toMatch(/<article[^>]*data-view[^>]*\shidden[\s>]/);
     expect(html).toMatch(/<section[^>]*id="report"[^>]*data-books[^>]*\shidden[\s>]/);
     expect(html).toMatch(/<tbody[^>]*data-lines[^>]*><\/tbody>/);

@@ -1,7 +1,12 @@
 // ივენთები და მათი ფინანსური ანგარიშები. წესებს ბაზა წყვეტს (supabase/migrations/009_events.sql); აქ მხოლოდ ის არის,
 // რა წარწერა ჩანდეს, ფორმების შემოწმება გაგზავნამდე, ჯამების დათვლა და ანგარიშის მდგომარეობა (ვადა).
+// ეკრანის ტექსტი ლექსიკონიდანაა (ev.*): ბოლო არგუმენტი loc = { lang, t } (src/i18n); მის გარეშე ქართულია.
+// ფორმების შემოწმების ტექსტი ლექსიკონის evx.*-შია (იგივე loc; ინგლისურ გვერდზე ის data-i18n-ში უნდა იყოს: pick 'evx.').
+// KINDS, STATUS_NAMES და REPORT_NAMES ქართული სიაა (ფორმები, გუნდის გვერდი); ka.js-ის ev.* იგივე უნდა იყოს (ტესტი ამოწმებს).
 import { kaDate } from './ka.js';
 import { isPostId } from './posts.js';
+import { KA } from '../i18n/ka-default.js';
+import { formatDate } from '../i18n/format.js';
 
 // ტიპები. გასაღებები იგივეა, რაც ბაზაში.
 export const KINDS = { jam: 'ჯემი', meetup: 'მითაფი', tournament: 'ტურნირი', conference: 'კონფერენცია', other: 'სხვა' };
@@ -33,7 +38,8 @@ const LINK = /^https:\/\/[^\s<>"']+$/;
 const MEDIA_PATH = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}[.](jpg|png|webp)$/;
 
 export const isEventId = isPostId;
-export const kindName = (k) => (Object.hasOwn(KINDS, k) ? KINDS[k] : 'ივენთი');
+export const kindName = (k, loc = KA) => loc.t(Object.hasOwn(KINDS, k) ? `ev.kind.${k}` : 'ev.kind.event');
+export const statusName = (s, loc = KA) => (Object.hasOwn(STATUS_NAMES, s) ? loc.t(`ev.status.${s}`) : s);
 
 // ── თარიღები ────────────────────────────────────────────────────────────────
 // ივენთის თარიღი დღეა და არა წამი ('2026-12-09'); „დღეს“ თბილისის დროით ითვლება, როგორც ბაზაში.
@@ -47,14 +53,15 @@ export const addDays = (day, n) => new Date(Date.parse(`${day}T00:00:00Z`) + n *
 // ბოლო დღე: ერთდღიან ივენთს ends_on არ აქვს.
 export const lastDay = (e) => e?.ends_on || e?.starts_on;
 // დღე სიტყვებით („20 დეკემბერი, 2026“). დღე UTC-ად იკითხება, რომ სხვა სასაათო სარტყელში წინა დღედ არ გადაიქცეს.
-export const fmtDay = (day) => (isDay(day) ? kaDate(`${day}T00:00:00Z`, { utc: true }) : '');
+export const fmtDay = (day, lang = 'ka') => (!isDay(day) ? '' : lang === 'ka' ? kaDate(`${day}T00:00:00Z`, { utc: true }) : formatDate(`${day}T00:00:00Z`, lang, { utc: true }));
 // მოკლე თარიღი ცხრილისთვის: „2026-11-14“ → „14.11.2026“.
 export const shortDay = (day) => (isDay(day) ? day.split('-').reverse().join('.') : '');
-// „20 დეკემბერი, 2026 – 21 დეკემბერი, 2026“ ან ერთი დღე.
-export const dateRange = (e) => (e?.ends_on && e.ends_on !== e.starts_on ? `${fmtDay(e.starts_on)} – ${fmtDay(e.ends_on)}` : fmtDay(e?.starts_on));
+// „20 დეკემბერი, 2026 – 21 დეკემბერი, 2026“ ან ერთი დღე („20 December 2026 – 21 December 2026“).
+export const dateRange = (e, lang = 'ka') => (e?.ends_on && e.ends_on !== e.starts_on ? `${fmtDay(e.starts_on, lang)} – ${fmtDay(e.ends_on, lang)}` : fmtDay(e?.starts_on, lang));
 
 // ── ივენთის ფორმა ───────────────────────────────────────────────────────────
-function fields(f, today) {
+function fields(f, today, loc = KA) {
+  const t = loc.t;
   const kind = text(f.kind);
   const title = text(f.title);
   const organizer = text(f.organizer);
@@ -63,21 +70,21 @@ function fields(f, today) {
   const place = text(f.place);
   const about = text(f.about);
   const link = text(f.link);
-  if (!Object.hasOwn(KINDS, kind)) return { error: 'აირჩიე ივენთის ტიპი.' };
-  for (const [value, limit, name] of [[title, LIMITS.title, 'სათაური'], [organizer, LIMITS.organizer, 'ორგანიზატორი'], [place, LIMITS.place, 'ადგილი']]) {
-    if (CONTROL.test(value)) return { error: `${name} ერთ ხაზზე უნდა იყოს.` };
-    if (!between(value, limit)) return { error: `${name} უნდა იყოს ${limit[0]}-დან ${limit[1]} სიმბოლომდე.` };
+  if (!Object.hasOwn(KINDS, kind)) return { error: t('evx.kind') };
+  for (const [value, limit, name] of [[title, LIMITS.title, 'title'], [organizer, LIMITS.organizer, 'organizer'], [place, LIMITS.place, 'place']]) {
+    if (CONTROL.test(value)) return { error: t(`evx.${name}.line`) };
+    if (!between(value, limit)) return { error: t(`evx.${name}.len`, { min: limit[0], max: limit[1] }) };
   }
-  if (!isDay(starts)) return { error: 'მიუთითე დაწყების თარიღი.' };
-  if (starts < LIMITS.firstDay || starts > addDays(today, LIMITS.aheadDays)) return { error: 'დაწყების თარიღი არასწორია.' };
+  if (!isDay(starts)) return { error: t('evx.starts') };
+  if (starts < LIMITS.firstDay || starts > addDays(today, LIMITS.aheadDays)) return { error: t('evx.startsBad') };
   if (ends) {
-    if (!isDay(ends)) return { error: 'დასრულების თარიღი არასწორია.' };
-    if (ends < starts) return { error: 'ივენთი ვერ დასრულდება დაწყებამდე.' };
-    if (ends > addDays(starts, LIMITS.spanDays)) return { error: `ივენთი მაქსიმუმ ${LIMITS.spanDays} დღე შეიძლება გაგრძელდეს.` };
+    if (!isDay(ends)) return { error: t('evx.endsBad') };
+    if (ends < starts) return { error: t('evx.endsBefore') };
+    if (ends > addDays(starts, LIMITS.spanDays)) return { error: t('evx.span', { n: LIMITS.spanDays }) };
   }
-  if (len(about) < LIMITS.about[0]) return { error: `აღწერა ძალიან მოკლეა: დაწერე მინიმუმ ${LIMITS.about[0]} სიმბოლო.` };
-  if (len(about) > LIMITS.about[1]) return { error: `აღწერა ძალიან გრძელია (მაქსიმუმ ${LIMITS.about[1]} სიმბოლო).` };
-  if (link && (!LINK.test(link) || !between(link, LIMITS.link))) return { error: 'ბმული უნდა იწყებოდეს https://-ით.' };
+  if (len(about) < LIMITS.about[0]) return { error: t('evx.aboutShort', { n: LIMITS.about[0] }) };
+  if (len(about) > LIMITS.about[1]) return { error: t('evx.aboutLong', { n: LIMITS.about[1] }) };
+  if (link && (!LINK.test(link) || !between(link, LIMITS.link))) return { error: t('evx.link') };
   return { args: {
     p_kind: kind, p_title: title, p_organizer: organizer, p_starts: starts, p_ends: ends && ends !== starts ? ends : null,
     p_place: place, p_about: about, p_link: link || null, p_open_books: Boolean(f.openBooks),
@@ -85,11 +92,11 @@ function fields(f, today) {
 }
 
 // ახალი ივენთი → submit_event-ის არგუმენტები ან შეცდომა.
-export const eventArgs = (f, today = todayTbilisi()) => fields(f || {}, today);
+export const eventArgs = (f, today = todayTbilisi(), loc = KA) => fields(f || {}, today, loc);
 // შესწორება → edit_event-ის არგუმენტები ან შეცდომა.
-export function editEventArgs(eid, f, today = todayTbilisi()) {
-  if (!isEventId(eid)) return { error: 'ივენთი ვერ მოიძებნა.' };
-  const res = fields(f || {}, today);
+export function editEventArgs(eid, f, today = todayTbilisi(), loc = KA) {
+  if (!isEventId(eid)) return { error: loc.t('evx.notFound') };
+  const res = fields(f || {}, today, loc);
   return res.error ? res : { args: { eid, ...res.args } };
 }
 
@@ -103,7 +110,8 @@ export function parseAmount(v) {
 }
 
 // სტრიქონის ფორმა → add_event_line-ის არგუმენტები ან შეცდომა.
-export function lineArgs(eid, f, today = todayTbilisi()) {
+export function lineArgs(eid, f, today = todayTbilisi(), loc = KA) {
+  const t = loc.t;
   const g = f || {};
   const type = text(g.type);
   const currency = text(g.currency);
@@ -111,49 +119,49 @@ export function lineArgs(eid, f, today = todayTbilisi()) {
   const purpose = text(g.purpose);
   const date = text(g.date);
   const amount = parseAmount(g.amount);
-  if (!isEventId(eid)) return { error: 'ივენთი ვერ მოიძებნა.' };
-  if (!Object.hasOwn(LINE_TYPES, type)) return { error: 'აირჩიე: შემოსავალი თუ ხარჯი.' };
-  if (amount == null) return { error: 'თანხა უნდა იყოს დადებითი რიცხვი, მაქსიმუმ ორი ათწილადით.' };
-  if (!CURRENCIES.includes(currency)) return { error: 'აირჩიე ვალუტა.' };
-  if (party && (CONTROL.test(party) || !between(party, LIMITS.party))) return { error: `ვისგან ან ვისთვის: ${LIMITS.party[0]}-დან ${LIMITS.party[1]} სიმბოლომდე, ან დატოვე ცარიელი.` };
-  if (CONTROL.test(purpose) || !between(purpose, LIMITS.purpose)) return { error: `დაწერე, რისთვის (${LIMITS.purpose[0]}-დან ${LIMITS.purpose[1]} სიმბოლომდე).` };
-  if (!isDay(date)) return { error: 'მიუთითე თარიღი.' };
-  if (date < LIMITS.firstDay || date > addDays(today, 1)) return { error: 'თარიღი მომავალში ვერ იქნება.' };
+  if (!isEventId(eid)) return { error: t('evx.notFound') };
+  if (!Object.hasOwn(LINE_TYPES, type)) return { error: t('evx.lineType') };
+  if (amount == null) return { error: t('evx.amount') };
+  if (!CURRENCIES.includes(currency)) return { error: t('evx.currency') };
+  if (party && (CONTROL.test(party) || !between(party, LIMITS.party))) return { error: t('evx.party', { min: LIMITS.party[0], max: LIMITS.party[1] }) };
+  if (CONTROL.test(purpose) || !between(purpose, LIMITS.purpose)) return { error: t('evx.purpose', { min: LIMITS.purpose[0], max: LIMITS.purpose[1] }) };
+  if (!isDay(date)) return { error: t('evx.date') };
+  if (date < LIMITS.firstDay || date > addDays(today, 1)) return { error: t('evx.future') };
   return { args: { eid, p_type: type, p_amount: amount, p_currency: currency, p_party: party || null, p_purpose: purpose, p_date: date } };
 }
 
 // მიზეზი (სტრიქონის გაუქმება, ივენთის უარყოფა ან დამალვა, დოკუმენტის მოხსნა).
-export function reasonText(v) {
+export function reasonText(v, loc = KA) {
   const reason = text(v);
-  return between(reason, LIMITS.reason) ? { reason } : { error: `დაწერე მიზეზი (${LIMITS.reason[0]}-დან ${LIMITS.reason[1]} სიმბოლომდე).` };
+  return between(reason, LIMITS.reason) ? { reason } : { error: loc.t('ev.err.reason', { min: LIMITS.reason[0], max: LIMITS.reason[1] }) };
 }
 
 // ანგარიშის შენიშვნა (მაგ. სად წავიდა ნაშთი). ცარიელი შეიძლება.
-export function noteText(v) {
+export function noteText(v, loc = KA) {
   const note = text(v);
-  return len(note) > LIMITS.note ? { error: `შენიშვნა ძალიან გრძელია (მაქსიმუმ ${LIMITS.note} სიმბოლო).` } : { note: note || null };
+  return len(note) > LIMITS.note ? { error: loc.t('evx.note', { n: LIMITS.note }) } : { note: note || null };
 }
 
 // ── დოკუმენტები ─────────────────────────────────────────────────────────────
 // ფაილი ატვირთვამდე: ტიპი და ზომა. აბრუნებს { ext, type } ან { error }.
-export function docCheck(file) {
+export function docCheck(file, loc = KA) {
   const type = String(file?.type ?? '');
-  if (!Object.hasOwn(DOC_TYPES, type)) return { error: 'ატვირთე ფოტო (JPG, PNG, WebP) ან PDF.' };
+  if (!Object.hasOwn(DOC_TYPES, type)) return { error: loc.t('evx.docType') };
   const size = Number(file?.size);
-  if (!(size > 0)) return { error: 'ფაილი ცარიელია.' };
-  if (size > LIMITS.fileBytes) return { error: `ფაილი ძალიან დიდია (მაქსიმუმ ${LIMITS.fileBytes / 1048576} MB).` };
+  if (!(size > 0)) return { error: loc.t('evx.empty') };
+  if (size > LIMITS.fileBytes) return { error: loc.t('evx.big', { n: LIMITS.fileBytes / 1048576 }) };
   return { ext: DOC_TYPES[type], type };
 }
 // ფაილის ადგილი ყუთში: <ივენთი>/<შემთხვევითი ნომერი>.<გაფართოება>. ორიგინალი სახელი არ ინახება.
 export const docPath = (eid, id, ext) => `${eid}/${id}.${ext}`;
 export const isDocPath = (p) => typeof p === 'string' && DOC_PATH.test(p);
 // დოკუმენტის ჩანაწერი → add_event_doc-ის არგუმენტები ან შეცდომა. line = სტრიქონის ნომერი ან ცარიელი (მთელ ანგარიშს ეხება).
-export function docArgs(eid, line, path, label) {
+export function docArgs(eid, line, path, label, loc = KA) {
   const lbl = text(label);
   const lid = line === '' || line == null ? null : Number(line);
-  if (!isEventId(eid) || !isDocPath(path) || !path.startsWith(`${eid}/`)) return { error: 'ფაილი ვერ მოიძებნა. სცადე თავიდან.' };
-  if (lid !== null && !(Number.isSafeInteger(lid) && lid > 0)) return { error: 'აირჩიე სტრიქონი სიიდან.' };
-  if (CONTROL.test(lbl) || !between(lbl, LIMITS.label)) return { error: `დაწერე, რა დოკუმენტია (${LIMITS.label[0]}-დან ${LIMITS.label[1]} სიმბოლომდე).` };
+  if (!isEventId(eid) || !isDocPath(path) || !path.startsWith(`${eid}/`)) return { error: loc.t('evx.docGone') };
+  if (lid !== null && !(Number.isSafeInteger(lid) && lid > 0)) return { error: loc.t('evx.docLine') };
+  if (CONTROL.test(lbl) || !between(lbl, LIMITS.label)) return { error: loc.t('evx.docLabel', { min: LIMITS.label[0], max: LIMITS.label[1] }) };
   return { args: { eid, p_line: lid, p_path: path, p_label: lbl } };
 }
 // საჯარო ბმული ფაილზე. უცნობი ფორმის ბილიკზე null: ბმული მხოლოდ ჩვენს ყუთზე მიდის.
@@ -183,22 +191,23 @@ export function hostOf(u) {
   try { return isLink(u) ? new URL(u).hostname.replace(/^www[.]/, '') : ''; } catch { return ''; }
 }
 // ფორმა → set_event_extras-ის არგუმენტები ან შეცდომა. links = [{ label, url }]; სრულად ცარიელი სტრიქონი გამოტოვებულია.
-export function extrasArgs(eid, f) {
-  if (!isEventId(eid)) return { error: 'ივენთი ვერ მოიძებნა.' };
+export function extrasArgs(eid, f, loc = KA) {
+  const t = loc.t;
+  if (!isEventId(eid)) return { error: t('evx.notFound') };
   const url = text(f?.ticketUrl);
   const price = text(f?.ticketPrice);
-  if (url && !isLink(url)) return { error: 'ბილეთის ბმული უნდა იწყებოდეს https://-ით.' };
-  if (CONTROL.test(price) || len(price) > LIMITS.price) return { error: `ბილეთის ფასი მოკლედ დაწერე, ერთ ხაზზე (მაქსიმუმ ${LIMITS.price} სიმბოლო).` };
+  if (url && !isLink(url)) return { error: t('evx.ticketUrl') };
+  if (CONTROL.test(price) || len(price) > LIMITS.price) return { error: t('evx.price', { n: LIMITS.price }) };
   const links = [];
   for (const row of Array.isArray(f?.links) ? f.links : []) {
     const label = text(row?.label);
     const href = text(row?.url);
     if (!label && !href) continue;
-    if (CONTROL.test(label) || !between(label, LIMITS.linkLabel)) return { error: `ბმულს სახელი დაარქვი (${LIMITS.linkLabel[0]}-დან ${LIMITS.linkLabel[1]} სიმბოლომდე).` };
-    if (!isLink(href)) return { error: `ბმული „${label}“ უნდა იწყებოდეს https://-ით.` };
+    if (CONTROL.test(label) || !between(label, LIMITS.linkLabel)) return { error: t('evx.linkLabel', { min: LIMITS.linkLabel[0], max: LIMITS.linkLabel[1] }) };
+    if (!isLink(href)) return { error: t('evx.linkUrl', { label }) };
     links.push({ label, url: href });
   }
-  if (links.length > LIMITS.links) return { error: `მაქსიმუმ ${LIMITS.links} დამატებითი ბმული.` };
+  if (links.length > LIMITS.links) return { error: t('evx.links', { n: LIMITS.links }) };
   return { args: { eid, p_ticket_url: url || null, p_ticket_price: price || null, p_links: links } };
 }
 // კალენდრის ფაილი (.ics) მთელი დღის ივენთად. ტექსტი ICS-ის წესით იფარება; არასწორ ივენთზე null.
@@ -215,12 +224,12 @@ export function icsFile(e, pageUrl = '') {
 }
 
 // Storage-ის შეცდომა ყდის ან ფოტოს ატვირთვისას.
-export function explainMediaUpload(error) {
+export function explainMediaUpload(error, loc = KA) {
   const msg = String(error?.message ?? '').toLowerCase();
-  if (msg.includes('maximum allowed size') || msg.includes('too large')) return 'სურათი ძალიან დიდია. სცადე უფრო მსუბუქი ფაილი.';
-  if (msg.includes('mime type')) return 'ატვირთე სურათი: JPG, PNG ან WebP.';
-  if (msg.includes('row-level security') || msg.includes('unauthorized')) return `სურათი ვერ აიტვირთა: დღეში მაქსიმუმ ${LIMITS.mediaPerDay} სურათია, დამალულ ივენთზე კი ატვირთვა არ შეიძლება.`;
-  return 'სურათი ვერ აიტვირთა. სცადე ცოტა ხანში.';
+  if (msg.includes('maximum allowed size') || msg.includes('too large')) return loc.t('ev.media.tooBig');
+  if (msg.includes('mime type')) return loc.t('ev.media.type');
+  if (msg.includes('row-level security') || msg.includes('unauthorized')) return loc.t('ev.media.denied', { n: LIMITS.mediaPerDay });
+  return loc.t('ev.media.failed');
 }
 // ივენთი დასრულდა? (ბილეთის ღილაკი და კალენდარი მხოლოდ მომავალ და მიმდინარე ივენთზეა)
 export const isOver = (e, today = todayTbilisi()) => Boolean(lastDay(e)) && lastDay(e) < today;
@@ -239,7 +248,7 @@ export function reportState(e, today = todayTbilisi()) {
 }
 export const reportDeadline = (e) => addDays(lastDay(e), LIMITS.reportDays);
 export const REPORT_NAMES = { open: 'ღია ანგარიში', promised: 'ანგარიშს დადებს', due: 'ანგარიში მზადდება', overdue: 'ანგარიში მოლოდინში' };
-export const reportName = (state) => (Object.hasOwn(REPORT_NAMES, state) ? REPORT_NAMES[state] : null);
+export const reportName = (state, loc = KA) => (Object.hasOwn(REPORT_NAMES, state) ? loc.t(`ev.report.${state}`) : null);
 
 // ── ჯამები ──────────────────────────────────────────────────────────────────
 // სტრიქონები → [{ currency, income, expense, balance }] ვალუტების მიხედვით; გაუქმებული სტრიქონი არ ითვლება.
@@ -277,42 +286,43 @@ export function queueParts(rows) {
 }
 
 // ── ბაზის შეცდომები ─────────────────────────────────────────────────────────
+// კოდი → ლექსიკონის გასაღები (ev.err.*) და მისი რიცხვები.
 const ERR = {
-  'not signed in': 'ჯერ შედი ანგარიშში.',
-  'bad event': 'ივენთი ვერ შეინახა: შეამოწმე ტიპი, სათაური, თარიღები და აღწერა.',
-  'too many events': `განხილვაში უკვე ${LIMITS.pending} ივენთი გაქვს. დაელოდე გუნდის პასუხს.`,
-  'not approved': 'ეს ივენთი ჯერ არ არის გამოქვეყნებული: ანგარიშის შევსება გუნდის დადასტურების შემდეგ შეიძლება.',
-  'bad line': 'სტრიქონი ვერ შეინახა: შეამოწმე თანხა, ვალუტა, თარიღი და აღწერა.',
-  'too many lines': `ერთ ანგარიშში მაქსიმუმ ${LIMITS.lines} სტრიქონია.`,
-  'report published': 'გამოქვეყნებული ანგარიშიდან ჩანაწერი არ იშლება: გააუქმე მიზეზით და დაამატე ახალი.',
-  'has docs': 'ამ სტრიქონს დოკუმენტი აქვს მიბმული. ჯერ დოკუმენტი წაშალე.',
-  'already voided': 'ეს სტრიქონი უკვე გაუქმებულია.',
-  'bad doc': 'დოკუმენტი ვერ შეინახა: შეამოწმე სახელი და სტრიქონი.',
-  'no file': 'ფაილი ვერ აიტვირთა. სცადე თავიდან.',
-  'too many docs': `ერთ ანგარიშში მაქსიმუმ ${LIMITS.docs} დოკუმენტია.`,
-  'file not removed': 'ჯერ ფაილი უნდა წაიშალოს. სცადე თავიდან.',
-  'too early': 'ანგარიში ივენთის დაწყებამდე ვერ გამოქვეყნდება.',
-  'empty report': 'ანგარიში ცარიელია: დაამატე ერთი სტრიქონი მაინც.',
-  'bad report': `შენიშვნა ძალიან გრძელია (მაქსიმუმ ${LIMITS.note} სიმბოლო).`,
-  'bad decision': 'ეს გადაწყვეტილება ამ ივენთზე არ მუშაობს. განაახლე გვერდი.',
-  'bad ticket': 'ბილეთის ბმული ან ფასი არასწორია.',
-  'bad links': 'დამატებითი ბმულები არასწორია: თითოს სახელი და https:// მისამართი სჭირდება.',
-  'bad media': 'სურათი ვერ მიება ივენთს. ატვირთე თავიდან.',
-  'too many photos': `ერთ ივენთზე მაქსიმუმ ${LIMITS.photos} ფოტოა.`,
-  'reason required': `დაწერე მიზეზი (${LIMITS.reason[0]}-დან ${LIMITS.reason[1]} სიმბოლომდე).`,
-  'not found': 'ვერ მოიძებნა: შეიძლება წაიშალა ან დაიმალა. განაახლე გვერდი.',
-  forbidden: 'ამის უფლება არ გაქვს.',
+  'not signed in': ['signIn'],
+  'bad event': ['badEvent'],
+  'too many events': ['tooManyEvents', { n: LIMITS.pending }],
+  'not approved': ['notApproved'],
+  'bad line': ['badLine'],
+  'too many lines': ['tooManyLines', { n: LIMITS.lines }],
+  'report published': ['reportPublished'],
+  'has docs': ['hasDocs'],
+  'already voided': ['alreadyVoided'],
+  'bad doc': ['badDoc'],
+  'no file': ['noFile'],
+  'too many docs': ['tooManyDocs', { n: LIMITS.docs }],
+  'file not removed': ['fileNotRemoved'],
+  'too early': ['tooEarly'],
+  'empty report': ['emptyReport'],
+  'bad report': ['badReport', { n: LIMITS.note }],
+  'bad decision': ['badDecision'],
+  'bad ticket': ['badTicket'],
+  'bad links': ['badLinks'],
+  'bad media': ['badMedia'],
+  'too many photos': ['tooManyPhotos', { n: LIMITS.photos }],
+  'reason required': ['reason', { min: LIMITS.reason[0], max: LIMITS.reason[1] }],
+  'not found': ['notFound'],
+  forbidden: ['forbidden'],
 };
-export function explain(error) {
+export function explain(error, loc = KA) {
   const msg = String(error?.message ?? '');
-  for (const [key, said] of Object.entries(ERR)) if (msg.includes(key)) return said;
-  return 'ვერ მოხერხდა. სცადე ცოტა ხანში.';
+  for (const [code, [key, vars]] of Object.entries(ERR)) if (msg.includes(code)) return loc.t(`ev.err.${key}`, vars);
+  return loc.t('ev.err.generic');
 }
 // Storage-ის შეცდომა ატვირთვისას. უარი უმეტესად ნიშნავს: ივენთი არ არის გამოქვეყნებული ან დღიური ლიმიტი ამოიწურა.
-export function explainUpload(error) {
+export function explainUpload(error, loc = KA) {
   const msg = String(error?.message ?? '').toLowerCase();
-  if (msg.includes('maximum allowed size') || msg.includes('too large')) return `ფაილი ძალიან დიდია (მაქსიმუმ ${LIMITS.fileBytes / 1048576} MB).`;
-  if (msg.includes('mime type')) return 'ატვირთე ფოტო (JPG, PNG, WebP) ან PDF.';
-  if (msg.includes('row-level security') || msg.includes('unauthorized')) return `ატვირთვა ვერ მოხერხდა: ივენთი უნდა იყოს გამოქვეყნებული და დღეში მაქსიმუმ ${LIMITS.uploadsPerDay} ფაილი იტვირთება.`;
-  return 'ფაილი ვერ აიტვირთა. სცადე ცოტა ხანში.';
+  if (msg.includes('maximum allowed size') || msg.includes('too large')) return loc.t('evx.big', { n: LIMITS.fileBytes / 1048576 });
+  if (msg.includes('mime type')) return loc.t('evx.docType');
+  if (msg.includes('row-level security') || msg.includes('unauthorized')) return loc.t('evx.upDenied', { n: LIMITS.uploadsPerDay });
+  return loc.t('evx.upFailed');
 }

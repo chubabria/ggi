@@ -466,7 +466,7 @@ describe('ეტაპი გადატანის ჩანაწერი�
   it('„ერთ საათს“ არსად ვპირდებით: განრიგი აგვიანებს', () => {
     expect(SOON).toBe('რამდენიმე საათში');
     expect(PHASE_TEXT.queued).toContain(SOON);
-    for (const f of ['src/pages/dev.astro', 'src/pages/admin.astro', 'src/pages/how-we-work.astro', 'src/lib/cards.js']) {
+    for (const f of ['src/views/Dev.astro', 'src/pages/admin.astro', 'src/pages/how-we-work.astro', 'src/lib/cards.js']) {
       expect(fs.readFileSync(f, 'utf8'), f).not.toMatch(/ერთ საათში/);
     }
   });

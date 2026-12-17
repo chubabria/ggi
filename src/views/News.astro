@@ -1,0 +1,311 @@
+---
+// სიახლეები: დიდი ბარათი, ქვემოთ ამბები დღეებად; გვერდით ქართული ამბები, ახალი გამოსვლები და რეკლამა.
+// გვერდი სტატიკურია: ყველა ამბავი HTML-შია, ჩანართი და „მეტის ჩვენება“ მხოლოდ მალავს და აჩენს.
+// „ყველა“ ჩანართში გამოსვლები სიაში არ ჩანს (გვერდით საკუთარი ბლოკი აქვს), რომ ამბებს არ ფარავდეს.
+// ორივე ენისთვის ერთი ფაილი: src/pages/news/index.astro (ka) და src/pages/en/news/index.astro (en). ამბის სათაური და
+// შეჯამება ინგლისურად ჯერ არ არის (ეტაპი 4: titleEn, summaryEn): ინგლისურ გვერდზე ორიგინალი ჩანს lang="ka"-თი.
+import Base from '../layouts/Base.astro';
+import AdSlot from '../components/AdSlot.astro';
+import { publishedNews } from '../lib/content.js';
+import { kaParts } from '../lib/ka.js';
+import calendar from '../data/releases.json';
+import { TOPICS, topicOf, topicLabel, metaLine, recentReleases, LIST_LIMIT, GEO_SHOWN, RELEASES_SHOWN } from '../lib/news-view.js';
+import { url } from '../lib/url.js';
+import { locale, linkTo, dayParts, localized } from '../i18n/index.js';
+
+const { lang = 'ka' } = Astro.props;
+const loc = locale(lang);
+const t = loc.t;
+const to = (p) => { const l = linkTo(lang, p); return { href: url(l.href), hreflang: l.fallback || undefined, title: l.fallback ? t('chrome.fallbackLink') : undefined }; };
+// სათაური და შეჯამება ამ ენაზე; თარგმანი თუ არ არის, ორიგინალი და მისი ენა (lang="ka").
+const text = (p) => {
+  const title = localized(p.data, 'title', lang);
+  return { title, summary: localized(p.data, 'summary', lang), lang: lang !== 'ka' && title === p.data.title ? 'ka' : undefined };
+};
+const dayOf = (d) => (lang === 'ka' ? kaParts(d) : dayParts(d, lang)).day;
+
+const news = await publishedNews();
+const href = (p) => to(`/news/${p.id}/`).href;
+const count = (t) => (t === 'all' ? news.length : news.filter((p) => p.data.topic === t).length);
+// ჩანართები: თემა → სახელი. მისამართში ინახება (#piracy), რომ ჩანართზე ბმულის გაზიარება შეიძლებოდეს.
+// ჩანართის ღილაკს იგივე id აქვს (#piracy), რომ სხვა გვერდის ბმული (/news/#piracy) არსებულ ადგილზე მიუთითებდეს.
+// „გამოსვლების“ ჩანართი მხოლოდ მაშინ ჩანს, თუ ასეთი ამბავი არის: გამოსვლები ახლა კალენდარშია (/calendar/).
+const TABS = [['all', t('news.all'), '#9AA0AC'], ...Object.entries(TOPICS).filter(([k]) => k !== 'release' || count(k) > 0).map(([k, tp]) => [k, t(`news.tab.${k}`), tp.color])];
+
+const lead = news[0] || null;
+// ახლახან გამოსული თამაშები კალენდრიდან (Steam-ის მონაცემი, AI-ს გარეშე).
+const releases = recentReleases(calendar, RELEASES_SHOWN, lang);
+const geo = news.filter((p) => p.data.topic === 'georgia').slice(0, GEO_SHOWN);
+
+// დღეებად, საქართველოს დროით; სია უკვე ახლიდან ძველისკენაა.
+const days = [];
+for (const p of news) {
+  const w = kaParts(p.data.date);
+  let g = days[days.length - 1];
+  if (!g || g.key !== w.key) { g = { key: w.key, day: dayOf(p.data.date), rows: [] }; days.push(g); }
+  g.rows.push(p);
+}
+const leadText = lead && text(lead);
+// ბრაუზერის სკრიპტის ტექსტი (Base ამატებს გვერდის data-i18n ბლოკში).
+const i18n = ['news.dayCount'];
+---
+<Base lang={lang} i18n={i18n} title={t('news.title')} path="/news/" description={t('news.desc')}>
+  <section class="nhead">
+    <p class="nkicker">/// {t('news.kicker')}</p>
+    <h1>{t('news.title')}</h1>
+    <p class="nintro">
+      {t('news.intro')}{' '}
+      {lang !== 'ka' && <>{t('news.langNote')}{' '}</>}
+      <a {...to('/how-we-work/#news')}>{t('news.how')}</a>
+    </p>
+  </section>
+
+  <div class="ntabs" data-news-tabs role="group" aria-label={t('news.topic')}>
+    {TABS.map(([key, label, color]) => (
+      <button type="button" class="ntab" id={key === 'all' ? undefined : key} aria-pressed={String(key === 'all')} data-tab={key} style={`--c: ${color}`}>
+        <span class="dot" aria-hidden="true"></span>{label}<span class="chip-n">{count(key)}</span>
+      </button>
+    ))}
+  </div>
+  <p class="nnote" data-tab-note="piracy" hidden>
+    {t('news.piracyNote')}
+  </p>
+
+  <div class="nlayout" data-news data-limit={LIST_LIMIT}>
+    {lead && (
+      <a class="nlead gx" href={href(lead)} data-lead={lead.id} style={`--c: ${topicOf(lead.data.topic).color}; --ink: ${topicOf(lead.data.topic).ink}`}>
+        <span class="nlead-shot ph">
+          {lead.data.image && <img src={lead.data.image} referrerpolicy="no-referrer" alt="" loading="eager" width="1200" height="630" onerror="this.remove()" />}
+        </span>
+        <span class="nlead-body">
+          <span class="nmeta"><span class="dot" aria-hidden="true"></span><span class="ntopic">{topicLabel(lead.data.topic, loc)}</span><span>{metaLine(lead.data, loc)}</span></span>
+          <strong class="ttl" data-content lang={leadText.lang}>{leadText.title}</strong>
+          {leadText.summary && <span class="nlead-sum" data-content lang={leadText.lang}>{leadText.summary}</span>}
+        </span>
+      </a>
+    )}
+
+    <div class="nlist" data-news-list>
+      {days.map((g) => (
+        <section class="nday" data-day={g.key}>
+          <div class="nday-head"><h2 class="gh">{g.day}</h2><span class="nday-n" data-day-count>{t('news.dayCount', { n: g.rows.length })}</span></div>
+          {g.rows.map((p) => {
+            const tp = topicOf(p.data.topic);
+            const w = kaParts(p.data.date);
+            const x = text(p);
+            return (
+              <a class="nrow" href={href(p)} data-row data-topic={p.data.topic} data-lead-row={p.id === lead?.id ? '' : undefined} style={`--c: ${tp.color}; --ink: ${tp.ink}`}>
+                <span class="nrow-shot ph">
+                  {p.data.image && <img src={p.data.image} referrerpolicy="no-referrer" alt="" loading="lazy" width="352" height="198" onerror="this.remove()" />}
+                </span>
+                <span class="nrow-body">
+                  <span class="nmeta">
+                    <span class="dot" aria-hidden="true"></span><span class="ntopic">{topicLabel(p.data.topic, loc)}</span>
+                    {p.data.ai && p.data.sourceName && <span data-content>· {p.data.sourceName}</span>}
+                    {w.time && <span>· <time datetime={p.data.date.toISOString()}>{w.time}</time></span>}
+                    {p.data.ai && <span>· {t('news.ai')}</span>}
+                  </span>
+                  <strong class="ttl" data-content lang={x.lang}>{x.title}</strong>
+                  {x.summary && <span class="nrow-sum" data-content lang={x.lang}>{x.summary}</span>}
+                </span>
+              </a>
+            );
+          })}
+        </section>
+      ))}
+      <button class="nmore gx gs" type="button" data-more hidden>{t('filter.more')} (<span data-more-n></span>)</button>
+      {!news.length && <p class="nempty">{t('news.empty')}</p>}
+      <p class="nempty" data-tab-empty role="status" hidden>{t('news.tabEmpty')}</p>
+    </div>
+
+    <aside class="nside">
+      {geo.length > 0 && (
+        <section class="ngeo gx" data-side="georgia">
+          <h2><span class="dot" aria-hidden="true"></span>{t('news.geo')}</h2>
+          {geo.map((p) => { const x = text(p); return (
+            <a class="ngeo-item" href={href(p)}>
+              <strong class="ttl" data-content lang={x.lang}>{x.title}</strong>
+              {x.summary && <span class="ngeo-sum" data-content lang={x.lang}>{x.summary}</span>}
+              <span class="ngeo-day">{dayOf(p.data.date)}</span>
+            </a>
+          ); })}
+        </section>
+      )}
+      {releases.length > 0 && (
+        <section class="nrel" data-side="release">
+          <div class="nrel-head">
+            <h2><span class="dot" aria-hidden="true"></span>{t('news.releases')}</h2>
+            <a {...to('/calendar/')} data-calendar-link>{t('news.calendar')}</a>
+          </div>
+          <div class="nrel-list">
+            {releases.map((r) => (
+              <a class="nrel-item gx gs" href={r.url} target="_blank" rel="noopener" data-release={r.id}>
+                <span class="nrel-shot ph">
+                  {r.image && <img src={r.image} referrerpolicy="no-referrer" alt="" loading="lazy" width="128" height="72" onerror="this.remove()" />}
+                </span>
+                <span class="nrel-body"><strong data-content>{r.name}</strong><span>{r.sub}</span></span>
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
+      <AdSlot position="side" box seed={3} lang={lang} />
+    </aside>
+  </div>
+</Base>
+
+<style>
+  .nhead { padding: 44px 0 20px; }
+  .nkicker { margin: 0; font: 700 12px var(--mono); letter-spacing: 2px; color: var(--hot); }
+  .nhead h1 { margin: 8px 0 0; font-size: 48px; line-height: 1.08; letter-spacing: -1px; }
+  .nintro { margin: 12px 0 0; max-width: 640px; font-size: 16px; color: var(--soft); }
+  .nintro a { font-weight: 600; white-space: nowrap; }
+
+  .dot { flex: none; width: 8px; height: 8px; border-radius: 2px; background: var(--c, var(--muted)); }
+  .ph { background: repeating-linear-gradient(135deg, #171920 0 14px, #1b1e26 14px 28px); }
+  .ph img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .ttl { transition: color .15s; }
+  a:hover .ttl { color: var(--hot); }
+
+  .ntabs { display: flex; flex-wrap: wrap; gap: 8px; }
+  .ntab { flex: none; display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; background: var(--panel); border: 1px solid #2c303a; border-radius: 999px; color: var(--text); font: 600 15px var(--font); white-space: nowrap; cursor: pointer; }
+  .ntab:hover { border-color: var(--line2); }
+  .ntab[aria-pressed='true'] { background: var(--text); border-color: var(--text); color: var(--bg); }
+  .ntab[aria-pressed='true'] .dot { background: var(--bg); }
+  .ntab:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
+  .chip-n { font: 12px var(--mono); opacity: .8; }
+  .nnote { margin: 14px 0 0; max-width: 720px; font-size: 14px; color: var(--muted); }
+
+  .nlayout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; grid-template-areas: 'lead side' 'list side'; grid-template-rows: auto 1fr; column-gap: 40px; align-items: start; margin-top: 24px; }
+  .nlead { grid-area: lead; display: flex; flex-wrap: wrap; overflow: hidden; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; color: var(--text); transition: transform .15s, border-color .15s; }
+  .nlead:hover { text-decoration: none; transform: translateY(-2px); border-color: var(--line2); }
+  .nlead[hidden] { display: none; }
+  .nlead-shot { flex: 1 1 340px; min-height: 250px; }
+  .nlead-body { flex: 1 1 300px; min-width: 0; box-sizing: border-box; padding: 26px; display: flex; flex-direction: column; justify-content: center; gap: 10px; }
+  .nlead .ttl { font: 700 27px/1.25 var(--display); color: var(--white); }
+  .nlead-sum { font-size: 16px; line-height: 1.6; color: var(--soft); }
+  .nmeta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 12px; line-height: 1.4; color: var(--muted); }
+  .ntopic { font-weight: 700; color: var(--ink, var(--text)); }
+
+  .nlist { grid-area: list; min-width: 0; }
+  .nday { margin-top: 32px; }
+  .nday[hidden] { display: none; }
+  .nday-head { display: flex; align-items: baseline; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--line2); }
+  .nday-head h2 { margin: 0; display: inline-flex; align-items: center; font: 700 20px var(--display); }
+  .nday-n { font: 12px var(--mono); color: var(--muted); }
+  .nrow { display: flex; gap: 18px; padding: 20px 0; border-bottom: 1px solid #22252e; color: var(--text); }
+  .nrow:hover { text-decoration: none; }
+  .nrow[hidden] { display: none; }
+  .nrow-shot { flex: none; width: 176px; aspect-ratio: 16 / 9; align-self: flex-start; box-sizing: border-box; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .nrow-body { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+  .nrow .ttl { font-size: 19px; font-weight: 700; line-height: 1.35; color: var(--white); overflow-wrap: anywhere; }
+  .nrow-sum { font-size: 15px; line-height: 1.6; color: var(--soft); }
+  .nmore { width: 100%; min-height: 52px; margin-top: 20px; background: var(--panel); border: 1px solid var(--line2); border-radius: 12px; color: var(--white); font: 700 15px var(--font); cursor: pointer; }
+  .nmore:hover { background: var(--panel2); }
+  .nmore:focus-visible { outline: 2px solid var(--hot); outline-offset: -4px; } /* clip-path (gx) ჭრის გარე კონტურს */
+  .nempty { margin: 32px 0 0; color: var(--muted); }
+
+  .nside { grid-area: side; min-width: 0; display: flex; flex-direction: column; gap: 24px; }
+  .nside h2 { margin: 0; display: flex; align-items: center; gap: 8px; font: 700 15px var(--font); color: var(--white); }
+  .nside section[hidden] { display: none; }
+  .ngeo { --c: #e5202e; box-sizing: border-box; padding: 18px; background: #1e1013; border: 1px solid #43191f; border-radius: 16px; }
+  .ngeo-item { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; color: var(--text); }
+  .ngeo-item:hover { text-decoration: none; }
+  .ngeo-item .ttl { font-size: 16px; font-weight: 700; line-height: 1.35; color: var(--white); }
+  .ngeo-sum { font-size: 14px; color: #d9b9bc; }
+  .ngeo-day { font-size: 12px; color: #c9a3a6; }
+  .nrel { --c: #22c57a; }
+  .nrel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .nrel-head a { flex: none; display: inline-flex; align-items: center; min-height: 44px; color: var(--hot); font-size: 14px; font-weight: 600; }
+  .nrel-head a:hover { color: var(--white); text-decoration: none; }
+  .nrel-list { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+  .nrel-item { box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; color: var(--text); transition: transform .15s, border-color .15s; }
+  .nrel-item:hover { text-decoration: none; transform: translateY(-2px); border-color: var(--line2); }
+  .nrel-shot { flex: none; width: 64px; aspect-ratio: 16 / 9; border-radius: 6px; overflow: hidden; }
+  .nrel-body { min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
+  .nrel-body strong { font-size: 14px; color: var(--white); overflow-wrap: anywhere; }
+  .nrel-body span { font-size: 12px; color: var(--muted); }
+
+  /* ვიწრო ეკრანი: ერთი სვეტი. გამოსვლები დიდი ბარათის ქვეშ გადადის ჰორიზონტალურ ზოლად; ქართული ამბები და რეკლამა სიის ბოლოს. */
+  @media (max-width: 939px) {
+    .nlayout { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'lead' 'rel' 'list' 'geo' 'ad'; grid-template-rows: none; }
+    .nside { display: contents; }
+    .ngeo { grid-area: geo; margin-top: 28px; }
+    .nrel { grid-area: rel; margin-top: 22px; min-width: 0; }
+    .nside :global(.adbox) { grid-area: ad; margin-top: 16px; }
+    .nrel-list { flex-direction: row; gap: 10px; overflow-x: auto; margin: 4px -24px 0; padding: 0 24px 4px; scrollbar-width: none; }
+    .nrel-list::-webkit-scrollbar { display: none; }
+    .nrel-item { flex: 0 0 250px; }
+    .nday { margin-top: 26px; }
+  }
+  @media (max-width: 640px) {
+    .nhead { padding: 24px 0 16px; }
+    .nhead h1 { font-size: 32px; }
+    .nintro { font-size: 14px; }
+    .ntabs { flex-wrap: nowrap; overflow-x: auto; margin: 0 -24px; padding: 0 24px; scrollbar-width: none; }
+    .ntabs::-webkit-scrollbar { display: none; }
+    .nlayout { margin-top: 20px; }
+    .nlead-shot { min-height: 190px; }
+    .nlead-body { padding: 18px 16px 20px; }
+    .nlead .ttl { font-size: 21px; }
+    .nlead-sum { font-size: 15px; }
+    .nday-head h2 { font-size: 18px; }
+    .nrow { gap: 12px; padding: 16px 0; }
+    .nrow-shot { width: 108px; }
+    .nrow .ttl { font-size: 16px; }
+    .nrow-sum { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { .nlead, .nrel-item, .ttl { transition: none; } .nlead:hover, .nrel-item:hover { transform: none; } }
+</style>
+
+<script>
+  import { capture } from '../lib/analytics.js';
+  import { pageT } from '../i18n/client.js';
+
+  const t = pageT();
+  const root = document.querySelector('[data-news]');
+  const tabs = [...document.querySelectorAll('[data-tab]')];
+  if (root && tabs.length) {
+    const list = root.querySelector('[data-news-list]');
+    const rows = [...list.querySelectorAll('[data-row]')];
+    const days = [...list.querySelectorAll('[data-day]')];
+    const lead = root.querySelector('[data-lead]');
+    const more = list.querySelector('[data-more]');
+    const empty = list.querySelector('[data-tab-empty]');
+    const limit = Number(root.dataset.limit) || 7;
+    let tab = 'all';
+    let all = false;
+
+    const show = () => {
+      // „ყველა“: დიდი ბარათის ამბავი ზემოთაა, ამიტომ სიაში არც ერთი მეორდება.
+      const pool = rows.filter((r) => (tab === 'all' ? !r.hasAttribute('data-lead-row') : r.dataset.topic === tab));
+      const shown = new Set(all ? pool : pool.slice(0, limit));
+      for (const r of rows) r.hidden = !shown.has(r);
+      for (const d of days) {
+        const n = d.querySelectorAll('[data-row]:not([hidden])').length;
+        d.hidden = n === 0;
+        d.querySelector('[data-day-count]').textContent = t('news.dayCount', { n });
+      }
+      if (lead) lead.hidden = tab !== 'all';
+      for (const s of root.querySelectorAll('[data-side]')) s.hidden = tab !== 'all';
+      more.hidden = pool.length <= shown.size;
+      more.querySelector('[data-more-n]').textContent = String(pool.length - shown.size);
+      empty.hidden = !rows.length || pool.length > 0 || (tab === 'all' && Boolean(lead));
+      for (const t of tabs) t.setAttribute('aria-pressed', String(t.dataset.tab === tab));
+      for (const n of document.querySelectorAll('[data-tab-note]')) n.hidden = n.dataset.tabNote !== tab;
+    };
+    const pick = (key, track = true) => {
+      tab = tabs.some((t) => t.dataset.tab === key) ? key : 'all';
+      all = false;
+      show();
+      if (track) {
+        history.replaceState(null, '', tab === 'all' ? location.pathname + location.search : `#${tab}`);
+        capture('filter', { key: 'news-topic', value: tab, on: true });
+      }
+    };
+    for (const t of tabs) t.addEventListener('click', () => pick(t.dataset.tab));
+    more.addEventListener('click', () => { all = true; show(); });
+    addEventListener('hashchange', () => pick(location.hash.slice(1), false));
+    pick(location.hash.slice(1), false);
+  }
+</script>

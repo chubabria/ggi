@@ -15,7 +15,7 @@
   ],
   "developer": "Maison Bap",
   "price": "$6.39",
-  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5279840/7886a33cfc29a2bddedd92c45a8057affe54044e/header.jpg?t=1796824070",
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5279840/7886a33cfc29a2bddedd92c45a8057affe54044e/header.jpg?t=1797020757",
   "url": "https://store.steampowered.com/app/5279840/"
  },
  {
@@ -128,7 +128,7 @@
   ],
   "developer": "Trollheim",
   "price": "$19.99",
-  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4139890/b80fdc41bbafc01d03602f612dcbcde71f56525b/header_alt_assets_2.jpg?t=1796685418",
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4139890/a39e7444cf0ab5e8174d99208f618417594d4497/header_alt_assets_2.jpg?t=1796984955",
   "url": "https://store.steampowered.com/app/4139890/"
  },
  {
@@ -166,7 +166,7 @@
   ],
   "developer": "Light Worm",
   "price": "$15.83",
-  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3797790/0317f192a4788b0e304605f2c5eae13b04deb011/header.jpg?t=1796899207",
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3797790/29a4f4719ab13747f5db9105eadf43fa60b285bc/header.jpg?t=1797241545",
   "url": "https://store.steampowered.com/app/3797790/"
  },
  {
@@ -257,8 +257,46 @@
   ],
   "developer": "Andy Sztark",
   "price": "$24.99",
-  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2828020/202d4765edcc3372f2a406cee58d38cc63139d5a/header.jpg?t=1796920160",
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2828020/202d4765edcc3372f2a406cee58d38cc63139d5a/header.jpg?t=1796990855",
   "url": "https://store.steampowered.com/app/2828020/"
+ },
+ {
+  "id": "5533400",
+  "name": "Dropnauts",
+  "date": "2026-12-14",
+  "precision": "day",
+  "released": true,
+  "genres": [
+   "Strategy"
+  ],
+  "platforms": [
+   "Windows",
+   "macOS",
+   "Linux"
+  ],
+  "developer": "KAL Foundry",
+  "price": "$19.99",
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5533400/0fdb68401b79587dc916011359fa004a4e97f426/header.jpg?t=1797271287",
+  "url": "https://store.steampowered.com/app/5533400/"
+ },
+ {
+  "id": "3585490",
+  "name": "Standard Procedures",
+  "date": "2026-12-14",
+  "precision": "day",
+  "released": true,
+  "genres": [
+   "Action",
+   "Casual",
+   "Indie"
+  ],
+  "platforms": [
+   "Windows"
+  ],
+  "developer": "Hipton",
+  "price": "$8.99",
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3585490/ee05f7ecf526cd8810f84cb2b8d0953ad66c2875/header.jpg?t=1797271228",
+  "url": "https://store.steampowered.com/app/3585490/"
  },
  {
   "id": "5246700",
@@ -368,7 +406,7 @@
   ],
   "developer": "Alpha Channel Inc.",
   "price": null,
-  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1637460/2c6d522ef6026113b561b60000c813d7e2df6a93/header.jpg?t=1795510599",
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1637460/2c6d522ef6026113b561b60000c813d7e2df6a93/header.jpg?t=1796950354",
   "url": "https://store.steampowered.com/app/1637460/"
  },
  {
@@ -426,7 +464,7 @@
   ],
   "developer": "Owlcat Games",
   "price": null,
-  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3710600/c9cff4a2e091c0590909762a6d4296eeee5859a1/header.jpg?t=1796815223",
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3710600/c9cff4a2e091c0590909762a6d4296eeee5859a1/header.jpg?t=1797246959",
   "url": "https://store.steampowered.com/app/3710600/"
  },
  {
@@ -500,7 +538,7 @@
   ],
   "developer": "Crystal Dynamics",
   "price": "$59.99",
-  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3558670/d0d4229807e9bd939c2374cb94a1264aa1386398/header.jpg?t=1793725823",
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3558670/d0d4229807e9bd939c2374cb94a1264aa1386398/header.jpg?t=1797006732",
   "url": "https://store.steampowered.com/app/3558670/"
  },
  {
@@ -593,7 +631,7 @@
   ],
   "developer": "Undead Labs",
   "price": null,
-  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1340720/45dc128cbf1d0498c8ca15663d60aafbf33690e6/header.jpg?t=1796230949",
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1340720/45dc128cbf1d0498c8ca15663d60aafbf33690e6/header.jpg?t=1796995213",
   "url": "https://store.steampowered.com/app/1340720/"
  },
  {
@@ -724,7 +762,7 @@
   ],
   "developer": "Square Enix",
   "price": "$69.99",
-  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4354570/e1750093047ef96e99879977810c9b4c774bab68/header.jpg?t=1796385643",
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4354570/e1750093047ef96e99879977810c9b4c774bab68/header.jpg?t=1797216353",
   "url": "https://store.steampowered.com/app/4354570/"
  },
  {
@@ -743,7 +781,7 @@
   ],
   "developer": "Firefly Studios",
   "price": null,
-  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2153760/c10b801e40c8e04cd8a46f363639837b4921eeb2/header.jpg?t=1795688756",
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2153760/c10b801e40c8e04cd8a46f363639837b4921eeb2/header.jpg?t=1796988246",
   "url": "https://store.steampowered.com/app/2153760/"
  },
  {
@@ -782,6 +820,25 @@
   "price": null,
   "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2017940/header.jpg?t=1792018624",
   "url": "https://store.steampowered.com/app/2017940/"
+ },
+ {
+  "id": "4767480",
+  "name": "Lords of the Fallen II",
+  "date": "2027-04-29",
+  "precision": "day",
+  "released": false,
+  "genres": [
+   "Action",
+   "Adventure",
+   "RPG"
+  ],
+  "platforms": [
+   "Windows"
+  ],
+  "developer": "CI Games",
+  "price": "$59.99",
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4767480/a34e3c4d4088e71c7d2cdc5445dc950abd2521db/header.jpg?t=1796983317",
+  "url": "https://store.steampowered.com/app/4767480/"
  },
  {
   "id": "2861080",

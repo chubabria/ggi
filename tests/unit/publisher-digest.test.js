@@ -16,14 +16,14 @@ describe('კვირის მეილი გამომცემელს',
     expect(m.subject).toBe('GGI: This week: 1 game that matches your criteria');
     expect(m.html).toContain('<h2 style="margin:0 0 4px;color:#ECEDF0;font-size:18px">Hellven</h2>');
     expect(m.html).toContain('Puzzle · PC, Mobile · Demo · needs: Funding, Marketing');
-    for (const a of ['interested', 'more_info', 'declined']) expect(m.html).toContain(`https://ggi.ge/publishers/answer/?t=${TOK}&amp;a=${a}`);
+    for (const a of ['interested', 'more_info', 'declined']) expect(m.html).toContain(`https://ggi.ge/en/publishers/answer/?t=${TOK}&amp;a=${a}`);
     for (const label of ['Interested', 'Need more info', 'Not a fit', 'Watch trailer', 'Unsubscribe', 'Edit criteria', 'Pause']) expect(m.html).toContain(label);
-    expect(m.unsubscribeUrl).toBe(`https://ggi.ge/publishers/manage/?t=${MAN}&a=unsubscribe`);
+    expect(m.unsubscribeUrl).toBe(`https://ggi.ge/en/publishers/manage/?t=${MAN}&a=unsubscribe`);
     expect(m.html).toContain('Every game is checked by the GGI team');
     // დეველოპერის ტექსტი ესკეიპდება.
     expect(m.html).toContain('მოკლე &lt;b&gt;თავსატეხი&lt;/b&gt;');
     expect(m.html).not.toContain('<b>თავსატეხი');
-    expect(m.text).toContain(`Interested: https://ggi.ge/publishers/answer/?t=${TOK}&a=interested`);
+    expect(m.text).toContain(`Interested: https://ggi.ge/en/publishers/answer/?t=${TOK}&a=interested`);
     expect(m.text).toContain('Pitch deck (PDF, link valid for 72 hours): https://db.example/');
   });
 
@@ -50,6 +50,9 @@ describe('კვირის მეილი გამომცემელს',
   it('ბმულები: საიტი ქვე-მისამართზეც', () => {
     expect(answerUrl('https://chubabria.github.io/ggi/', TOK, 'declined')).toBe(`https://chubabria.github.io/ggi/publishers/answer/?t=${TOK}&a=declined`);
     expect(manageUrl(SITE, MAN)).toBe(`https://ggi.ge/publishers/manage/?t=${MAN}`);
+    // ინგლისურენოვანი გამომცემელი ინგლისურ გვერდზე მიდის
+    expect(answerUrl(SITE, TOK, 'interested', 'en')).toBe(`https://ggi.ge/en/publishers/answer/?t=${TOK}&a=interested`);
+    expect(manageUrl(SITE, MAN, 'pause', 'en')).toBe(`https://ggi.ge/en/publishers/manage/?t=${MAN}&a=pause`);
   });
 
   it('საცდელი მეილი ნულოვანი გასაღებებით და გამოგონილი თამაშით', () => {
@@ -140,7 +143,7 @@ describe('გაშვება', () => {
     const mails = f.calls.filter((c) => c.url === 'https://api.resend.com/emails').map((c) => c.body);
     expect(mails.map((m) => m.to)).toEqual([['pitch@realfox.example'], ['dev@studio.example']]);
     expect(mails[0].html).toContain('https://db.example/storage/v1/object/sign/pitch-decks/u/d.pdf?token=s');
-    expect(mails[0].headers).toEqual({ 'List-Unsubscribe': `<https://ggi.ge/publishers/manage/?t=${MAN}&a=unsubscribe>` });
+    expect(mails[0].headers).toEqual({ 'List-Unsubscribe': `<https://ggi.ge/en/publishers/manage/?t=${MAN}&a=unsubscribe>` });
     expect(f.calls.find((c) => c.url.endsWith('/rpc/digest_due')).body).toEqual({ p_issue: true });
     expect(f.calls.find((c) => c.url.endsWith('/rpc/digest_mark')).body).toEqual({ p_publisher: 'p1', p_deliveries: ['d1'] });
     expect(f.calls.find((c) => c.url.endsWith('/rpc/digest_notifications_mark')).body).toEqual({ p_ids: [7], p_state: 'sent' });

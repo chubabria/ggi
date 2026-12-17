@@ -3,6 +3,7 @@
 // DOM-ს არ ეხება და ბაზის ტექსტს HTML-ად არ აქცევს: გვერდი ყველაფერს textContent-ით წერს.
 import { LIMITS, OFFERS, PLATFORMS, STAGES, DECLINE_REASONS, REPLY_STATUS, PITCH_STATUS, initials, labels, stageLabel, replyStatus } from './publishers.js';
 import { genreLabels } from './genres.js';
+import { KA } from '../i18n/ka-default.js';
 
 const list = (v) => (Array.isArray(v) ? v : []);
 const str = (v) => String(v ?? '');
@@ -39,58 +40,62 @@ export function prefill(p) {
   };
 }
 
-// pitchArgs-ის შეცდომა → რომელ ველს ეკუთვნის (შეცდომა ველის ქვეშ ჩანს და ფოკუსი იქ გადადის).
+// pitchArgs-ის შეცდომა → რომელ ველს ეკუთვნის (შეცდომა ველის ქვეშ ჩანს და ფოკუსი იქ გადადის). ახალ კოდს pitchArgs
+// თვითონ აბრუნებს field-ს; ეს ფუნქცია ტექსტით ცნობს (ქართულს და ინგლისურს).
 export function errorField(message) {
   const m = str(message);
-  if (m.startsWith('აირჩიე თამაში')) return 'game';
-  if (m.startsWith('აირჩიე სტადია')) return 'stage';
-  if (m.startsWith('მონიშნე, რა გჭირდება')) return 'needs';
-  if (m.startsWith('ტრეილერი')) return 'trailer';
-  if (m.startsWith('ბილდის')) return 'build';
+  if (m.startsWith('აირჩიე თამაში') || m.startsWith('Choose a game')) return 'game';
+  if (m.startsWith('აირჩიე სტადია') || m.startsWith('Choose a stage')) return 'stage';
+  if (m.startsWith('მონიშნე, რა გჭირდება') || m.startsWith('Tick what you need')) return 'needs';
+  if (m.startsWith('ტრეილერი') || m.startsWith('A trailer')) return 'trailer';
+  if (m.startsWith('ბილდის') || m.startsWith('The build link')) return 'build';
   if (m.includes('pitch deck')) return 'deck';
-  if (m.startsWith('ტექსტი')) return 'note';
+  if (m.startsWith('ტექსტი') || m.startsWith('The text')) return 'note';
   return null;
 }
 
 // pitch_matches-ის სტრიქონი → სიის ელემენტი. why: საერთო ჟანრი · პლატფორმა · სტადია; offers: რას სთავაზობს იმიდან, რაც გჭირდება.
-export function matchRow(m, stage) {
+// ეკრანის ტექსტი ლექსიკონიდანაა (pitch.*): ბოლო არგუმენტი loc = { lang, t }; მის გარეშე ქართულია.
+export function matchRow(m, stage, loc = KA) {
+  const lang = loc.lang;
   return {
     id: str(m?.publisher_id || m?.slug), name: str(m?.name), initials: initials(m?.name),
-    why: [genreLabels(list(m?.genre_hits)).join(', '), labels(m?.platform_hits, PLATFORMS).join(', '), stage ? stageLabel(stage) : ''].filter(Boolean).join(' · '),
-    offers: list(m?.offer_hits).length ? `გთავაზობს: ${labels(m.offer_hits, OFFERS).join(', ')}` : '',
+    why: [genreLabels(list(m?.genre_hits), lang).join(', '), labels(m?.platform_hits, PLATFORMS, lang).join(', '), stage ? stageLabel(stage, lang) : ''].filter(Boolean).join(' · '),
+    offers: list(m?.offer_hits).length ? loc.t('pitch.offers', { list: labels(m.offer_hits, OFFERS, lang).join(', ') }) : '',
     demo: m?.is_demo === true, sent: m?.already_sent === true, willReceive: m?.will_receive === true,
   };
 }
 // „ვის მიუვა“ ზედა ტექსტი. warn = არავის ემთხვევა.
-export function matchSummary(rows, gameName) {
+export function matchSummary(rows, gameName, loc = KA) {
   const all = list(rows);
-  const name = `„${str(gameName)}“`;
-  if (!all.length) return { text: `${name} ჯერ არავის კრიტერიუმებს არ ემთხვევა. pitch-ი შეინახება და პირველივე დამთხვევაზე გაიგზავნება.`, warn: true };
+  const game = str(gameName);
+  if (!all.length) return { text: loc.t('pitch.match.none', { game }), warn: true };
   const real = all.filter((r) => r.will_receive === true || r.willReceive === true).length;
-  const text = `ახლა ${name} ემთხვევა ${all.length} გამომცემელს:`;
-  if (real === all.length) return { text, warn: false };
-  return { text: `${text} მიიღებს ${real} (დემო და უკვე გაგზავნილი არ ითვლება).`, warn: real === 0 };
+  if (real === all.length) return { text: loc.t('pitch.match.all', { game, n: all.length }), warn: false };
+  return { text: loc.t('pitch.match.some', { game, n: all.length, real }), warn: real === 0 };
 }
 
 // ── პასუხები ─────────────────────────────────────────────────────────────
 // სტრიქონის ფერი: ggi/more_info ლურჯი-ყვითელი, interested მწვანე, declined წითელი, sent/seen ნაცრისფერი.
 const TONE = { ggi: 'warn', sent: 'plain', seen: 'plain', interested: 'good', more_info: 'info', declined: 'bad' };
-export function replyView(pitch, reply, fmt = (d) => str(d).slice(0, 10)) {
+export const replyStatusText = (status, loc = KA) => (Object.hasOwn(REPLY_STATUS, status) ? loc.t(`pitch.reply.${status}`) : str(status));
+export function replyView(pitch, reply, fmt = (d) => str(d).slice(0, 10), loc = KA) {
+  const t = loc.t;
   const status = replyStatus(pitch, reply);
   const answered = reply?.answered_at && status !== 'sent' && status !== 'seen';
-  const when = answered ? `უპასუხა ${fmt(reply.answered_at)}` : `გაიგზავნა ${fmt(reply?.created_at)}`;
+  const when = answered ? t('pitch.answered', { d: fmt(reply.answered_at) }) : t('pitch.sentOn', { d: fmt(reply?.created_at) });
   const note = str(reply?.note).trim();
   let noteText = '';
   if (status === 'declined') {
-    const why = Object.hasOwn(DECLINE_REASONS, reply.reason) ? DECLINE_REASONS[reply.reason].ka : '';
-    noteText = [why && `მიზეზი: ${why}.`, note].filter(Boolean).join(' ');
-  } else if (status === 'more_info') noteText = note ? `ითხოვს: ${note}` : 'მეტი ინფორმაცია უნდა: მისწერე და დააზუსტე.';
+    const why = Object.hasOwn(DECLINE_REASONS, reply.reason) ? DECLINE_REASONS[reply.reason][loc.lang === 'en' ? 'en' : 'ka'] : '';
+    noteText = [why && t('pitch.why', { why }), note].filter(Boolean).join(' ');
+  } else if (status === 'more_info') noteText = note ? t('pitch.asks', { note }) : t('pitch.asksEmpty');
   else noteText = note;
   const email = str(reply?.contact_email).trim();
   const phone = str(reply?.contact_phone).trim();
   return {
     id: str(reply?.delivery_id), name: str(reply?.publisher_name), initials: initials(reply?.publisher_name), when,
-    status, label: REPLY_STATUS[status], tone: TONE[status], note: noteText,
+    status, label: replyStatusText(status, loc), tone: TONE[status], note: noteText,
     // საკონტაქტოს ბაზა მხოლოდ „მაინტერესებს“-ზე აბრუნებს; აქაც მხოლოდ მაშინ ჩანს, თუ მართლა მოვიდა.
     contact: email || phone ? { email, phone } : null,
   };
@@ -98,22 +103,17 @@ export function replyView(pitch, reply, fmt = (d) => str(d).slice(0, 10)) {
 // ჩანართის რიცხვი: რამდენს გაეგზავნა (ამოღების გარეშე).
 export const sentCount = (p) => (Number.isInteger(p?.sent) ? p.sent : 0);
 // pitch-ის მოკლე ჯამი: „გაეგზავნა 4 · ნანახია 3 · მაინტერესებს 1“.
-export function pitchTotals(p) {
-  const parts = [['გაეგზავნა', p?.sent], ['ნანახია', p?.seen], ['მაინტერესებს', p?.interested], ['მეტი ინფო', p?.more_info], ['არ მერგება', p?.declined]]
-    .filter(([, n], i) => Number.isInteger(n) && (i === 0 || n > 0)).map(([k, n]) => `${k} ${n}`);
+export function pitchTotals(p, loc = KA) {
+  const parts = [['sent', p?.sent], ['seen', p?.seen], ['interested', p?.interested], ['more_info', p?.more_info], ['declined', p?.declined]]
+    .filter(([, n], i) => Number.isInteger(n) && (i === 0 || n > 0)).map(([k, n]) => loc.t(`pitch.total.${k}`, { n }));
   return parts.join(' · ');
 }
-export const pitchStatusText = (status) => (Object.hasOwn(PITCH_STATUS, status) ? PITCH_STATUS[status] : str(status));
+export const pitchStatusText = (status, loc = KA) => (Object.hasOwn(PITCH_STATUS, status) ? loc.t(`pitch.status.${status}`) : str(status));
 // ცარიელი სიის ტექსტი pitch-ის მდგომარეობის მიხედვით.
-export function emptyReplies(pitch, gameName) {
-  const name = `„${str(gameName)}“`;
-  switch (pitch?.status) {
-    case 'pending': return { title: 'ჯერ არავის გაგზავნია', text: `${name}-ს GGI-ის გუნდი ამოწმებს. დამტკიცების შემდეგ აქ გამოჩნდება, ვის გაეგზავნა.` };
-    case 'returned': return { title: 'ჯერ არავის გაგზავნია', text: 'გუნდმა pitch შენიშვნით დააბრუნა: შეასწორე და თავიდან გაგზავნე.' };
-    case 'withdrawn': return { title: 'pitch ამოღებულია', text: 'გაგზავნილი pitch-ები გაუქმდა; მასალა გამომცემლებს აღარ უჩანთ.' };
-    case 'paused': return { title: 'ჯერ არავის გაგზავნია', text: `${name} შეჩერებულია: ახალ გამომცემლებს აღარ ეგზავნება.` };
-    default: return { title: 'ჯერ არავის გაგზავნია', text: `${name} ჯერ არც ერთ კრიტერიუმს არ ემთხვევა: დამთხვევისთანავე აქ გამოჩნდება.` };
-  }
+export function emptyReplies(pitch, gameName, loc = KA) {
+  const game = str(gameName);
+  const st = ['pending', 'returned', 'withdrawn', 'paused'].includes(pitch?.status) ? pitch.status : 'live';
+  return { title: loc.t(st === 'withdrawn' ? 'pitch.empty.withdrawnTitle' : 'pitch.empty.title'), text: loc.t(`pitch.empty.${st}`, { game }) };
 }
 // რომელი pitch აირჩიოს გვერდმა: ?game= თუ სიაშია, თორემ პირველი.
 export function pickPitch(pitches, wanted) {

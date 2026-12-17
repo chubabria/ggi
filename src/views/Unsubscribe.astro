@@ -1,0 +1,55 @@
+---
+// სტუდიის სიახლეების გამოწერის გაუქმება მეილის ბმულით (/unsubscribe/?t=<გასაღები>). ორივე ენისთვის ერთი ფაილი
+// (src/pages/unsubscribe.astro, src/pages/en/unsubscribe.astro).
+import Base from '../layouts/Base.astro';
+import { translator } from '../i18n/index.js';
+import { linker } from '../i18n/link.js';
+
+const { lang = 'ka' } = Astro.props;
+const t = translator(lang);
+const to = linker(lang);
+---
+<Base lang={lang} title={t('unsub.title')} description={t('unsub.description')} noCapture i18n={['unsub.', 'fail.']}>
+  <div class="unsub" data-unsub>
+    <h1>{t('unsub.title')}</h1>
+    <p data-msg role="status">{t('unsub.checking')}</p>
+    <p data-confirm hidden><button class="btn gb gbp" type="button" data-go>{t('unsub.go')}</button></p>
+    <p><a {...to('/studios/')}>{t('unsub.studios')}</a></p>
+  </div>
+</Base>
+
+<style>
+  .unsub { max-width: 560px; }
+</style>
+
+<script>
+  import { supabase } from '../lib/supabase.js';
+  import { pageT } from '../i18n/client.js';
+
+  const t = pageT();
+  const msg = document.querySelector('[data-unsub] [data-msg]');
+  const token = new URLSearchParams(location.search).get('t') || '';
+  // გასაღები მისამართის ზოლიდან ქრება, რომ ისტორიაში და გაზიარებულ ბმულში არ დარჩეს.
+  history.replaceState(null, '', location.pathname);
+
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(token)) {
+    msg.textContent = t('unsub.bad');
+  } else if (!supabase) {
+    msg.textContent = t('unsub.off');
+  } else {
+    // გაუქმებას დაჭერა სჭირდება: მეილის დამცავი პროგრამები ბმულებს თვითონ ხსნიან (ვირუსზე ამოწმებენ) და გვერდის გახსნა
+    // რომ საკმარისი იყოს, გამომწერს მისი ცოდნის გარეშე გააუქმებდნენ.
+    const box = document.querySelector('[data-unsub] [data-confirm]');
+    const go = box.querySelector('[data-go]');
+    msg.textContent = t('unsub.press');
+    box.hidden = false;
+    go.addEventListener('click', async () => {
+      go.disabled = true;
+      msg.textContent = t('unsub.working');
+      const { data, error } = await supabase.rpc('unsubscribe', { t: token });
+      if (error) { go.disabled = false; msg.textContent = t('fail.retry'); return; }
+      box.hidden = true;
+      msg.textContent = data ? t('unsub.done') : t('unsub.already');
+    });
+  }
+</script>

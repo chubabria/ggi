@@ -165,7 +165,7 @@ describe('შეთანხმება ბაზასთან', () => {
   });
 
   it('ფუნქციები, რომლებსაც გვერდები იძახებენ, მიგრაციაში არსებობს და სტუმრისთვის დაკეტილია', () => {
-    const pages = read('src/pages/dev.astro') + read('src/pages/admin.astro');
+    const pages = read('src/views/Dev.astro') + read('src/pages/admin.astro');
     for (const fn of ['claim_studio', 'withdraw_studio_claim', 'my_studios', 'dev_playtests', 'dev_reports', 'sync_catalog', 'staff_studio_claims', 'decide_studio_claim']) {
       expect(pages, fn).toContain(`rpc('${fn}'`);
       expect(SQL, fn).toMatch(new RegExp(`create function public\\.${fn}\\(`));
