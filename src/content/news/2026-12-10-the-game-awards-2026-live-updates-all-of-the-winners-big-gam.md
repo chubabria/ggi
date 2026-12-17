@@ -2,6 +2,8 @@
 title: "The Game Awards 2026: GTA 6-ის ჯილდოები, KOTOR-ის რიმეიკი და სხვა ანონსები"
 date: 2026-12-10T19:45:50.000Z
 summary: "Los Angeles-ში The Game Awards 2026 გაიმართა: Manni L. Perez-მა როლის შესრულების ჯილდო აიღო, ნაჩვენები იყო Knights of the Old Republic-ის რიმეიკი."
+titleEn: "The Game Awards 2026: GTA 6 wins, the KOTOR remake and other reveals"
+summaryEn: "The Game Awards 2026 took place in Los Angeles: Manni L. Perez won Best Performance, and the Knights of the Old Republic remake was shown."
 tags: ["The Game Awards","GTA 6","Knights of the Old Republic"]
 topic: "world"
 ai: true

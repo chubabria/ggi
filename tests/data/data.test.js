@@ -81,6 +81,39 @@ describe('სიახლეები', () => {
   });
 });
 
+// ინგლისური ვერსია: titleEn / summaryEn frontmatter-ში, ტექსტი src/content/en/news/<იგივე სახელი>.md-ში (src/content.config.ts).
+// გვერდი თარგმანის გარეშეც აიწყობა (ქართულს აჩვენებს), მაგრამ გამოქვეყნებულ ამბავს თარგმანი აუცილებლად უნდა ჰქონდეს.
+describe('სიახლეები ინგლისურად', () => {
+  const GEO = /[Ⴀ-ჿ]/;
+  const news = readCollection('news');
+  const enDir = path.join(root, 'src', 'content', 'en', 'news');
+  const enFiles = fs.existsSync(enDir) ? fs.readdirSync(enDir) : [];
+  const enBody = (file) => fs.readFileSync(path.join(enDir, file), 'utf8').replace(/\r\n/g, '\n').trim();
+  it('ყოველ ინგლისურ ფაილს ქართული წყვილი აქვს (ობოლი ფაილი არ არის)', () => {
+    const ka = new Set(news.map((n) => n.file));
+    expect(enFiles.filter((f) => !f.endsWith('.md') || !ka.has(f))).toEqual([]);
+  });
+  it.each(news.filter((n) => n.data && !n.data.draft).map((n) => [n.file, n]))('%s', (file, n) => {
+    for (const k of ['titleEn', 'summaryEn']) {
+      expect(typeof n.data[k] === 'string' && n.data[k].trim(), `${k} აკლია`).toBeTruthy();
+      expect(n.data[k], `${k}: ქართული ასო`).not.toMatch(GEO);
+    }
+    expect(n.data.titleEn.length, 'titleEn ზედმეტად გრძელია').toBeLessThanOrEqual(120);
+    expect(enFiles, `src/content/en/news/${file} აკლია`).toContain(file);
+    const body = enBody(file);
+    expect(body.startsWith('---'), 'ინგლისურ ფაილს frontmatter არ სჭირდება (სათაური ქართულ ფაილშია)').toBe(false);
+    expect(body.length, 'ინგლისური ტექსტი ცარიელია').toBeGreaterThan(80);
+    expect(body, 'ინგლისურ ტექსტში ქართული ასოა').not.toMatch(GEO);
+    expect(body, 'ინგლისურ ტექსტში HTML ან ბმულია').not.toMatch(/[<>`]|\]\(|!\[/);
+    // GGI-ის საკუთარი ამბავი (AI-ის გადმოცემა არ არის) სრულად ითარგმნება: აბზაცების რაოდენობა ემთხვევა.
+    // AI ამბავს ინგლისურად მოკლე სტატია აქვს (2-3 აბზაცი), სრული მასალა წყაროზეა.
+    if (!n.data.ai) {
+      const paras = (s) => s.split(/\n\s*\n/).filter((x) => x.trim()).length;
+      expect(paras(body), 'ქართული ამბის თარგმანი სრული არ არის').toBe(paras(n.body));
+    }
+  });
+});
+
 describe('სიახლეების წყაროები', () => {
   const sources = json('scripts/news-sources.json');
   it('ყველა წყაროს აქვს სახელი და https მისამართი', () => {

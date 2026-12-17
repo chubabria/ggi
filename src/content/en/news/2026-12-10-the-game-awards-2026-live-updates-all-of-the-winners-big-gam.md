@@ -1,0 +1,5 @@
+The Game Awards 2026 took place on 10 December at the Peacock Theater in Los Angeles, hosted by Geoff Keighley. Winners in eleven of the 30 categories were announced in the pre-show, including art direction, won by The Legend of Zelda: Ocarina of Time. Kotaku felt there were few surprises in the end. Manni L. Perez won Best Performance for playing Lucia in GTA 6, saying in her speech that GTA's success comes from real creative people working together, not systems or AI; GTA 6 also won for its soundtrack.
+
+The Star Wars: Knights of the Old Republic remake trailer was officially shown after leaking on Thursday morning; Ben Starr voices the main character, and no release date was given. A new season of the anthology Secret Level was announced, Giancarlo Esposito will be Hitman's next elusive target, and Doja Cat will appear in 007 First Light's February mission, Crown of Aleph.
+
+BioWare veteran Casey Hudson addressed fans campaigning to save Mass Effect after the series' latest entry was cancelled and BioWare closed. The Games for Impact award went to Big Walk. There was no Half-Life 3 trailer, which disappointed some of the series' fans.

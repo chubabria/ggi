@@ -2,6 +2,8 @@
 title: "Marvel's Iron Man-ის Steam-გვერდიდან AI-ის შესახებ განცხადება გაქრა და დაბრუნდა"
 date: 2026-12-08T11:26:50.000Z
 summary: "გავრცელებული ინფორმაციით, EA-ს განცხადება გენერაციული AI-ის შესაძლო გამოყენებაზე გვერდიდან მცირე ხნით გაქრა; EA ამბობს, რომ ეს სტანდარტული ტექსტია."
+titleEn: "AI disclosure briefly vanished from Marvel's Iron Man Steam page, then returned"
+summaryEn: "EA's notice about possible use of generative AI reportedly disappeared from the page for a short time; EA says it is standard text."
 tags: ["Marvel's Iron Man","EA","AI"]
 topic: "world"
 ai: true

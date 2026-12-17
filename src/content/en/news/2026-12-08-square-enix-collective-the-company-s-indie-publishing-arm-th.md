@@ -1,0 +1,5 @@
+Square Enix is reviving Square Enix Collective, its international indie publishing arm, after three years of inactivity. The return starts with a new deal: Collective will publish BetaDwarf's action RPG Vaultbreakers.
+
+From 2013 to 2023 Collective funded and published a number of projects, including Tokyo Dark, Moonlighter, Battalion 1944 and, best known of all, FuturLab's Powerwash Simulator. Its last international release was Little Goody Two Shoes in 2023.
+
+Head of the label and publishing director Yota Wada set out the plans in a blog post last week. Collective will work with independent studios from A to AA level, aiming for fair, sustainable, long-term partnerships; depending on what a developer needs, it can offer development funding, publishing support, marketing expertise or, in some cases, investment in the studio. It is looking for a clear vision, strong gameplay, a distinct identity and evidence of a sizeable audience, and indie developers can apply through the Collective website.

@@ -2,6 +2,8 @@
 title: "Grand Theft Auto 6-მა The Game Awards 2026-ზე რვა ჯილდო მოიგო"
 date: 2026-12-11T04:34:23.000Z
 summary: "The Game Awards 2026-ზე Rockstar-ის Grand Theft Auto 6-მა რვა ჯილდო აიღო, მათ შორის Game of the Year."
+titleEn: "Grand Theft Auto 6 wins eight awards at The Game Awards 2026"
+summaryEn: "Rockstar's Grand Theft Auto 6 took eight awards at The Game Awards 2026, including Game of the Year."
 tags: ["The Game Awards","Grand Theft Auto 6","Rockstar"]
 topic: "world"
 ai: true

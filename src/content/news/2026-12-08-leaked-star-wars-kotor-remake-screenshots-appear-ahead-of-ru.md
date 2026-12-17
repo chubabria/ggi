@@ -2,6 +2,8 @@
 title: "ინტერნეტში Star Wars KOTOR-ის რიმეიკის სავარაუდო სკრინშოტები გავრცელდა"
 date: 2026-12-08T12:19:50.000Z
 summary: "გავრცელებული ინფორმაციით, კადრები 2022/2023 წლის ვერსიიდანაა, როცა თამაშზე Aspyr მუშაობდა; ჭორების მიხედვით, რიმეიკს The Game Awards-ზე ხელახლა აჩვენებენ."
+titleEn: "Alleged Star Wars KOTOR remake screenshots leak online"
+summaryEn: "The shots reportedly come from a 2022/2023 build, when Aspyr was working on the game; rumours say the remake will be re-revealed at The Game Awards."
 tags: ["Star Wars","KOTOR","გაჟონვა"]
 topic: "world"
 ai: true

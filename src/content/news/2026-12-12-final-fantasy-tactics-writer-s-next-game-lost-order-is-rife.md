@@ -2,6 +2,8 @@
 title: "Yasumi Matsuno: Lost Order კლასობრივ ბრძოლაზე მოგვითხრობს"
 date: 2026-12-12T21:50:40.000Z
 summary: "Final Fantasy Tactics-ის სცენარისტის ახალი თამაში Lost Order, რომელიც ათი წლის წინ გამოცხადდა, პოლიტიკურ თემებს ეხება."
+titleEn: "Yasumi Matsuno: Lost Order is a story about class struggle"
+summaryEn: "Lost Order, the new game from the Final Fantasy Tactics writer, first announced ten years ago, deals with political themes."
 tags: ["Yasumi Matsuno","Cygames","Lost Order"]
 topic: "world"
 ai: true

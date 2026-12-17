@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
-import { topicOf, sameStory, rank, pick, newsId, entities, releaseAppIds, releaseFinding, checkNewsText, newsFileName, pickReadable, MIN_SOURCE, newsMarkdown, TOPICS } from '../../scripts/lib/news.mjs';
+import { topicOf, sameStory, rank, pick, newsId, entities, releaseAppIds, releaseFinding, checkNewsText, newsFileName, pickReadable, MIN_SOURCE, newsMarkdown, englishBody, TOPICS } from '../../scripts/lib/news.mjs';
 import { QUESTIONS } from '../../scripts/lib/review.mjs';
 
 const world = { name: 'Eurogamer', topic: 'world' };
@@ -93,13 +93,22 @@ describe('გამოსვლები Steam-იდან', () => {
 
 describe('ქართული ტექსტის შემოწმება', () => {
   const f = { id: 'n-1', kind: 'news', topic: 'piracy', source: 'DSOGaming', game: 'DSOGaming', title: 'EA Has Removed Denuvo From Star Wars: Battlefront 1 & 2', text: 'EA removed the anti-tamper tech from both games on December 8.', url: 'https://www.dsogaming.com/x', date: '2026-12-08T10:00:00.000Z' };
-  const good = () => ({ title: 'EA-მ Star Wars: Battlefront-ის ორ თამაშს Denuvo მოხსნა', summary: 'დაცვა ორივე თამაშიდან 8 დეკემბერს მოიხსნა.', body: 'EA-მ Star Wars: Battlefront 1 და 2-დან Denuvo-ს დაცვა მოხსნა. ცვლილება 8 დეკემბერს შევიდა.', tags: ['Denuvo', 'EA'] });
+  const good = () => ({ title: 'EA-მ Star Wars: Battlefront-ის ორ თამაშს Denuvo მოხსნა', summary: 'დაცვა ორივე თამაშიდან 8 დეკემბერს მოიხსნა.', body: 'EA-მ Star Wars: Battlefront 1 და 2-დან Denuvo-ს დაცვა მოხსნა. ცვლილება 8 დეკემბერს შევიდა.', tags: ['Denuvo', 'EA'],
+    titleEn: 'EA removes Denuvo from two Star Wars: Battlefront games', summaryEn: 'The protection was removed from both games on 8 December.', bodyEn: 'EA has removed Denuvo protection from Star Wars: Battlefront 1 and 2.\n\nThe change went live on 8 December.' });
   it('HTML, Markdown-ის ბმული და კოდის ნიშნები ტექსტში არ გადის (ამბავს ადამიანი არ კითხულობს)', () => {
     for (const bad of ['<img src=x onerror=run()>', '<script>run()</script>', '[დააჭირე](javascript:run())', '![ა](x)', '[ა]: javascript:run()', '`run()`']) {
       expect(checkNewsText(f, { ...good(), body: good().body + ' ' + bad }).join(), bad).toMatch(/HTML/);
     }
     expect(checkNewsText(f, { ...good(), title: 'EA-მ <b>Denuvo</b> მოხსნა' }).join()).toMatch(/HTML/);
     expect(checkNewsText(f, { ...good(), game: '<svg onload=run()>' }).join()).toMatch(/HTML/);
+    expect(checkNewsText(f, { ...good(), bodyEn: good().bodyEn + ' [click](javascript:run())' }).join()).toMatch(/HTML/);
+  });
+  it('ინგლისური ვერსია სავალდებულოა: ინგლისურად, ქართული ასოების, ბმულის და ზედმეტი რიცხვის გარეშე', () => {
+    for (const k of ['titleEn', 'summaryEn', 'bodyEn']) expect(checkNewsText(f, { ...good(), [k]: undefined }).join(), k).toMatch(new RegExp(`${k} აკლია`));
+    expect(checkNewsText(f, { ...good(), titleEn: 'EA-მ Denuvo მოხსნა' }).join()).toMatch(/titleEn: ინგლისურად/);
+    expect(checkNewsText(f, { ...good(), summaryEn: 'Amazing news!' }).join()).toMatch(/summaryEn: შეფასება/);
+    expect(checkNewsText(f, { ...good(), bodyEn: 'Sales rose by 40 percent.\n\nMore later.' }).join()).toMatch(/ინგლისურში რიცხვი წყაროში არ წერია: 40/);
+    expect(checkNewsText(f, { ...good(), bodyEn: 'Get it at www.example.net.\n\nMore later.' }).join()).toMatch(/ბმული ან საიტის მისამართი/);
   });
   it('წყაროს ბმული მხოლოდ https: სხვა სქემით ამბავი არც აირჩევა და არც ჩაიწერება', () => {
     expect(() => newsMarkdown({ ...f, url: 'javascript:run()' }, good())).toThrow(/https/);
@@ -129,7 +138,7 @@ describe('ქართული ტექსტის შემოწმებ�
 
 describe('საიტის ფაილი', () => {
   const f = { id: 'n-1', kind: 'news', topic: 'piracy', source: 'DSOGaming', game: 'DSOGaming', title: 'EA Has Removed Denuvo', text: '', url: 'https://www.dsogaming.com/x', date: '2026-12-08T10:00:00.000Z' };
-  const t = { title: 'EA-მ Denuvo მოხსნა', summary: 'დაცვა მოიხსნა.', body: 'EA-მ დაცვა მოხსნა.\n', tags: ['Denuvo', 'EA', 'DRM', 'ზედმეტი'] };
+  const t = { title: 'EA-მ Denuvo მოხსნა', summary: 'დაცვა მოიხსნა.', body: 'EA-მ დაცვა მოხსნა.\n', tags: ['Denuvo', 'EA', 'DRM', 'ზედმეტი'], titleEn: 'EA removes Denuvo', summaryEn: 'The protection is gone.', bodyEn: 'EA removed the protection.\n\nThat is all.\n' };
   it('თემა, წყარო და AI ნიშანი ყოველთვის წერია; დრაფტი არ არის', () => {
     const md = newsMarkdown(f, t);
     expect(md).toContain('topic: "piracy"');
@@ -139,6 +148,11 @@ describe('საიტის ფაილი', () => {
     expect(md).toContain('draft: false');
     expect(md).toContain('tags: ["Denuvo","EA","DRM"]');
     expect(md.endsWith('EA-მ დაცვა მოხსნა.\n')).toBe(true);
+    // ინგლისური სათაური და შეჯამება frontmatter-შია, ტექსტი ცალკე ფაილში (src/content/en/news/<იგივე სახელი>).
+    expect(md).toContain('titleEn: "EA removes Denuvo"\nsummaryEn: "The protection is gone."');
+    expect(md).not.toContain('EA removed the protection.');
+    expect(englishBody(t)).toBe('EA removed the protection.\n\nThat is all.\n');
+    expect(englishBody({ ...t, bodyEn: '  ' })).toBe(null);
   });
   it('ფაილის სახელი: თარიღი და სათაური; გამოსვლაზე თამაშის სახელი; დაკავებულს რიცხვი ემატება', () => {
     expect(newsFileName(f)).toBe('2026-12-08-ea-has-removed-denuvo.md');
@@ -168,7 +182,7 @@ describe('წყაროები, პარამეტრები და რ
 describe('პლატფორმის სახელი ბმული არ არის', () => {
   it('itch.io-ს ხსენება გადის', () => {
     const f = { id: 'n-2', kind: 'news', topic: 'world', source: 'PC Gamer', game: 'PC Gamer', title: 'itch.io changes its payout rules', text: 'The store itch.io updated payouts.', url: 'https://example.com/a', date: '2026-12-08T10:00:00.000Z' };
-    expect(checkNewsText(f, { title: 'itch.io-მ გადახდის წესები შეცვალა', summary: 'მაღაზიამ გადახდის წესები განაახლა.', body: 'itch.io-მ დეველოპერებისთვის გადახდის წესები განაახლა.', tags: ['itch.io'] })).toEqual([]);
+    expect(checkNewsText(f, { title: 'itch.io-მ გადახდის წესები შეცვალა', summary: 'მაღაზიამ გადახდის წესები განაახლა.', body: 'itch.io-მ დეველოპერებისთვის გადახდის წესები განაახლა.', tags: ['itch.io'], titleEn: 'itch.io changes its payout rules', summaryEn: 'The store updated its payout rules.', bodyEn: 'itch.io has updated its payout rules for developers.' })).toEqual([]);
   });
 });
 
@@ -190,7 +204,7 @@ describe('სურათი', () => {
   it('ამბის ფაილში სურათი იწერება მხოლოდ მაშინ, როცა არის', async () => {
     const { newsMarkdown } = await import('../../scripts/lib/news.mjs');
     const f = { topic: 'world', source: 'VGC', url: 'https://e.com/a', date: '2026-12-08T10:00:00.000Z' };
-    const t = { title: 'სათაური', summary: 'შეჯამება', body: 'ტექსტი', tags: ['a'] };
+    const t = { title: 'სათაური', summary: 'შეჯამება', body: 'ტექსტი', tags: ['a'], titleEn: 'Title', summaryEn: 'Summary', bodyEn: 'Text' };
     expect(newsMarkdown({ ...f, image: 'https://cdn.example.com/a.jpg' }, t)).toContain('image: "https://cdn.example.com/a.jpg"');
     expect(newsMarkdown(f, t)).not.toContain('image:');
   });
@@ -264,12 +278,15 @@ describe('სტატიის ტექსტი, სიღრმე და �
     const f = { topic: 'world', title: 'Hades II sells 5 million', text: 'Supergiant said Hades II sold well. '.repeat(60) };
     expect(checkDepth(f, { body: 'მოკლე ტექსტი.' }).join()).toMatch(/3-5 აბზაცი/);
     const body = ['პირველი აბზაცი. '.repeat(18), 'მეორე აბზაცი. '.repeat(18), 'მესამე აბზაცი. '.repeat(18)].join('\n\n');
-    expect(checkDepth(f, { body, game: 'Hades II' })).toEqual([]);
-    expect(checkDepth(f, { body, game: 'Elden Ring' }).join()).toMatch(/წყაროში არ წერია/);
+    const bodyEn = ['First paragraph. '.repeat(10), 'Second paragraph. '.repeat(10)].join('\n\n');
+    expect(checkDepth(f, { body, bodyEn, game: 'Hades II' })).toEqual([]);
+    expect(checkDepth(f, { body, bodyEn: 'One paragraph only.', game: 'Hades II' }).join()).toMatch(/bodyEn: .*2-3 აბზაცი/);
+    expect(checkDepth(f, { body, bodyEn: [bodyEn, bodyEn].join('\n\n'), game: 'Hades II' }).join()).toMatch(/bodyEn/);
+    expect(checkDepth(f, { body, bodyEn, game: 'Elden Ring' }).join()).toMatch(/წყაროში არ წერია/);
     expect(checkDepth(f, { body: 'გ'.repeat(1400) + '\n\nა\n\nბ' }).join()).toMatch(/თარგმანი/);
     expect(checkDepth({ ...f, text: 'Short excerpt.' }, { body: 'ორი წინადადება. მეტი არ წერია.' })).toEqual([]);
     expect(checkDepth(f, { skip: true, reason: 'x' })).toEqual([]);
-    const md = newsMarkdown({ ...f, date: '2026-12-08T10:00:00.000Z', source: 'Eurogamer', url: 'https://e.com/a', gameLink: { name: 'Hades II', url: 'https://store.steampowered.com/app/12/' } }, { title: 'სათაური', summary: 'მოკლედ', body, tags: ['Hades II'] });
+    const md = newsMarkdown({ ...f, date: '2026-12-08T10:00:00.000Z', source: 'Eurogamer', url: 'https://e.com/a', gameLink: { name: 'Hades II', url: 'https://store.steampowered.com/app/12/' } }, { title: 'სათაური', summary: 'მოკლედ', body, tags: ['Hades II'], titleEn: 'Title', summaryEn: 'Short', bodyEn });
     expect(md).toContain('gameName: "Hades II"'); expect(md).toContain('gameUrl: "https://store.steampowered.com/app/12/"');
   });
 });

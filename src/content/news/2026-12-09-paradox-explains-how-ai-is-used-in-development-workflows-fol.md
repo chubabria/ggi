@@ -2,6 +2,8 @@
 title: "Paradox-მა განმარტა, როგორ იყენებს AI-ს თამაშების შექმნისას"
 date: 2026-12-09T12:09:20.000Z
 summary: "Crusader Kings 3-ის DLC-ზე უკმაყოფილების შემდეგ Paradox-ის ხელმძღვანელებმა AI-ის გამოყენება აღწერეს და Steam-ზე მეტ გამჭვირვალობას დაჰპირდნენ."
+titleEn: "Paradox explains how it uses AI in game development"
+summaryEn: "After the backlash over a Crusader Kings 3 DLC, Paradox leads described how AI is used and promised more transparency on Steam."
 tags: ["Paradox","AI","Crusader Kings 3"]
 topic: "world"
 ai: true

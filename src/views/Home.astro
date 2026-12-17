@@ -1,7 +1,7 @@
 ---
 // მთავარი გვერდი: ბანერი (სლაიდერი) ციფრებით, ქართული თამაშის ზოლი, ბოლო ამბები და მიზანი, პოპულარული თამაშები, ქულები.
 // ორივე ენისთვის ერთი ფაილი: src/pages/index.astro (ka) და src/pages/en/index.astro (en) მხოლოდ ენას გადასცემს.
-// შიგთავსი, რომელსაც თარგმანი ჯერ არ აქვს (სიახლის სათაური, სტუდიის სახელი), ორიგინალის ენაზე ჩანს: data-content + lang.
+// შიგთავსი, რომელსაც თარგმანი არ აქვს (სტუდიის სახელი, უთარგმნელი სიახლე), ორიგინალის ენაზე ჩანს: data-content + lang.
 import Base from '../layouts/Base.astro';
 import AdSlot from '../components/AdSlot.astro';
 import GameCard from '../components/GameCard.astro';
@@ -86,10 +86,10 @@ const arrow = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24
           const topic = topicOf(d.topic);
           const when = dayParts(d.date, lang);
           const page = to(`/news/${post.id}/`);
-          // სიახლის ტექსტი ქართულია, სანამ ინგლისური შეჯამება არ დაემატება (ეტაპი 4: titleEn, summaryEn).
+          // სიახლის სათაური და შეჯამება ამ ენაზე (titleEn, summaryEn); რაც აკლია, ქართულად ჩანს lang="ka"-თი.
           const title = localized(d, 'title', lang);
           const summary = localized(d, 'summary', lang);
-          const textLang = lang !== 'ka' && title === d.title ? 'ka' : undefined;
+          const mark = (v, orig) => (lang === 'ka' ? { 'data-content': '' } : v === orig ? { 'data-content': '', lang: 'ka' } : {});
           return (
             <a class="hrow" {...page} style={`--c: ${topic.color}; --ink: ${topic.ink}`}>
               <span class="hmeta">
@@ -101,8 +101,8 @@ const arrow = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24
                   {d.ai && ` · ${t('news.ai')}`}
                 </span>
               </span>
-              <span class="ttl" data-content lang={textLang}>{title}</span>
-              {summary && <span class="sum" data-content lang={textLang}>{summary}</span>}
+              <span class="ttl" {...mark(title, d.title)}>{title}</span>
+              {summary && <span class="sum" {...mark(summary, d.summary)}>{summary}</span>}
             </a>
           );
         })}

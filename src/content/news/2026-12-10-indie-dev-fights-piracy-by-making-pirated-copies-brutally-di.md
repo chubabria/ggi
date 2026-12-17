@@ -2,6 +2,8 @@
 title: "The Fight for Beardlandia-ს არალეგალურ ასლში ყველა მტერი მეკობრედ იქცევა"
 date: 2026-12-10T14:38:04.000Z
 summary: "დეველოპერმა AeKay-მ თამაშში „Pirate Mode“ ჩააშენა: არალეგალურ ასლში მტრები მეკობრეები ხდებიან და მოთამაშეს ოქროს ჰპარავენ."
+titleEn: "In pirated copies of The Fight for Beardlandia, every enemy becomes a pirate"
+summaryEn: "Developer AeKay built a \"Pirate Mode\" into the game: in an illegal copy, enemies turn into pirates and steal the player's gold."
 tags: ["The Fight for Beardlandia","პირატობა","AeKay"]
 topic: "piracy"
 ai: true

@@ -2,6 +2,8 @@
 title: "War Thunder-ის ოფიციალური ფორუმი იხურება, განხილვები Discord-ზე გადადის"
 date: 2026-12-08T15:49:50.000Z
 summary: "ფორუმი 28 დეკემბერს მხოლოდ წაკითხვის რეჟიმში გადავა, 8 თებერვალს კი მთლიანად წაიშლება; Gaijin Entertainment განხილვებს Discord-ზე გადაიტანს."
+titleEn: "War Thunder's official forums are closing as discussion moves to Discord"
+summaryEn: "The forums go read-only on 28 December and will be deleted entirely on 8 February; Gaijin Entertainment is moving discussion to Discord."
 tags: ["War Thunder","Gaijin Entertainment","Discord"]
 topic: "world"
 ai: true
