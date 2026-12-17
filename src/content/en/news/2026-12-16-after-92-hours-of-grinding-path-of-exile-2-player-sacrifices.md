@@ -1,0 +1,5 @@
+A race to level 100 began as soon as Path of Exile 2's full 1.0 release arrived last week. On Tuesday a player called ResurrectEndlessFlame got there first, after about 92 hours of grinding and only narrowly ahead of the second highest level player.
+
+The run was streamed on Twitch and played in a full group. Without spending the final skill point, the player went to an endgame chamber that offers one max level player a choice, with a warning that entering permanently deletes the character. They accepted, and the screen stayed white for so long that they checked the leaderboard to see whether it had worked. It had: they became the first Martyr of the First Edict of the full release.
+
+The sacrifice unlocks a bonus skill point for everyone, which can be picked up in the same room after finishing the campaign, and gives the player a permanent place on the leaderboard. The chamber was added in a major update in June, and its purpose was unknown until Twitch streamer Carn reached level 100 and agreed to delete his character. According to PC Gamer, there will be a new martyr every league.
