@@ -343,8 +343,8 @@ describe('ეტაპი 3B: ფორმები და კაბინეტ
     expect(h1(enHtml)).toBe(H1[p][0]);
     expect(h1(ka)).toBe(H1[p][1]);
     for (const h of [enHtml, ka]) {
-      expect(h).toContain(`<link rel="alternate" hreflang="en" href="${ORIGIN}${BASE}en/${p}">`);
-      expect(h).toContain(`<link rel="alternate" hreflang="ka" href="${ORIGIN}${BASE}${p}">`);
+      expect(h).toContain(`<link rel="alternate" hreflang="en" href="${ORIGIN}/en/${p}">`);
+      expect(h).toContain(`<link rel="alternate" hreflang="ka" href="${ORIGIN}/${p}">`);
     }
   });
 
