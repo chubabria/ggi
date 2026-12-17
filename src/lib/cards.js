@@ -1,7 +1,10 @@
 // თამაშის ბარათი, რომელსაც დეველოპერი თვითონ ამატებს ან ასწორებს. აქ არის ბარათის ველები და ზღვრები (იგივე, რაც
 // ბაზაში: supabase/migrations/015_game_cards.sql), ფორმის შემოწმება, ყდის სურათის წესები და შედარება არსებულთან.
-// მას იყენებს საიტიც და რეპოში გადამტანი სკრიპტიც (scripts/import-cards.mjs), ამიტომ იმპორტავს მხოლოდ სუფთა ფაილს (genres.js).
+// მას იყენებს საიტიც და რეპოში გადამტანი სკრიპტიც (scripts/import-cards.mjs), ამიტომ იმპორტავს მხოლოდ სუფთა ფაილებს
+// (genres.js და ქართული ლექსიკონი). ეკრანის ტექსტი ლექსიკონიდანაა (dcard.*, game.status.*): ბოლო არგუმენტი loc = { lang, t };
+// მის გარეშე ქართულია. STATUS, AI, PRICE, KIND, PHASE_TEXT ქართული სიებია გუნდის გვერდისთვის; ka.js-ში იგივე ტექსტია.
 import { genreLabel } from './genres.js';
+import { KA as KA_LOC } from '../i18n/ka-default.js';
 
 export const GENRES = ['Action', 'Adventure', 'Arcade', 'Card', 'Casual', 'Educational', 'Fighting', 'Hack and Slash', 'Horror', 'Indie',
   'Platformer', 'Puzzle', 'Racing', 'Rhythm', 'Roguelike', 'RPG', 'Sandbox', 'Shooter', 'Simulation', 'Sports',
@@ -43,42 +46,43 @@ export function storeName(url) {
 }
 
 // ბარათის შემოწმება და გასუფთავება, ზუსტად როგორც ბაზის card_clean: აბრუნებს { card } მხოლოდ ნაცნობი ველებით ან { error }.
-export function cleanCard(p) {
-  if (!p || typeof p !== 'object' || Array.isArray(p)) return { error: 'ბარათი ცარიელია.' };
+export function cleanCard(p, loc = KA_LOC) {
+  const t = loc.t;
+  if (!p || typeof p !== 'object' || Array.isArray(p)) return { error: t('dcard.err.empty') };
   const c = {};
   for (const k of ['name', 'genre', 'status', 'storeUrl', 'summary', 'summaryEn', 'ai', 'aiNote']) {
-    if (p[k] != null && typeof p[k] !== 'string') return { error: 'ბარათის ველი არასწორია.' };
+    if (p[k] != null && typeof p[k] !== 'string') return { error: t('dcard.err.field') };
     c[k] = text(p[k]);
-    if (CONTROL.test(c[k])) return { error: 'ტექსტში ახალი ხაზი ან მართვის სიმბოლო არ შეიძლება.' };
+    if (CONTROL.test(c[k])) return { error: t('dcard.err.control') };
   }
   for (const k of ['free', 'priceUnknown', 'hideRevenue']) {
-    if (p[k] != null && typeof p[k] !== 'boolean') return { error: 'ბარათის ველი არასწორია.' };
+    if (p[k] != null && typeof p[k] !== 'boolean') return { error: t('dcard.err.field') };
     c[k] = p[k] === true;
   }
   const between = (v, [lo, hi]) => len(v) >= lo && len(v) <= hi;
-  if (!between(c.name, LIMITS.name)) return { error: `თამაშის სახელი: ${LIMITS.name[0]}-დან ${LIMITS.name[1]} სიმბოლომდე.` };
-  if (!GENRES.includes(c.genre)) return { error: 'აირჩიე ჟანრი.' };
-  if (!Object.hasOwn(STATUS, c.status)) return { error: 'აირჩიე, რა ეტაპზეა თამაში.' };
-  if (!URL_OK.test(c.storeUrl) || !between(c.storeUrl, LIMITS.url)) return { error: 'მაღაზიის ან თამაშის გვერდის ბმული https://-ით უნდა იწყებოდეს.' };
-  if (!between(c.summary, LIMITS.summary)) return { error: `მოკლე აღწერა: ${LIMITS.summary[0]}-დან ${LIMITS.summary[1]} სიმბოლომდე.` };
-  if (c.summaryEn && !between(c.summaryEn, LIMITS.summaryEn)) return { error: `ინგლისური აღწერა: ${LIMITS.summaryEn[0]}-დან ${LIMITS.summaryEn[1]} სიმბოლომდე (ან დატოვე ცარიელი).` };
-  if (c.free && c.priceUnknown) return { error: 'თამაში ან უფასოა, ან ფასი უცნობია: ორივე ერთად არა.' };
-  if (!Object.hasOwn(AI, c.ai) || len(c.aiNote) > LIMITS.aiNote) return { error: `AI-ის ახსნა მაქსიმუმ ${LIMITS.aiNote} სიმბოლოა.` };
+  if (!between(c.name, LIMITS.name)) return { error: t('dcard.err.name', { min: LIMITS.name[0], max: LIMITS.name[1] }) };
+  if (!GENRES.includes(c.genre)) return { error: t('dcard.err.genre') };
+  if (!Object.hasOwn(STATUS, c.status)) return { error: t('dcard.err.status') };
+  if (!URL_OK.test(c.storeUrl) || !between(c.storeUrl, LIMITS.url)) return { error: t('dcard.err.url') };
+  if (!between(c.summary, LIMITS.summary)) return { error: t('dcard.err.summary', { min: LIMITS.summary[0], max: LIMITS.summary[1] }) };
+  if (c.summaryEn && !between(c.summaryEn, LIMITS.summaryEn)) return { error: t('dcard.err.summaryEn', { min: LIMITS.summaryEn[0], max: LIMITS.summaryEn[1] }) };
+  if (c.free && c.priceUnknown) return { error: t('dcard.err.price') };
+  if (!Object.hasOwn(AI, c.ai) || len(c.aiNote) > LIMITS.aiNote) return { error: t('dcard.err.ai', { n: LIMITS.aiNote }) };
   if (c.ai !== 'used') c.aiNote = '';
-  if (!Array.isArray(p.platforms) || p.platforms.some((x) => typeof x !== 'string')) return { error: 'აირჩიე მინიმუმ ერთი პლატფორმა.' };
-  if (!p.platforms.length || p.platforms.some((x) => !PLATFORMS.includes(x)) || new Set(p.platforms).size !== p.platforms.length) return { error: 'აირჩიე მინიმუმ ერთი პლატფორმა სიიდან.' };
+  if (!Array.isArray(p.platforms) || p.platforms.some((x) => typeof x !== 'string')) return { error: t('dcard.err.platform') };
+  if (!p.platforms.length || p.platforms.some((x) => !PLATFORMS.includes(x)) || new Set(p.platforms).size !== p.platforms.length) return { error: t('dcard.err.platformList') };
   c.platforms = PLATFORMS.filter((x) => p.platforms.includes(x));
   return { card: c };
 }
 
 // ფორმის ველები → ბარათი. price: 'paid' | 'free' | 'unknown'; platforms: მონიშნული მნიშვნელობების სია.
-export function cardFromForm(f) {
+export function cardFromForm(f, loc = KA_LOC) {
   const price = Object.hasOwn(PRICE, f?.price) ? f.price : 'paid';
   return cleanCard({
     name: f?.name, genre: f?.genre, status: f?.status, storeUrl: f?.storeUrl, summary: f?.summary, summaryEn: f?.summaryEn,
     ai: f?.ai ?? '', aiNote: f?.aiNote, free: price === 'free', priceUnknown: price === 'unknown', hideRevenue: f?.hideRevenue === true,
     platforms: Array.isArray(f?.platforms) ? f.platforms : [],
-  });
+  }, loc);
 }
 export const priceOf = (card) => (card?.free ? 'free' : card?.priceUnknown ? 'unknown' : 'paid');
 
@@ -96,25 +100,34 @@ export function cardOf(game) {
 // რა იცვლება შესწორებით: [{ key, label, from, to }] მხოლოდ განსხვავებული ველებისთვის (ტექსტად, ადმინისა და დეველოპერისთვის).
 const LABELS = { name: 'სახელი', genre: 'ჟანრი', platforms: 'პლატფორმები', status: 'ეტაპი', storeUrl: 'ბმული', summary: 'აღწერა', summaryEn: 'აღწერა ინგლისურად',
   price: 'ფასი', ai: 'AI', aiNote: 'AI-ის ახსნა', hideRevenue: 'გაყიდვების შეფასება' };
-export function show(card, key) {
+// წარწერები ენით (დეველოპერის კაბინეტი). ქართულზე იგივეა, რაც STATUS, PRICE, AI და LABELS (ტესტი ამოწმებს).
+export const statusText = (s, loc = KA_LOC) => (Object.hasOwn(STATUS, s) ? loc.t(`game.status.${s}`) : String(s ?? ''));
+export const priceText = (p, loc = KA_LOC) => (Object.hasOwn(PRICE, p) ? loc.t(`dcard.price.${p}`) : '');
+export const aiText = (a, loc = KA_LOC) => (Object.hasOwn(AI, a ?? '') ? loc.t(`dcard.ai.${a || 'undeclared'}`) : '');
+export const kindText = (k, loc = KA_LOC) => (Object.hasOwn(KIND, k) ? loc.t(`dcard.kind.${k}`) : String(k ?? ''));
+export const phaseText = (p, loc = KA_LOC) => (Object.hasOwn(PHASE_TEXT, p) ? loc.t(`dcard.phase.${p}`, { soon: loc.t('dcard.soon') }) : '');
+export const soonText = (loc = KA_LOC) => loc.t('dcard.soon');
+export function show(card, key, loc = KA_LOC) {
   const c = card || {};
   // სიის რიგით, რომ „iOS, Windows“ და „Windows, iOS“ ცვლილებად არ ჩაითვალოს.
   if (key === 'platforms') {
     const list = Array.isArray(c.platforms) ? c.platforms.map(String) : [];
     return [...PLATFORMS.filter((x) => list.includes(x)), ...list.filter((x) => !PLATFORMS.includes(x))].join(', ');
   }
-  if (key === 'status') return STATUS[c.status] ?? c.status ?? '';
-  if (key === 'genre') return genreLabel(c.genre ?? '');
-  if (key === 'price') return PRICE[priceOf(c)];
-  if (key === 'ai') return AI[c.ai ?? ''] ?? '';
-  if (key === 'hideRevenue') return c.hideRevenue ? 'არ ჩანს (დეველოპერის თხოვნით)' : 'ჩანს';
+  if (key === 'status') return Object.hasOwn(STATUS, c.status) ? statusText(c.status, loc) : c.status ?? '';
+  if (key === 'genre') return genreLabel(c.genre ?? '', loc.lang);
+  if (key === 'price') return priceText(priceOf(c), loc);
+  if (key === 'ai') return aiText(c.ai ?? '', loc);
+  if (key === 'hideRevenue') return loc.t(c.hideRevenue ? 'dcard.revenueHidden' : 'dcard.revenueShown');
   return String(c[key] ?? '');
 }
 export const isCardUrl = (u) => typeof u === 'string' && URL_OK.test(u);
 export const FIELDS = Object.keys(LABELS);
-export const fieldLabel = (key) => LABELS[key] ?? key;
-export function cardDiff(before, after) {
-  return FIELDS.map((key) => ({ key, label: LABELS[key], from: show(before, key), to: show(after, key) })).filter((d) => d.from !== d.to);
+export const fieldLabel = (key, loc = KA_LOC) => (Object.hasOwn(LABELS, key) ? loc.t(`dcard.f.${key}`) : key);
+// ცვლილების „რა“ და „რაში“ ქართულად ადარდება (ერთი ენის ტექსტი ერთნაირ ველზე ერთნაირია), ეკრანზე loc-ის ენით.
+export function cardDiff(before, after, loc = KA_LOC) {
+  return FIELDS.filter((key) => show(before, key) !== show(after, key))
+    .map((key) => ({ key, label: fieldLabel(key, loc), from: show(before, key, loc), to: show(after, key, loc) }));
 }
 
 // ადმინის რიგი: რა ჩანს ერთ განაცხადზე. შესწორებაზე მხოლოდ ის, რაც იცვლება (from → to); ახალზე ყველა შევსებული ველი.
@@ -141,12 +154,14 @@ export const coverPath = (userId, id, ext) => `${userId}/${id}.${ext}`;
 // საჯარო ბმული ყდაზე. უცნობი ფორმის სახელზე null: სურათი მხოლოდ ჩვენი კალათიდან იტვირთება.
 export const coverUrl = (supabaseUrl, path) =>
   (isCoverPath(path) ? `${String(supabaseUrl).replace(/\/+$/, '')}/storage/v1/object/public/${COVER_BUCKET}/${path}` : null);
-export function coverCheck(file, what = 'ყდა') {
+// what = რა ჰქვია სურათს შეცდომის ტექსტში: 'cover' (ყდა) ან 'photo' (ფოტო; ძველი გამომძახებლები 'ფოტო'-ს აწვდიან).
+const whatOf = (what) => (what === 'photo' || what === 'ფოტო' ? 'photo' : 'cover');
+export function coverCheck(file, what = 'cover', loc = KA_LOC) {
   const type = String(file?.type ?? '');
-  if (!Object.hasOwn(COVER_TYPES, type)) return { error: `${what} უნდა იყოს სურათი: JPG, PNG ან WebP.` };
+  if (!Object.hasOwn(COVER_TYPES, type)) return { error: loc.t(`dcard.img.type.${whatOf(what)}`) };
   const size = Number(file?.size);
-  if (!(size > 0)) return { error: 'ფაილი ცარიელია.' };
-  if (size > COVER_LIMITS.sourceBytes) return { error: `სურათი ძალიან დიდია (მაქსიმუმ ${COVER_LIMITS.sourceBytes / 1048576} MB).` };
+  if (!(size > 0)) return { error: loc.t('dcard.img.empty') };
+  if (size > COVER_LIMITS.sourceBytes) return { error: loc.t('dcard.img.big', { n: COVER_LIMITS.sourceBytes / 1048576 }) };
   return { type };
 }
 // ყდის მომზადება ატვირთვისთვის (მხოლოდ ბრაუზერში) → { blob, ext, type } ან { error }. სურათი თავიდან იხატება და
@@ -158,14 +173,14 @@ export function coverSize(width, height, max = COVER_LIMITS.side) {
   const k = Math.min(1, max / Math.max(w, hgt));
   return { width: Math.max(1, Math.round(w * k)), height: Math.max(1, Math.round(hgt * k)) };
 }
-// what = რა ჰქვია სურათს შეცდომის ტექსტში („ყდა“, „ფოტო“): იგივე მომზადებას ივენთის გვერდიც იყენებს.
-export async function prepareCover(file, what = 'ყდა') {
-  const checked = coverCheck(file, what);
+// what = 'cover' | 'photo' (იხ. coverCheck): იგივე მომზადებას ივენთის გვერდიც იყენებს.
+export async function prepareCover(file, what = 'cover', loc = KA_LOC) {
+  const checked = coverCheck(file, what, loc);
   if (checked.error) return checked;
   try {
     const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
     const size = coverSize(bitmap.width, bitmap.height);
-    if (size.width < 320 || size.height < 180) return { error: `${what} ძალიან პატარაა: მინიმუმ 320×180 პიქსელი.` };
+    if (size.width < 320 || size.height < 180) return { error: loc.t(`dcard.img.small.${whatOf(what)}`) };
     const canvas = Object.assign(document.createElement('canvas'), size);
     canvas.getContext('2d').drawImage(bitmap, 0, 0, size.width, size.height);
     bitmap.close?.();
@@ -173,11 +188,11 @@ export async function prepareCover(file, what = 'ყდა') {
     let blob = await save('image/webp', 0.85);
     if (blob?.type !== 'image/webp') blob = await save('image/jpeg', 0.85);
     if (blob && blob.size > COVER_LIMITS.bytes) blob = await save(blob.type, 0.6);
-    if (!blob || !Object.hasOwn(COVER_TYPES, blob.type)) return { error: 'სურათი ვერ მომზადდა. სცადე სხვა ფაილი.' };
-    if (blob.size > COVER_LIMITS.bytes) return { error: 'სურათი ძალიან დიდია. სცადე უფრო მსუბუქი ფაილი.' };
+    if (!blob || !Object.hasOwn(COVER_TYPES, blob.type)) return { error: loc.t('dcard.img.fail') };
+    if (blob.size > COVER_LIMITS.bytes) return { error: loc.t('dcard.img.heavy') };
     return { blob, ext: COVER_TYPES[blob.type], type: blob.type };
   } catch {
-    return { error: 'სურათი ვერ წაიკითხა. სცადე სხვა ფაილი.' };
+    return { error: loc.t('dcard.img.read') };
   }
 }
 
@@ -229,48 +244,38 @@ export function imageSize(bytes) {
 // ── გაგზავნა და პასუხები ────────────────────────────────────────────────────
 // submit_card-ის არგუმენტები ან { error }. game: არსებული თამაშის მისამართი (შესწორება) ან ახალი (isNew).
 // hasCover: განსახილველ განაცხადს ყდა უკვე აქვს (ხელახლა გაგზავნისას ახალი ფაილი არ არის საჭირო).
-export function submitArgs({ studio, game, isNew, form, cover = null, hasCover = false }) {
-  if (!ANY_SLUG.test(String(studio ?? ''))) return { error: 'აირჩიე სტუდია.' };
+export function submitArgs({ studio, game, isNew, form, cover = null, hasCover = false, loc = KA_LOC }) {
+  if (!ANY_SLUG.test(String(studio ?? ''))) return { error: loc.t('dcard.err.studio') };
   const slug = text(game);
-  if (isNew ? !isSlug(slug) : !ANY_SLUG.test(slug)) return { error: `მისამართი: მხოლოდ პატარა ლათინური ასოები, ციფრები და ტირე (${LIMITS.slug[0]}-დან ${LIMITS.slug[1]} სიმბოლომდე).` };
-  const res = cardFromForm(form);
+  if (isNew ? !isSlug(slug) : !ANY_SLUG.test(slug)) return { error: loc.t('dcard.err.slug', { min: LIMITS.slug[0], max: LIMITS.slug[1] }) };
+  const res = cardFromForm(form, loc);
   if (res.error) return res;
-  if (cover != null && !isCoverPath(cover)) return { error: 'ყდის სურათი ვერ მოიძებნა. ატვირთე თავიდან.' };
-  if (isNew && !cover && !hasCover) return { error: 'ატვირთე თამაშის ყდა.' };
+  if (cover != null && !isCoverPath(cover)) return { error: loc.t('dcard.db.badCover') };
+  if (isNew && !cover && !hasCover) return { error: loc.t('dcard.db.coverRequired') };
   return { args: { p_studio: studio, p_game: slug, p_new: isNew === true, p_card: res.card, p_cover: cover } };
 }
 
+// ბაზის უარი (raise exception) → ლექსიკონის გასაღები (dcard.db.*). უცნობზე ზოგადი ტექსტი (fail.retry).
 const ERRORS = {
-  forbidden: 'ამ თამაშის ბარათის გაგზავნის უფლება არ გაქვს. თუ სტუდია ახლახან დაგიმტკიცეს, განაახლე გვერდი.',
-  'not signed in': 'ჯერ შედი ანგარიშში.',
-  'bad card': 'ბარათის მონაცემები არასწორია. შეამოწმე ველები.',
-  'bad slug': 'მისამართი არასწორია: მხოლოდ პატარა ლათინური ასოები, ციფრები და ტირე.',
-  'slug taken': 'ეს მისამართი უკვე დაკავებულია. აირჩიე სხვა.',
-  'cover required': 'ატვირთე თამაშის ყდა.',
-  'bad cover': 'ყდის სურათი ვერ მოიძებნა. ატვირთე თავიდან.',
-  'too many cards': 'ძალიან ბევრი განაცხადი გაქვს გაგზავნილი. დაელოდე პასუხს ან სცადე ხვალ.',
-  'already decided': 'ეს განაცხადი უკვე განხილულია. განაახლე გვერდი.',
-  'stale card': 'თამაში კატალოგში აღარ ეკუთვნის ამ სტუდიას: განაცხადი მოძველდა. უარყავი ან სთხოვე თავიდან გაგზავნა.',
-  'reason required': `ჩაწერე მიზეზი (${LIMITS.reason[0]} სიმბოლოდან).`,
-  'bad decision': 'გადაწყვეტილება ვერ შეინახა.',
-  'not yourself': 'საკუთარ განაცხადს სხვა ადმინი განიხილავს.',
-  'not found': 'ვერ მოიძებნა. განაახლე გვერდი.',
+  forbidden: 'forbidden', 'not signed in': 'signIn', 'bad card': 'badCard', 'bad slug': 'badSlug', 'slug taken': 'slugTaken',
+  'cover required': 'coverRequired', 'bad cover': 'badCover', 'too many cards': 'tooMany', 'already decided': 'decided',
+  'stale card': 'stale', 'reason required': 'reason', 'bad decision': 'decision', 'not yourself': 'yourself', 'not found': 'notFound',
 };
 export const FAIL = 'ვერ მოხერხდა. სცადე ცოტა ხანში.';
-export function explain(error) {
+export function explain(error, loc = KA_LOC) {
   const msg = String(error?.message ?? '');
   const key = Object.keys(ERRORS).find((k) => msg.includes(k));
-  return key ? ERRORS[key] : FAIL;
+  return key ? loc.t(`dcard.db.${ERRORS[key]}`, { n: LIMITS.reason[0] }) : loc.t('fail.retry');
 }
 // Storage-ის შეცდომა ყდის ატვირთვისას.
-export function explainCoverUpload(error) {
+export function explainCoverUpload(error, loc = KA_LOC) {
   const msg = String(error?.message ?? '').toLowerCase();
   if (msg.includes('row-level security') || msg.includes('unauthorized') || String(error?.statusCode ?? error?.status) === '403') {
-    return `ატვირთვა ვერ მოხერხდა: ყდას ტვირთავს მხოლოდ დადასტურებული დეველოპერი, დღეში მაქსიმუმ ${COVER_LIMITS.perDay} ფაილს.`;
+    return loc.t('dcard.up.denied', { n: COVER_LIMITS.perDay });
   }
-  if (msg.includes('exceeded') || msg.includes('too large') || String(error?.statusCode ?? error?.status) === '413') return 'სურათი ძალიან დიდია.';
-  if (msg.includes('mime')) return 'ყდა უნდა იყოს სურათი: JPG, PNG ან WebP.';
-  return 'ყდა ვერ აიტვირთა. სცადე თავიდან.';
+  if (msg.includes('exceeded') || msg.includes('too large') || String(error?.statusCode ?? error?.status) === '413') return loc.t('dcard.up.big');
+  if (msg.includes('mime')) return loc.t('dcard.img.type.cover');
+  return loc.t('dcard.up.failed');
 }
 
 // ── კაბინეტის სიები ─────────────────────────────────────────────────────────
@@ -300,13 +305,14 @@ export const PHASE_TEXT = {
 // გუნდის გვერდის ხაზი: ბაზა დამტკიცებისთანავე უშვებს გადატანას თუ არა (transfer_status, მიგრაცია 021).
 // st = { enabled, last_dispatch_at, code } ან null (ფუნქცია ჯერ არ არის / ვერ წაიკითხა: ხაზი არ ჩანს).
 // when = ბოლო გაშვების დრო უკვე ტექსტად (გვერდი აწყობს, ეს ფაილი არაფერს იმპორტავს). code = GitHub-ის პასუხი (204 = მიიღო).
-export function transferLine(st, when = '') {
+export function transferLine(st, when = '', loc = KA_LOC) {
   if (!st || typeof st !== 'object') return '';
-  if (!st.enabled) return 'დამტკიცებისთანავე გაშვება გამორთულია (ბაზაში GitHub-ის გასაღები არ არის): გადატანა მხოლოდ განრიგით ეშვება.';
-  if (!st.last_dispatch_at) return 'დამტკიცებისთანავე გაშვება ჩართულია; ჯერ არ გაშვებულა.';
+  if (!st.enabled) return loc.t('dcard.tr.off');
+  if (!st.last_dispatch_at) return loc.t('dcard.tr.never');
   const code = Number(st.code);
-  const res = !st.code ? '' : code >= 200 && code < 300 ? ' (GitHub-მა მიიღო)' : ` (GitHub-მა არ მიიღო, კოდი ${code}: შეამოწმე გასაღები)`;
-  return `დამტკიცებისთანავე გაშვება ჩართულია. ბოლო ავტომატური გაშვება: ${when || '—'}${res}.`;
+  const vars = { when: when || '—', code };
+  if (!st.code) return loc.t('dcard.tr.last', vars);
+  return loc.t(code >= 200 && code < 300 ? 'dcard.tr.lastOk' : 'dcard.tr.lastBad', vars);
 }
 
 // scripts/cards-imported.json-ის შიგთავსი უსაფრთხო ფორმით: { done: [id…], skipped: { id: მიზეზი } }.

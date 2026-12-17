@@ -86,6 +86,25 @@ A new language gets its own column here and its own dictionary file (`src/i18n/<
 | სასარგებლოა / მომწონს | Helpful / Like | button labels |
 | გათამაშება | giveaway | rewards |
 
+<!-- phase 3A -->
+| შესვლა / რეგისტრაცია | sign in / join | "Sign in or join"; never "log in" or "register" |
+| შესვლის ბმული | sign-in link | the email link (no password) |
+| ელფოსტა | email | |
+| სახელი (ჩვენებისთვის) / მომხმარებლის სახელი | display name / username | profile form |
+| მოწვევა / მოსაწვევი ბმული | invite / invite link | "Invite a friend" |
+| ბეჯი | badge | First review, Tester, Contributor, Guide, Supporter, Founding member (`badge.<id>.name`) |
+| ქულა / ამ თვეში | point / this month | "points this month" |
+| ვინც მოასწრებს | first come, first served | reward kind |
+| მარაგი | stock | rewards: "Left", "{left} of {total} left" |
+| შეტყობინება | notification | bell and /notifications/ |
+| კაბინეტი (დეველოპერის, გამომცემლის) | dashboard | "Developer dashboard", "Publisher dashboard" |
+| ტესტი / სატესტო ვერსია / ანგარიში (ტესტის) | playtest / test build / report | "Playtest a game"; Steam Playtest keeps Steam's name |
+| დემო | demo | |
+| ლენტა (პოსტების) | feed | "Posts" in headings, "feed" in running text |
+| კატეგორია (პოსტის) | category | Discussion, Question, Devlog, Looking for a team |
+| შესწორება / შესწორებულია | edit / Edited | posts and comments |
+| დამალვა (გუნდის მიერ) | hide / hidden by the team | not "delete" |
+
 ## Not translated yet (phases 1–2A)
 
 News titles, summaries and bodies, studio descriptions, user posts and names are content, not UI. They stay in
@@ -93,3 +112,33 @@ the original language and are marked `data-content` (Georgian text also `lang="k
 Games already have `summaryEn`; news will get `titleEn` / `summaryEn`, studios an English summary.
 Names inside attributes (`alt`, `title`, `<title>`) cannot carry a language mark; `tests/dist/i18n.test.js` allows the
 names and untranslated news titles from `src/content/` there, and nothing else.
+
+<!-- phase 3B -->
+## Forms and dashboards (phase 3B)
+
+| ka | en | note |
+|---|---|---|
+| დეველოპერის კაბინეტი | developer dashboard | `/dev/`; never "cabinet" |
+| გამომცემლის კაბინეტი | publisher dashboard | `/publishers/cabinet/`; the old KA / EN toggle is gone, language comes from the URL |
+| სტუდიის დადასტურება | verify your studio | the request itself is a "request" (in review / approved / rejected / revoked) |
+| ბარათი (თამაშის) | card | "game card", "Edit card", "My cards" |
+| ყდა | cover | cover image |
+| ეტაპი (თამაშის) | stage | released / in development / prototype (`game.status.*`) |
+| გენერაციული AI | generative AI | "Not declared" when the developer does not say |
+| ტესტი (სატესტო ვერსია) | playtest (test build) | "Open a playtest", "Playtest open", "Closed playtest" |
+| მოთამაშის ანგარიში | report | "Reports (3)", "Marked useful by the team" |
+| გამომცემელს ვეძებ | Find a publisher | pitch form `/dev/pitch/` |
+| პასუხები | Replies | `/dev/replies/` |
+| სტადია (pitch) | stage | Prototype, Vertical slice, Demo… (`src/lib/publishers.js`) |
+| განიხილება GGI-ში | in review at GGI | pitch status; "Sent back with a note", "Being sent", "Paused", "Withdrawn" |
+| ამოღება | withdraw | pitch: "Withdraw pitch"; card submission: "Withdraw" |
+| შეჩერება / გაგრძელება | pause / resume | pitch |
+| სტრიქონი (ანგარიშის) | line | report line: "Void line", "Voided: …" |
+| გაუქმება (სტრიქონის) | void | published report lines are voided with a reason, never deleted |
+| მონახაზი | draft | report before publishing |
+| შენიშვნა (გუნდის) | note | "The team sent the pitch back with a note" |
+| რამდენიმე საათში | within a few hours | site rebuild after approval (`dcard.soon`); never promise "an hour" |
+
+Error messages from the database are matched by their English code (`forbidden`, `slug taken`…) in `src/lib/*.js` and
+shown from the dictionary (`dcard.db.*`, `dash.db.*`, `ev.err.*`, `ERRORS` in `src/lib/publishers.js`), so both
+languages get their own text.

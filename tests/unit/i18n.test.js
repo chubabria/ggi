@@ -141,21 +141,28 @@ describe('მისამართები', () => {
     expect(hasVersion('en', '/games/some-game/')).toBe(true);
     expect(hasVersion('en', '/news/2026-01-01-x/')).toBe(true);
     expect(hasVersion('en', '/jobs/x/')).toBe(false);
-    expect(hasVersion('en', '/login/')).toBe(false);
+    expect(hasVersion('en', '/admin/')).toBe(false);
     // ეტაპი 2B: საჯარო გვერდები (კალენდარი, ივენთები, ლიდერბორდი, გამომცემლები, წესები, ფინანსები, კონფიდენციალურობა)
     for (const p of ['/calendar/', '/events/', '/events/view/', '/leaderboard/', '/publishers/', '/publishers/view/', '/publishers/join/',
       '/publishers/answer/', '/publishers/manage/', '/how-we-work/', '/support/', '/finances/', '/privacy/']) expect(hasVersion('en', p)).toBe(true);
-    // ეტაპი 3: ფორმები და პირადი გვერდები
-    for (const p of ['/events/new/', '/events/manage/', '/publishers/cabinet/', '/profile/', '/login/']) expect(hasVersion('en', p)).toBe(false);
+    // ეტაპი 3A: ანგარიში, ჯილდოები, შეტყობინებები, ტესტები და პოსტები
+    for (const p of ['/login/', '/profile/', '/notifications/', '/unsubscribe/', '/rewards/', '/playtests/', '/posts/', '/posts/new/', '/posts/view/']) expect(hasVersion('en', p)).toBe(true);
+    // გუნდის გვერდები ჯერ მხოლოდ ქართულადაა
+    for (const p of ['/admin/', '/admin/analytics/']) expect(hasVersion('en', p)).toBe(false);
+    // ეტაპი 3B: ფორმები და კაბინეტები
+    for (const p of ['/events/new/', '/events/manage/', '/dev/', '/dev/pitch/', '/dev/replies/', '/publishers/cabinet/']) expect(hasVersion('en', p)).toBe(true);
+    // ადმინის გვერდები მხოლოდ ქართულადაა (მფლობელის გადაწყვეტილება); /dev/cards.json მონაცემია და არა გვერდი
+    for (const p of ['/admin/', '/admin/analytics/', '/dev/cards.json']) expect(hasVersion('en', p)).toBe(false);
     expect(hasVersion('ka', '/anything/')).toBe(true);
   });
   it('ბმული ინგლისური გვერდიდან: ვერსია თუ არ არის, ქართულზე მიდის და ეს ჩანს (fallback)', () => {
     expect(linkTo('en', '/')).toEqual({ href: '/en/', fallback: null });
     expect(linkTo('en', '/games/')).toEqual({ href: '/en/games/', fallback: null });
     expect(linkTo('en', '/games/x/?a=1#b')).toEqual({ href: '/en/games/x/?a=1#b', fallback: null });
-    expect(linkTo('en', '/login/')).toEqual({ href: '/login/', fallback: 'ka' });
-    expect(linkTo('en', '/profile/')).toEqual({ href: '/profile/', fallback: 'ka' });
-    expect(linkTo('en', '/profile/#badges')).toEqual({ href: '/profile/#badges', fallback: 'ka' });
+    expect(linkTo('en', '/admin/')).toEqual({ href: '/admin/', fallback: 'ka' });
+    expect(linkTo('en', '/admin/#rewards')).toEqual({ href: '/admin/#rewards', fallback: 'ka' });
+    expect(linkTo('en', '/login/')).toEqual({ href: '/en/login/', fallback: null });
+    expect(linkTo('en', '/profile/#badges')).toEqual({ href: '/en/profile/#badges', fallback: null });
     expect(linkTo('en', '/privacy/#analytics')).toEqual({ href: '/en/privacy/#analytics', fallback: null });
     expect(linkTo('ka', '/games/?genre=Puzzle')).toEqual({ href: '/games/?genre=Puzzle', fallback: null });
   });

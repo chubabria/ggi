@@ -215,7 +215,8 @@ describe('hreflang და გადამრთველი', () => {
         expect(otherHref, p.rel).toBe(lang === 'ka' ? `${BASE}en/${page}` : `${BASE}${page}`);
       }
     }
-    expect(fallback).toBeGreaterThan(10);
+    // ეტაპი 3-ის შემდეგ უთარგმნელი მხოლოდ გუნდის გვერდები რჩება (/admin/ და სხვ.), მაგრამ ისინიც ითვლება.
+    expect(fallback).toBeGreaterThan(0);
   });
 
   it('ენის ზოლი: ქართულ მთავარზე არის (დამალული, ინგლისურად), ინგლისური ვერსიის არმქონე გვერდზე და ინგლისურ გვერდზე არა', () => {
@@ -273,6 +274,123 @@ describe('ეტაპი 2B: გვერდები', () => {
     expect(h).toMatch(/<h1 data-en="Page not found">გვერდი ვერ მოიძებნა<\/h1>/);
     expect(h).toMatch(/<p class="small muted" lang="en" data-nf-alt>Page not found\. <a href="[^"]*en\/" hreflang="en">/); // სკრიპტის გარეშეც
     expect(html('en/404.html')).toBeUndefined();
+  });
+});
+
+// ეტაპი 3A: ანგარიში (შესვლა, პროფილი, შეტყობინებები, გამოწერის გაუქმება), ჯილდოები, ტესტები, პოსტები.
+describe('ეტაპი 3A: ანგარიშის გვერდები', () => {
+  const PAGES = ['login/', 'profile/', 'notifications/', 'unsubscribe/', 'rewards/', 'playtests/', 'posts/', 'posts/new/', 'posts/view/'];
+  const hrefs = (rel) => tagsOf(html(rel), 'a').map((a) => attr(a, 'href')).filter(Boolean);
+
+  it.each(PAGES)('%s: ინგლისური ვერსია არსებობს, ქართული უცვლელად ქართულია', (p) => {
+    expect(TRANSLATED.en).toContain(`/${p}`);
+    expect(html(`en/${p}index.html`)).toMatch(/<html[^>]*lang="en"/);
+    expect(html(`${p}index.html`)).toMatch(/<html[^>]*lang="ka"/);
+  });
+
+  it('ზედა ზოლი: შესვლა, პროფილი და შეტყობინებები ინგლისურ გვერდზე /en/-ზე მიდის', () => {
+    for (const rel of ['en/index.html', 'en/games/index.html', 'en/posts/index.html']) {
+      const h = html(rel);
+      expect(hrefs(rel), rel).toContain(`${BASE}en/login/`);
+      expect(h, rel).toContain(`data-profile-url="${BASE}en/profile/"`);
+      expect(h, rel).toContain(`data-bell-url="${BASE}en/notifications/"`);
+    }
+    expect(html('index.html')).toContain(`data-profile-url="${BASE}profile/"`);
+    expect(hrefs('index.html')).toContain(`${BASE}login/`);
+  });
+
+  it('ბმულები ინგლისურ ვერსიებზე: ლენტა, წერა, წესები, ტესტები', () => {
+    expect(hrefs('en/posts/index.html')).toContain(`${BASE}en/posts/new/`);
+    expect(hrefs('en/posts/index.html')).toContain(`${BASE}en/how-we-work/#posts`);
+    expect(hrefs('en/posts/new/index.html')).toContain(`${BASE}en/login/`);
+    expect(hrefs('en/login/index.html')).toContain(`${BASE}en/privacy/`);
+    expect(hrefs('en/profile/index.html')).toContain(`${BASE}en/rewards/`);
+    expect(hrefs('en/rewards/index.html')).toContain(`${BASE}en/how-we-work/#rewards`);
+    expect(hrefs('en/leaderboard/index.html')).toContain(`${BASE}en/rewards/`);
+    expect(hrefs('en/games/index.html')).toContain(`${BASE}en/playtests/`);
+    // ბრაუზერში აწყობილი ბმულების საფუძველი (data-*-url) ინგლისურია
+    expect(html('en/posts/view/index.html')).toContain(`data-login-url="${BASE}en/login/"`);
+    expect(html('en/profile/index.html')).toContain(`data-login-url="${BASE}en/login/"`);
+    expect(html('en/notifications/index.html')).toContain(`data-games-url="${BASE}en/games/"`);
+  });
+
+  it('ინგლისური ტექსტი სერვერზევე (სკრიპტის გარეშე), ქართული იგივეა', () => {
+    expect(html('en/login/index.html')).toMatch(/<h1[^>]*>Sign in or join<\/h1>/);
+    expect(html('login/index.html')).toMatch(/<h1[^>]*>შესვლა და რეგისტრაცია<\/h1>/);
+    expect(html('en/posts/index.html')).toMatch(/<h1[^>]*>Posts<\/h1>/);
+    expect(html('en/rewards/index.html')).toMatch(/<h1[^>]*>Rewards<\/h1>/);
+    expect(html('en/playtests/index.html')).toMatch(/<h1[^>]*>Playtest a game<\/h1>/);
+    // თამაშების სიაში სახელი ორიგინალის ენაზეა და მონიშნულია
+    expect(html('en/posts/new/index.html')).toMatch(/<option value="[^"]+" data-content[\s>]/);
+  });
+});
+
+// ეტაპი 3B: ფორმები და კაბინეტები (ივენთის დამატება და ანგარიში, დეველოპერის კაბინეტი, pitch, პასუხები, გამომცემლის კაბინეტი).
+// ადმინის გვერდები (/admin/, /admin/analytics/) მფლობელის გადაწყვეტილებით მხოლოდ ქართულადაა.
+describe('ეტაპი 3B: ფორმები და კაბინეტები', () => {
+  const PAGES = ['events/new/', 'events/manage/', 'dev/', 'dev/pitch/', 'dev/replies/', 'publishers/cabinet/'];
+  const H1 = { 'events/new/': ['Add an event', 'დაამატე ივენთი'], 'events/manage/': ['Financial report', 'ფინანსური ანგარიში'],
+    'dev/': ['Developer dashboard', 'დეველოპერის კაბინეტი'], 'dev/pitch/': ['Find a publisher', 'გამომცემელს ვეძებ'],
+    'dev/replies/': ['Replies', 'პასუხები'], 'publishers/cabinet/': ['Publisher dashboard', 'გამომცემლის კაბინეტი'] };
+  const h1 = (h) => h.match(/<h1[^>]*>([^<]*)</)?.[1];
+
+  it.each(PAGES)('%s: ორივე ენაზე არსებობს, სათაური სერვერზევე ითარგმნება, hreflang წყვილია', (p) => {
+    expect(TRANSLATED.en).toContain(`/${p}`);
+    const enHtml = html(`en/${p}index.html`);
+    const ka = html(`${p}index.html`);
+    expect(enHtml).toMatch(/<html[^>]*lang="en"/);
+    expect(ka).toMatch(/<html[^>]*lang="ka"/);
+    expect(h1(enHtml)).toBe(H1[p][0]);
+    expect(h1(ka)).toBe(H1[p][1]);
+    for (const h of [enHtml, ka]) {
+      expect(h).toContain(`<link rel="alternate" hreflang="en" href="${ORIGIN}/en/${p}">`);
+      expect(h).toContain(`<link rel="alternate" hreflang="ka" href="${ORIGIN}/${p}">`);
+    }
+  });
+
+  it('ადმინის გვერდები მხოლოდ ქართულადაა', () => {
+    for (const p of ['admin/', 'admin/analytics/']) {
+      expect(html(`${p}index.html`), p).toBeTruthy();
+      expect(html(`en/${p}index.html`), p).toBeUndefined();
+    }
+  });
+
+  it('გამომცემლის კაბინეტს საკუთარი KA / EN ღილაკი აღარ აქვს: ენა მისამართიდანაა', () => {
+    for (const h of [html('publishers/cabinet/index.html'), html('en/publishers/cabinet/index.html')]) {
+      expect(h).not.toContain('pc-lang');
+      expect(h).not.toContain('data-lang-key');
+      expect(h).not.toContain('ggi:pub-lang');
+      expect(h.match(/data-lang-switch/g)).toHaveLength(1);
+    }
+    expect(html('en/publishers/cabinet/index.html')).toContain('Games that match your criteria.');
+  });
+
+  it('ბრაუზერის სკრიპტის მისამართები ინგლისურ ვერსიაზე მიდის; ბმულები /en/-ზე ან hreflang="ka"', () => {
+    const en = (rel) => html(rel);
+    expect(en('en/events/new/index.html')).toContain(`data-view-url="${BASE}en/events/view/"`);
+    expect(en('en/events/manage/index.html')).toContain(`data-view-url="${BASE}en/events/view/"`);
+    expect(en('en/dev/index.html')).toContain(`data-games-url="${BASE}en/games/"`);
+    expect(en('en/dev/index.html')).toContain(`data-cards-url="${BASE}dev/cards.json"`); // მონაცემი ერთია
+    expect(en('en/dev/pitch/index.html')).toContain(`data-replies-url="${BASE}en/dev/replies/"`);
+    expect(en('en/dev/replies/index.html')).toContain(`data-pitch-url="${BASE}en/dev/pitch/"`);
+    expect(en('en/publishers/cabinet/index.html')).toContain(`data-join-url="${BASE}en/publishers/join/"`);
+    const hrefs = (rel) => tagsOf(html(rel), 'a').map((a) => attr(a, 'href')).filter(Boolean);
+    expect(hrefs('en/dev/index.html')).toContain(`${BASE}en/dev/pitch/`);
+    expect(hrefs('en/dev/pitch/index.html')).toContain(`${BASE}en/dev/`);
+    expect(hrefs('en/events/new/index.html')).toContain(`${BASE}en/how-we-work/#events`);
+    // ქართული მხარე იგივე რჩება
+    expect(html('dev/index.html')).toContain(`data-games-url="${BASE}games/"`);
+    expect(hrefs('dev/index.html')).toContain(`${BASE}dev/pitch/`);
+  });
+
+  it('ფორმის ჩამონათვალები ინგლისურად: ივენთის ტიპი, სტრიქონის ტიპი, ეტაპი, ფასი, AI', () => {
+    const opts = (rel, name) => [...html(rel).match(new RegExp(`<select[^>]*name="${name}"[\\s\\S]*?</select>`))[0].matchAll(/<option[^>]*>([^<]*)</g)].map((m) => m[1]);
+    expect(opts('en/events/new/index.html', 'kind')).toContain('Game jam');
+    expect(opts('en/events/manage/index.html', 'type')).toEqual(['Income', 'Expense']);
+    expect(opts('en/dev/index.html', 'status')).toEqual(['Choose', 'Released', 'In development', 'Prototype']);
+    expect(opts('en/dev/index.html', 'price')).toContain('Free');
+    expect(opts('en/dev/index.html', 'ai')[0]).toBe('Not declared');
+    expect(opts('dev/index.html', 'status')).toEqual(['აირჩიე', 'გამოშვებულია', 'მზადდება', 'პროტოტიპი']);
   });
 });
 

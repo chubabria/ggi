@@ -132,7 +132,7 @@ const analyticsOn = Boolean(import.meta.env.PUBLIC_POSTHOG_KEY);
           <img class="logo-word" src={url('/img/brand/ggi-wordmark.svg')} alt="GGI" width="81" height="28" />
           <span class="logo-text">Georgian<br />Game Industry</span>
         </a>
-        <div class="auth ph-no-capture" data-auth data-profile-url={url('/profile/')} data-admin-url={url('/admin/')}>
+        <div class="auth ph-no-capture" data-auth data-profile-url={link('/profile/').href} data-bell-url={link('/notifications/').href} data-admin-url={url('/admin/')}>
           <a class="btn small" {...link('/login/')}><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c1-4 4-6 8-6s7 2 8 6"/></svg>{tr('chrome.signIn')}</a>
         </div>
         {/* შესულ წევრს „შესვლა“ არ უნდა გაუკრთეს, სანამ ბაზა უპასუხებს: გვერდის დახატვამდე ვხატავთ ბოლოს ნანახ სახელსა და ქულას
@@ -169,7 +169,7 @@ const analyticsOn = Boolean(import.meta.env.PUBLIC_POSTHOG_KEY);
               }
               var a = el('a', 'me');
               a.href = box.getAttribute('data-profile-url'); a.setAttribute('data-cached', '');
-              a.appendChild(el('span', 'me-name', me.name));
+              var nm = el('span', 'me-name', me.name); nm.setAttribute('data-content', ''); a.appendChild(nm);
               a.appendChild(el('span', 'me-points', String(pts).replace('{n}', me.points)));
               box.appendChild(a);
             } catch (e) { box.removeAttribute('data-pending'); }
@@ -280,9 +280,11 @@ const analyticsOn = Boolean(import.meta.env.PUBLIC_POSTHOG_KEY);
       // დახატულებს (რევიუები, ჯილდოები…) კი შეხებისას: მისამართი ფილტრებით იცვლება, ამიტომ ყოველ ჯერზე თავიდან ვითვლით.
       import { base } from '../lib/url.js';
       import { loginHref } from '../lib/return-to.js';
-      const login = `${base}/login/`;
+      import { LOCALES, localePath } from '../i18n/routes.js';
+      // შესვლის გვერდი ყველა ენაზე (/login/, /en/login/): ბმული თავის ენაზე რჩება.
+      const logins = LOCALES.map((l) => `${base}${localePath(l, '/login/')}`);
       const fix = (a) => {
-        if (a instanceof HTMLAnchorElement && a.origin === location.origin && a.pathname === login) a.href = loginHref(login, location, base);
+        if (a instanceof HTMLAnchorElement && a.origin === location.origin && logins.includes(a.pathname)) a.href = loginHref(a.pathname, location, base);
       };
       for (const a of document.querySelectorAll('a[href]')) fix(a);
       for (const type of ['pointerdown', 'focusin', 'click']) {
@@ -349,15 +351,15 @@ const analyticsOn = Boolean(import.meta.env.PUBLIC_POSTHOG_KEY);
           // replaceChildren-ს false არ უნდა მიეწოდოს: ტექსტად „false“-ს დაწერს.
           // შეტყობინებების ზარი: წაუკითხავების რაოდენობა ბაზიდან; /notifications/ წაკითხვისას ggi:unread-ით ახლდება.
           const bellN = h('span', { class: 'bell-n', hidden: true });
-          const bell = h('a', { class: 'bell', href: url('/notifications/'), 'aria-label': badgeLabel(0, loc), 'data-bell': '' }, bellIcon(), bellN);
+          const bell = h('a', { class: 'bell', href: box.dataset.bellUrl, 'aria-label': badgeLabel(0, loc), 'data-bell': '' }, bellIcon(), bellN);
           const paint = (n) => { bellN.textContent = badgeText(n); bellN.hidden = !n; bell.setAttribute('aria-label', badgeLabel(n, loc)); };
           unreadCount(supabase).then(paint);
           window.addEventListener(UNREAD_EVENT, (e) => paint(e.detail));
           box.replaceChildren(...[
             me.team && h('a', { class: 'btn small ghost', href: url('/admin/'), 'data-admin-link': '' }, loc.t('chrome.team')),
             bell,
-            h('a', { class: 'me', href: url('/profile/') },
-              h('span', { class: 'me-name' }, me.name),
+            h('a', { class: 'me', href: box.dataset.profileUrl },
+              h('span', { class: 'me-name', 'data-content': '' }, me.name), // წევრის სახელი: არ ითარგმნება
               h('span', { class: 'me-points' }, loc.t('chrome.points', { n: me.points }))),
           ].filter(Boolean));
         } else {
