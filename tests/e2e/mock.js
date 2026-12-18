@@ -50,7 +50,8 @@ export async function openMenu(page) {
   }).toPass({ timeout: 10000 });
 }
 
-export async function mockSupabase(page, { signedIn = false, db = {}, fail = {}, captcha = 'ok' } = {}) {
+// user: შესული წევრის auth-ის ჩანაწერის ცვლილებები (მაგ. { user_metadata: { lang: 'en' }, created_at }).
+export async function mockSupabase(page, { signedIn = false, db = {}, fail = {}, captcha = 'ok', user = {} } = {}) {
   const calls = [];
   // გარე სურათები (თამაშების ყდები, სიახლეების ფოტოები) ტესტში ქსელიდან არ იტვირთება: გვერდის ჩატვირთვა სხვის
   // სერვერის სისწრაფეზე არ უნდა იყოს დამოკიდებული. ყველა ერთ პატარა სურათს იღებს; ტესტი, რომელსაც კონკრეტული
@@ -59,12 +60,13 @@ export async function mockSupabase(page, { signedIn = false, db = {}, fail = {},
     (route.request().resourceType() === 'image' ? route.fulfill({ status: 200, contentType: 'image/png', body: PNG }) : route.fallback()));
   await page.route('https://challenges.cloudflare.com/**', (route) =>
     captcha === 'blocked' ? route.abort() : route.fulfill({ status: 200, contentType: 'text/javascript', body: TURNSTILE(captcha) }));
+  const authUser = { id: USER.id, aud: 'authenticated', role: 'authenticated', email: USER.email, app_metadata: {}, user_metadata: {}, created_at: '2026-11-01T10:00:00Z', ...user };
   if (signedIn) {
     const exp = Math.floor(Date.now() / 1000) + 3600;
     const session = {
       access_token: `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: USER.id, role: 'authenticated', exp, email: USER.email })}.sig`,
       refresh_token: 'refresh', token_type: 'bearer', expires_in: 3600, expires_at: exp,
-      user: { id: USER.id, aud: 'authenticated', role: 'authenticated', email: USER.email, app_metadata: {}, user_metadata: {}, created_at: '2026-11-01T10:00:00Z' },
+      user: authUser,
     };
     await page.addInitScript((s) => {
       if (!sessionStorage.getItem('__signed_out')) localStorage.setItem('sb-localhost-auth-token', JSON.stringify(s));
@@ -82,6 +84,11 @@ export async function mockSupabase(page, { signedIn = false, db = {}, fail = {},
 
     if (url.pathname.startsWith('/auth/v1/')) {
       calls.push({ method, path: url.pathname, query: Object.fromEntries(url.searchParams), body });
+      // updateUser (PUT /auth/v1/user): პასუხად წევრი ახალი user_metadata-ით; fail['auth/user'] = შეცდომა.
+      if (url.pathname.endsWith('/user') && method === 'PUT') {
+        if (fail['auth/user']) return json(500, { code: 'unexpected_failure', msg: 'failed' });
+        return json(200, { ...authUser, user_metadata: { ...authUser.user_metadata, ...(body?.data || {}) } });
+      }
       if (url.pathname.endsWith('/otp')) return fail.otp ? json(typeof fail.otp === 'number' ? fail.otp : 429, { code: fail.otp === 500 ? 'unexpected_failure' : 'over_email_send_rate_limit', msg: 'failed' }) : json(200, {});
       return json(200, {});
     }

@@ -7,6 +7,7 @@ import { POINTS } from '../lib/levels.js';
 import { allGames } from '../lib/content.js';
 import { translator } from '../i18n/index.js';
 import { linker, hrefIn } from '../i18n/link.js';
+import { LOCALES, LOCALE_META } from '../i18n/routes.js';
 
 const { lang = 'ka' } = Astro.props;
 const t = translator(lang);
@@ -131,6 +132,23 @@ const [i1, i2] = t('prof.inviteText', { n: POINTS.invite }).split('{rules}');
           <button class="btn gb gbp" type="submit">{t('prof.save')}</button>
           <p class="msg" data-msg role="status"></p>
         </form>
+
+        {/* მეილებისა და შეტყობინებების ენა (profiles.lang + auth-ის user_metadata.lang: src/lib/member-lang.js). ჩანს, როცა
+            ბაზამ ენა დააბრუნა (my_lang). არჩევანი ენის სახელია თავისივე ენაზე, lang ატრიბუტით. */}
+        <div data-lang-box hidden>
+          <div class="section-head"><h2 class="gh" id="lang-h">{t('prof.langH')}</h2></div>
+          <form class="panel gx edit" data-lang-form aria-labelledby="lang-h">
+            <div class="field">
+              <label for="member-lang">{t('prof.langLabel')}</label>
+              <select id="member-lang" name="lang" aria-describedby="lang-note">
+                {LOCALES.map((l) => <option value={l} lang={LOCALE_META[l].html}>{LOCALE_META[l].name}</option>)}
+              </select>
+              <p class="small muted" id="lang-note">{t('prof.langNote')}</p>
+            </div>
+            <button class="btn gb gbp" type="submit">{t('prof.save')}</button>
+            <p class="msg" data-lang-msg role="status"></p>
+          </form>
+        </div>
         <p class="account">
           <button class="btn ghost small danger gb" type="button" data-delete>{t('prof.delete')}</button>
         </p>
@@ -228,6 +246,7 @@ const [i1, i2] = t('prof.inviteText', { n: POINTS.invite }).split('{rules}');
   import { rollName } from '../lib/random-name.js';
   import { pageLocale, hrefLang } from '../i18n/client.js';
   import { formatDay } from '../i18n/format.js';
+  import { saveMemberLang, adoptPageLang } from '../lib/member-lang.js';
 
   const loc = pageLocale();
   const t = loc.t;
@@ -300,6 +319,9 @@ const [i1, i2] = t('prof.inviteText', { n: POINTS.invite }).split('{rules}');
     const user = await currentUser();
     // შესვლის ბმული ვერ გამოდგა (ვადაგასული ან უკვე გამოყენებული): შესვლის გვერდი ამას ეტყვის.
     if (!wanted && !user) { const e = authErrorKind(location); location.replace(root.dataset.loginUrl + (e ? `?e=${e}` : '')); return; }
+    // Google/Discord-ით ახლად შექმნილი ანგარიში ინგლისური გვერდიდან (შესვლის ბმული პროფილზე ბრუნდება): მეილების ენა ინგლისური.
+    // ენის ბლოკი (ქვემოთ) ამის შემდეგ კითხულობს my_lang-ს, ამიტომ უკვე ახალ ენას აჩვენებს.
+    const adopted = user ? adoptPageLang(supabase, user, loc.lang) : null;
 
     const q = supabase.from('profile_stats').select('*');
     const { data: p, error: loadError } = await (wanted ? q.eq('username', wanted) : q.eq('id', user.id)).maybeSingle();
@@ -437,6 +459,26 @@ const [i1, i2] = t('prof.inviteText', { n: POINTS.invite }).split('{rules}');
           ? (error.code === '23505' ? t('prof.taken') : t('prof.saveFail'))
           : t('prof.saved');
         if (!error) setTimeout(() => location.reload(), 600);
+      });
+      // მეილებისა და შეტყობინებების ენა. my_lang ვერ წაიკითხა (მაგ. ბაზა ჯერ 023-მდეა) = ბლოკი არ ჩანს.
+      const langForm = $('[data-lang-form]');
+      const langMsg = $('[data-lang-msg]');
+      Promise.resolve(adopted).then(() => supabase.rpc('my_lang')).then(({ data, error }) => {
+        const cur = Array.isArray(data) ? data[0] : data;
+        if (error || ![...langForm.lang.options].some((o) => o.value === cur)) return;
+        langForm.lang.value = cur;
+        $('[data-lang-box]').hidden = false;
+      });
+      langForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = langForm.querySelector('button');
+        btn.disabled = true;
+        langMsg.className = 'msg';
+        langMsg.textContent = '';
+        const { error } = await saveMemberLang(supabase, langForm.lang.value);
+        btn.disabled = false;
+        langMsg.className = `msg ${error ? 'err' : 'ok'}`;
+        langMsg.textContent = t(error ? 'prof.langFail' : 'prof.saved');
       });
       // გამომცემლის კაბინეტის ბმული მხოლოდ მას უჩანს, ვისაც გამომცემლის ჩანაწერი აქვს (my_publisher).
       supabase.rpc('my_publisher').then(({ data }) => { const pub = Array.isArray(data) ? data[0] : data; if (pub) $('[data-pub-cabinet]').hidden = false; });

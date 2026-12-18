@@ -539,3 +539,27 @@ describe('სიახლეები ინგლისურად', () => {
     expect(all.some((p) => p.rel.startsWith('en/news/en/') || p.rel.startsWith('news/en/'))).toBe(false);
   });
 });
+
+// ეტაპი 5B: ბაზა კოდებს აბრუნებს (შეტყობინების kind, გამომცემლის პასუხი, ბეჯი; სია: tests/unit/db-codes.test.js).
+// ინგლისურ გვერდს მათი ტექსტი ბრაუზერისთვის ინგლისურად უნდა ჩაედოს, ქართულ გვერდს ქართულად.
+describe('ეტაპი 5B: ბაზის კოდების ტექსტი გვერდზეა', () => {
+  const dictOf = (rel) => Object.assign({}, ...[...html(rel).matchAll(/<script type="application\/json" data-i18n>([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1])));
+  const NOTICE = ['review_hidden', 'review_restored', 'pitch_approved', 'pitch_sent', 'pitch_returned', 'interested', 'more_info', 'declined', 'other'].map((k) => `nt.k.${k}`);
+  const BADGE = ['first_review', 'tester'].flatMap((b) => [`badge.${b}.name`, `badge.${b}.text`]);
+  const check = (rel, keys, lang) => {
+    const d = dictOf(rel);
+    for (const k of keys) {
+      expect(d[k], `${rel} ${k}`).toBeTruthy();
+      const v = JSON.stringify(d[k]);
+      if (lang === 'en') expect(v, `${rel} ${k}`).not.toMatch(GEO); else expect(v, `${rel} ${k}`).toMatch(GEO);
+    }
+  };
+  it('შეტყობინებები: ყველა ტიპის სათაური', () => {
+    check('en/notifications/index.html', NOTICE, 'en');
+    check('notifications/index.html', NOTICE, 'ka');
+  });
+  it('პროფილი: ბაზის მიცემული ბეჯები და 🎲-ის შეცდომა', () => {
+    check('en/profile/index.html', [...BADGE, 'prof.roll', 'prof.rollFail'], 'en');
+    check('profile/index.html', [...BADGE, 'prof.roll', 'prof.rollFail'], 'ka');
+  });
+});

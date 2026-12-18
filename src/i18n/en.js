@@ -1123,6 +1123,11 @@ export default {
   'prof.taken': 'This username is taken.',
   'prof.saveFail': 'Could not save. Check the fields.',
   'prof.saved': 'Saved.',
+  // Email language (profiles.lang, set_my_lang; src/lib/member-lang.js). The options are language names in their own language.
+  'prof.langH': 'Language for emails and notifications',
+  'prof.langNote': 'GGI emails (studio news, pitch updates, sign-in links) come in this language.',
+  'prof.langLabel': 'Language',
+  'prof.langFail': 'Could not save the language. Try again.',
   'prof.confirmDelete': 'This deletes your account, profile, reviews, posts, comments, votes, points and the pictures you uploaded. It cannot be undone. Continue?',
   'prof.mediaFail': 'Your uploaded pictures could not be deleted, so your account was not deleted. Try again.',
   'prof.deleteFail': 'Your account could not be deleted. Try again.',
@@ -1928,4 +1933,25 @@ export default {
   'reply.askNote': 'The sent pitches will be cancelled: publishers will no longer see the material and the email links will stop working. The game will never be sent again to a publisher it already went to.',
   'reply.done': 'Withdrawn. The sent pitches were cancelled.',
   'reply.loadFail': 'Replies could not be loaded. Try refreshing the page.',
+
+  // Emails (scripts/lib/notify.mjs, scripts/lib/publisher-digest.mjs → composeNotice). Sent in the member’s language (profiles.lang).
+  // {studio}, {title}: catalogue names (not translated).
+  'mail.label.game': 'New game',
+  'mail.label.job': 'New job',
+  'mail.label.interview': 'New interview',
+  'mail.label.review': 'New video review',
+  'mail.studio.one': '{studio}: {label} — {title}',
+  'mail.studio.many': { one: '{studio}: {n} update', other: '{studio}: {n} updates' },
+  'mail.studio.head': '{studio}: news on GGI',
+  'mail.studio.page': 'Studio page',
+  'mail.studio.why': 'You are getting this email because you subscribed to this studio’s news on GGI.',
+  'mail.unsub': 'Unsubscribe',
+  'mail.test': '[test]',
+  'mail.notice.many': { one: 'GGI: {n} update on your pitch', other: 'GGI: {n} updates on your pitch' },
+  'mail.notice.kicker': 'Your pitch',
+  'mail.notice.kickerGood': 'Good news',
+  'mail.notice.contacts': 'See contact details',
+  'mail.notice.open': 'Open your dashboard',
+  'mail.notice.tip': 'Tip: reply within a few days. Only you can see the publisher’s contact details.',
+  'mail.notice.why': 'You are getting this email because one of your games on ggi.ge has “I’m looking for a publisher” switched on.',
 };

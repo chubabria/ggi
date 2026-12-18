@@ -9,7 +9,9 @@
 // გაშვება:  node scripts/notify-subscribers.mjs         (აგზავნის და ინახავს მდგომარეობას)
 //           node scripts/notify-subscribers.mjs --dry   (მხოლოდ აჩვენებს, რა გაიგზავნებოდა)
 // საცდელი მეილი: NOTIFY_TEST=1 და NOTIFY_TEST_TO=<მისამართი> — ერთი ნიმუში მხოლოდ ამ მისამართზე;
-//           გამომწერებს და მდგომარეობას არ ეხება. GitHub-ზე: Actions → Subscriber emails → Run workflow → test.
+//           გამომწერებს და მდგომარეობას არ ეხება. NOTIFY_TEST_LANG=en: ნიმუში ინგლისურად (ნაგულისხმევი ქართული).
+// მეილის ენა = წევრის ენა (profiles.lang; studio_subscribers()-ის lang სვეტი, მიგრაცია 024). ინგლისური მეილის
+//           ბმულები /en/ გვერდებზე მიდის, გაუქმებაც /en/unsubscribe/-ზე. GitHub-ზე: Actions → Subscriber emails → Run workflow → test.
 // მისამართები ლოგში არ იწერება.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -43,7 +45,7 @@ const snap = snapshot({ studios: front('studios'), games: front('games'), jobs: 
 if (env.NOTIFY_TEST === '1') {
   const lack = ['RESEND_API_KEY', 'MAIL_FROM', 'NOTIFY_TEST_TO'].filter((k) => !env[k]);
   if (lack.length) { console.error(`::error::საცდელი მეილისთვის აკლია: ${lack.join(', ')}.`); process.exit(1); }
-  const mail = sampleEmail(snap, siteUrl);
+  const mail = sampleEmail(snap, siteUrl, env.NOTIFY_TEST_LANG);
   if (!mail) { console.error('::error::კატალოგში ნიმუშისთვის არაფერია.'); process.exit(1); }
   try { await send({ to: env.NOTIFY_TEST_TO, ...mail }); console.log('საცდელი მეილი გაიგზავნა.'); } catch (e) { console.error(`::error::საცდელი მეილი ვერ გაიგზავნა: ${e.message}`); process.exit(1); }
   process.exit(0);
@@ -67,7 +69,7 @@ if (!count) {
   });
   if (!res.ok) { console.error(`::error::გამომწერების სია ვერ წაიკითხა (HTTP ${res.status}). მდგომარეობა არ შეცვლილა: შემდეგ გაშვებაზე ხელახლა სცდის.`); process.exit(1); }
   const mails = plan(news, await res.json(), siteUrl);
-  console.log(`გასაგზავნია ${mails.length} მეილი.`);
+  console.log(`გასაგზავნია ${mails.length} მეილი (ინგლისურად ${mails.filter((m) => m.lang === 'en').length}).`);
   for (const m of mails) {
     if (DRY) continue;
     try { await send(m);
