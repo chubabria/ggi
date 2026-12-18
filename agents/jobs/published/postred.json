@@ -1,0 +1,27 @@
+{
+  "studio": "postred",
+  "found": "2026-12-17",
+  "careersUrl": "https://postredaudio.com/contact",
+  "sources": [],
+  "checked": "2026-12-18",
+  "seenJobs": [],
+  "review": {
+    "sha": "800f9eae03574f66",
+    "verdict": "ok",
+    "answers": {
+      "ownPage": {
+        "ok": true,
+        "why": "postredaudio.com/contact POSTRED-ის საკუთარი საიტია; ფორმის გარდა გვერდზე ცალკე განყოფილებაა „Job Openings“ ოთხი პოზიციით, ასე რომ ეს მხოლოდ ზოგადი „დაგვიკავშირდი“ არ არის."
+      },
+      "realJobs": {
+        "ok": true,
+        "why": "jobsRead ცარიელია (sources: []), კოდი ავტომატურად არაფერს წაიკითხავს. გვერდზე მართლა წერია ვაკანსიებზე: „Job Openings: Sound Designer / Editor (For Video Games), Composer (For Video Games), Audio Programmer (For Video Games), Dialogue Editor (For Video Games)“."
+      },
+      "local": {
+        "ok": true,
+        "why": "ქართული სტუდიაა (origin: georgian)."
+      }
+    },
+    "date": "2026-12-18"
+  }
+}
