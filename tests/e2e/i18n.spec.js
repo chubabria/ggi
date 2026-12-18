@@ -63,7 +63,7 @@ test.describe('ენის გადამრთველი', () => {
     await expect(page).toHaveURL(/\/en\/$/);
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     await expect(page.locator('h1')).toContainText('Built in Georgia');
-    await expect(page.locator('.hero .lead')).toContainText('Gamers and game developers in one place');
+    await expect(page.locator('.hero .hero-ka')).toContainText('Playtest Georgian games before they launch');
     await expect(langLink(page, 'en')).toHaveAttribute('aria-current', 'page');
     expect(await stored(page, 'ggi-lang')).toBe('en');
 
@@ -123,7 +123,8 @@ test.describe('ინგლისური მთავარი გვერდ
     await expect(auth.locator('.me-points').first()).toHaveText('1 point');
   });
 
-  test('სლაიდერი ინგლისურად: ღილაკები, წარწერები და თამაშის ინგლისური აღწერა', async ({ page }) => {
+  // სლაიდერი გამორთულია (2026-12-18); დაბრუნებისას skip მოხსენი (იხ. src/views/legacy/HomeSlider.astro).
+  test.skip('სლაიდერი ინგლისურად: ღილაკები, წარწერები და თამაშის ინგლისური აღწერა', async ({ page }) => {
     const rows = [
       { id: 'aaaaaaaa-0000-4000-8000-000000000a01', kind: 'game', ref: 'hellven', data: null },
       { id: 'aaaaaaaa-0000-4000-8000-000000000a04', kind: 'post', ref: 'aaaaaaaa-0000-4000-8000-00000000b001', data: { title: 'First game lessons', text: 'Five things.', kind: 'devlog', username: 'gamer_one', display_name: 'Gamer' } },

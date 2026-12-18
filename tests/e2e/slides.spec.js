@@ -4,6 +4,10 @@ import { test, expect } from '@playwright/test';
 import { mockSupabase, profile, XSS } from './mock.js';
 import { FAKE_SUPABASE } from '../../playwright.config.js';
 
+// სლაიდერი მთავარ გვერდზე გამორთულია (2026-12-18, ახალი დიზაინი; გუნდის მენიუშიც დამალულია). კოდი და ბაზა ხელუხლებელია,
+// ტესტებიც აქვეა: სლაიდერის დაბრუნებისას (იხ. src/views/legacy/HomeSlider.astro) ეს ხაზი მოხსენი.
+test.skip(true, 'სლაიდერი გამორთულია: src/views/legacy/HomeSlider.astro');
+
 const S = (n) => `aaaaaaaa-0000-4000-8000-000000000a0${n}`;
 const E1 = 'aaaaaaaa-0000-4000-8000-00000000e001';
 const P1 = 'aaaaaaaa-0000-4000-8000-00000000b001';

@@ -14,7 +14,8 @@ export const NAV = [
   { id: 'events', label: 'ივენთები', min: 2 },
   { id: 'playtests', label: 'ტესტირება', min: 1 },
   { id: 'cards', label: 'თამაშის ბარათები', min: 2 },
-  { id: 'slides', label: 'სლაიდები', min: 2 },
+  // მთავარი გვერდის სლაიდერი გამორთულია (2026-12-18, ახალი დიზაინი). დასაბრუნებლად ეს პუნქტი გახსენი; იხ. src/views/legacy/HomeSlider.astro.
+  // { id: 'slides', label: 'სლაიდები', min: 2 },
   { group: 'ხალხი' },
   { id: 'users', label: 'მომხმარებლები', min: 1 },
   { id: 'developers', label: 'დეველოპერები', min: 2 },
