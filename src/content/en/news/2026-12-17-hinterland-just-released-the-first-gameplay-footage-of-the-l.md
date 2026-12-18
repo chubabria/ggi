@@ -1,0 +1,5 @@
+Hinterland Studio has shown the first extended gameplay of Blackfrost: The Long Dark 2, three years after announcing it. The twenty-minute video is devoted almost entirely to building a fire, echoing how the original game was revealed. The sequel takes place five years after the first game, in an even colder post-apocalyptic wilderness.
+
+Players gather sticks, kindling and tinder for a basic fire and fell trees for logs: a hatchet handles saplings and small trees, while larger ones call for a two-handed axe. Each piece of fuel is placed individually, gives off its own amount of heat and burns at its own rate, and a ring of stones adds fuel slots. A fire that is too large and hot can make the character sweat, which can lead to hypothermia, and standing too close can singe clothing. Low-heat, low-light "scout fires" are less likely to attract wildlife. Warmth is simulated, so opening a cabin door lowers the temperature inside and makes the fire less efficient.
+
+Hinterland says future videos will cover more mechanics, including a "safehouse" system. According to the source, the game enters early access next year.
