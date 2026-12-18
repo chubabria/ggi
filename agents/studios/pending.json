@@ -164,14 +164,18 @@
   },
   {
     "name": "Rat Race",
-    "missing": "მეორე დამოუკიდებელი წყარო საქართველოსთან კავშირზე: gamespress-ის 2026 წლის 4 დეკემბრის პრესრელიზი წერს „Rat Race is an indie game studio based in Tbilisi, Georgia“, Steam-ზე Corporeal: Fulfilment-ის დეველოპერია Rat Race (გამომცემელი Mythwright), მაგრამ Steam და mythwright.com ადგილს არ ახსენებენ. საკუთარი საიტი ვერ ვიპოვე. სახელი ზოგადი ფრაზაა, ძებნა ძნელია.",
+    "missing": "მეორე დამოუკიდებელი წყარო საქართველოსთან კავშირზე: gamespress-ის 2026 წლის 4 დეკემბრის პრესრელიზი წერს „Rat Race is an indie game studio based in Tbilisi, Georgia“, Steam-ზე Corporeal: Fulfilment-ის დეველოპერია Rat Race (გამომცემელი Mythwright), მაგრამ Steam და mythwright.com ადგილს არ ახსენებენ. საკუთარი საიტი ვერ ვიპოვე. სახელი ზოგადი ფრაზაა, ძებნა ძნელია. 2026-12-17: ხელახლა ვცადე; PC Gamer-ის ორი სტატია და martincid.com თამაშზე წერენ, მაგრამ საქართველოს არ ახსენებენ; gematsu.com სკრიპტს HTTP 403-ს უბრუნებს.",
     "tried": [
       "https://www.gamespress.com/Have-a-Stellar-Day-with-CORPOREAL-FULFILMENT-A-Story-Driven-Job-Sim-Wh",
       "https://store.steampowered.com/app/5247450/Corporeal_Fulfilment/",
       "https://mythwright.com/games/corporeal-fulfilment",
-      "https://mythwright.com/"
+      "https://mythwright.com/",
+      "https://www.pcgamer.com/games/life-sim/work-as-an-underpaid-warehouse-packer-under-the-eye-of-a-colourful-2d-giant-in-this-life-sim-that-combines-drudgery-and-surrealism/",
+      "https://www.pcgamer.com/our-reality-has-become-one-giant-amazon-fulfilment-center-says-designer-of-this-provocative-game-about-the-warehouse-of-the-future",
+      "https://www.martincid.com/technology-sv/gaming/corporeal-fulfilment-rat-race-mythwright-job-sim-giants/",
+      "https://www.gematsu.com/companies/rat-race"
     ],
-    "date": "2026-12-10"
+    "date": "2026-12-17"
   },
   {
     "name": "Ripple Games",
@@ -215,5 +219,95 @@
       "https://store.steampowered.com/app/4825430/"
     ],
     "date": "2026-12-10"
+  },
+  {
+    "name": "Rubel Games",
+    "missing": "ორივე წყარო საქართველოსთან კავშირზე, რომელსაც სკრიპტი კითხულობს. Steam-ზე Moldwasher (გამოსვლა 2026 წლის 23 ივნისი) დეველოპერად Rubel Games-ს ასახელებს. gamespress-ის პრესრელიზში WebFetch-ით ჩანს „Rubel Games began as a one-man game development studio based in Tbilisi, Georgia“, მაგრამ სკრიპტი ამ გვერდის მხოლოდ დასაწყისს ხედავს (დაახლ. 2700 სიმბოლო) და ეს წინადადება იქ არ არის; gamedeveloper.com-ის ასლშიც არ წერია. gematsu.com (ძებნის მიხედვით „headquartered in Georgia“) სკრიპტს HTTP 403-ს უბრუნებს. itch.io, dtf.ru, stopgame.ru და gamekeepr.net ადგილს არ ახსენებენ.",
+    "tried": [
+      "https://www.gamespress.com/en-GB/Moldwasher-is-out-now-on-Steam",
+      "https://www.gamespress.com/MOLDWASHER-ANNOUNCES-JUNE-23-RELEASE-DATE",
+      "https://www.gamedeveloper.com/press-release/moldwasher-is-out-now-on-steam",
+      "https://www.gematsu.com/companies/rubel-games",
+      "https://store.steampowered.com/app/3688130/Moldwasher/",
+      "https://rubel.itch.io",
+      "https://dtf.ru/id1460193",
+      "https://stopgame.ru/game/moldwasher",
+      "https://gamekeepr.net/en/game/moldwasher"
+    ],
+    "date": "2026-12-17"
+  },
+  {
+    "name": "ROAR Games",
+    "missing": "მეორე დამოუკიდებელი წყარო საქართველოსთან კავშირზე, ბოლო დროის მტკიცებულება, რომ გუნდი ახლაც თბილისშია, და სათავო ოფისის ქვეყანა. mobidictum (2024 წლის 13 მარტი) და cyprus-mail (2024 წლის 19 მარტი) წერენ „a major hub in Tbilisi, Georgia“, მაგრამ ორივე ერთი პრესრელიზია (The Games Fund-ის ინვესტიცია, თამაში Tenet of the Spark). gaming.net-ის ინტერვიუ და gamespress-ის მეორე პრესრელიზი თბილისს არ ახსენებენ; gamesbeat და gematsu სკრიპტს HTTP 403-ს უბრუნებენ. ძებნის შედეგები სათავო ოფისად ნიუ-იორკს/ბრუკლინს ასახელებენ, გვერდზე ვერ დავადასტურე.",
+    "tried": [
+      "https://mobidictum.com/roar-games-raises-1-point-5-million-usd-develop-tenet-of-the-spark/",
+      "https://cyprus-mail.com/2024/03/19/vc-fund-with-presence-in-cyprus-invests-1-5-million-in-games-studio",
+      "https://www.gaming.net/artem-shcherbakov-ceo-of-roar-games-talks-tenet-of-the-spark-interview-series/",
+      "https://www.gamespress.com/Tenet-of-the-Spark-brawls-through-the-ages-onto-PC-and-current-gen-con",
+      "https://www.gamedeveloper.com/design/creating-a-multi-layered-game-world-the-ethos-and-tech-of-tenet-of-the-spark",
+      "https://gamesbeat.com/the-games-fund-invests-1-5m-in-roar-games-to-fund-debut-title",
+      "https://gematsu.com/2024/09/urban-brawler-action-adventure-game-tenet-of-the-spark-announced-for-consoles-pc"
+    ],
+    "date": "2026-12-17"
+  },
+  {
+    "name": "4 I Lab",
+    "missing": "მეორე დამოუკიდებელი წყარო საქართველოსთან კავშირზე და გასარკვევია, სად არის სტუდია ახლა. workspace.ru-ს პროფილზე წერია „головной офис ... Грузия, Тбилиси“ და „год основания 2011“, მაგრამ საკუთარ საიტზე (4ilab.io) მისამართი ლიმასოლია (კვიპროსი) და საქართველო არ ჩანს. themanifest და clutch (ძებნის მიხედვით „headquartered in T'bilisi, Georgia; Minsk, Belarus and Paphos, Cyprus“) სკრიპტს HTTP 403-ს უბრუნებენ; moddb ასევე 403; thegdwc.com არ იხსნება. VR თამაშებს აკეთებს (Drunk or Dead, Drunk or Dead 2, B3 Steam-ზე). შეიძლება foreign იყოს და არა georgian.",
+    "tried": [
+      "https://4ilab.io/",
+      "https://workspace.ru/contractors/4ilab-io/",
+      "https://clutch.co/profile/4-i-lab",
+      "https://themanifest.com/company/4-i-lab",
+      "https://www.moddb.com/company/4-i-lab",
+      "https://thegdwc.com/teams/4ilab",
+      "https://outsorcy.com/companies/4-i-lab"
+    ],
+    "date": "2026-12-17"
+  },
+  {
+    "name": "9 Mountains Studio",
+    "missing": "ნებისმიერი მტკიცებულება, რომ სტუდია საქართველოდანაა: Steam-ზე თამაში Natsiliani (გამოსვლის თარიღი „To be announced“) დეველოპერად 9 Mountains Studio-ს ასახელებს და წერს „inspired by Georgian mythology“, მაგრამ ეს თამაშის თემაა და სტუდიის ადგილს არ ადასტურებს. ძებნა მხოლოდ Steam-ის გვერდს და აგრეგატორ nodal.gg-ს აბრუნებს; საკუთარი საიტი ვერ ვიპოვე.",
+    "tried": [
+      "https://store.steampowered.com/app/4613060",
+      "https://nodal.gg/game/natsiliani-4613060"
+    ],
+    "date": "2026-12-17"
+  },
+  {
+    "name": "Flying Cat Games",
+    "missing": "წყარო, რომელსაც სკრიპტი ხსნის, და თამაშის გვერდი მაღაზიაში: ძებნის მიხედვით moddb/indiedb-ის პროფილზე წერია „A video game developer company situated in Tbilisi, Georgia“, მაგრამ ორივე საიტი სკრიპტს HTTP 403-ს უბრუნებს და indiedb-ზე გამოქვეყნებული თამაში არ ჩანს. Steam-ის გვერდი ან საკუთარი საიტი ვერ ვიპოვე; პროფილი უთარიღოა.",
+    "tried": [
+      "https://www.moddb.com/company/flyingcatgames",
+      "https://www.indiedb.com/company/flyingcatgames"
+    ],
+    "date": "2026-12-17"
+  },
+  {
+    "name": "Heavy Machinery",
+    "missing": "წყარო, რომელსაც სკრიპტი ხსნის: ძებნის მიხედვით ArtStation-ის გვერდზე წერია „CG Art Outsource, Tbilisi, Georgia“ და თამაშებისთვის არტის აუთსორსს აკეთებს, polycount-ის პოსტი წერს, რომ სტუდია 2017 წელს დაარსდა; ორივე საიტი სკრიპტს HTTP 403-ს უბრუნებს. მეორე დამოუკიდებელი წყარო, საკუთარი საიტი და ბოლო წლების დათარიღებული მტკიცებულება ვერ ვიპოვე.",
+    "tried": [
+      "https://heavymachinery.artstation.com/resume",
+      "https://polycount.com/discussion/226452/heavy-machinery-outsource-studio"
+    ],
+    "date": "2026-12-17"
+  },
+  {
+    "name": "Konstantine Tsirgvava",
+    "missing": "მეორე დამოუკიდებელი წყარო საქართველოსთან კავშირზე: GitHub-ის სია awesome-georgian-games („A list of video games developed by Georgian developers and studios“) თამაშ Galaxy Wars-ის დეველოპერად ასახელებს; App Store-ზე GalaxyWars-ის დეველოპერია Konstantine Tsirgvava, მაგრამ იქ ადგილი არ წერია. სხვა წყარო ვერ ვიპოვე.",
+    "tried": [
+      "https://github.com/tornikegomareli/awesome-georgian-games",
+      "https://apps.apple.com/ge/app/galaxywars/id6705131241"
+    ],
+    "date": "2026-12-17"
+  },
+  {
+    "name": "White Dog Games",
+    "missing": "მეორე დამოუკიდებელი ციტატა, რომ თვითონ სტუდია საქართველოშია (ახლა მხოლოდ nexarda: „based in Tbilisi, Georgia“; Entrepreneur-ის 2022 წლის სტატია მხოლოდ „სამი ქართველი ძმის“ შექმნილ თამაშზე წერს), და მტკიცებულება, რომ Steam-ის Sleeping Valley-ს (2016, Developer: White Dog Games, Publisher: SA Industry) დეველოპერი იგივე ეგუტიძეების White Dog Games-ია; ამის გარეშე platforms/focus და summary-ს „თამაშებს“ (მრავლობითი) წყარო არ აქვს. The Red Hood-ის (2022) Steam-ზე დეველოპერად Egutidze წერია, itch-ზე whitedoggames.itch.io-ს ავტორიც Egutidze-ა.",
+    "tried": [
+      "https://www.entrepreneur.com/ka/siakhleebi-da-tendentsiebi/sami-kartveli-dzmis/420557",
+      "https://www.nexarda.com/studios/white-dog-games-(2751)",
+      "https://store.steampowered.com/app/538590"
+    ],
+    "date": "2026-12-18"
   }
 ]
