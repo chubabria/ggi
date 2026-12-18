@@ -18,13 +18,11 @@ test('კალენდარი: თამაშები თვეები�
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 });
 
-test('სიახლეებიდან და მთავარი გვერდიდან კალენდარზე ბმული მიდის', async ({ page }) => {
+// მთავარ გვერდზე კალენდრის ბმული აღარ არის (ახალი დიზაინი, 2026-12-18): კალენდარი სიახლეების გვერდიდან იხსნება.
+test('სიახლეებიდან კალენდარზე ბმული მიდის', async ({ page }) => {
   await page.goto('/news/');
   await page.locator('[data-calendar-link]').click();
   await expect(page).toHaveURL(/\/calendar\/$/);
-  await page.goto('/');
-  await expect(page.locator('[data-home-news] a.hrow').first()).toBeVisible();
-  await expect(page.locator('a[href$="/calendar/"]').first()).toBeVisible();
 });
 
 test('ვრცელი ამბავი: თამაშის ბმული და წყაროს ღილაკი ტექსტის ბოლოს', async ({ page }) => {

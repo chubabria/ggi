@@ -228,12 +228,13 @@ test.describe('გუნდის გვერდი: მენიუ და ხ
   test('ადმინს ყველა პუნქტი უჩანს; ანალიტიკა ცალკე გვერდია იმავე მენიუთი', async ({ page }) => {
     await mockSupabase(page, { signedIn: true, db: waitingDb(2) });
     await page.goto('/admin/');
-    await expect(nav(page).getByRole('link')).toHaveCount(15);
+    // 14: „სლაიდები“ მენიუში აღარ არის (სლაიდერი გამორთულია 2026-12-18, იხ. src/lib/team.js).
+    await expect(nav(page).getByRole('link')).toHaveCount(14);
     await nav(page).getByRole('link', { name: 'ანალიტიკა' }).click();
     await expect(page).toHaveURL(/\/admin\/analytics\/$/);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('ანალიტიკა');
     await expect(nav(page).locator('[aria-current="page"]')).toHaveText('ანალიტიკა');
-    await expect(nav(page).getByRole('link')).toHaveCount(15);
+    await expect(nav(page).getByRole('link')).toHaveCount(14);
     await nav(page).getByRole('link', { name: 'რევიუები' }).click();
     await expect(page).toHaveURL(/\/admin\/#reviews$/);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('რევიუები');

@@ -501,7 +501,9 @@ describe('გატესტე თამაში', () => {
     }
     const admin = page('admin/index.html');
     const sections = [...admin.matchAll(/<section id="([a-z]+)"/g)].map((m) => m[1]);
-    expect([...sections].sort()).toEqual(Object.keys(VIEWS).sort());
+    // სლაიდების განყოფილება გვერდზე რჩება, მაგრამ მენიუში აღარ არის (სლაიდერი გამორთულია 2026-12-18, იხ. src/lib/team.js).
+    expect(sections.filter((id) => id !== 'slides').sort()).toEqual(Object.keys(VIEWS).sort());
+    expect(sections).toContain('slides');
     expect(admin).toMatch(/<h1[^>]*data-view-title[^>]*>გუნდის გვერდი<\/h1>/); // ხედის სახელს სკრიპტი წერს წვდომის შემდეგ
     expect(admin).toMatch(/<h2[^>]*>ელოდება შენს გადაწყვეტილებას<\/h2>/);
   });
@@ -937,44 +939,47 @@ describe('ივენთის გვერდი და მთავარი 
     expect(form).toMatch(/<button[^>]*data-link-add/);
   });
 
-  it('მთავარი გვერდის ბანერი სლაიდერია: პირველი სლაიდი გვერდშივეა, ისრები დამალულია, სანამ სხვა სლაიდი არ დაემატება', () => {
+  // მთავარი გვერდი 2026-12-18-დან სლაიდერის გარეშეა (დიზაინი „HomeNew“). ძველი ვერსია: src/views/legacy/HomeSlider.astro.
+  it('მთავარი გვერდის ბანერი: ერთი სათაური, სლაიდერი აღარ არის, ორი გზა (ტესტი და გამომცემელი)', () => {
     const home = html('index.html');
-    const tag = home.match(/<section class="hero"[^>]*>/)[0];
-    expect(tag).toContain('data-slider');
-    expect(tag).toContain(`data-catalog-url="${BASE}news/slides.json"`);
-    for (const [name, to] of [['news', 'news/'], ['games', 'games/'], ['event', 'events/view/'], ['post', 'posts/view/']]) expect(tag).toContain(`data-${name}-url="${BASE}${to}"`);
-    const slides = home.match(/<div class="slides"[^>]*data-slides[^>]*>[\s\S]*?<div class="wrap slider-nav"/)[0];
-    expect(slides.match(/<div class="slide[ "]/g)).toHaveLength(1);
-    expect(slides).toMatch(/<div class="slide is-on"[^>]*data-slide="home"/);
-    expect(slides).toMatch(/<h1[^>]*>Built in <em[^>]*>Georgia<\/em>\./);
-    expect(slides).toMatch(new RegExp(`<a class="btn[^"]*"[^>]*href="${BASE}login/"`));
-    expect(home).toMatch(/<div class="wrap slider-nav"[^>]*data-slider-nav[^>]*\shidden[^>]*><\/div>/);
+    expect(home).toMatch(/<section class="hero"[^>]*data-home-hero/);
+    expect(home).not.toContain('data-slider');
+    expect(home).toMatch(/<h1[^>]*>Built in <em[^>]*>Georgia<\/em>\./);
     expect(home.match(/<h1[\s>]/g)).toHaveLength(1);
+    expect(home).toMatch(/<a class="path-btn[^"]*"[^>]*href="#tests"[^>]*data-home-gamer/);
+    expect(home).toMatch(new RegExp(`<a class="path-btn[^"]*"[^>]*href="${BASE}dev/pitch/"[^>]*data-home-dev`));
   });
 
-  it('მთავარი გვერდი: ციფრები აწყობილ გვერდებს ემთხვევა, ამბები ყველაზე ახალია, თამაშები Steam-რევიუებით დალაგებული', () => {
+  it('მთავარი გვერდი: ციფრები აწყობილ გვერდებს ემთხვევა, სიახლეები ყველაზე ახალია, ტესტები და თამაშები სწორადაა', () => {
     const home = html('index.html');
-    const stat = Object.fromEntries([...home.matchAll(/<a class="stat[^"]*"[^>]*href="([^"]+)"[^>]*><b[^>]*>(\d+)<\/b>/g)].map((m) => [m[1], Number(m[2])]));
+    const stat = Object.fromEntries([...home.matchAll(/<a class="stat"[^>]*data-stat="(\w+)"[^>]*><b[^>]*>(\d+)<\/b>/g)].map((m) => [m[1], Number(m[2])]));
     const built = (dir) => pages.filter((p) => new RegExp(`^${dir}/[^/]+/index\.html$`).test(p.rel)).length;
-    expect(stat[`${BASE}games/`]).toBe(built('games'));
-    expect(stat[`${BASE}studios/`]).toBe(built('studios'));
-    expect(stat[`${BASE}news/`]).toBe(built('news'));
-    expect(stat[`${BASE}jobs/`]).toBe((html('jobs/index.html').match(/<a class="jrow"/g) || []).length);
+    expect(stat.games).toBe(built('games'));
+    expect(stat.studios).toBe(built('studios'));
+    const playtests = html('playtests/index.html');
+    expect(stat.tests).toBe((playtests.match(/data-steam-playtest="/g) || []).length);
+    expect(stat.demos).toBe((playtests.match(/data-demo="/g) || []).length);
 
-    const rows = [...home.matchAll(/<a class="hrow"[^>]*href="([^"]+)"[\s\S]*?<\/a>/g)];
-    expect(rows).toHaveLength(5);
+    const rows = [...home.matchAll(/<a class="tick"[^>]*href="([^"]+)"[\s\S]*?<\/a>/g)];
+    expect(rows).toHaveLength(3);
     const lead = html('news/index.html').match(/<a class="nlead[^"]*"[^>]*href="([^"]+)"/)[1];
     expect(rows[0][1]).toBe(lead);
-    for (const r of rows) {
-      // დრო HTML-ში სრული თარიღითაა ან საათით; ბრაუზერი მას დღევანდელ დღეს არგებს.
-      expect(r[0]).toMatch(/<time datetime="[^"]+"[^>]*data-key="\d{4}-\d{2}-\d{2}"[^>]*data-day="[^"]+"[^>]*data-time="\d{2}:\d{2}"/);
-    }
+    for (const r of rows) expect(r[0]).toMatch(/<time datetime="[^"]+"[^>]*data-key="\d{4}-\d{2}-\d{2}"[^>]*data-day="[^"]+"[^>]*data-time="\d{2}:\d{2}"/);
+
+    // ტესტის ბარათები: მაქსიმუმ ოთხი, ჯერ Steam Playtest, მერე დემო, თითო თამაში ერთხელ, თამაშის გვერდზე მიდის.
+    const cards = [...home.matchAll(/<a class="tcard[^"]*"[^>]*href="([^"]+)"[^>]*data-test-card="([^"]+)" data-kind="(\w+)"/g)].map((m) => ({ href: m[1], id: m[2], kind: m[3] }));
+    expect(cards.length).toBeGreaterThan(0);
+    expect(cards.length).toBeLessThanOrEqual(4);
+    expect(new Set(cards.map((c) => c.id)).size).toBe(cards.length);
+    expect(cards.map((c) => c.kind)).toEqual([...cards.map((c) => c.kind)].sort((a, b) => (a === 'demo') - (b === 'demo')));
+    for (const c of cards) expect(c.href).toBe(`${BASE}games/${c.id}/`);
+    expect(home).toMatch(/<article class="ggi-test[^"]*"[^>]*data-ggi-test[^>]*hidden/);
 
     const totals = [...home.matchAll(/data-store-rating[^>]*>(?:<i[^>]*><\/i>)?Steam: \d+% დადებითი · ([\d ]+) რევიუ/g)].map((m) => Number(m[1].replace(/ /g, '')));
     expect(totals).toHaveLength(4);
     expect(totals).toEqual([...totals].sort((a, b) => b - a));
-    expect(home).toMatch(/<section class="join[^"]*"[^>]*data-home-join/);
-    expect(home).not.toContain('class="news-meta');
+    expect(home).toMatch(new RegExp(`data-home-pub[\\s\\S]*href="${BASE}publishers/join/"`));
+    expect(home).toMatch(new RegExp(`data-home-points[\\s\\S]*href="${BASE}rewards/"`));
   });
 
   it('თამაშის ბარათი: სტატუსი, ფასი და პლატფორმები ბარათზეა', () => {

@@ -1,19 +1,18 @@
 ---
-// მთავარი გვერდი: ბანერი (სლაიდერი) ციფრებით, ქართული თამაშის ზოლი, ბოლო ამბები და მიზანი, პოპულარული თამაშები, ქულები.
+// მთავარი გვერდი (დიზაინი „HomeNew“, 2026-12-18): ბანერი ციფრებით და ორი გზით (გეიმერი ტესტავს, დეველოპერი გამომცემელს ეძებს),
+// ბოლო სიახლეების ზოლი, „გატესტე ახლა“, პოპულარული ქართული თამაშები, გამომცემლების ბლოკი და ქულები.
+// ძველი ვერსია სლაიდერით, მიზნის ბარათით და სარეკლამო ადგილებით: src/views/legacy/HomeSlider.astro (იქვეა, როგორ დავაბრუნოთ).
 // ორივე ენისთვის ერთი ფაილი: src/pages/index.astro (ka) და src/pages/en/index.astro (en) მხოლოდ ენას გადასცემს.
 // შიგთავსი, რომელსაც თარგმანი არ აქვს (სტუდიის სახელი, უთარგმნელი სიახლე), ორიგინალის ენაზე ჩანს: data-content + lang.
 import Base from '../layouts/Base.astro';
-import AdSlot from '../components/AdSlot.astro';
 import GameCard from '../components/GameCard.astro';
-import GoalCard from '../components/GoalCard.astro';
 import { publishedNews, allGames, allStudios } from '../lib/content.js';
-import { allJobs } from '../lib/jobs.js';
-import { activeGoals } from '../lib/finance.js';
 import { tbilisiDay } from '../lib/donation.js';
-import { statsOf } from '../lib/stats.js';
+import { statsOf, demoGames, steamPlaytestGames } from '../lib/stats.js';
+import { genreLabel } from '../lib/genres.js';
 import { POINTS } from '../lib/levels.js';
-import { topicOf, topicLabel, whenLabel, HOME_NEWS, HOME_GAMES } from '../lib/news-view.js';
-import { url } from '../lib/url.js';
+import { topicOf, whenLabel, HOME_GAMES } from '../lib/news-view.js';
+import { url, asset } from '../lib/url.js';
 import { locale, linkTo, dayParts, localized } from '../i18n/index.js';
 
 const { lang = 'ka' } = Astro.props;
@@ -25,103 +24,126 @@ const to = (p) => { const l = linkTo(lang, p); return { href: url(l.href), hrefl
 const allNews = await publishedNews();
 const games = await allGames();
 const studios = await allStudios();
-const studioIds = new Set(studios.map((s) => s.id));
-const news = allNews.slice(0, HOME_NEWS);
+// სიახლეების ზოლი: ფართო ეკრანზე ორი, ვიწროზე სამი (მესამე CSS-ით ჩანს).
+const news = allNews.slice(0, 3);
 // ყველაზე მეტი რევიუ Steam-ზე; ტოლობისას სახელით.
 const steamTotal = (g) => { const s = statsOf(g.id); return s?.store === 'steam' ? s.total || 0 : 0; };
 const top = games.filter((g) => steamTotal(g) > 0).sort((a, b) => steamTotal(b) - steamTotal(a) || a.data.name.localeCompare(b.data.name)).slice(0, HOME_GAMES);
-const goal = activeGoals[0];
 const today = tbilisiDay();
+
+// „გატესტე ახლა“: Steam Playtest-ები და დემოები აწყობისას (Steam-ს ყოველდღე ვეკითხებით, scripts/fetch-stats.mjs),
+// GGI-ს საკუთარი ტესტი კი ბაზიდან ბრაუზერში (playtest_list). სულ ოთხი სვეტია: GGI-ს ტესტი ორს იკავებს.
+const steamTests = steamPlaytestGames(games);
+const demos = demoGames(games);
+const seen = new Set();
+const testCards = [
+  ...steamTests.map(({ game, mode }) => ({ game, kind: 'steam', mode })),
+  ...demos.map(({ game }) => ({ game, kind: 'demo' })),
+].filter((c) => !seen.has(c.game.id) && seen.add(c.game.id)).slice(0, 4);
+// GGI-ს ტესტის ბარათისთვის: თამაშის სახელი, დეველოპერი, ჟანრი და სურათი კატალოგიდან.
+const gameInfo = Object.fromEntries(games.map((g) => [g.id, { name: g.data.name, developer: g.data.developer, genre: genreLabel(g.data.genre, lang), image: asset(g.data.image) }]));
+
 const stats = [
-  { n: games.length, key: 'games', path: '/games/' },
-  { n: studios.length, key: 'studios', path: '/studios/' },
-  { n: allNews.length, key: 'news', path: '/news/' },
-  { n: allJobs.filter((j) => studioIds.has(j.studio)).length, key: 'jobs', path: '/jobs/' },
-].map((s) => ({ ...s, label: t(`home.stat.${s.key}`, { n: s.n }), ...to(s.path) }));
+  { n: games.length, key: 'games', ...to('/games/') },
+  { n: studios.length, key: 'studios', ...to('/studios/') },
+  { n: steamTests.length, key: 'tests', href: '#tests' },
+  { n: demos.length, key: 'demos', ...to('/playtests/#demos') },
+].map((s) => ({ ...s, label: t(`home.stat.${s.key}`, { n: s.n }) }));
 // ბრაუზერის სკრიპტების ტექსტი (Base ამატებს გვერდის data-i18n ბლოკში).
-const i18n = ['when.', 'slider.', 'slide.', 'post.kind.', 'post.any'];
-const arrow = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>';
+const i18n = ['when.', 'home.test.', 'home.stat.tests'];
+const arrow = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>';
+const check = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const steps = [1, 2, 3].map((n) => ({ n, title: t(`home.pub.s${n}`), sub: t(`home.pub.s${n}sub`) }));
 ---
 <Base lang={lang} i18n={i18n}>
-  {/* ზედა ბანერი სლაიდერია: პირველი სლაიდი მუდმივია და აქვე დევს; დანარჩენს ადმინი ირჩევს გუნდის გვერდზე
-      (სიახლე, თამაში, ივენთი ან პოსტი) და სკრიპტი ამატებს ბაზიდან. თუ არაფერია არჩეული, ისრები არ ჩანს. */}
-  <section class="hero" data-slider data-catalog-url={url('/news/slides.json')} data-news-url={to('/news/').href} data-games-url={to('/games/').href}
-    data-event-url={to('/events/view/').href} data-post-url={to('/posts/view/').href}>
+  {/* ბანერი. ძველი ბანერი სლაიდერი იყო (გუნდის გვერდიდან არჩეული სლაიდებით); ახლა ერთი მუდმივი ბანერია, სლაიდერის გარეშე. */}
+  <section class="hero" data-home-hero>
     <div class="hero-bg" aria-hidden="true"><span class="dots"></span><span class="ridge"></span><span class="stripes"><i></i><i></i><i></i></span></div>
-    <div class="slides" data-slides>
-    <div class="slide is-on" data-slide="home">
-      <div class="hero-in">
-        <div class="hero-text">
-          <p class="hero-kicker">Georgian Game Industry</p>
-          <h1>Built in <em>Georgia</em>.<br />Played everywhere.</h1>
-          <p class="hero-ka">{t('home.sub')}</p>
-          <p class="lead">{t('home.lead')}</p>
-          <div class="hero-cta">
-            <a class="btn gb gbp" {...to('/login/')}>{t('home.join')}</a>
-            <a class="btn ghost gb" {...to('/games/')}>{t('home.georgianGames')}</a>
-          </div>
-        </div>
-        <div class="hero-visual hero-stats" data-home-stats>
+    <div class="hero-in">
+      <div class="hero-text">
+        <p class="hero-kicker">Georgian Game Industry</p>
+        <h1>Built in <em>Georgia</em>.<br />Played everywhere.</h1>
+        <p class="hero-ka">{t('home.pitch')}</p>
+        <div class="hero-stats" data-home-stats>
           {stats.map((s) => (
-            <a class="stat gx" href={s.href} hreflang={s.hreflang} title={s.title}><b class="gn">{s.n}</b><span>{s.label}<Fragment set:html={arrow} /></span></a>
+            <a class="stat" href={s.href} hreflang={s.hreflang} title={s.title} data-stat={s.key}><b class="gn">{s.n}</b><span>{s.label}</span></a>
           ))}
         </div>
       </div>
+      <div class="paths">
+        <div class="path gamer gx">
+          <span class="path-kicker">{t('home.forGamers')}</span>
+          <strong>{t('home.gamerTitle')}</strong>
+          <span class="path-text">{t('home.gamerText', { n: POINTS.test })}</span>
+          <a class="path-btn gb gbp" href="#tests" data-home-gamer>{t('home.gamerTitle')}<Fragment set:html={arrow} /></a>
+        </div>
+        <div class="path dev gx">
+          <span class="path-kicker">{t('home.forDevs')}</span>
+          <strong>{t('home.devTitle')}</strong>
+          <span class="path-text">{t('home.devText')}</span>
+          <a class="path-btn ghost gb" {...to('/dev/pitch/')} data-home-dev>{t('home.devTitle')}<Fragment set:html={arrow} /></a>
+        </div>
+      </div>
     </div>
-    </div>
-    <div class="wrap slider-nav" data-slider-nav hidden></div>
   </section>
 
-  <div class="promo"><AdSlot position="top" shape="row" seed={0} lang={lang} /></div>
-
-  <div class="cols">
-    <div class="main-col">
-      <div class="shead">
-        <h2 class="gh">{t('home.news')}</h2>
-        <span class="shead-links"><a {...to('/calendar/')}>{t('home.calendar')}</a><a {...to('/news/')}>{t('home.allNews')}</a></span>
-      </div>
-      <div class="hnews" data-home-news data-today={today}>
+  {/* ბოლო სიახლეები ერთ ზოლად. ძველ ვერსიაში აქ ხუთი ამბავი იყო შეჯამებით, გვერდით მიზნის ბარათი და რეკლამა. */}
+  <section class="ticker" aria-label={t('home.news')}>
+    <div class="ticker-in">
+      <span class="ticker-label">{t('home.news')}</span>
+      <div class="ticker-list" data-home-news data-today={today}>
         {news.map((post) => {
           const d = post.data;
           const topic = topicOf(d.topic);
           const when = dayParts(d.date, lang);
-          const page = to(`/news/${post.id}/`);
-          // სიახლის სათაური და შეჯამება ამ ენაზე (titleEn, summaryEn); რაც აკლია, ქართულად ჩანს lang="ka"-თი.
+          // სიახლის სათაური ამ ენაზე (titleEn); თუ არ აქვს, ქართულად ჩანს lang="ka"-თი.
           const title = localized(d, 'title', lang);
-          const summary = localized(d, 'summary', lang);
-          const mark = (v, orig) => (lang === 'ka' ? { 'data-content': '' } : v === orig ? { 'data-content': '', lang: 'ka' } : {});
+          const mark = lang === 'ka' ? { 'data-content': '' } : title === d.title ? { 'data-content': '', lang: 'ka' } : {};
           return (
-            <a class="hrow" {...page} style={`--c: ${topic.color}; --ink: ${topic.ink}`}>
-              <span class="hmeta">
-                <span class="dot" aria-hidden="true"></span>
-                <b>{topicLabel(d.topic, loc)}</b>
-                <span>
-                  {d.ai && d.sourceName && <span data-content>· {d.sourceName} </span>}·{' '}
-                  <time datetime={d.date.toISOString()} data-when data-key={when.key} data-day={when.day} data-time={when.time}>{whenLabel(when, today, loc)}</time>
-                  {d.ai && ` · ${t('news.ai')}`}
-                </span>
-              </span>
-              <span class="ttl" {...mark(title, d.title)}>{title}</span>
-              {summary && <span class="sum" {...mark(summary, d.summary)}>{summary}</span>}
+            <a class="tick" {...to(`/news/${post.id}/`)} style={`--c: ${topic.color}`}>
+              <span class="dot" aria-hidden="true"></span>
+              <span class="ttl" {...mark}>{title}</span>
+              <time datetime={d.date.toISOString()} data-when data-key={when.key} data-day={when.day} data-time={when.time}>{whenLabel(when, today, loc)}</time>
             </a>
           );
         })}
         {!news.length && <p class="empty">{t('home.noNews')}</p>}
       </div>
+      <a class="ticker-all" {...to('/news/')}>{t('home.allNews')}</a>
     </div>
-    <aside class="side-col">
-      {goal && (
-        <div class="shead">
-          <h2 class="gh">{t('home.goal')}</h2>
-          <a {...to('/finances/')}>{t('home.finances')}</a>
-        </div>
-      )}
-      <div class="side-stack">
-        {goal && <GoalCard goal={goal} lang={lang} />}
-        <AdSlot position="side" shape="card" seed={2} lang={lang} />
-      </div>
-    </aside>
+  </section>
+
+  {/* გატესტე ახლა. */}
+  <div class="shead" id="tests">
+    <div>
+      <h2 class="gh">{t('home.testsH')}</h2>
+      <p>{t('home.testsSub')}</p>
+    </div>
+    <a {...to('/playtests/')}>{t('home.allTests')}</a>
   </div>
+  <div class="tests" data-home-tests data-games={JSON.stringify(gameInfo)} data-games-url={to('/games/').href}>
+    <article class="ggi-test gx" data-ggi-test hidden></article>
+    {testCards.map((c) => {
+      const g = c.game.data;
+      const foot = c.kind === 'demo' ? t('home.test.demoFoot') : t(c.mode === 'open' ? 'home.test.steamOpen' : 'home.test.steamRequest');
+      return (
+        <a class="tcard gx" {...to(`/games/${c.game.id}/`)} data-test-card={c.game.id} data-kind={c.kind}>
+          <span class="shot">
+            <img src={asset(g.image)} referrerpolicy="no-referrer" alt="" loading="lazy" width="480" height="270" onerror="this.remove()" />
+            <span class:list={['badge', c.kind]}>{t(c.kind === 'demo' ? 'home.test.demo' : 'home.test.steam')}</span>
+          </span>
+          <span class="tbody">
+            <strong class="ttl" data-content>{g.name}</strong>
+            <span class="meta"><span data-content>{g.developer}</span> · {genreLabel(g.genre, lang)}</span>
+          </span>
+          <span class="tfoot">{foot}<Fragment set:html={arrow} /></span>
+        </a>
+      );
+    })}
+  </div>
+  {(steamTests.length > 0 || demos.length > 0) && (
+    <p class="tests-more">{t('home.testsMore', { steam: steamTests.length, demos: demos.length })}</p>
+  )}
 
   {top.length > 0 && (
     <>
@@ -130,7 +152,7 @@ const arrow = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24
           <h2 class="gh">{t('home.georgianGames')}</h2>
           <p>{t('home.gamesSub')}</p>
         </div>
-        <a {...to('/games/')}>{t('home.catalog')}</a>
+        <a {...to('/games/')}>{t('home.catalogN', { n: games.length })}</a>
       </div>
       <div class="hgames" data-home-games>
         {top.map((game) => <GameCard game={game} compact lang={lang} />)}
@@ -138,186 +160,231 @@ const arrow = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24
     </>
   )}
 
-  <div class="shead wide">
-    <h2 class="gh">{t('home.points')}</h2>
-    <a {...to('/how-we-work/')}>{t('home.rules')}</a>
-  </div>
-  <div class="steps">
-    <div class="step gx"><strong class="gn">+{POINTS.review}</strong><span>{t('home.step.review')}</span></div>
-    <div class="step gx"><strong class="gn">+{POINTS.helpful}</strong><span>{t('home.step.helpful')}</span></div>
-    <div class="step gx"><strong class="gn">{t('home.step.badge')}</strong><span>{t('home.step.badgeText')}</span></div>
-  </div>
-
-  <section class="join gx" data-home-join>
-    <div>
-      <h2 class="gh">{t('home.joinTitle')}</h2>
-      <p>{t('home.joinText')}</p>
+  {/* დეველოპერი ეძებს გამომცემელს; ქვედა ზოლი გამომცემლისთვისაა (ქართულ გვერდზეც ინგლისურად: გამომცემლების უმეტესობა უცხოელია). */}
+  <section class="pub gx" data-home-pub>
+    <div class="pub-in">
+      <div class="pub-text">
+        <p class="pub-kicker">{t('home.pub.kicker')}</p>
+        <h2 class="gh">{t('home.pub.title')}</h2>
+        <p class="pub-lead">{t('home.pub.text')}</p>
+        <div class="pub-cta">
+          <a class="path-btn gb gbp" {...to('/dev/pitch/')}>{t('home.pub.go')}<Fragment set:html={arrow} /></a>
+          <a class="path-btn ghost gb" {...to('/publishers/')}>{t('home.pub.list')}</a>
+        </div>
+        <p class="pub-free"><Fragment set:html={check} /><span>{t('home.pub.free')}</span></p>
+      </div>
+      <ol class="pub-steps">
+        {steps.map((s) => <li><span class="num" aria-hidden="true">{s.n}</span><span><b>{s.title}</b><span>{s.sub}</span></span></li>)}
+      </ol>
     </div>
-    <a class="join-btn gb gbp" {...to('/login/')}>{t('home.join')}<Fragment set:html={arrow} /></a>
+    <div class="pub-join" lang="en">
+      <span><b>Publisher?</b> Tell us what you look for and matching games from Georgia come to you.</span>
+      <a {...to('/publishers/join/')}>Join as a publisher<Fragment set:html={arrow} /></a>
+    </div>
+  </section>
+
+  <section class="points gx" aria-label={t('home.pointsH')} data-home-points>
+    <span class="points-label">{t('home.pointsH')}</span>
+    <span class="pt"><b class="gn">+{POINTS.test}</b><span>{t('home.pt.test')}</span></span>
+    <span class="pt"><b class="gn">+{POINTS.review}</b><span>{t('home.pt.review')}</span></span>
+    <span class="pt"><b class="gn">+{POINTS.helpful}</b><span>{t('home.pt.helpful')}</span></span>
+    <a class="points-more" {...to('/rewards/')}>{t('home.rewards')}</a>
   </section>
 </Base>
 
-{/* ბანერის სტილი გლობალურია (ყველა წესი .hero-ს ქვეშაა): დამატებით სლაიდებს სკრიპტი აწყობს (src/lib/slider.js). */}
-<style is:global>
-  .hero { position: relative; margin-inline: calc(50% - 50vw + var(--sbw, 0px) / 2); overflow: hidden; border-bottom: 1px solid #22252e; }
-  .hero .hero-bg { position: absolute; inset: 0; pointer-events: none; }
-  .hero .dots { position: absolute; inset: 0; background-image: radial-gradient(#262a35 1px, transparent 1px); background-size: 22px 22px; opacity: .55; }
-  .hero .ridge { position: absolute; left: 0; right: 0; bottom: 0; height: 190px; background: var(--panel);
-    clip-path: polygon(0% 90.9%, 7.5% 77.3%, 12.5% 84.1%, 20% 54.5%, 25% 68.2%, 31.7% 31.8%, 35.8% 50%, 41.7% 18.2%, 46.7% 43.2%, 51.7% 27.3%, 58.3% 59.1%, 64.2% 45.5%, 70.8% 72.7%, 77.5% 56.8%, 84.2% 79.5%, 91.7% 68.2%, 100% 86.4%, 100% 100%, 0 100%); }
-  .hero .stripes { position: absolute; top: -30px; right: 5%; display: flex; gap: 12px; transform: skewX(-20deg); }
-  .hero .stripes i { width: 14px; height: 150px; background: var(--red); }
-  .hero .stripes i:nth-child(2) { height: 115px; }
-  .hero .stripes i:nth-child(3) { height: 80px; }
-  /* ყველა სლაიდს ერთი ბადე აქვს: სლაიდები ერთ უჯრაში დევს ერთმანეთზე და subgrid-ით იზიარებენ სვეტებსა და სტრიქონებს
-     (წარწერა, სათაური, ქვესათაური, ტექსტი, ღილაკები, ვიწრო ეკრანზე ხილული ბლოკიც). ამიტომ ყოველი ნაწილი ყველა სლაიდზე
-     ერთ ადგილასაა, ბანერის სიმაღლე ერთია და გადართვისას არაფერი ხტება. დამატებით სლაიდებზე ტექსტი იჭრება (line-clamp),
-     რომ პირველ სლაიდზე მაღალი არ გახდეს. */
-  .hero { --vis-w: 340px; --vis-h: 232px; }
-  .hero .slides { position: relative; width: min(1180px, 100% - 48px); margin-inline: auto; padding-block: 64px; display: grid;
-    grid-template-columns: minmax(0, 1fr) var(--vis-w); grid-template-rows: repeat(6, auto); column-gap: 56px; }
-  .hero.has-nav .slides { padding-bottom: 28px; }
-  .hero .slide, .hero .hero-in { grid-column: 1 / -1; grid-row: 1 / -1; min-width: 0; display: grid; grid-template-columns: subgrid; grid-template-rows: subgrid; }
-  .hero .slide { opacity: 0; visibility: hidden; transition: opacity .45s ease, visibility 0s linear .45s; }
-  .hero .slide.is-on { opacity: 1; visibility: visible; transition: opacity .45s ease; }
-  .hero .hero-text { grid-column: 1; grid-row: 1 / 6; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: subgrid; }
-  .hero .hero-text > :nth-child(1) { grid-row: 1; }
-  .hero .hero-text > :nth-child(2) { grid-row: 2; }
-  .hero .hero-text > :nth-child(3) { grid-row: 3; }
-  .hero .hero-text > :nth-child(4) { grid-row: 4; }
-  .hero .hero-text > :nth-child(5) { grid-row: 5; }
-  .hero .hero-visual { grid-column: 2; grid-row: 1 / 6; align-self: center; min-width: 0; height: var(--vis-h); }
-  .hero .hero-kicker { margin: 0; font: 700 12px/16px var(--mono); letter-spacing: 2px; text-transform: uppercase; color: var(--hot);
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .hero .hero-kicker::before { content: '/// '; }
-  .hero .hero-kicker b { font-weight: 700; }
-  .hero h1 { margin: 14px 0 0; font: 700 64px/1.04 var(--display); letter-spacing: -2px; color: var(--white); }
-  .hero h1 em { font-style: normal; color: var(--hot); }
-  .hero .hero-ka, .hero .slide-sub { margin: 14px 0 0; font-size: 22px; font-weight: 600; line-height: 1.4; color: var(--text); }
-  /* დამატებითი სლაიდის სათაური პირველის ზომისაა და მაქსიმუმ ორ ხაზზე ეტევა (მოკლე სათაური ქვედა ხაზზე დგება, ქვესათაურთან ახლოს);
-     ქვესათაური ერთ ხაზზე, ტექსტი სამზე. */
-  .hero .slide-title { margin: 14px 0 0; font: 700 64px/1.04 var(--display); letter-spacing: -1.5px; color: var(--white); text-wrap: balance; overflow-wrap: anywhere;
-    display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; align-self: end; }
-  .hero .slide-sub, .hero .slide .lead { display: -webkit-box; -webkit-line-clamp: 1; line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
-  .hero .slide .lead { -webkit-line-clamp: 3; line-clamp: 3; }
-  .hero .lead { margin: 12px 0 0; max-width: 560px; font-size: 17px; line-height: 1.6; color: var(--soft); }
-  .hero .hero-cta { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 10px; margin-top: 24px; }
-  .hero .hero-cta .btn { min-height: 52px; padding: 0 22px; border-radius: 10px; font-size: 15px; font-weight: 700; }
-  .hero .hero-cta .btn.ghost { background: var(--bg); border: 1px solid var(--line2); color: var(--white); }
-  .hero .hero-cta .btn.ghost:hover { background: var(--panel2); }
-  .hero .hero-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 12px; }
-  .hero .stat { display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 18px 20px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; color: var(--text); transition: transform .15s, border-color .15s; }
-  .hero .stat:hover { text-decoration: none; transform: translateY(-2px); border-color: var(--line2); }
-  .hero .stat b { font: 700 44px/1 var(--mono); letter-spacing: -2px; color: var(--white); }
-  .hero .stat span { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; font-weight: 600; color: var(--soft); }
-  /* სლაიდის სურათი იმავე ადგილას და იმავე ზომისაა, სადაც პირველ სლაიდზე ციფრებია. სურათის გარეშე სლაიდზე იქ ზოლიანი ფილაა. */
-  .hero .shot { overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: repeating-linear-gradient(135deg, #171920 0 14px, #1b1e26 14px 28px); }
-  .hero .shot img { display: block; width: 100%; height: 100%; object-fit: cover; }
-  .hero .shot.is-blank { display: flex; align-items: center; justify-content: center; padding: 20px; box-sizing: border-box; }
-  .hero .shot.is-blank span { font: 700 14px var(--mono); letter-spacing: 3px; text-transform: uppercase; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .hero .shot.is-blank span::before { content: '/// '; color: var(--hot); }
-  /* ვიწრო ეკრანზე ერთი სვეტია: ხილული ბლოკი ღილაკების ქვემოთ, მთელ სიგანეზე. */
-  @media (max-width: 923px) {
-    .hero .slides { grid-template-columns: minmax(0, 1fr); }
-    .hero .hero-visual { grid-column: 1; grid-row: 6; align-self: start; margin-top: 40px; }
-  }
-  /* ისრები, ზოლები და მთვლელი სლაიდის ქვემოთ. */
-  .hero .slider-nav { position: relative; display: flex; align-items: center; gap: 6px; padding-bottom: 32px; }
-  .hero .slider-nav[hidden] { display: none; }
-  .hero .arrow { flex: none; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; background: var(--panel); border: 1px solid #2c303a; border-radius: 10px; color: var(--white); font-size: 1.05rem; cursor: pointer; }
-  .hero .arrow:hover, .hero .arrow:focus-visible { border-color: var(--line2); background: var(--panel2); }
-  .hero .arrow.pause { margin-left: 6px; font-size: .7rem; letter-spacing: .05em; }
-  .hero .bars { display: flex; align-items: center; min-width: 0; margin-left: 6px; }
-  .hero .bar { flex: 0 1 32px; min-width: 16px; height: 44px; padding: 0; display: inline-flex; align-items: center; justify-content: center; background: none; border: 0; cursor: pointer; }
-  .hero .bar::before { content: ''; width: 8px; height: 6px; border-radius: 3px; background: #4a4f5b; transition: width .2s, background .2s; }
-  .hero .bar.on::before { width: 24px; background: var(--white); }
-  .hero .bar:hover::before, .hero .bar:focus-visible::before { background: var(--hot); }
-  .hero .count { flex: none; margin-left: 6px; font: 12px var(--mono); color: var(--muted); white-space: nowrap; }
-  @media (prefers-reduced-motion: reduce) { .hero .slide, .hero .slide.is-on, .hero .stat, .hero .bar::before { transition: none; } .hero .stat:hover { transform: none; } }
-  @media (max-width: 640px) {
-    .hero .ridge { height: 110px; }
-    .hero .stripes { right: -10px; }
-    .hero .stripes i { height: 56px; }
-    .hero .stripes i:nth-child(2) { height: 40px; }
-    .hero .stripes i:nth-child(3) { height: 26px; }
-    .hero { --vis-h: 190px; }
-    .hero .slides { padding-block: 32px; }
-    .hero.has-nav .slides { padding-bottom: 20px; }
-    .hero .hero-visual { margin-top: 28px; }
-    .hero h1 { font-size: 34px; letter-spacing: -1px; }
-    .hero .hero-ka, .hero .slide-sub { font-size: 17px; }
-    .hero .slide-title { font-size: 34px; letter-spacing: -.8px; }
-    .hero .slide-sub { -webkit-line-clamp: 2; line-clamp: 2; }
-    .hero .slide .lead { -webkit-line-clamp: 4; line-clamp: 4; }
-    .hero .lead { font-size: 15px; }
-    .hero .hero-stats { gap: 10px; }
-    .hero .stat { padding: 14px; }
-    .hero .stat b { font-size: 32px; }
-    .hero .slider-nav { padding-bottom: 20px; }
-  }
-</style>
-
 <style>
-  .promo { margin-top: 32px; }
-  .cols { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 40px 48px; margin-top: 56px; }
-  .main-col { flex: 999 1 560px; min-width: 0; }
-  .side-col { flex: 1 1 320px; min-width: 0; }
-  .shead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
+  /* ბანერი: ფონი (წერტილები, მთის ზოლი, სამი წითელი ხაზი) ძველი ბანერისაა. */
+  .hero { position: relative; margin-inline: calc(50% - 50vw + var(--sbw, 0px) / 2); overflow: hidden; }
+  .hero-bg { position: absolute; inset: 0; pointer-events: none; }
+  .dots { position: absolute; inset: 0; background-image: radial-gradient(#262a35 1px, transparent 1px); background-size: 22px 22px; opacity: .55; }
+  .ridge { position: absolute; left: 0; right: 0; bottom: 0; height: 190px; background: var(--panel);
+    clip-path: polygon(0% 90.9%, 7.5% 77.3%, 12.5% 84.1%, 20% 54.5%, 25% 68.2%, 31.7% 31.8%, 35.8% 50%, 41.7% 18.2%, 46.7% 43.2%, 51.7% 27.3%, 58.3% 59.1%, 64.2% 45.5%, 70.8% 72.7%, 77.5% 56.8%, 84.2% 79.5%, 91.7% 68.2%, 100% 86.4%, 100% 100%, 0 100%); }
+  .stripes { position: absolute; top: -30px; right: 5%; display: flex; gap: 12px; transform: skewX(-20deg); }
+  .stripes i { width: 14px; height: 70px; background: var(--red); }
+  .stripes i:nth-child(2) { height: 52px; }
+  .stripes i:nth-child(3) { height: 36px; }
+  .hero-in { position: relative; width: min(1180px, 100% - 48px); margin-inline: auto; padding: 56px 0 44px; display: flex; flex-wrap: wrap; align-items: center; gap: 40px 56px; }
+  .hero-text { flex: 999 1 480px; min-width: 0; }
+  .hero-kicker { margin: 0; font: 700 12px/16px var(--mono); letter-spacing: 2px; text-transform: uppercase; color: var(--hot); }
+  .hero-kicker::before { content: '/// '; }
+  h1 { margin: 14px 0 0; font: 700 58px/1.04 var(--display); letter-spacing: -2px; color: var(--white); }
+  h1 em { font-style: normal; color: var(--hot); }
+  .hero-ka { margin: 14px 0 0; max-width: 560px; font-size: 21px; font-weight: 600; line-height: 1.4; color: var(--text); }
+  .hero-stats { display: flex; flex-wrap: wrap; gap: 8px 28px; margin-top: 26px; }
+  .stat { display: inline-flex; align-items: baseline; gap: 8px; min-height: 44px; color: var(--soft); }
+  .stat:hover { text-decoration: none; }
+  .stat b { font: 700 26px/1 var(--mono); letter-spacing: -1px; color: var(--white); }
+  .stat span { font-size: 14px; font-weight: 600; transition: color .15s; }
+  .stat:hover span { color: var(--hot); }
+
+  .paths { flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+  .path { box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; padding: 20px 22px; border-radius: 16px; }
+  .path.gamer { background: #1e1013; border: 1px solid #43191f; }
+  .path.dev { background: #0f1828; border: 1px solid #1e3357; }
+  .path-kicker { font: 700 11px var(--mono); letter-spacing: 1.5px; color: #ff8a90; }
+  .dev .path-kicker { color: #8ab8ff; }
+  .path strong { font: 700 24px/1.2 var(--display); color: var(--white); }
+  .path-text { font-size: 14px; line-height: 1.55; color: var(--soft); }
+  .path-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 22px; border-radius: 10px;
+    font-size: 15px; font-weight: 700; background: var(--red); color: var(--white); align-self: flex-start; }
+  .path .path-btn { margin-top: 6px; }
+  .path-btn:hover { text-decoration: none; filter: brightness(1.1); }
+  .path-btn.ghost { background: var(--bg); border: 1px solid var(--line2); }
+  .dev .path-btn.ghost { border-color: #1e3357; }
+  .path-btn.ghost:hover { filter: none; background: var(--panel2); }
+
+  /* სიახლეების ზოლი მთელ სიგანეზე. */
+  .ticker { margin-inline: calc(50% - 50vw + var(--sbw, 0px) / 2); background: #101116; border-block: 1px solid #22252e; }
+  .ticker-in { width: min(1180px, 100% - 48px); margin-inline: auto; display: flex; align-items: center; gap: 20px; }
+  .ticker-label { flex: none; font: 700 11px var(--mono); letter-spacing: 1.5px; color: var(--hot); }
+  .ticker-list { flex: 1 1 auto; min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; }
+  .tick { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 44px; color: var(--text); }
+  .tick:nth-child(3) { display: none; }
+  .tick:hover { text-decoration: none; }
+  .dot { flex: none; width: 8px; height: 8px; border-radius: 2px; background: var(--c); }
+  .tick .ttl { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 14px; font-weight: 600; transition: color .15s; }
+  .tick:hover .ttl { color: var(--hot); }
+  .tick time { flex: none; font: 11px var(--mono); color: var(--muted); }
+  .ticker-all { flex: none; display: inline-flex; align-items: center; min-height: 44px; font-size: 13px; font-weight: 700; color: var(--hot); }
+  .empty { margin: 0; color: var(--muted); }
+
+  .shead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; margin-top: 48px; scroll-margin-top: 90px; }
   .shead.wide { margin-top: 64px; }
   .shead > div { min-width: 0; }
   .shead h2 { margin: 0; font: 700 26px/1.2 var(--display); letter-spacing: -.4px; color: var(--white); }
   .shead p { margin: 2px 0 0; font-size: 14px; color: var(--muted); }
-  .shead-links { display: inline-flex; flex-wrap: wrap; gap: 0 18px; }
-  .shead a { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; font-weight: 600; color: var(--hot); }
+  .shead > a { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; font-weight: 600; color: var(--hot); }
 
-  .hnews { margin-top: 6px; }
-  .hrow { display: flex; flex-direction: column; gap: 6px; padding: 16px 0; border-bottom: 1px solid #22252e; color: var(--text); }
-  .hrow:hover { text-decoration: none; }
-  .hmeta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 12px; line-height: 1.4; color: var(--muted); }
-  .hmeta b { font-weight: 700; color: var(--ink); }
-  .dot { flex: none; width: 8px; height: 8px; border-radius: 2px; background: var(--c); }
-  .ttl { font-size: 19px; font-weight: 700; line-height: 1.35; color: var(--white); overflow-wrap: anywhere; transition: color .15s; }
-  .hrow:hover .ttl { color: var(--hot); }
-  .sum { font-size: 15px; line-height: 1.55; color: var(--soft); }
-  .empty { color: var(--muted); }
-
-  .side-stack { margin-top: 10px; display: flex; flex-direction: column; gap: 16px; }
+  /* ტესტები: ოთხი სვეტი; GGI-ს ტესტი ორს იკავებს. */
+  .tests { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 14px; }
+  .tcard { display: flex; flex-direction: column; overflow: hidden; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; color: var(--text); transition: transform .15s, border-color .15s; }
+  .tcard[hidden] { display: none; }
+  .tcard:hover { text-decoration: none; transform: translateY(-3px); border-color: var(--line2); }
+  .shot { position: relative; display: block; aspect-ratio: 16 / 9; background: repeating-linear-gradient(135deg, #171920 0 14px, #1b1e26 14px 28px); }
+  .shot img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .badge { position: absolute; left: 10px; top: 10px; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap;
+    border: 1px solid #1e3357; background: #0f1828; color: #8ab8ff; }
+  .badge.demo { border-color: #1b3d2c; background: #0e1c16; color: #6fe3a8; }
+  .tbody { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; }
+  .tbody .ttl { font: 700 17px/1.3 var(--display); color: var(--white); transition: color .15s; }
+  .tcard:hover .ttl { color: var(--hot); }
+  .meta { font-size: 13px; color: var(--muted); }
+  .tfoot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding: 11px 16px; border-top: 1px solid #22252e; font-size: 13px; color: var(--soft); }
+  .tfoot :global(svg) { flex: none; }
+  .ggi-test { grid-column: span 2; box-sizing: border-box; display: flex; align-items: stretch; overflow: hidden; background: #1e1013; border: 1px solid #43191f; border-radius: 16px; }
+  .ggi-test[hidden] { display: none; }
+  .tests-more { margin: 12px 0 0; font-size: 13px; color: var(--muted); }
 
   .hgames { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); gap: 16px; margin-top: 14px; }
-  .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 16px; margin-top: 14px; }
-  .step { box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; padding: 20px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; }
-  .step strong { font: 700 44px/1 var(--mono); letter-spacing: -1px; color: var(--hot); }
-  .step span { font-size: 15px; color: var(--text); }
 
-  .join { margin-top: 48px; box-sizing: border-box; padding: 36px 40px; background: #1e1013; border: 1px solid #43191f; border-radius: 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px 32px; }
-  .join > div { flex: 1 1 380px; min-width: 0; }
-  .join h2 { margin: 0; font: 700 30px/1.2 var(--display); color: var(--white); }
-  .join p { margin: 8px 0 0; font-size: 15px; color: #d9b9bc; }
-  .join-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 0 22px; border-radius: 10px; font-size: 15px; font-weight: 700; background: var(--red); color: var(--white); }
-  .join-btn:hover { text-decoration: none; filter: brightness(1.1); }
+  /* გამომცემლების ბლოკი. */
+  .pub { margin-top: 64px; box-sizing: border-box; background: #0f1828; border: 1px solid #1e3357; border-radius: 20px; }
+  .pub-in { display: flex; flex-wrap: wrap; align-items: center; gap: 32px 56px; padding: 36px 40px; }
+  .pub-text { flex: 999 1 420px; min-width: 0; }
+  .pub-kicker { margin: 0; font: 700 12px var(--mono); letter-spacing: 2px; color: #8ab8ff; }
+  .pub-kicker::before { content: '/// '; }
+  .pub h2 { margin: 10px 0 0; font: 700 36px/1.15 var(--display); letter-spacing: -.6px; color: var(--white); }
+  .pub-lead { margin: 12px 0 0; max-width: 520px; font-size: 16px; line-height: 1.6; color: #c9d6ea; }
+  .pub-cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+  .pub-free { display: flex; gap: 8px; margin: 14px 0 0; font-size: 13px; color: #c9d6ea; }
+  .pub-free :global(svg) { flex: none; margin-top: 2px; color: #6fd99a; }
+  .pub-steps { flex: 1 1 320px; min-width: 0; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 16px; }
+  .pub-steps li { display: flex; gap: 12px; }
+  .num { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: 1px solid #1e3357; background: var(--bg); font: 700 14px var(--mono); color: #8ab8ff; }
+  .pub-steps b { display: block; font-size: 15px; line-height: 1.35; color: var(--white); }
+  .pub-steps li > span:last-child > span { display: block; font-size: 13px; color: #9fb2d0; }
+  .pub-join { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 20px; padding: 14px 40px; border-top: 1px solid #1e3357; font-size: 14px; color: #c9d6ea; }
+  .pub-join b { color: var(--white); }
+  .pub-join a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-weight: 700; color: #8ab8ff; }
 
+  /* ქულები ერთ ზოლად. */
+  .points { margin-top: 32px; box-sizing: border-box; padding: 20px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 14px 40px; }
+  .points-label { font: 700 11px var(--mono); letter-spacing: 1.5px; color: var(--muted); }
+  .pt { display: inline-flex; align-items: baseline; gap: 10px; }
+  .pt b { font: 700 28px/1 var(--mono); letter-spacing: -1px; color: var(--hot); }
+  .pt span { font-size: 14px; color: var(--text); }
+  .points-more { margin-left: auto; display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; font-weight: 700; color: var(--hot); }
+
+  @media (max-width: 1023px) {
+    .tests { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  /* ვიწრო ეკრანი (დიზაინი „HomeNewMobile“): ბარათები სტრიქონებად, სურათი მარცხნივ; სიახლეები ერთმანეთის ქვემოთ. */
   @media (max-width: 640px) {
-    .promo { margin-top: 20px; }
-    .cols { margin-top: 36px; gap: 36px; }
+    .stripes { right: -10px; }
+    .stripes i { height: 56px; }
+    .stripes i:nth-child(2) { height: 40px; }
+    .stripes i:nth-child(3) { height: 26px; }
+    .ridge { height: 110px; }
+    .hero-in { padding: 32px 0 28px; gap: 28px; }
+    h1 { font-size: 34px; letter-spacing: -1px; }
+    .hero-ka { font-size: 17px; }
+    .hero-stats { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 4px 12px; margin-top: 20px; }
+    .stat { flex-direction: column; gap: 0; }
+    .stat b { font-size: 22px; }
+    .stat span { font-size: 12px; }
+    .path { padding: 18px; }
+    .path strong { font-size: 20px; }
+    .path-btn { width: 100%; }
+    .ticker-in { flex-wrap: wrap; gap: 0 12px; padding-block: 6px; }
+    .ticker-label { order: 0; }
+    .ticker-all { order: 1; margin-left: auto; }
+    .ticker-list { order: 2; flex-basis: 100%; grid-template-columns: minmax(0, 1fr); gap: 0; }
+    .tick:nth-child(3) { display: flex; }
+    .tick time { display: none; }
+    .shead { margin-top: 36px; }
     .shead.wide { margin-top: 44px; }
     .shead h2 { font-size: 22px; }
-    .ttl { font-size: 17px; }
-    .sum { font-size: 14px; }
-    .join { padding: 24px 20px; }
-    .join h2 { font-size: 24px; }
-    .join-btn { width: 100%; }
+    .tests { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .ggi-test { grid-column: auto; flex-direction: column; }
+    .tcard { flex-direction: row; align-items: stretch; }
+    .tcard .shot { flex: none; width: 112px; aspect-ratio: auto; min-height: 84px; }
+    .tcard .badge { left: 6px; top: 6px; padding: 1px 6px; font-size: 10px; }
+    .tcard .tbody { flex: 1 1 auto; min-width: 0; padding: 12px 14px; }
+    .tfoot { display: none; }
+    .pub-in { padding: 24px 20px; gap: 24px; }
+    .pub h2 { font-size: 26px; }
+    .pub-cta .path-btn { width: 100%; }
+    .pub-join { padding: 12px 20px; }
+    .points { gap: 12px 24px; }
+    .points-more { margin-left: 0; }
   }
-  @media (prefers-reduced-motion: reduce) { .ttl { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .tcard, .tick .ttl, .tbody .ttl, .stat span { transition: none; } .tcard:hover { transform: none; } }
+</style>
+
+{/* GGI-ს ტესტის ბარათი ბრაუზერში ეწყობა: სტილი გლობალურია, მაგრამ მხოლოდ [data-ggi-test]-ის ქვეშ. */}
+<style is:global>
+  [data-ggi-test] .g-shot { flex: none; width: 46%; min-height: 230px; background: repeating-linear-gradient(135deg, #171920 0 14px, #1b1e26 14px 28px); }
+  [data-ggi-test] .g-shot img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  [data-ggi-test] .g-body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding: 18px 20px; }
+  [data-ggi-test] .g-tag { align-self: flex-start; padding: 2px 9px; border: 1px solid #4a1c21; border-radius: 999px; background: #2a1316; color: #ff8a90; font-size: 12px; font-weight: 700; white-space: nowrap; }
+  [data-ggi-test] .g-title { font: 700 21px/1.25 var(--display); color: var(--white); }
+  [data-ggi-test] .g-title:hover { color: var(--hot); text-decoration: none; }
+  [data-ggi-test] .g-meta { font-size: 13px; color: #d9b9bc; }
+  [data-ggi-test] .g-focus { margin: 0; font-size: 14px; line-height: 1.5; color: var(--text); overflow-wrap: anywhere; }
+  [data-ggi-test] .g-focus b { font-weight: 600; color: #d9b9bc; }
+  [data-ggi-test] .g-act { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: auto; padding-top: 8px; }
+  [data-ggi-test] .g-go { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 22px; border-radius: 10px; font-size: 15px; font-weight: 700; background: var(--red); color: var(--white); }
+  [data-ggi-test] .g-go:hover { text-decoration: none; filter: brightness(1.1); }
+  [data-ggi-test] .g-pts { display: inline-flex; align-items: baseline; gap: 8px; font-size: 13px; color: #d9b9bc; }
+  [data-ggi-test] .g-pts b { font: 700 28px/1 var(--mono); letter-spacing: -1px; color: var(--white); }
+  @media (max-width: 640px) {
+    [data-ggi-test] .g-shot { width: 100%; min-height: 0; aspect-ratio: 16 / 9; }
+    [data-ggi-test] .g-go { width: 100%; }
+  }
 </style>
 
 <script>
-  import { supabase, supabaseUrl } from '../lib/supabase.js';
-  import { slideView, SLIDE_LIMIT } from '../lib/slides.js';
-  import { mountSlider } from '../lib/slider.js';
+  import { supabase } from '../lib/supabase.js';
   import { tbilisiDay } from '../lib/donation.js';
   import { whenLabel } from '../lib/news-view.js';
-  import { pageLocale } from '../i18n/client.js';
+  import { phase } from '../lib/playtests.js';
+  import { POINTS } from '../lib/levels.js';
+  import { h, fmtDate } from '../lib/dom.js';
+  import { pageLocale, hrefLang } from '../i18n/client.js';
+  import { formatDay } from '../i18n/format.js';
 
   const loc = pageLocale();
+  const t = loc.t;
 
   // „გუშინ“ და „დღეს“ ბრაუზერში ითვლება: გვერდი შეიძლება გუშინ იყოს აწყობილი.
   const today = tbilisiDay();
@@ -325,21 +392,47 @@ const arrow = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24
     el.textContent = whenLabel({ key: el.dataset.key, day: el.dataset.day, time: el.dataset.time }, today, loc);
   }
 
-  // დამატებითი სლაიდები ბაზიდან. თუ რამე ვერ ჩაიტვირთა, ბანერი ისეთივე რჩება, როგორიც არის: შეცდომას სტუმარი ვერ ხედავს.
-  const root = document.querySelector('[data-slider]');
+  // GGI-ს საკუთარი ტესტი (ანგარიშით და ქულით) ბაზიდან. თუ ღია ტესტი არ არის ან ბაზა არ პასუხობს, ჩანს მხოლოდ Steam-ის სია.
+  const root = document.querySelector('[data-home-tests]');
   if (root && supabase) {
     try {
-      const { data } = await supabase.rpc('home_slide_list');
-      const rows = Array.isArray(data) ? data.slice(0, SLIDE_LIMIT) : [];
-      let catalog = null;
-      // სიახლისა და თამაშის ტექსტი საიტის ფაილებშია; ცალკე იტვირთება და მხოლოდ მაშინ, როცა ასეთი სლაიდია.
-      if (rows.some((r) => r?.kind === 'news' || r?.kind === 'game')) {
-        const res = await fetch(root.dataset.catalogUrl);
-        if (res.ok) catalog = await res.json();
+      const games = JSON.parse(root.dataset.games || '{}');
+      const { data } = await supabase.rpc('playtest_list');
+      const open = (Array.isArray(data) ? data : []).filter((x) => Object.hasOwn(games, x.game_slug) && phase(x) === 'open');
+      if (open.length) {
+        const x = open[0];
+        const g = games[x.game_slug];
+        const href = `${root.dataset.gamesUrl}${encodeURIComponent(x.game_slug)}/#playtest`;
+        const hl = hrefLang(root.dataset.gamesUrl);
+        const own = (text) => h('span', { 'data-content': '' }, text);
+        const date = (ts) => (loc.lang === 'ka' ? fmtDate(ts) : formatDay(ts, loc.lang));
+        const card = root.querySelector('[data-ggi-test]');
+        card.dataset.ggiTest = x.game_slug;
+        card.replaceChildren(
+          h('span', { class: 'g-shot' }, h('img', { src: g.image, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer', width: '480', height: '270' })),
+          h('div', { class: 'g-body' },
+            h('span', { class: 'g-tag' }, t('home.test.ggi')),
+            h('a', { class: 'g-title', href, hreflang: hl }, own(g.name)),
+            h('span', { class: 'g-meta' }, own(g.developer), ` · ${g.genre}`, x.closes_at ? ` · ${t('home.test.until', { date: date(x.closes_at) })}` : ''),
+            x.focus && h('p', { class: 'g-focus' }, h('b', {}, t('home.test.focus')), ' ', h('span', { 'data-content': '' }, x.focus)),
+            h('div', { class: 'g-act' },
+              h('a', { class: 'g-go gb gbp', href, hreflang: hl }, t('home.test.go')),
+              h('span', { class: 'g-pts' }, h('b', { class: 'gn' }, `+${POINTS.test}`), t('home.test.points')))));
+        card.hidden = false;
+        // ოთხ სვეტში GGI-ს ტესტი ორს იკავებს: Steam-ის ბარათებიდან ორი რჩება; იმავე თამაშის ბარათი მეორედ არ ჩანს.
+        const rest = [...root.querySelectorAll('[data-test-card]')].filter((c) => {
+          if (c.dataset.testCard === x.game_slug) { c.hidden = true; return false; }
+          return true;
+        });
+        rest.slice(2).forEach((c) => { c.hidden = true; });
+        // ციფრი ბანერში: Steam-ის ღია ტესტებს ემატება GGI-ს ღია ტესტები.
+        const stat = document.querySelector('[data-stat="tests"]');
+        if (stat) {
+          const n = Number(stat.querySelector('b').textContent) + open.length;
+          stat.querySelector('b').textContent = String(n);
+          stat.querySelector('span').textContent = t('home.stat.tests', { n });
+        }
       }
-      const d = root.dataset;
-      const urls = { news: d.newsUrl, games: d.gamesUrl, event: d.eventUrl, post: d.postUrl };
-      mountSlider(root, rows.map((r) => slideView(r, { catalog, urls, supabaseUrl, loc })).filter(Boolean), { loc });
-    } catch { /* ბანერი პირველი სლაიდით რჩება */ }
+    } catch { /* ჩანს მხოლოდ Steam-ის სია */ }
   }
 </script>

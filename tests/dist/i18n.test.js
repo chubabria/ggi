@@ -529,7 +529,7 @@ describe('სიახლეები ინგლისურად', () => {
     expect(list).not.toContain(en['news.langNote']);
     const home = html('en/index.html');
     expect(home).not.toMatch(/class="(ttl|sum)"[^>]*lang="ka"/);
-    expect(home.match(/<a class="hrow"/g)?.length).toBeGreaterThan(0);
+    expect(home.match(/<a class="tick"/g)?.length).toBeGreaterThan(0);
   });
 
   it('ინგლისური ტექსტის ფაილები ცალკე გვერდად ან ამბად არ ჩნდება (სია და ციფრები ორჯერ არ ითვლის)', () => {
