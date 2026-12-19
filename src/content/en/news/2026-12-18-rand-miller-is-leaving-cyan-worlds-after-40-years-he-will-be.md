@@ -1,0 +1,5 @@
+Rand Miller, co-creator of the original Myst, is retiring from Cyan Worlds 40 years after the company was founded. His final day will be 1 January 2027. Hannah Gamiel takes over as chief executive officer and Eric A. Anderson becomes chief creative officer; the two will oversee Cyan's current Mystverse project, "Mudfish".
+
+In a farewell interview with Variety, Miller said he is not going away entirely, noting that he has around 5,000 books to sign for a Kickstarter. He described Cyan as a studio that is not rich and that went without profit during lean years, and said the most important thing for him was finding successors who had played the games and been involved with the company for years. Anderson joined Cyan in 2000 as a 3D artist, while Gamiel joined in 2014 as a QA on realMyst's Masterpiece Edition and was team lead on 2016's Obduction; both also spent time at Thekla.
+
+Cyan made layoffs in March 2025 and cancelled a project codenamed Anglerfish. According to Anderson, the studio would not say no to an original project, but its focus is 100% on Myst after Miller's departure.

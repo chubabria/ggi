@@ -1,0 +1,5 @@
+Take-Two has changed tactics against unofficial PC ports of GTA 6, Notebookcheck reports, sending cease-and-desist notices to the developers behind them. The ports are based on a leaked Xbox build of the game. According to a message shared on social media, two developers left one such project after Take-Two contacted them.
+
+Until now the company had relied on DMCA takedown requests sent to a code hosting platform, alleging copyright infringement and illegal use of protected Xbox code. A request on December 1st led to 7,900 repositories disappearing, with further takedowns on December 3rd and December 15th. An estimated 14,000 repositories have vanished since the game's release on November 19th, yet the report says this has not stopped the work.
+
+The new approach targets the developers themselves rather than file hosts. The report says costly lawsuits could follow if they refuse to stop, and a potential court injunction would force a project to shut down. Rockstar has not announced an official Windows port.
