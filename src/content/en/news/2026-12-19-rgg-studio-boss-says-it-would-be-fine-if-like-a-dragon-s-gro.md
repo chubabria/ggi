@@ -1,0 +1,5 @@
+RGG Studio head Masayoshi Yokoyama has said he will not change the Like a Dragon series to cater to its growing number of female fans. He was speaking in November on the Japanese streaming service ABEMA Prime, in remarks spotted by The Nerd Stash and reported by Eurogamer.
+
+Yokoyama said women now account for around 40 percent of the series' players, compared with a split of 99 men to every one woman when the original Yakuza launched in 2005. He suggested the shift began with 2020's Yakuza: Like a Dragon, which introduced turn-based battles and the protagonist Ichiban Kasuga. Asked whether the studio would now cater more to women, he said, in a translation commissioned by Kotaku, that he pays it no mind and that it would be fine if they all disappeared as long as men took their place; his real concern is sales declining in general. He also said women make up around 90 percent of attendees at fan events. Eurogamer notes that none of the figures have been independently verified.
+
+Yokoyama is also executive director of the studio's next game, Stranger Than Heaven, due on 15th January on PC, PS5 and Xbox Series X/S.
