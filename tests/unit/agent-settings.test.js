@@ -53,7 +53,8 @@ describe('clean', () => {
 
 describe('ფორმა', () => {
   it('ფორმის მნიშვნელობები → იგივე პარამეტრები', () => {
-    expect(fromForm(formValues(base()), '').settings).toEqual(base());
+    // სახელების ველს ფორმა ცალკე ავსებს (aliasesText), ამიტომ ისიც ერთად გადის.
+    expect(fromForm(formValues(base()), aliasesText(base().watch.developerAliases)).settings).toEqual(base());
   });
   it('ცარიელი ან არარიცხვითი ველი შეცდომაა, რიცხვის სახელით', () => {
     const v = formValues(base()); v['studios.maxPerRun'] = '';
