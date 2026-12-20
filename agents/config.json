@@ -33,7 +33,23 @@
     "news": true,
     "newsDays": 8,
     "maxNewsPerRun": 5,
-    "developerAliases": {}
+    "developerAliases": {
+      "abelix-games": [
+        "Giorgi Abelashvili",
+        "Elene Abelashvili",
+        "Giga Putkaradze",
+        "Nukri Zhvania"
+      ],
+      "irakli-kokrashvili": [
+        "VRKemono"
+      ],
+      "synthetic-domain": [
+        "SkyRiver Studios"
+      ],
+      "happy-bat-games": [
+        "DIG Games"
+      ]
+    }
   },
   "news": {
     "enabled": true,
