@@ -1,0 +1,5 @@
+Sony CEO Hiroki Totoki has said the company is in no hurry to move to the next generation of PlayStation consoles. He made the remarks in an interview with Yasuo Nakane of Mizuho Securities while discussing rising memory costs.
+
+Totoki said the PS5 is doing well and that customers have continued to buy it even after past price increases. According to him, 100 million PS5 units have been sold to date and engagement on the platform is very high, so Sony does not need to push a generational transition aggressively. He also said the company has reached agreements to secure a certain quantity of the memory it expects to need next fiscal year, so shortages should not stop products reaching the market; the question is what Sony will pay and how it manages the impact on profitability.
+
+Eurogamer notes that Totoki did not mention the PS6 by name. This summer he said its release date had not yet been set in stone, and last month Sony CFO Lin Tao hinted that the next PlayStation machine is progressing as scheduled.
