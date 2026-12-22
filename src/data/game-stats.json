@@ -67,7 +67,7 @@
   },
   "abc-games-phonics-tracing": {
     "store": "googleplay",
-    "total": 32075,
+    "total": 32076,
     "rating": 4.7,
     "free": true,
     "checked": "2026-12-22"
@@ -147,35 +147,35 @@
   },
   "baby-games-for-1-3-year-olds": {
     "store": "googleplay",
-    "total": 123388,
+    "total": 123400,
     "rating": 4.5,
     "free": true,
     "checked": "2026-12-22"
   },
   "baby-learning-games-for-kids": {
     "store": "googleplay",
-    "total": 23600,
+    "total": 23602,
     "rating": 4.6,
     "free": true,
     "checked": "2026-12-22"
   },
   "baby-photo-editor": {
     "store": "googleplay",
-    "total": 2682,
+    "total": 2684,
     "rating": 4.5,
     "free": true,
     "checked": "2026-12-22"
   },
   "baby-piano-drums-xylo-more": {
     "store": "googleplay",
-    "total": 5456,
+    "total": 5457,
     "rating": 4.6,
     "free": true,
     "checked": "2026-12-22"
   },
   "baby-puzzle-games-for-toddlers": {
     "store": "googleplay",
-    "total": 45778,
+    "total": 45780,
     "rating": 4.7,
     "free": true,
     "checked": "2026-12-22"
@@ -233,7 +233,7 @@
   },
   "bebi-baby-games-for-2-4y-kids": {
     "store": "googleplay",
-    "total": 244292,
+    "total": 244297,
     "rating": 4.6,
     "free": true,
     "checked": "2026-12-22"
@@ -317,7 +317,7 @@
   },
   "coloring-games-for-kids-2-5-y": {
     "store": "googleplay",
-    "total": 35284,
+    "total": 35293,
     "rating": 4.3,
     "free": true,
     "checked": "2026-12-22"
@@ -506,7 +506,7 @@
   },
   "fun-dinosaur-games-for-kids": {
     "store": "googleplay",
-    "total": 2697,
+    "total": 2700,
     "rating": 4.7,
     "free": true,
     "checked": "2026-12-22"
@@ -634,7 +634,7 @@
   },
   "halloween-room-sinister-tales": {
     "store": "googleplay",
-    "total": 4668,
+    "total": 4669,
     "rating": 4.4,
     "free": true,
     "checked": "2026-12-22"
@@ -675,7 +675,7 @@
   },
   "house-builder": {
     "store": "googleplay",
-    "total": 335,
+    "total": 336,
     "rating": 3.5,
     "free": true,
     "checked": "2026-12-22"
@@ -721,7 +721,7 @@
   },
   "kids-cooking-games-for-2-5": {
     "store": "googleplay",
-    "total": 1792,
+    "total": 1796,
     "rating": 4.7,
     "free": true,
     "checked": "2026-12-22"
@@ -1254,10 +1254,10 @@
   },
   "the-bunker-notes-horror-drama-visual-novel": {
     "store": "steam",
-    "total": 77,
-    "positive": 60,
+    "total": 78,
+    "positive": 61,
     "percent": 78,
-    "bought": 67,
+    "bought": 68,
     "price": "$0.80",
     "free": false,
     "basePrice": 1.79,
@@ -1269,16 +1269,16 @@
     "publisher": "Synthetic Domain",
     "shots": [
       {
-        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1811190/e64c24deff560a6b27ed9c8d2940da736427264b/ss_e64c24deff560a6b27ed9c8d2940da736427264b.600x338.jpg?t=1797531755",
-        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1811190/e64c24deff560a6b27ed9c8d2940da736427264b/ss_e64c24deff560a6b27ed9c8d2940da736427264b.1920x1080.jpg?t=1797531755"
+        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1811190/e64c24deff560a6b27ed9c8d2940da736427264b/ss_e64c24deff560a6b27ed9c8d2940da736427264b.600x338.jpg?t=1797935900",
+        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1811190/e64c24deff560a6b27ed9c8d2940da736427264b/ss_e64c24deff560a6b27ed9c8d2940da736427264b.1920x1080.jpg?t=1797935900"
       },
       {
-        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1811190/cf24495b40c1590bc5c1f5618e64cec3b0a1ddc2/ss_cf24495b40c1590bc5c1f5618e64cec3b0a1ddc2.600x338.jpg?t=1797531755",
-        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1811190/cf24495b40c1590bc5c1f5618e64cec3b0a1ddc2/ss_cf24495b40c1590bc5c1f5618e64cec3b0a1ddc2.1920x1080.jpg?t=1797531755"
+        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1811190/cf24495b40c1590bc5c1f5618e64cec3b0a1ddc2/ss_cf24495b40c1590bc5c1f5618e64cec3b0a1ddc2.600x338.jpg?t=1797935900",
+        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1811190/cf24495b40c1590bc5c1f5618e64cec3b0a1ddc2/ss_cf24495b40c1590bc5c1f5618e64cec3b0a1ddc2.1920x1080.jpg?t=1797935900"
       },
       {
-        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1811190/89d1b2b6d008ac14459ab48f0f3c2c5d263cff48/ss_89d1b2b6d008ac14459ab48f0f3c2c5d263cff48.600x338.jpg?t=1797531755",
-        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1811190/89d1b2b6d008ac14459ab48f0f3c2c5d263cff48/ss_89d1b2b6d008ac14459ab48f0f3c2c5d263cff48.1920x1080.jpg?t=1797531755"
+        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1811190/89d1b2b6d008ac14459ab48f0f3c2c5d263cff48/ss_89d1b2b6d008ac14459ab48f0f3c2c5d263cff48.600x338.jpg?t=1797935900",
+        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1811190/89d1b2b6d008ac14459ab48f0f3c2c5d263cff48/ss_89d1b2b6d008ac14459ab48f0f3c2c5d263cff48.1920x1080.jpg?t=1797935900"
       }
     ],
     "demo": "4423080",
@@ -1353,7 +1353,7 @@
   },
   "toy-phone-baby-learning-games": {
     "store": "googleplay",
-    "total": 2131,
+    "total": 2132,
     "rating": 3.5,
     "free": true,
     "checked": "2026-12-22"
@@ -1377,16 +1377,16 @@
     "publisher": "Revolt Entertainment",
     "shots": [
       {
-        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5471960/3c39f1618784fa16af119f793cdcc8dfcab1fd07/ss_3c39f1618784fa16af119f793cdcc8dfcab1fd07.600x338.jpg?t=1797540154",
-        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5471960/3c39f1618784fa16af119f793cdcc8dfcab1fd07/ss_3c39f1618784fa16af119f793cdcc8dfcab1fd07.1920x1080.jpg?t=1797540154"
+        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5471960/3c39f1618784fa16af119f793cdcc8dfcab1fd07/ss_3c39f1618784fa16af119f793cdcc8dfcab1fd07.600x338.jpg?t=1797947162",
+        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5471960/3c39f1618784fa16af119f793cdcc8dfcab1fd07/ss_3c39f1618784fa16af119f793cdcc8dfcab1fd07.1920x1080.jpg?t=1797947162"
       },
       {
-        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5471960/9051ff77ea92cb4d173ba7643df048414d3cf4b8/ss_9051ff77ea92cb4d173ba7643df048414d3cf4b8.600x338.jpg?t=1797540154",
-        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5471960/9051ff77ea92cb4d173ba7643df048414d3cf4b8/ss_9051ff77ea92cb4d173ba7643df048414d3cf4b8.1920x1080.jpg?t=1797540154"
+        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5471960/9051ff77ea92cb4d173ba7643df048414d3cf4b8/ss_9051ff77ea92cb4d173ba7643df048414d3cf4b8.600x338.jpg?t=1797947162",
+        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5471960/9051ff77ea92cb4d173ba7643df048414d3cf4b8/ss_9051ff77ea92cb4d173ba7643df048414d3cf4b8.1920x1080.jpg?t=1797947162"
       },
       {
-        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5471960/6d54f48b90bdd25e199128c93eaae7767636a0e3/ss_6d54f48b90bdd25e199128c93eaae7767636a0e3.600x338.jpg?t=1797540154",
-        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5471960/6d54f48b90bdd25e199128c93eaae7767636a0e3/ss_6d54f48b90bdd25e199128c93eaae7767636a0e3.1920x1080.jpg?t=1797540154"
+        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5471960/6d54f48b90bdd25e199128c93eaae7767636a0e3/ss_6d54f48b90bdd25e199128c93eaae7767636a0e3.600x338.jpg?t=1797947162",
+        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5471960/6d54f48b90bdd25e199128c93eaae7767636a0e3/ss_6d54f48b90bdd25e199128c93eaae7767636a0e3.1920x1080.jpg?t=1797947162"
       }
     ],
     "checked": "2026-12-22"
