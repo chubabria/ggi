@@ -1,0 +1,96 @@
+{
+  "name": "Rubel Games",
+  "found": "2026-12-25",
+  "fields": {
+    "origin": "georgian",
+    "kind": "team",
+    "city": "თბილისი",
+    "focus": [
+      "დეველოპმენტი",
+      "PC თამაშები"
+    ],
+    "platforms": [
+      "Windows"
+    ],
+    "website": "https://rubel.games/",
+    "links": {
+      "Steam": "https://store.steampowered.com/app/3688130/Moldwasher/",
+      "itch.io": "https://rubel.itch.io/"
+    },
+    "summary": "თბილისური ინდი გუნდი, რომელიც თამაშებს ქმნის; მისი თამაში Moldwasher Steam-ზე 2026 წლის 23 ივნისს გამოვიდა.",
+    "summaryEn": "Tbilisi indie team that makes games; its game Moldwasher was released on Steam on 23 June 2026."
+  },
+  "evidence": [
+    {
+      "supports": [
+        "georgia",
+        "games",
+        "city",
+        "kind"
+      ],
+      "url": "https://rubel.games/moldwasher.html",
+      "quote": "Developer: Rubel Games is a small indie team from Tbilisi, Georgia"
+    },
+    {
+      "supports": [
+        "georgia",
+        "games",
+        "city"
+      ],
+      "url": "https://ansharpublishing.com/games/moldwasher/",
+      "quote": "Rubel Games began as a one-man game development studio based in Tbilisi, Georgia"
+    },
+    {
+      "supports": [
+        "games",
+        "focus"
+      ],
+      "url": "https://store.steampowered.com/app/3688130/Moldwasher/",
+      "quote": "Title: Moldwasher Genre: Casual , Indie , Simulation Developer: Rubel Games Publisher: Anshar Publishing Release Date: 23 Jun, 2026"
+    },
+    {
+      "supports": [
+        "platforms",
+        "focus"
+      ],
+      "url": "https://gamereleases.gg/2026/06/23/moldwasher",
+      "quote": "Platforms PC (Microsoft Windows) Genres Arcade Indie Simulator Developer Rubel Games Publisher Anshar Publishing"
+    }
+  ],
+  "checked": "2026-12-25",
+  "review": {
+    "sha": "3c54de9ed49054d1",
+    "verdict": "ok",
+    "answers": {
+      "located": {
+        "ok": true,
+        "why": "საკუთარი საიტი (rubel.games/moldwasher.html): „Developer: Rubel Games is a small indie team from Tbilisi, Georgia, founded by Mikhail Rublev“; გამომცემლის საიტი (ansharpublishing.com): „Rubel Games began as a one-man game development studio based in Tbilisi, Georgia“. ორივე თვითონ სტუდიაზეა, ქალაქი თბილისია (ქვეყანა და არა შტატი), ტექსტები სხვადასხვაა და სხვადასხვა საიტზეა."
+      },
+      "games": {
+        "ok": true,
+        "why": "Steam: „Title: Moldwasher Genre: Casual, Indie, Simulation Developer: Rubel Games“; თამაში მაცივრის წმენდაზეა, აზარტული თამაში არ არის."
+      },
+      "sameStudio": {
+        "ok": true,
+        "why": "ოთხივე გვერდზე Rubel Games წერია იმავე თამაშთან (Moldwasher, გამომცემელი Anshar Publishing, 2026 წლის 23 ივნისი). fields.links: Steam-ის გვერდი იგივე Moldwasher-ია; rubel.itch.io-ს პროფილზე წერია rubel.games და იგივე თამაშები (Moldwasher, Listeria Wars, Staying Fresh), რაც rubel.games-ის მთავარ გვერდზე."
+      },
+      "fields": {
+        "ok": true,
+        "why": "kind=team: „a small indie team“; city=თბილისი: „from Tbilisi, Georgia“; focus დეველოპმენტი/PC თამაშები და platforms Windows: Steam-ის გვერდი და gamereleases.gg „Platforms PC (Microsoft Windows) ... Developer Rubel Games“. founded, size, hqCountry კანდიდატში არ არის."
+      },
+      "summary": {
+        "ok": true,
+        "why": "„თბილისური ინდი გუნდი“ (small indie team from Tbilisi), „Moldwasher Steam-ზე 2026 წლის 23 ივნისს გამოვიდა“ (Release Date: 23 Jun, 2026) ციტატებშია; შეფასება არ არის. summaryEn ზუსტად იმავეს ამბობს."
+      },
+      "active": {
+        "ok": true,
+        "why": "Moldwasher Steam-ზე 2026 წლის 23 ივნისს გამოვიდა (Steam, gamereleases.gg, Anshar): ეს ამავე წლის გამოშვებაა."
+      },
+      "notDuplicate": {
+        "ok": true,
+        "why": "known-ის სიაში Rubel ან Mikhail Rublev არ არის; src/content და agents-ში ძებნამ „rubel|rublev“ მხოლოდ ამ კანდიდატში იპოვა."
+      }
+    },
+    "date": "2026-12-25"
+  }
+}

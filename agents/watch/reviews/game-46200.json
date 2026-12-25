@@ -1,0 +1,20 @@
+{
+  "sha": "fa570e26193b691d",
+  "verdict": "no",
+  "reason": "თამაში Synthetic Domain-ს ვერ მიეწერება: Steam-ის გვერდზე დეველოპერია SkyRiver Studios, Synthetic Domain არც დეველოპერად წერია და არც გამომცემლად; A.I.M. War Protocol-ის გვერდზე ეს ორი ცალ-ცალკე სახელია (დეველოპერი SkyRiver Studios, გამომცემლები SkyRiver Studios და Synthetic Domain), ანუ სხვადასხვა კომპანიაა.",
+  "answers": {
+    "faithful": {
+      "ok": false,
+      "why": "ბარათზე დეველოპერად „Synthetic Domain“ დაიწერებოდა, წყაროში კი დეველოპერი „SkyRiver Studios“-ია; რომ ეს იგივე სტუდიაა, არც წყაროდან და არც თამაშის გვერდიდან არ ჩანს. ტექსტის შინაარსი უარის მიზეზი არ არის."
+    },
+    "neutral": {
+      "ok": true,
+      "why": "შეფასება, რეკლამა და ძახილი არ არის, ქართული გამართულია."
+    },
+    "relevant": {
+      "ok": true,
+      "why": "თამაშის აღწერაა."
+    }
+  },
+  "date": "2026-12-25"
+}
