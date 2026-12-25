@@ -1,0 +1,5 @@
+Publisher PLAYISM has announced that HARUKA: Beyond the Stars, a sci-fi action RPG from Japanese indie studio atelier mimina, has been delayed from 2026 to a tentative 2027 release. According to a Steam community post, the game is in the final stages of development, but the studio has decided to spend additional time polishing it.
+
+Alongside the delay, the developer plans a crowdfunding campaign on the Japanese platform Campfire from 22 January to 7 March 2027, with a goal of 1 million yen (approximately $6,200 USD). Rewards include exclusive merchandise and a chance to have a meal with the developers, and every tier puts the backer's name in the credits. The campaign page is not live yet.
+
+The game follows a boy named Yuuki and a girl named Miiya on a journey into space to find Yuuki's missing father, told across a 12-episode story. It is planned for PlayStation 5, Nintendo Switch and PC (Steam) with English, Japanese and Chinese support. Automaton discloses that PLAYISM is part of Active Gaming Media, which also owns the outlet.

@@ -1,0 +1,5 @@
+Two videos from the YouTube channel Boundary Break, which has over a million subscribers and shows hidden areas in Nintendo games, have been blocked following a copyright claim from Nintendo. Both premiered after the release of the Zelda: Ocarina of Time remake. According to the channel's author, Shesez, X had earlier taken down a post previewing the footage after a complaint from Nintendo of Japan, while the YouTube uploads stayed live for more than a month.
+
+The videos explored parts of Hyrule that players cannot normally reach, which requires a free camera mod. Notebookcheck notes that Nintendo's content-sharing guidelines prohibit promoting illegally copied or modified game software and warn against broadcasting footage that needs unauthorised tools to record.
+
+Shesez argues that his content is fair use, has educational value and does not encourage piracy. He successfully appealed a block involving Animal Crossing: New Horizons in 2020, but is not seeking the same outcome this time, saying he believes Nintendo of Japan is less open to compromise than its American division.

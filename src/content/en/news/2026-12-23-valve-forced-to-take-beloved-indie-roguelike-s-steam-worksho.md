@@ -1,0 +1,5 @@
+Valve has temporarily stopped new submissions to the Steam Workshop of Brotato. Evil Empire, the studio handling the game's post-launch development, explained in a Steam post that users with bad intentions had been uploading mods containing .dll files able to contact remote servers.
+
+According to the developers, AI makes such mods easier to create, and the number of malicious mods posted each day reached a critical point. Valve, aware of the studio's multiple reports, decided to suspend new additions. The Workshop is due to return in a curated format, with every new mod approved by the developers until a better solution exists. Because the team is leaving for a holiday break, new submissions will be unavailable for several days.
+
+The studio asked players to be careful when downloading mods and apologised to the modding community. Kotaku notes that thousands of games now reach Steam every month, many of them made with AI, and that the February 2027 Steam Next Fest was cancelled because Valve was overwhelmed.
