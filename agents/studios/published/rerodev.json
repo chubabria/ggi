@@ -1,0 +1,111 @@
+{
+  "name": "reroDev",
+  "aliases": [
+    "Rero"
+  ],
+  "found": "2026-12-25",
+  "fields": {
+    "origin": "georgian",
+    "kind": "company",
+    "city": "თბილისი",
+    "focus": [
+      "დეველოპმენტი",
+      "მობილური"
+    ],
+    "platforms": [
+      "Android",
+      "iOS"
+    ],
+    "website": "https://rerodev.com/",
+    "links": {
+      "App Store": "https://apps.apple.com/us/app/id6514323642"
+    },
+    "summary": "ქართული ციფრული ხელოვნების სტუდია თბილისში, რომელიც თამაშებსაც ქმნის; მისი მობილური არკადული თამაში Odyssey: Sakutaiso Google Play-ზე და App Store-ზეა.",
+    "summaryEn": "Georgian digital art studio in Tbilisi that also makes games; its mobile arcade game Odyssey: Sakutaiso is on Google Play and the App Store."
+  },
+  "evidence": [
+    {
+      "supports": [
+        "georgia",
+        "city"
+      ],
+      "url": "https://rerodev.com/get-in-touch/",
+      "quote": "Find us Tbilisi, University Street 24 Zip code: 0186"
+    },
+    {
+      "supports": [
+        "georgia"
+      ],
+      "url": "https://georgiatoday.ge/odyssey-sakutaiso-a-digital-renaissance-in-kutaisi",
+      "quote": "Rero, a Georgian leader in digital art development, has established itself as a catalyst for integrating traditional narratives with cutting-edge technology."
+    },
+    {
+      "supports": [
+        "games",
+        "focus"
+      ],
+      "url": "https://georgiatoday.ge/odyssey-sakutaiso-a-digital-renaissance-in-kutaisi",
+      "quote": "an arcade mobile game that marries ancient tales with contemporary digital art. This groundbreaking project, a collaboration between the Digital Art Development Studio ‘Rero’ and the Destination Management Organization (DMO) Imereti"
+    },
+    {
+      "supports": [
+        "games",
+        "focus",
+        "platforms"
+      ],
+      "url": "https://play.google.com/store/apps/details?id=com.RERO.KutaisiGame&hl=en",
+      "quote": "Digital Art Development Studio \"Rero\", in cooperation with DMO Imereti, presents the arcade mobile game \"Odyssey: Sakutaiso\""
+    },
+    {
+      "supports": [
+        "games"
+      ],
+      "url": "https://play.google.com/store/apps/details?id=com.RERO.KutaisiGame&hl=en",
+      "quote": "Digital life of Kutaisi. Arcade game by Rero. Updated on Oct 19, 2025"
+    },
+    {
+      "supports": [
+        "kind",
+        "platforms"
+      ],
+      "url": "https://apps.apple.com/us/app/id6514323642",
+      "quote": "Odyssey: Sakutaiso Adventure Only for iPhone Free Share 12 Ratings 3.8 Age Rating 4+ Years Category Adventure Developer RERODEV, LLC"
+    }
+  ],
+  "checked": "2026-12-25",
+  "review": {
+    "sha": "3aeeb74014d47cc6",
+    "verdict": "ok",
+    "answers": {
+      "located": {
+        "ok": true,
+        "why": "საკუთარ საიტზე (rerodev.com/get-in-touch) წერია „Find us Tbilisi, University Street 24 Zip code: 0186“, იმავე გვერდზე ტელეფონი +995-ით და მეორე მისამართი ქუთაისში; ეს სტუდიის მისამართია და არა თამაშის მოქმედების ადგილი. დამოუკიდებლად georgiatoday.ge წერს „Rero, a Georgian leader in digital art development“: ეს თვითონ სტუდიაზეა ნათქვამი. აშშ-ის შტატი გამორიცხულია (თბილისი, ქუთაისი, იმერეთი)."
+      },
+      "games": {
+        "ok": true,
+        "why": "Google Play: „Digital Art Development Studio \"Rero\" ... presents the arcade mobile game \"Odyssey: Sakutaiso\"“ და „Arcade game by Rero“; georgiatoday იმავე თამაშს არკადულ მობილურ თამაშად აღწერს. კაზინო ან აზარტული თამაში არ არის: კულტურულ-ტურისტული არკადაა ქუთაისზე."
+      },
+      "sameStudio": {
+        "ok": true,
+        "why": "Google Play-ის გვერდზე დეველოპერია RERODEV, LLC, ელფოსტა @rerodev.com და ტექსტში „Check out our website: https://rerodev.com/“; App Store-ზე (fields.links) იგივე თამაში, დეველოპერი RERODEV, LLC და საიდენტიფიკაციო ID:412774528, იგივე ნომერი წერია rerodev.com-ის ქვედა ზოლში („LLC reroDev. (id: 412774528) | Digital Art Development Studio“). georgiatoday-ზე მოკლე ფორმა „Rero“ იმავე თამაშთან (Odyssey: Sakutaiso, DMO Imereti) ერთად წერია, ანუ იგივე სტუდიაა."
+      },
+      "fields": {
+        "ok": true,
+        "why": "kind=company: „Developer RERODEV, LLC“; city=თბილისი: „Find us Tbilisi, University Street 24“; focus დეველოპმენტი/მობილური: „arcade mobile game ... collaboration between the Digital Art Development Studio ‘Rero’“; platforms Android: Google Play-ის გვერდი, iOS: App Store „Only for iPhone“. founded, size, hqCountry კანდიდატში არ არის."
+      },
+      "summary": {
+        "ok": true,
+        "why": "„ქართული“ (Georgian leader), „ციფრული ხელოვნების სტუდია“ (Digital Art Development Studio), „თბილისში“ (Find us Tbilisi), „მობილური არკადული თამაში Odyssey: Sakutaiso Google Play-ზე და App Store-ზე“ ციტატებშია; შეფასება არ არის. summaryEn იმავეს ამბობს ინგლისურად, დამატების გარეშე."
+      },
+      "active": {
+        "ok": true,
+        "why": "Google Play: „Updated on Oct 19, 2025“; საიტის ქვედა ზოლში „Copyright © 2026 LLC reroDev.“ ეს ბოლო 5 წელშია."
+      },
+      "notDuplicate": {
+        "ok": true,
+        "why": "known-ის სიაში (საიტზე, კანდიდატებში, pending, rejected) Rero/reroDev ან მსგავსი სახელი არ არის; src/content და agents-ში ძებნამ „rero“ მხოლოდ ამ კანდიდატში იპოვა."
+      }
+    },
+    "date": "2026-12-25"
+  }
+}
