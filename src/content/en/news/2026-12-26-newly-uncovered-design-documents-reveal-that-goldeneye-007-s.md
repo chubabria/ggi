@@ -1,0 +1,5 @@
+The Video Game History Foundation has written about early design documents for the Nintendo 64 shooter GoldenEye 007, which arrived in an anonymous package earlier this year. Former Rare staff, including Martin Hollis and David Doak, helped to confirm that they are genuine. The sender remains unknown.
+
+It was already known that the game was first imagined as a more arcade-like experience. The papers show that the reference point was Virtua Cop, and that the similarity was close enough for Rare to worry about legal action from Sega. They also suggest the team did not yet know what the console's controller would look like: one idea put movement on the D-pad and Bond's melee attacks on the joystick.
+
+The handwriting was thought to resemble that of level designer Duncan Botwood, but he does not remember the papers. The working theory is that a later employee gathered them and posted them for preservation. The conversations also revealed that Jack Wade is not playable because actor Joe Don Baker did not sign away his likeness.
