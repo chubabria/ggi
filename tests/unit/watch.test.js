@@ -93,6 +93,8 @@ describe('ქართული ტექსტის შემოწმებ�
     const blurb = 'Command a 3-rig convoy in tactical action raids blending Tower Defense, FTL-like, and RPG elements! Build a killer lineup, upgrade your V8 horses, and ram through three Wasteland clans on the Fury Road! Mix and match weapons and modules, and blast raiders into scrap. May no scorpion sting you on the road, Mad Dog! VROOOM-m...';
     expect(blurb.length).toBeGreaterThan(300);
     expect(fitSummaryEn(blurb)).toBe(blurb.slice(0, blurb.indexOf(' May no scorpion')));
+    const lateEnd = `A short opening sentence. ${'word '.repeat(80)}end`;
+    expect(fitSummaryEn(lateEnd).length).toBeGreaterThan(280); expect(fitSummaryEn(lateEnd)).toMatch(/word…$/);
     const run = `${'word '.repeat(80)}end`;
     const cut = fitSummaryEn(run);
     expect(cut.length).toBeLessThanOrEqual(300); expect(cut).toMatch(/word…$/);
