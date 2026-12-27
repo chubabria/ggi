@@ -48,6 +48,6 @@ if (failed) {
   if (!bad && !changed.length) console.log('ფაილი უკვე ემთხვევა.');
   if (cmd === 'pull' && changed.length) {
     fs.writeFileSync(FILE, JSON.stringify(config, null, 2) + '\n');
-    console.log(`ჩაიწერა agents/config.json (${changed.length} ცვლილება). ეს ცვლილება PR-შიც გამოჩნდება.`);
+    console.log(`ჩაიწერა agents/config.json (${changed.length} ცვლილება). ეს მხოლოდ ამ გაშვებისთვისაა: კომიტამდე ფაილი ბრუნდება (git checkout -- agents/config.json), წყარო საიტია.`);
   }
 }

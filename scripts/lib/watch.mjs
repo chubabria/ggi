@@ -150,3 +150,22 @@ export function studioSteamApps(md) {
   const re = /https?:\/\/store\.steampowered\.com\/app\/(\d+)/g;
   return [...new Set([...head.matchAll(re)].map((m) => m[1]))];
 }
+
+// ── უარნათქვამი თამაშები (agents/watch/rejected.json) ─────────────────────
+// პირველ უარზე თამაში ერთხელ ბრუნდება უარის მიზეზით, რომ აღწერა თავიდან დაიწეროს; მეორე უარი საბოლოოა და თამაში აღარ მოდის.
+// საბოლოო უარის გასაუქმებლად ადამიანი ჩანაწერს ამ ფაილიდან შლის.
+export const REJECT_FINAL = 2;
+export const gameKey = (facts) => facts.key ?? facts.appId;
+export function addRejection(list, finding, reason, date) {
+  const key = gameKey(finding.facts);
+  const old = list.find((x) => x.key === key);
+  return [...list.filter((x) => x.key !== key), { key, name: finding.facts.name, studio: finding.studio, matched: finding.matchedDeveloper,
+    tries: (old?.tries ?? 0) + 1, reason: String(reason || 'მიზეზი არ წერია').slice(0, 500), date }];
+}
+export const dropRejection = (list, facts) => list.filter((x) => x.key !== gameKey(facts));
+export const rejectedForGood = (list) => list.filter((x) => x.tries >= REJECT_FINAL).map((x) => x.key);
+// ერთხელ უარნათქვამ ნაპოვნს უარის მიზეზი ემატება.
+export function withRetry(finding, list) {
+  const r = list.find((x) => x.key === gameKey(finding.facts));
+  return r ? { ...finding, retry: { reason: r.reason } } : finding;
+}

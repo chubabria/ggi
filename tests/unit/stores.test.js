@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { storeKey, storeOf, findingId, studioStorePages, playDeveloperApps, playGame, itchProfileGames, itchGame, sameGame } from '../../scripts/lib/stores.mjs';
+import { storeKey, storeOf, findingId, studioStorePages, studioGameLinks, playDeveloperApps, playGame, itchProfileGames, itchGame, sameGame } from '../../scripts/lib/stores.mjs';
 
 const ld = (o) => `<script type="application/ld+json" nonce="x">${JSON.stringify(o)}</script>`;
 const play = (over = {}) => ld({ '@type': 'SoftwareApplication', name: 'Rally Flow', description: 'Read the hills &amp; hold the throttle.', applicationCategory: 'GAME_RACING', image: 'https://play-lh.googleusercontent.com/abc', author: { name: 'AKV Studio' }, offers: [{ price: '0' }], ...over });
@@ -33,6 +33,11 @@ describe('სტუდიის გვერდები მაღაზიე�
     const md = 'links:\n  "Google Play": "https://play.google.com/store/apps/dev?id=486930&hl=en"\n  "itch.io": "https://beka-bitara.itch.io/"\n  "Game": "https://beka-bitara.itch.io/some-game"\n';
     expect(studioStorePages(md)).toEqual({ play: ['https://play.google.com/store/apps/dev?id=486930'], itch: ['https://beka-bitara.itch.io/'] });
   });
+  it('სტუდიის ფაილში ჩაწერილი თამაშის გვერდები: პროფილი, დეველოპერი და ტექსტში ნახსენები ბმული არ ითვლება', () => {
+    const md = '---\nlinks:\n  "Google Play": "https://play.google.com/store/apps/details?id=com.RERO.KutaisiGame&hl=en"\n  "Dev": "https://play.google.com/store/apps/dev?id=1"\n  "itch.io": "https://a.itch.io/"\n  "Game": "https://a.itch.io/some-game"\n  "App Store": "https://apps.apple.com/us/app/id1"\n---\nhttps://b.itch.io/other\n';
+    expect(studioGameLinks(md)).toEqual([{ key: 'gp:com.RERO.KutaisiGame', url: 'https://play.google.com/store/apps/details?id=com.RERO.KutaisiGame&hl=en' }, { key: 'itch:a.itch.io/some-game', url: 'https://a.itch.io/some-game' }]);
+    expect(studioGameLinks('')).toEqual([]);
+  });
 });
 
 describe('Google Play', () => {
@@ -62,6 +67,9 @@ describe('itch.io', () => {
   });
   it('თამაშის ფაქტები', () => {
     expect(itchGame(itch(), 'https://nebitula.itch.io/inklination/')).toMatchObject({ key: 'itch:nebitula.itch.io/inklination', store: 'itch.io', name: 'Inklination', genre: 'Platformer', platforms: ['Web', 'Windows'], status: 'in-development', free: true, developers: ['NeBITula'], image: 'https://img.itch.zone/a.png', storeUrl: 'https://nebitula.itch.io/inklination' });
+    const bare = itch().replace('A one-button ink platformer.', '') + '<div class="formatted_description user_formatted"><p>A mini solar system that I didn&#x27;t finish.<br></p></div><div>Comments</div>';
+    expect(itchGame(bare, 'https://nebitula.itch.io/inklination').summaryEn).toBe("A mini solar system that I didn't finish.");
+    expect(itchGame(itch().replace('A one-button ink platformer.', ''), 'https://nebitula.itch.io/inklination').summaryEn).toBe('');
     expect(itchGame(itch({ status: 'Released', free: false }), 'https://nebitula.itch.io/inklination')).toMatchObject({ status: 'released', free: false });
   });
   it('ასეტი, გაუქმებული პროექტი და სატესტო ნამუშევარი არ გადის', () => {

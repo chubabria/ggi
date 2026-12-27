@@ -46,6 +46,13 @@ export function studioStorePages(md) {
   return { play: [...new Set(play)], itch: [...new Set(itch)] };
 }
 
+// სტუდიის ფაილის თავში (frontmatter) ჩაწერილი თამაშის გვერდები Google Play-ზე და itch.io-ზე. Steam-ისთვის: studioSteamApps (watch.mjs).
+export function studioGameLinks(md) {
+  const head = String(md ?? '').split('---')[1] ?? '';
+  const keys = [...head.matchAll(/https:\/\/[^"'\s]+/g)].map((m) => [storeKey(m[0]), m[0]]).filter(([k]) => /^(gp|itch):/.test(k ?? ''));
+  return [...new Map(keys)].map(([key, url]) => ({ key, url }));
+}
+
 // ── Google Play ────────────────────────────────────────────────────────────
 export const playUrl = (pkg) => `https://play.google.com/store/apps/details?id=${pkg}`;
 // დეველოპერის გვერდი → აპების პაკეტის სახელები.
@@ -88,6 +95,8 @@ const infoRow = (html, label) => {
 };
 const ITCH_STATUS = { released: 'released', 'in development': 'in-development', prototype: 'prototype' };
 const ITCH_PLATFORM = { html5: 'Web', windows: 'Windows', macos: 'macOS', linux: 'Linux', android: 'Android', ios: 'iOS' };
+// ავტორის დაწერილი აღწერა გვერდზე. მოკლე აღწერის ველი (Product.description) ბევრს ცარიელი აქვს, ტექსტი კი აქ წერია.
+const itchBody = (html) => /class="[^"]*\bformatted_description\b[^"]*"[^>]*>([\s\S]*?)<\/div>/i.exec(String(html ?? ''))?.[1];
 // თამაშის გვერდი → ფაქტები. null, თუ თამაში არ არის (ასეტი, ხელსაწყო, წიგნი), გაჩერებულია ან გაუქმდა.
 export function itchGame(html, url) {
   const blocks = ldBlocks(html);
@@ -107,7 +116,7 @@ export function itchGame(html, url) {
     status, released: null,
     storeUrl: url.replace(/\/+$/, ''),
     image: decode(image[1] ?? image[2]),
-    summaryEn: clean(product.description, 400),
+    summaryEn: clean(product.description, 400) || clean(itchBody(html), 400),
     free,
     priceUnknown: false,
   };

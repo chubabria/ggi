@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { searchAppIds, steamGame, sharesDeveloper, ownDeveloperNames, steamNews, checkText, gameFile, gameSlug, setStatus, newsDraft, studioSteamApps, fitSummaryEn, SUMMARY_EN_MAX } from '../../scripts/lib/watch.mjs';
+import { searchAppIds, steamGame, sharesDeveloper, ownDeveloperNames, steamNews, checkText, gameFile, gameSlug, setStatus, newsDraft, studioSteamApps, addRejection, dropRejection, rejectedForGood, withRetry, fitSummaryEn, SUMMARY_EN_MAX } from '../../scripts/lib/watch.mjs';
 import { LIMITS } from '../../src/lib/cards.js';
 
 const details = (o = {}) => ({ 10: { success: true, data: { type: 'game', name: 'Kolkhi Quest', header_image: 'https://cdn.example/h.jpg', developers: ['Kolkhi'], genres: [{ description: 'Adventure' }], platforms: { windows: true, linux: true }, release_date: { coming_soon: false, date: 'Dec 1, 2026' }, short_description: 'Explore <b>3</b> islands.', is_free: false, price_overview: { final_formatted: '$9.99' }, ...o } } });
@@ -105,6 +105,25 @@ describe('ქართული ტექსტის შემოწმებ�
   it('სახელი არ მეორდება; სტატუსი იცვლება მხოლოდ თავის ხაზზე', () => {
     expect(gameSlug('Kolkhi Quest', new Set(['kolkhi-quest']))).toBe('kolkhi-quest-2');
     expect(setStatus('---\nname: "X"\nstatus: "in-development"\nfree: false\n---\n', 'released')).toBe('---\nname: "X"\nstatus: "released"\nfree: false\n---\n');
+  });
+});
+
+describe('უარნათქვამი თამაშები', () => {
+  const f = { id: 'game-10', kind: 'game', studio: 'kolkhi-games', matchedDeveloper: 'Kolkhi', facts: { appId: '10', name: 'Kolkhi Quest' } };
+  const gp = { ...f, id: 'game-gp-a-b', facts: { key: 'gp:a.b', name: 'Other' } };
+  it('პირველი უარი: ერთხელ ბრუნდება მიზეზით; მეორე: აღარ მოდის', () => {
+    const one = addRejection([], f, 'დეტალი წყაროში არ არის', '2026-12-27');
+    expect(one).toEqual([{ key: '10', name: 'Kolkhi Quest', studio: 'kolkhi-games', matched: 'Kolkhi', tries: 1, reason: 'დეტალი წყაროში არ არის', date: '2026-12-27' }]);
+    expect(rejectedForGood(one)).toEqual([]);
+    expect(withRetry(f, one).retry).toEqual({ reason: 'დეტალი წყაროში არ არის' });
+    const two = addRejection(one, f, 'ისევ', '2027-01-04');
+    expect(two).toHaveLength(1); expect(rejectedForGood(two)).toEqual(['10']);
+  });
+  it('სხვა თამაშს არ ეხება; გამოქვეყნებული სიიდან იშლება', () => {
+    const l = addRejection(addRejection([], f, 'x', '2026-12-27'), gp, '', '2026-12-27');
+    expect(l.map((x) => x.key)).toEqual(['10', 'gp:a.b']); expect(l[1].reason).toBe('მიზეზი არ წერია');
+    expect(withRetry({ ...f, facts: { appId: '11' } }, l).retry).toBeUndefined();
+    expect(dropRejection(l, f.facts).map((x) => x.key)).toEqual(['gp:a.b']);
   });
 });
 

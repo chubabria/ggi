@@ -68,9 +68,12 @@ export function site(url) {
 }
 
 // ბმულის გასაღები დუბლიკატების საპოვნელად: პროტოკოლის, www-ს, ბოლო დახრილი ხაზის და ?query-ს გარეშე.
+// Google Play-ზე აპს და დეველოპერს მხოლოდ ?id= განასხვავებს: მის გარეშე ყველა აპი ერთი ბმული გამოდის.
 export function urlKey(url) {
   const u = new URL(url);
-  return (u.hostname.replace(/^www\./, '') + u.pathname.replace(/\/+$/, '')).toLowerCase();
+  const host = u.hostname.replace(/^www\./, '');
+  const id = host === 'play.google.com' ? u.searchParams.get('id') : null;
+  return (host + u.pathname.replace(/\/+$/, '') + (id ? `?id=${id}` : '')).toLowerCase();
 }
 
 // website სტუდიის საკუთარი საიტია. მაღაზია, სოციალური ქსელი და ბმულების გვერდი links-ში იწერება
