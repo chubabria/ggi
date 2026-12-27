@@ -48,6 +48,15 @@ describe('გვერდის ტექსტი და ციტატა', (
     expect(site('https://www.studio.com.ge/about')).toBe('studio.com.ge');
     expect(urlKey('https://WWW.Facebook.com/Kolkhi/?ref=1')).toBe('facebook.com/kolkhi');
   });
+  it('Google Play-ის ორი აპი ერთი ბმული არ არის; ერთი აპი სხვა პარამეტრებით იგივეა', () => {
+    const app = (q) => urlKey(`https://play.google.com/store/apps/details?${q}`);
+    expect(app('id=com.a.one')).not.toBe(app('id=com.b.two'));
+    expect(app('id=com.a.one&hl=en')).toBe(app('hl=ka&id=com.a.one'));
+    const mine = good(); mine.fields.links = { 'Google Play': 'https://play.google.com/store/apps/details?id=com.a.one' };
+    const other = (id) => ({ existing: [{ slug: 'other', name: 'Other', urls: [`https://play.google.com/store/apps/details?id=${id}`] }] });
+    expect(checkShape('kolkhi-games', mine, other('com.b.two')).join()).not.toMatch(/იგივე ბმული/);
+    expect(checkShape('kolkhi-games', mine, other('com.a.one')).join()).toMatch(/იგივე ბმული/);
+  });
 });
 
 describe('ფორმის შემოწმება', () => {
