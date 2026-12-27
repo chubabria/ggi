@@ -110,12 +110,24 @@ export function checkEnglish(text, source, { bodyMax = 700 } = {}) {
 }
 
 const y = (v) => JSON.stringify(v);
+// მაღაზიის ინგლისური აღწერა ფაილში: საიტის ზღვარი 300 სიმბოლოა (src/lib/cards.js, LIMITS.summaryEn), მაღაზიები კი უფრო გრძელს იძლევა.
+// გრძელი ტექსტი ბოლო სრულ წინადადებაზე წყდება; თუ ასეთი არ არის, ბოლო სრულ სიტყვაზე, სამი წერტილით.
+export const SUMMARY_EN_MAX = 300;
+export function fitSummaryEn(text, max = SUMMARY_EN_MAX) {
+  const s = String(text ?? '').trim();
+  if (s.length <= max) return s;
+  const head = s.slice(0, max + 1);
+  const ends = [...head.matchAll(/[.!?](?=\s)/g)].map((m) => m.index + 1).filter((i) => i >= 40);
+  if (ends.length) return head.slice(0, ends.at(-1));
+  const cut = head.slice(0, max - 1);
+  return `${cut.slice(0, Math.max(cut.lastIndexOf(' '), 1)).replace(/[\s,;:–-]+$/, '')}…`;
+}
 // ახალი თამაშის ფაილი. studio: { slug, name }.
 export function gameFile(facts, studio, summary, today) {
   return ['---',
     `name: ${y(facts.name)}`, `developer: ${y(studio.name)}`, `genre: ${y(facts.genre)}`, `platforms: ${y(facts.platforms)}`,
     `status: ${y(facts.status)}`, `storeName: ${y(facts.store ?? 'Steam')}`, `storeUrl: ${y(facts.storeUrl)}`, `image: ${y(facts.image)}`,
-    `summary: ${y(summary.trim())}`, ...(facts.summaryEn ? [`summaryEn: ${y(facts.summaryEn)}`] : []),
+    `summary: ${y(summary.trim())}`, ...(facts.summaryEn ? [`summaryEn: ${y(fitSummaryEn(facts.summaryEn))}`] : []),
     `free: ${facts.free}`, ...(facts.priceUnknown ? ['priceUnknown: true'] : []),
     `studio: ${y(studio.slug)}`, `source: ${y(`${facts.store ?? 'Steam'}, ავტომატური შემოწმება`)}`, `added: ${today}`, '---', ''].join('\n');
 }
