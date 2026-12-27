@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { searchAppIds, steamGame, sharesDeveloper, ownDeveloperNames, steamNews, checkText, gameFile, gameSlug, setStatus, newsDraft, studioSteamApps } from '../../scripts/lib/watch.mjs';
+import { searchAppIds, steamGame, sharesDeveloper, ownDeveloperNames, steamNews, checkText, gameFile, gameSlug, setStatus, newsDraft, studioSteamApps, fitSummaryEn, SUMMARY_EN_MAX } from '../../scripts/lib/watch.mjs';
+import { LIMITS } from '../../src/lib/cards.js';
 
 const details = (o = {}) => ({ 10: { success: true, data: { type: 'game', name: 'Kolkhi Quest', header_image: 'https://cdn.example/h.jpg', developers: ['Kolkhi'], genres: [{ description: 'Adventure' }], platforms: { windows: true, linux: true }, release_date: { coming_soon: false, date: 'Dec 1, 2026' }, short_description: 'Explore <b>3</b> islands.', is_free: false, price_overview: { final_formatted: '$9.99' }, ...o } } });
 
@@ -85,6 +86,19 @@ describe('ქართული ტექსტის შემოწმებ�
     expect(d.content).toContain('draft: true'); expect(d.content).toContain('ai: true'); expect(d.content).toContain('sourceName: "Steam: Kolkhi Quest"');
     expect(d.content).toContain('titleEn: "Kolkhi Quest demo out on 12 December"');
     expect(d.en).toBe(`${ka.bodyEn}\n`);
+  });
+  it('მაღაზიის გრძელი ინგლისური აღწერა ფაილში საიტის ზღვარში ჯდება', () => {
+    expect(SUMMARY_EN_MAX).toBe(LIMITS.summaryEn[1]);
+    expect(fitSummaryEn('Short one.')).toBe('Short one.');
+    const blurb = 'Command a 3-rig convoy in tactical action raids blending Tower Defense, FTL-like, and RPG elements! Build a killer lineup, upgrade your V8 horses, and ram through three Wasteland clans on the Fury Road! Mix and match weapons and modules, and blast raiders into scrap. May no scorpion sting you on the road, Mad Dog! VROOOM-m...';
+    expect(blurb.length).toBeGreaterThan(300);
+    expect(fitSummaryEn(blurb)).toBe(blurb.slice(0, blurb.indexOf(' May no scorpion')));
+    const run = `${'word '.repeat(80)}end`;
+    const cut = fitSummaryEn(run);
+    expect(cut.length).toBeLessThanOrEqual(300); expect(cut).toMatch(/word…$/);
+    const md = gameFile({ ...game.facts, summaryEn: blurb }, { slug: 'kolkhi-games', name: 'Kolkhi Games' }, 'სათავგადასავლო თამაში.', '2026-12-09');
+    const en = JSON.parse(/^summaryEn: (.*)$/m.exec(md)[1]);
+    expect(en.length).toBeLessThanOrEqual(LIMITS.summaryEn[1]); expect(en).toMatch(/into scrap\.$/);
   });
   it('სახელი არ მეორდება; სტატუსი იცვლება მხოლოდ თავის ხაზზე', () => {
     expect(gameSlug('Kolkhi Quest', new Set(['kolkhi-quest']))).toBe('kolkhi-quest-2');
