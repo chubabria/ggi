@@ -15,7 +15,7 @@ export function snapshot({ studios, games = [], jobs = [] }, siteUrl) {
   const out = {};
   for (const s of studios) {
     const items = [];
-    for (const g of games) if (g.studio === s.slug) items.push({ key: `game:${g.slug}`, type: 'game', title: g.name, url: `${root}/games/${g.slug}/` });
+    for (const g of games) if (g.studio === s.slug) items.push({ key: `game:${g.slug}`, type: 'game', title: g.name, url: `${root}/games/${g.slug}/`, ...(g.blocked ? { blocked: true } : {}) });
     for (const j of jobs) if (j.studio === s.slug && isHttp(j.url)) items.push({ key: `job:${j.id}`, type: 'job', title: j.title, url: j.url });
     for (const v of s.videos || []) if (isHttp(v.url)) items.push({ key: `video:${v.url}`, type: v.kind === 'review' ? 'review' : 'interview', title: v.title, url: v.url });
     out[s.slug] = { name: s.name, url: `${root}/studios/${s.slug}/`, items };
@@ -33,7 +33,8 @@ export function diff(state, snap) {
     const keys = s.items.map((i) => i.key);
     const old = seen[slug];
     if (old) {
-      const fresh = s.items.filter((i) => !old.includes(i.key));
+      // დაბლოკილი თამაში ნანახად ითვლება, მაგრამ მეილში არ მიდის (გვერდი აღარ აქვს).
+      const fresh = s.items.filter((i) => !old.includes(i.key) && !i.blocked);
       if (fresh.length) news[slug] = { name: s.name, url: s.url, items: fresh.sort((a, b) => ORDER.indexOf(a.type) - ORDER.indexOf(b.type)) };
     }
     // ძველი გასაღებებიც რჩება: დროებით გამქრალი და დაბრუნებული ვაკანსია ხელახლა „ახალი“ არ ხდება.

@@ -1,4 +1,4 @@
-/* გუნდის გვერდების ჩარჩო (/admin/, /admin/analytics/): მარცხნივ გუნდის მენიუ, მარჯვნივ შიგთავსი თავისი სათაურით.
+/* გუნდის გვერდების ჩარჩო (/admin/, /admin/analytics/, /admin/games/): მარცხნივ გუნდის მენიუ, მარჯვნივ შიგთავსი თავისი სათაურით.
    კლასები გლობალურია; ფაილს მხოლოდ ეს გვერდები ტვირთავს. მენიუს სტილი: src/components/TeamNav.astro. */
 .team { display: flex; align-items: flex-start; }
 .team[hidden] { display: none; }

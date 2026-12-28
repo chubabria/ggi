@@ -3,7 +3,8 @@
 
 const decode = (s) => String(s ?? '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;|&#x27;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
 const clean = (s, n) => decode(String(s ?? '').replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim().slice(0, n);
-const NOT_A_GAME = /(^|[^a-z])(prologue|demo|playtest)([^a-z]|$)/i;
+// ვერსია, რომელიც სრული თამაში არ არის, სახელიდან: „X Demo“, „X: Prologue“, „X Playtest“ (src/lib/game-rules.js → EDITIONS).
+export const editionOf = (name) => /(?:^|[^a-z])(prologue|demo|playtest)(?:[^a-z]|$)/i.exec(String(name ?? ''))?.[1].toLowerCase() ?? null;
 // itch.io-ზე ავტორები სატესტო ნამუშევრებსაც დებენ: ისინი კატალოგის თამაში არ არის.
 const ITCH_SCRAP = /(^|[^a-z])(test|prototype|template|tutorial|asset pack|assets)([^a-z]|$)/i;
 
@@ -13,6 +14,12 @@ export function sameGame(a, b) {
   const [x, y] = [squash(a), squash(b)].sort((p, q) => p.length - q.length);
   return x.length >= 5 && y.startsWith(x);
 }
+
+// „X Demo“ და „X: Prologue“ → „X“: ერთი თამაშის ვერსიები ერთ ბარათზე ჩანს. „PC“ მაღაზიის დანამატია და არა სახელი.
+const EXTRA = /[\s:–—-]*[([]?\b(?:(?:free|public|open|official|early)\s+)?(?:prologue|demo|playtest|pc)\b(?:\s+(?:version|edition))?[)\]]?/gi;
+export const baseTitle = (name) => squash(String(name ?? '').replace(EXTRA, ' ')) || squash(name);
+// ზუსტი დამთხვევა: „X 2“ ან „X: Origins“ სხვა თამაშია.
+export const sameTitle = (a, b) => baseTitle(a) !== '' && baseTitle(a) === baseTitle(b);
 
 // გვერდში ჩადებული schema.org-ის ბლოკები (application/ld+json).
 export function ldBlocks(html) {
@@ -64,7 +71,8 @@ const PLAY_GENRE = { ROLE_PLAYING: 'RPG', EDUCATIONAL: 'Educational', WORD: 'Puz
 export function playGame(html, pkg) {
   const d = ldBlocks(html).find((x) => x?.['@type'] === 'SoftwareApplication');
   const cat = /^GAME_([A-Z_]+)$/.exec(d?.applicationCategory ?? '')?.[1];
-  if (!d?.name || !d.image || !cat || cat === 'CASINO' || NOT_A_GAME.test(d.name)) return null;
+  if (!d?.name || !d.image || !cat || cat === 'CASINO') return null;
+  const edition = editionOf(d.name);
   const price = d.offers?.[0]?.price;
   const free = String(price) === '0';
   return {
@@ -79,6 +87,7 @@ export function playGame(html, pkg) {
     summaryEn: clean(d.description, 400),
     free,
     priceUnknown: !free && price === undefined,
+    ...(edition ? { edition } : {}),
   };
 }
 
@@ -105,7 +114,8 @@ export function itchGame(html, url) {
   const image = /<meta[^>]*property="og:image"[^>]*content="([^"]+)"|<meta[^>]*content="([^"]+)"[^>]*property="og:image"/i.exec(String(html ?? ''));
   const status = ITCH_STATUS[(infoRow(html, 'Status')[0] ?? '').toLowerCase()];
   const key = storeKey(url);
-  if (!key || !product?.name || !image || !status || !/^https?:\/\/itch\.io\/games$/.test(crumbs[0] ?? '') || NOT_A_GAME.test(product.name) || ITCH_SCRAP.test(product.name)) return null;
+  if (!key || !product?.name || !image || !status || !/^https?:\/\/itch\.io\/games$/.test(crumbs[0] ?? '') || ITCH_SCRAP.test(product.name)) return null;
+  const edition = editionOf(product.name);
   const free = crumbs.some((c) => /\/games\/free$/.test(c));
   return {
     key, store: 'itch.io',
@@ -119,5 +129,6 @@ export function itchGame(html, url) {
     summaryEn: clean(product.description, 400) || clean(itchBody(html), 400),
     free,
     priceUnknown: false,
+    ...(edition ? { edition } : {}),
   };
 }

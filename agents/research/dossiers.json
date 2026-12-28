@@ -1,0 +1,190 @@
+[
+  {
+    "id": "happy-bat-games--dig-games",
+    "studio": "happy-bat-games",
+    "developer": "DIG Games",
+    "date": "2026-12-28",
+    "verdict": "likely_no",
+    "title": "დიდი ალბათობით, Happy Bat-ის არ არის",
+    "finding": "DIG Games ცალკე გამომცემელს ჰგავს, რომელიც სხვადასხვა ავტორის თამაშებს უშვებს: 49-იდან 46 თამაშს მხარდაჭერის ერთი ელფოსტა აქვს და ის Happy Bat-ის არ არის. VR Table Sports-საც იგივე ელფოსტა აქვს, თუმცა საიტად Happy Bat-ის გვერდი წერია, ამიტომ ის, როგორც ჩანს, DIG Games-ის გავლით გამოვიდა. ერთი თამაში, Dungeons of Clay, ჩვენი კატალოგის სხვა სტუდიას, Shotx-ს ჰგავს: მის დემოზე და საუნდტრეკზე დეველოპერად Shotx წერია.",
+    "sources": [
+      {
+        "label": "Steam: Dust On Wheels",
+        "url": "https://store.steampowered.com/app/1043020/",
+        "quote": "hello@exosyphen-development.com"
+      },
+      {
+        "label": "Steam: VR Table Sports",
+        "url": "https://store.steampowered.com/app/678200/",
+        "quote": "Developer: DIG Games"
+      },
+      {
+        "label": "Steam: Mad Farm VR",
+        "url": "https://store.steampowered.com/app/679720/",
+        "quote": "support@happybat.com"
+      },
+      {
+        "label": "happybat.com",
+        "url": "https://happybat.com/",
+        "quote": "Happy Bat Games makes games you can learn in a minute"
+      },
+      {
+        "label": "Steam: Dungeons of Clay Demo",
+        "url": "https://store.steampowered.com/app/1403500/",
+        "quote": "Developer: Shotx"
+      }
+    ],
+    "channels": [
+      {
+        "kind": "email",
+        "value": "admin@happybat.com",
+        "source": "https://store.steampowered.com/app/5293780/"
+      },
+      {
+        "kind": "discord",
+        "value": "https://discord.gg/HHv3ewFMxv",
+        "source": "https://happybat.com/"
+      },
+      {
+        "kind": "facebook",
+        "value": "https://www.facebook.com/HappyBatGames/",
+        "source": "https://happybat.com/"
+      },
+      {
+        "kind": "linkedin",
+        "value": "https://www.linkedin.com/company/happy-bat",
+        "source": "https://happybat.com/"
+      }
+    ],
+    "letter": {
+      "lang": "ka",
+      "subject": "კითხვა Happy Bat Games-ს: „DIG Games“ თქვენი სახელია?",
+      "body": "გამარჯობა,\n\nGGI (ggi.ge) ქართული თამაშების კატალოგია.\n\nSteam-ზე „DIG Games“-ის სახელით 49 თამაში ვიპოვეთ. იგივე სახელი აწერია თქვენს VR Table Sports-საც. გვითხარით, რომელია თქვენი: ყველა, ნაწილი თუ არცერთი?\n\nპასუხი ამ ბმულზე, ანგარიშის გარეშე:\n{link}\n\nმადლობა,\nGGI-ის გუნდი"
+    },
+    "games": [
+      "1782130",
+      "1297320",
+      "788510",
+      "5472530",
+      "922520",
+      "2690790",
+      "5147050",
+      "3225300",
+      "1630800",
+      "1043150",
+      "3331610",
+      "778410",
+      "1332940",
+      "1043020",
+      "657630",
+      "3102020",
+      "407420",
+      "2641930",
+      "1752610",
+      "1490310",
+      "3870130",
+      "2426330",
+      "2078820",
+      "3639230",
+      "1158430",
+      "924370",
+      "1481140",
+      "3540600",
+      "1575910",
+      "3795670",
+      "1503540",
+      "1978790",
+      "496550",
+      "4073560",
+      "931250",
+      "582290",
+      "876300",
+      "1234900",
+      "809320",
+      "868660",
+      "3250210",
+      "1087100",
+      "2673950",
+      "504430",
+      "1192070",
+      "3639240",
+      "1512320",
+      "679860",
+      "2690760"
+    ]
+  },
+  {
+    "id": "synthetic-domain--skyriver-studios",
+    "studio": "synthetic-domain",
+    "developer": "SkyRiver Studios",
+    "date": "2026-12-28",
+    "verdict": "no",
+    "title": "Synthetic Domain-ის არ არის",
+    "finding": "მათი ერთადერთი საერთო თამაში A.I.M. War Protocol-ია: SkyRiver დეველოპერია, Synthetic Domain კი ერთ-ერთი გამომცემელი. დანარჩენ თამაშებზე Synthetic Domain არ წერია. კატალოგში A.I.M. War Protocol-ის დეველოპერად Synthetic Domain გვიწერია და გასასწორებელია.",
+    "sources": [
+      {
+        "label": "Steam: A.I.M. War Protocol",
+        "url": "https://store.steampowered.com/app/1171340/",
+        "quote": "Publisher: SkyRiver Studios, Synthetic Domain"
+      },
+      {
+        "label": "Steam: A.I.M.2 Clan Wars",
+        "url": "https://store.steampowered.com/app/289180/",
+        "quote": "Publisher: Fulqrum Publishing"
+      },
+      {
+        "label": "skyriver.games",
+        "url": "https://skyriver.games/",
+        "quote": "A.I.M. War Protocol | SkyRiver Studios"
+      }
+    ],
+    "channels": [
+      {
+        "kind": "email",
+        "value": "pr@syntheticdomain.com",
+        "source": "https://linktr.ee/syntheticdomain"
+      },
+      {
+        "kind": "discord",
+        "value": "https://discord.com/invite/d7bvmbJz6h",
+        "source": "https://linktr.ee/syntheticdomain"
+      },
+      {
+        "kind": "facebook",
+        "value": "https://www.facebook.com/SyntheticDomain",
+        "source": "https://linktr.ee/syntheticdomain"
+      },
+      {
+        "kind": "linkedin",
+        "value": "https://www.linkedin.com/company/syntcheticdomain",
+        "source": "https://linktr.ee/syntheticdomain"
+      },
+      {
+        "kind": "instagram",
+        "value": "https://www.instagram.com/syntheticdomain",
+        "source": "https://linktr.ee/syntheticdomain"
+      },
+      {
+        "kind": "telegram",
+        "value": "https://t.me/SyntheticDomain",
+        "source": "https://linktr.ee/syntheticdomain"
+      },
+      {
+        "kind": "x",
+        "value": "https://x.com/SyntheticDomain",
+        "source": "https://linktr.ee/syntheticdomain"
+      }
+    ],
+    "letter": {
+      "lang": "ka",
+      "subject": "კითხვა Synthetic Domain-ს: SkyRiver Studios-ის თამაშები",
+      "body": "გამარჯობა,\n\nGGI (ggi.ge) ქართული თამაშების კატალოგია.\n\nSteam-ზე SkyRiver Studios-ის ოთხი თამაში ვიპოვეთ: A.I.M.2 Clan Wars, A.I.M. Racing, Antiria და Spellgear. რომელიმეზე თქვენც მუშაობდით?\n\nპასუხი ამ ბმულზე, ანგარიშის გარეშე:\n{link}\n\nმადლობა,\nGGI-ის გუნდი"
+    },
+    "games": [
+      "46200",
+      "289180",
+      "3705650",
+      "470040"
+    ]
+  }
+]

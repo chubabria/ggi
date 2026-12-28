@@ -18,6 +18,19 @@ const data = () => ({
   jobs: [{ id: 'j1', studio: 'storm', title: 'Unity Developer', url: 'https://storm.example/jobs/1' }, { id: 'j2', studio: 'storm', title: 'x', url: 'mailto:a@b.c' }],
 });
 
+describe('დაბლოკილი თამაში', () => {
+  it('გამომწერს არ ეგზავნება და ნანახად ითვლება: დაბრუნებისას მეილი აღარ მიდის', () => {
+    const was = snapshot({ ...data(), games: [] }, SITE);
+    const blocked = snapshot({ ...data(), games: [{ slug: 'hellven', name: 'Hellven', studio: 'anti', blocked: true }] }, SITE);
+    const seen = (s) => ({ studios: Object.fromEntries(Object.entries(s).map(([k, v]) => [k, v.items.map((i) => i.key)])) });
+    const first = diff(seen(was), blocked);
+    expect(first.news).toEqual({});
+    expect(first.next.studios.anti).toContain('game:hellven');
+    expect(diff(first.next, snapshot(data(), SITE)).news).toEqual({});
+    expect(diff(seen(was), snapshot(data(), SITE)).news.anti.items.map((i) => i.key)).toEqual(['game:hellven']);
+  });
+});
+
 describe('snapshot', () => {
   it('აგროვებს სტუდიის თამაშებს, ვაკანსიებს და ვიდეოებს მუდმივი გასაღებებით', () => {
     const s = snapshot(data(), SITE);

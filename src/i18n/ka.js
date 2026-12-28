@@ -165,6 +165,7 @@ export default {
   'game.noRating': 'შეფასება ჯერ არ არის',
   'game.playtestOpen': 'ტესტირება ღიაა',
   'game.demo': 'დემო',
+  'game.edition.demo': 'დემო', 'game.edition.prologue': 'პროლოგი', 'game.edition.playtest': 'Playtest',
   'rating.steam': '{store}: {pct}% დადებითი · {total} რევიუ',
   'rating.store': '{store}: {rating} / 5 · {total} შეფასება',
 
@@ -292,6 +293,7 @@ export default {
   'gp.storeReviews': '{store}-ის რევიუები',
   'gp.updated': 'განახლდა {date}',
   'gp.reviews': 'რევიუები',
+  'gp.addons': 'დამატებები', 'gp.addon.dlc': 'DLC', 'gp.addon.music': 'საუნდტრეკი', 'gp.addon.soon': 'მალე გამოვა', 'gp.addon.see': 'Steam-ზე ნახვა', 'gp.addon.seeNamed': '{name}: Steam-ზე ნახვა',
   'gp.storeUsers': '{store}-ის მომხმარებლების რევიუები',
   'gp.storeSee': 'ნახე {store}-ზე →',
   'gp.pos': '{n} დადებითი',

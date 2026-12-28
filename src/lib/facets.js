@@ -31,7 +31,8 @@ export function gameFacets(g, stats = null) {
   return {
     price: known ? [s.free ? 'free' : 'paid'] : g.priceUnknown ? [] : [g.free ? 'free' : 'paid'],
     platform: s.platforms?.length ? s.platforms : g.platforms || [],
-    try: [demoUrl(s) && 'demo', steamPlaytest(s) && 'playtest'].filter(Boolean),
+    // edition: ბარათი თვითონ არის დემო, პროლოგი ან playtest (პროლოგი უფასო შესავალია, ამიტომ დემოსთან ერთად იფილტრება).
+    try: [(demoUrl(s) || g.edition === 'demo' || g.edition === 'prologue') && 'demo', (steamPlaytest(s) || g.edition === 'playtest') && 'playtest'].filter(Boolean),
     ai: g.ai ? [g.ai] : [],
     status: [g.status],
     genre: g.genre ? [g.genre] : [],

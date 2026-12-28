@@ -33,6 +33,17 @@ export const STORE = { steam: 'Steam', appstore: 'App Store', googleplay: 'Googl
 // რომ მონაცემის ფაილში ჩაწერილი უცხო მისამართი საიტზე ვერასდროს მოხვდეს.
 export const demoUrl = (s) => (s && s.store === 'steam' && typeof s.demo === 'string' && /^\d{1,10}$/.test(s.demo) ? `https://store.steampowered.com/app/${s.demo}/` : null);
 
+// დამატებები (DLC, საუნდტრეკი) თამაშის გვერდისთვის. სახელიდან თამაშის სახელი იჭრება („Moldwasher - Soundtrack“ → „Soundtrack“):
+// ისედაც ამ თამაშის გვერდზე ვართ. ბმული აქაც ნომრიდან იწყობა.
+export function addonsOf(s, game = '') {
+  if (s?.store !== 'steam' || !Array.isArray(s.addons)) return [];
+  const head = String(game).trim().toLowerCase();
+  return s.addons.filter((a) => /^\d{1,10}$/.test(String(a?.id)) && a.name).map((a) => {
+    const cut = head && a.name.toLowerCase().startsWith(head) ? a.name.slice(head.length).replace(/^[\s:–—-]+/, '').trim() : '';
+    return { ...a, name: cut || a.name, url: `https://store.steampowered.com/app/${a.id}/` };
+  });
+}
+
 // თამაშები, რომელთა დემოც ახლავე შეიძლება ითამაშო. ჯერ გამოუსვლელები (იქ მოთამაშის აზრი ყველაზე მეტად სჭირდებათ), მერე სახელით.
 export function demoGames(games, of = statsOf) {
   return games.map((game) => ({ game, demo: demoUrl(of(game.id)) })).filter((x) => x.demo)

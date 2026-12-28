@@ -32,14 +32,16 @@ function resolves(href) {
   return fs.existsSync(p) && (fs.statSync(p).isFile() || fs.existsSync(path.join(p, 'index.html')));
 }
 
-const frontmatter = (dir) => fs.readdirSync(path.join(root, 'src/content', dir)).filter((f) => f.endsWith('.md')).map((f) => ({
+// ადმინის დაბლოკილი თამაში საიტზე არ ჩანს (src/lib/content.js → allGames), ამიტომ მოსალოდნელ სიაშიც არ არის.
+const BLOCKED = JSON.parse(fs.readFileSync(path.join(root, 'src/data/blocked-games.json'), 'utf8'));
+const frontmatter = (dir) => fs.readdirSync(path.join(root, 'src/content', dir)).filter((f) => f.endsWith('.md') && !(dir === 'games' && BLOCKED.includes(f.slice(0, -3)))).map((f) => ({
   slug: f.replace(/\.md$/, ''),
   data: YAML.parse(fs.readFileSync(path.join(root, 'src/content', dir, f), 'utf8').replace(/\r\n/g, '\n').match(/^---\n([\s\S]*?)\n---/)[1]),
 }));
 
 describe('გვერდები', () => {
   it.each(['index.html', 'news/index.html', 'games/index.html', 'studios/index.html', 'jobs/index.html', 'finances/index.html',
-    'support/index.html', 'how-we-work/index.html', 'privacy/index.html', 'login/index.html', 'profile/index.html', 'unsubscribe/index.html', 'admin/index.html', 'admin/analytics/index.html', 'videos/index.html', 'leaderboard/index.html', 'rewards/index.html', 'playtests/index.html', 'dev/index.html', '404.html'])('არსებობს %s', (rel) => {
+    'support/index.html', 'how-we-work/index.html', 'privacy/index.html', 'login/index.html', 'profile/index.html', 'unsubscribe/index.html', 'admin/index.html', 'admin/analytics/index.html', 'admin/games/index.html', 'studio-answer/index.html', 'videos/index.html', 'leaderboard/index.html', 'rewards/index.html', 'playtests/index.html', 'dev/index.html', '404.html'])('არსებობს %s', (rel) => {
     expect(pages.some((p) => p.rel === rel)).toBe(true);
   });
 
@@ -487,11 +489,11 @@ describe('გატესტე თამაში', () => {
   it('გუნდის მენიუ: ორივე გუნდის გვერდზე ერთი და იგივეა, ადმინის პუნქტები თავიდან დამალულია, ყოველ ხედს თავისი განყოფილება აქვს', () => {
     const items = NAV.filter((i) => i.id);
     const menu = (rel) => page(rel).match(/<nav[^>]*aria-label="გუნდის მენიუ"[\s\S]*?<\/nav>/)[0];
-    for (const [rel, current] of [['admin/index.html', 'dashboard'], ['admin/analytics/index.html', 'analytics']]) {
+    for (const [rel, current] of [['admin/index.html', 'dashboard'], ['admin/analytics/index.html', 'analytics'], ['admin/games/index.html', 'games']]) {
       const nav = menu(rel);
       const links = [...nav.matchAll(/<a ([^>]*)>/g)].map((m) => m[1]);
       expect(links.map((a) => a.match(/data-nav="([^"]+)"/)[1]), rel).toEqual(items.map((i) => i.id));
-      expect(links.map((a) => a.match(/href="([^"]+)"/)[1]), rel).toEqual(items.map((i) => (i.href ? `${BASE}admin/analytics/` : `${BASE}admin/#${i.id}`)));
+      expect(links.map((a) => a.match(/href="([^"]+)"/)[1]), rel).toEqual(items.map((i) => (i.href ? `${BASE}${i.href.slice(1)}` : `${BASE}admin/#${i.id}`)));
       expect(links.filter((a) => /\shidden(\s|=|$)/.test(a)).map((a) => a.match(/data-nav="([^"]+)"/)[1]), rel).toEqual(items.filter((i) => i.min > 1).map((i) => i.id));
       expect(links.filter((a) => a.includes('aria-current="page"')).map((a) => a.match(/data-nav="([^"]+)"/)[1]), rel).toEqual([current]);
       expect([...nav.matchAll(/data-badge="([^"]+)"/g)].map((m) => m[1]), rel).toEqual(items.filter((i) => i.wait).map((i) => i.wait));
@@ -613,7 +615,8 @@ describe('გატესტე თამაში', () => {
     expect(tag).toMatch(/\shidden[\s>]/);
     const data = (name) => JSON.parse(tag.match(new RegExp(`data-${name}="([^"]*)"`))[1].replace(/&quot;/g, '"').replace(/&#34;/g, '"').replace(/&amp;/g, '&'));
     const catalog = data('catalog');
-    expect(Object.keys(catalog).sort()).toEqual(games.map((g) => g.slug).sort());
+    // ბაზას დაბლოკილი თამაშიც ეცნობება: დეველოპერი მასზე წვდომას არ კარგავს (src/pages/admin.astro → everyCard).
+    expect(Object.keys(catalog).sort()).toEqual([...games.map((g) => g.slug), ...BLOCKED].sort());
     const studios = new Set(frontmatter('studios').map((s) => s.slug));
     for (const g of games) {
       expect(catalog[g.slug], g.slug).toBe(g.data.studio);
@@ -670,7 +673,7 @@ describe('ანალიტიკა', () => {
 
   it('პირად გვერდებზე დაჭერები არ იწერება (ph-no-capture), საჯაროზე იწერება', () => {
     const main = (rel) => pages.find((p) => p.rel === rel).html.match(/<main[^>]*>/)[0];
-    for (const rel of ['profile/index.html', 'admin/index.html', 'admin/analytics/index.html', 'login/index.html', 'unsubscribe/index.html', 'dev/index.html']) expect(main(rel), rel).toMatch(/class="[^"]*\bph-no-capture\b/);
+    for (const rel of ['profile/index.html', 'admin/index.html', 'admin/analytics/index.html', 'admin/games/index.html', 'studio-answer/index.html', 'login/index.html', 'unsubscribe/index.html', 'dev/index.html']) expect(main(rel), rel).toMatch(/class="[^"]*\bph-no-capture\b/);
     for (const rel of ['index.html', 'games/index.html', 'news/index.html', 'rewards/index.html', 'privacy/index.html']) expect(main(rel), rel).not.toMatch(/ph-no-capture/);
     for (const p of pages) expect(p.html, p.rel).toMatch(/<div class="auth ph-no-capture"[^>]* data-auth/); // ზედა ზოლში წევრის სახელი ჩნდება
     expect(pages.find((p) => p.rel === 'rewards/index.html').html).toMatch(/<section class="ph-no-capture"[^>]* data-mine hidden/);

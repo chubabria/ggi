@@ -356,7 +356,7 @@ describe('ეტაპი 3B: ფორმები და კაბინეტ
   });
 
   it('ადმინის გვერდები მხოლოდ ქართულადაა', () => {
-    for (const p of ['admin/', 'admin/analytics/']) {
+    for (const p of ['admin/', 'admin/analytics/', 'admin/games/']) {
       expect(html(`${p}index.html`), p).toBeTruthy();
       expect(html(`en/${p}index.html`), p).toBeUndefined();
     }
@@ -455,7 +455,8 @@ describe('საიტის რუკა და მონაცემი', () =
   it('სლაიდების მასალაში თამაშის ინგლისური აღწერაა (summaryEn)', () => {
     const data = JSON.parse(fs.readFileSync(path.join(dist, 'news', 'slides.json'), 'utf8'));
     const dir = path.join(root, 'src/content/games');
-    for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.md'))) {
+    const blocked = JSON.parse(fs.readFileSync(path.join(root, 'src/data/blocked-games.json'), 'utf8')); // დაბლოკილი თამაში სლაიდებშიც არ არის
+    for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.md') && !blocked.includes(x.slice(0, -3)))) {
       const fm = YAML.parse(fs.readFileSync(path.join(dir, f), 'utf8').replace(/\r\n/g, '\n').match(/^---\n([\s\S]*?)\n---/)[1]);
       expect(data.games[f.replace(/\.md$/, '')].summaryEn, f).toBe(fm.summaryEn ?? '');
     }

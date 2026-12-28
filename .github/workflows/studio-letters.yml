@@ -1,0 +1,34 @@
+name: Studio letters
+
+# კითხვა სტუდიას („ეს თამაშები თქვენია?“): აგზავნის მხოლოდ იმ წერილს, რომელზეც ადმინმა /admin/games/-ზე „გაგზავნე“ დააჭირა
+# (send_studio_letter, მიგრაცია 027). თავისით არც პირველი წერილი იგზავნება და არც შეხსენება.
+# განრიგი მხოლოდ იმისთვისაა, რომ დაჭერილი წერილი არ დაიკარგოს, თუ ბაზის თხოვნამ GitHub-ამდე ვერ მოაღწია.
+on:
+  schedule:
+    - cron: "27 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: studio-letters
+  cancel-in-progress: false
+
+jobs:
+  letters:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SITE_URL: ${{ vars.SITE_URL }}
+      SUPABASE_URL: ${{ vars.PUBLIC_SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+      MAIL_FROM: ${{ vars.MAIL_FROM }}
+      LETTERS_REPLY_TO: ${{ vars.PUBLIC_CONTACT_EMAIL }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: node scripts/studio-letters.mjs

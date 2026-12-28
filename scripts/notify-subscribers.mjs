@@ -41,7 +41,8 @@ async function send(m) {
   });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
 }
-const snap = snapshot({ studios: front('studios'), games: front('games'), jobs: readJson(path.join(root, 'src', 'data', 'jobs.json'), []) }, siteUrl);
+const blocked = readJson(path.join(root, 'src', 'data', 'blocked-games.json'), []);
+const snap = snapshot({ studios: front('studios'), games: front('games').map((g) => ({ ...g, blocked: blocked.includes(g.slug) })), jobs: readJson(path.join(root, 'src', 'data', 'jobs.json'), []) }, siteUrl);
 if (env.NOTIFY_TEST === '1') {
   const lack = ['RESEND_API_KEY', 'MAIL_FROM', 'NOTIFY_TEST_TO'].filter((k) => !env[k]);
   if (lack.length) { console.error(`::error::საცდელი მეილისთვის აკლია: ${lack.join(', ')}.`); process.exit(1); }

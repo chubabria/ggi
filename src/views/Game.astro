@@ -14,7 +14,7 @@ import StoreIcon from '../components/StoreIcon.astro';
 import { url, asset } from '../lib/url.js';
 import { priceText } from '../lib/facets.js';
 import { genreLabel } from '../lib/genres.js';
-import { statsOf, storeSummary, demoUrl, steamPlaytest, STORE, num, releasedLabel } from '../lib/stats.js';
+import { statsOf, storeSummary, demoUrl, steamPlaytest, STORE, num, releasedLabel, addonsOf } from '../lib/stats.js';
 import { estimate, span, usd } from '../lib/revenue.js';
 import { getEntry } from 'astro:content';
 import { locale, linkTo, localized, formatDay, formatNumber } from '../i18n/index.js';
@@ -37,6 +37,7 @@ const description = summaryLang ? [g.name, g.genre, g.storeName].filter(Boolean)
 const st = statsOf(game.id);
 const sum = storeSummary(st, loc);
 const demo = demoUrl(st);
+const addons = addonsOf(st, g.name);
 const steamTest = steamPlaytest(st);
 const est = g.hideRevenue ? null : estimate(st);
 const estNote = est && [
@@ -98,7 +99,8 @@ const i18n = ['rev.', 'own.', 'pt.', 'gposts.', 'pcard.', 'ago.', 'post.kind.', 
         <a class="tag accent" href="#playtest" data-playtest-here hidden>{t('game.playtestOpen')}</a>
         {isFree && <span class="tag good">{t('game.free')}</span>}
         {steamTest && <span class="tag" data-steam-playtest-tag>Steam Playtest</span>}
-        {demo && <span class="tag" data-demo-tag>{t('game.demo')}</span>}
+        {g.edition && <span class="tag accent" data-edition={g.edition}>{t(`game.edition.${g.edition}`)}</span>}
+        {demo && g.edition !== 'demo' && <span class="tag" data-demo-tag>{t('game.demo')}</span>}
         {g.ai && <span class="tag">{aiLabel}</span>}
       </div>
       <h1>{g.name}</h1>
@@ -156,6 +158,23 @@ const i18n = ['rev.', 'own.', 'pt.', 'gposts.', 'pcard.', 'ago.', 'post.kind.', 
   <section class="second-row">
     <div class="main-col">
       <Playtest slug={game.id} lang={lang} />
+      {addons.length > 0 && (
+        <section class="addons" data-addons>
+          <h2 class="gh">{t('gp.addons')}</h2>
+          <ul class="gx">
+            {addons.map((a) => (
+              <li>
+                <div class="addon-text">
+                  <h3 data-content>{a.name}</h3>
+                  <p class="small muted">{[t(`gp.addon.${a.kind}`), a.comingSoon ? t('gp.addon.soon') : a.released && releasedLabel(a.released, lang)].filter(Boolean).join(' · ')}</p>
+                </div>
+                {(a.free || a.price) && <b class="addon-price">{a.free ? t('game.free') : a.price}</b>}
+                <a class="btn ghost gb" href={a.url} target="_blank" rel="noopener" data-addon-link aria-label={t('gp.addon.seeNamed', { name: a.name })}>{t('gp.addon.see')}</a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <h2 class="gh">{t('gp.reviews')}</h2>
       {sum && (
         <div id="store-reviews" class:list={['store-box', 'gx', st.store]}>
@@ -303,6 +322,16 @@ const i18n = ['rev.', 'own.', 'pt.', 'gposts.', 'pcard.', 'ago.', 'post.kind.', 
   .votes span { display: inline-flex; align-items: center; gap: 8px; }
   .pos { color: var(--steam); }
   .neg { color: #e58a55; }
+
+  .addons { display: flex; flex-direction: column; gap: 16px; margin-bottom: 18px; }
+  .addons ul { list-style: none; margin: 0; padding: 4px 20px; background: var(--panel); border: 1px solid var(--line); }
+  .addons li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; padding: 14px 0; border-bottom: 1px solid #22252e; }
+  .addons li:last-child { border-bottom: 0; }
+  .addon-text { flex: 1 1 220px; min-width: 0; }
+  .addons h3 { margin: 0; font-size: 1.07rem; line-height: 1.35; overflow-wrap: anywhere; }
+  .addons p { margin: 3px 0 0; }
+  .addon-price { font-family: var(--mono); color: var(--white); }
+  .addons .btn { min-height: 44px; }
 
   .aside-col { flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
   .info { min-width: 0; scroll-margin-top: 90px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 20px 16px; }

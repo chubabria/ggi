@@ -856,6 +856,15 @@
         "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1183010/ss_fdea57f604e788a6000d724b53bc3f3495c35ef1.1920x1080.jpg?t=1720866366"
       }
     ],
+    "addons": [
+      {
+        "id": "2362220",
+        "name": "Listeria Wars Soundtrack",
+        "kind": "music",
+        "price": "$0.74",
+        "released": "Mar 17, 2023"
+      }
+    ],
     "checked": "2026-12-27"
   },
   "lords-of-ravage": {
@@ -1051,6 +1060,22 @@
       {
         "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3688130/b6a9314b827e9e0a811795feb6f75765c3c3fc94/ss_b6a9314b827e9e0a811795feb6f75765c3c3fc94.600x338.jpg?t=1797514222",
         "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3688130/b6a9314b827e9e0a811795feb6f75765c3c3fc94/ss_b6a9314b827e9e0a811795feb6f75765c3c3fc94.1920x1080.jpg?t=1797514222"
+      }
+    ],
+    "addons": [
+      {
+        "id": "4745580",
+        "name": "Moldwasher - Soundtrack",
+        "kind": "music",
+        "price": "$4.24",
+        "released": "Jun 23, 2026"
+      },
+      {
+        "id": "4779160",
+        "name": "Moldwasher - Stickers + Sushi Recipe",
+        "kind": "dlc",
+        "price": "$2.99",
+        "released": "Jun 23, 2026"
       }
     ],
     "checked": "2026-12-27"
@@ -1368,6 +1393,15 @@
         "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/840310/ss_514eead87a429b798f9b8e831909165e98819369.1920x1080.jpg?t=1635454552"
       }
     ],
+    "addons": [
+      {
+        "id": "1217000",
+        "name": "SLICE - Soundtrack",
+        "kind": "music",
+        "free": true,
+        "released": "Jan 3, 2020"
+      }
+    ],
     "checked": "2026-12-27"
   },
   "smash-down-blocks": {
@@ -1464,6 +1498,15 @@
       }
     ],
     "demo": "4423080",
+    "addons": [
+      {
+        "id": "4569760",
+        "name": "The Bunker Notes - OST",
+        "kind": "music",
+        "price": "$0.61",
+        "released": "Jun 24, 2026"
+      }
+    ],
     "checked": "2026-12-27"
   },
   "the-seven-enchantments": {

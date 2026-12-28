@@ -2,6 +2,7 @@
 // სარეკლამო ადგილი. თუ ამ პოზიციაზე გაყიდული რეკლამა არ არის, ადგილს ქართული თამაში იკავებს.
 // რეკლამა ყოველთვის მონიშნულია წარწერით „რეკლამა“.
 import { getCollection } from 'astro:content';
+import { isBlocked } from '../lib/content.js';
 import ads from '../data/ads.json';
 import { url, asset } from '../lib/url.js';
 import { pickAd } from '../lib/ads.js';
@@ -18,7 +19,7 @@ const shape = Astro.props.shape || (box ? 'box' : '');
 const ad = pickAd(ads, position);
 const arrow = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>';
 
-const games = await getCollection('games');
+const games = (await getCollection('games')).filter((g) => !isBlocked(g.id));
 const game = games.length ? games[(seed + position.length) % games.length] : null;
 // „Steam: 91% დადებითი“: რევიუების რიცხვის გარეშე, რომ ზოლში ჩაეტიოს.
 const rating = game ? (ratingLabel(statsOf(game.id), loc) || '').split(' · ')[0] : '';

@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { mockSupabase, profile, USER } from './mock.js';
-import { FAKE_POSTHOG } from '../../playwright.config.js';
+import { FAKE_POSTHOG, ORIGIN } from '../../playwright.config.js';
 
 // ამ ფაილში ვიზიტორი ახალია: ბანერზე პასუხი ჯერ არ აქვს (სხვა ტესტებში ნაგულისხმევად „არა“-ა).
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -52,7 +52,7 @@ async function watch(page, { down = false } = {}) {
   page.on('request', (r) => {
     const u = new URL(r.url());
     if (/posthog/i.test(u.hostname)) ph.foreign.push(r.url());
-    if (r.resourceType() === 'script' && u.origin !== 'http://localhost:4399' && u.hostname !== 'challenges.cloudflare.com' && !/youtube/.test(u.hostname)) ph.foreign.push(r.url());
+    if (r.resourceType() === 'script' && u.origin !== ORIGIN && u.hostname !== 'challenges.cloudflare.com' && !/youtube/.test(u.hostname)) ph.foreign.push(r.url());
   });
   await page.route(`${FAKE_POSTHOG}/**`, async (route) => {
     const req = route.request();
@@ -217,7 +217,7 @@ test.describe('თანხმობა', () => {
       expect(e.api_key, e.event).toBe('phc_test_key');
       expect(e.properties.$process_person_profile, e.event).toBe(false); // პიროვნების პროფილი არ იქმნება
       expect(e.properties.member, e.event).toBe(false);
-      expect(e.properties.$current_url, e.event).toBe('http://localhost:4399/games/');
+      expect(e.properties.$current_url, e.event).toBe(`${ORIGIN}/games/`);
     }
     for (const never of ['$identify', '$set', '$create_alias', '$groupidentify', '$snapshot', '$exception', '$web_vitals', '$feature_flag_called', 'survey shown']) expect(names(ph)).not.toContain(never);
     expect(ph.errors).toEqual([]);
@@ -249,7 +249,7 @@ test.describe('თანხმობა', () => {
     expect(sent(ph)).not.toMatch(/SECRET/);
     expect(ph.hits.map((h) => h.url).join(' ')).not.toMatch(/SECRET/);
     const first = ph.events.find((e) => e.event === '$pageview');
-    expect(first.properties.$current_url).toBe('http://localhost:4399/news/?utm_source=facebook');
+    expect(first.properties.$current_url).toBe(`${ORIGIN}/news/?utm_source=facebook`);
     expect(first.properties.utm_source).toBe('facebook');
   });
 

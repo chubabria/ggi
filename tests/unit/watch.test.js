@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { searchAppIds, steamGame, sharesDeveloper, ownDeveloperNames, steamNews, checkText, gameFile, gameSlug, setStatus, newsDraft, studioSteamApps, addRejection, dropRejection, rejectedForGood, withRetry, fitSummaryEn, SUMMARY_EN_MAX } from '../../scripts/lib/watch.mjs';
+import { searchAppIds, steamGame, sharesDeveloper, ownDeveloperNames, steamNews, checkText, gameFile, gameSlug, setStatus, newsDraft, studioSteamApps, addRejection, dropRejection, rejectedForGood, withRetry, activeReturns, rejectReasons, rejectProblems, fitSummaryEn, SUMMARY_EN_MAX } from '../../scripts/lib/watch.mjs';
 import { LIMITS } from '../../src/lib/cards.js';
 
 const details = (o = {}) => ({ 10: { success: true, data: { type: 'game', name: 'Kolkhi Quest', header_image: 'https://cdn.example/h.jpg', developers: ['Kolkhi'], genres: [{ description: 'Adventure' }], platforms: { windows: true, linux: true }, release_date: { coming_soon: false, date: 'Dec 1, 2026' }, short_description: 'Explore <b>3</b> islands.', is_free: false, price_overview: { final_formatted: '$9.99' }, ...o } } });
@@ -13,11 +13,18 @@ describe('Steam-ის პასუხების გარჩევა', () =>
     expect(g).toMatchObject({ name: 'Kolkhi Quest', genre: 'Adventure', platforms: ['Windows', 'Linux'], status: 'released', released: 'Dec 1, 2026', storeUrl: 'https://store.steampowered.com/app/10/', summaryEn: 'Explore 3 islands.', free: false, priceUnknown: false });
     expect(steamGame(details({ release_date: { coming_soon: true, date: 'Coming soon' }, price_overview: undefined }), '10')).toMatchObject({ status: 'in-development', released: null, priceUnknown: true });
   });
-  it('DLC, დემო და წარუმატებელი პასუხი თამაში არ არის', () => {
+  it('დემო, პროლოგი და playtest თავისი ნიშნით ემატება; დემო უფასოა და სრულ თამაშს ასახელებს', () => {
+    expect(steamGame(details({ type: 'demo', name: 'Kolkhi Quest', price_overview: undefined, fullgame: { appid: '99' } }), '10')).toMatchObject({ edition: 'demo', fullGame: '99', free: true, priceUnknown: false });
+    expect(steamGame(details({ name: 'Kolkhi Quest - Prologue' }), '10')).toMatchObject({ edition: 'prologue' });
+    expect(steamGame(details({ name: 'Kolkhi Quest Playtest' }), '10')).toMatchObject({ edition: 'playtest' });
+    expect(steamGame(details(), '10').edition).toBeUndefined();
+    expect(gameFile({ ...steamGame(details({ name: 'Kolkhi Quest Demo' }), '10') }, { slug: 'kolkhi-games', name: 'Kolkhi Games' }, 'აღწერა.', '2026-12-28')).toContain('edition: "demo"');
+  });
+  it('DLC, საუნდტრეკი და წარუმატებელი პასუხი თამაში არ არის', () => {
+    expect(steamGame(details({ type: 'music' }), '10')).toBe(null);
     expect(steamGame(details({ type: 'dlc' }), '10')).toBe(null);
     expect(steamGame({ 10: { success: false } }, '10')).toBe(null);
-    expect(steamGame(details({ name: 'Kolkhi Quest - Prologue' }), '10')).toBe(null);
-    expect(steamGame(details({ name: 'Demolition Kolkhi' }), '10')).not.toBe(null);
+    expect(steamGame(details({ name: 'Demolition Kolkhi' }), '10').edition).toBeUndefined();
   });
 });
 
@@ -112,18 +119,43 @@ describe('უარნათქვამი თამაშები', () => {
   const f = { id: 'game-10', kind: 'game', studio: 'kolkhi-games', matchedDeveloper: 'Kolkhi', facts: { appId: '10', name: 'Kolkhi Quest' } };
   const gp = { ...f, id: 'game-gp-a-b', facts: { key: 'gp:a.b', name: 'Other' } };
   it('პირველი უარი: ერთხელ ბრუნდება მიზეზით; მეორე: აღარ მოდის', () => {
-    const one = addRejection([], f, 'დეტალი წყაროში არ არის', '2026-12-27');
-    expect(one).toEqual([{ key: '10', name: 'Kolkhi Quest', studio: 'kolkhi-games', matched: 'Kolkhi', tries: 1, reason: 'დეტალი წყაროში არ არის', date: '2026-12-27' }]);
+    const one = addRejection([], f, { reasons: [{ rule: 6, text: 'დეტალი წყაროში არ არის' }] }, '2026-12-27');
+    expect(one).toEqual([{ key: '10', name: 'Kolkhi Quest', studio: 'kolkhi-games', matched: 'Kolkhi', tries: 1, reasons: [{ rule: 6, text: 'დეტალი წყაროში არ არის' }], date: '2026-12-27' }]);
     expect(rejectedForGood(one)).toEqual([]);
     expect(withRetry(f, one).retry).toEqual({ reason: 'დეტალი წყაროში არ არის' });
-    const two = addRejection(one, f, 'ისევ', '2027-01-04');
+    const two = addRejection(one, f, { reasons: [{ rule: 2, text: 'დეველოპერი სხვაა' }, { rule: 6, text: 'აღწერა არ ემთხვევა' }] }, '2027-01-04');
     expect(two).toHaveLength(1); expect(rejectedForGood(two)).toEqual(['10']);
   });
   it('სხვა თამაშს არ ეხება; გამოქვეყნებული სიიდან იშლება', () => {
-    const l = addRejection(addRejection([], f, 'x', '2026-12-27'), gp, '', '2026-12-27');
-    expect(l.map((x) => x.key)).toEqual(['10', 'gp:a.b']); expect(l[1].reason).toBe('მიზეზი არ წერია');
+    const l = addRejection(addRejection([], f, { reason: 'ძველი ფორმის მიზეზი' }, '2026-12-27'), gp, {}, '2026-12-27');
+    expect(l.map((x) => x.key)).toEqual(['10', 'gp:a.b']); expect(l[0].reasons).toEqual([{ rule: 6, text: 'ძველი ფორმის მიზეზი' }]); expect(l[1].reasons).toEqual([]);
     expect(withRetry({ ...f, facts: { appId: '11' } }, l).retry).toBeUndefined();
     expect(dropRejection(l, f.facts).map((x) => x.key)).toEqual(['gp:a.b']);
+  });
+  it('მეორე უარი თამაშს ბლოკავს, ამიტომ ორი სხვადასხვა მიზეზი სჭირდება', () => {
+    const a = { rule: 2, text: 'დეველოპერი სხვაა' };
+    const b = { rule: 1, text: 'სტუდია ქართული არ არის' };
+    expect(rejectReasons({ reasons: [a, a, { rule: 9, text: 'არასწორი ნომერი' }, { rule: 1, text: 'მოკლე' }, b] })).toEqual([a, b]);
+    expect(rejectProblems(f, { reasons: [a] })).toEqual([]);
+    expect(rejectProblems(f, {})).toHaveLength(1);
+    const again = { ...f, retry: { reason: 'x' } };
+    expect(rejectProblems(again, { reasons: [a, a] })).toHaveLength(1);
+    expect(rejectProblems(again, { reasons: [a, b] })).toEqual([]);
+  });
+  it('ადმინის დაბრუნებული თამაში თავიდან იწყებს ორ ცდას და მერე ისევ შეიძლება დაიბლოკოს', () => {
+    const why = { reasons: [{ rule: 2, text: 'დეველოპერი სხვაა' }, { rule: 6, text: 'აღწერა არ ემთხვევა' }] };
+    let l = addRejection(addRejection([], f, why, '2026-12-01'), f, why, '2026-12-08');
+    const back = [{ key: '10', studio: 'kolkhi-games', at: '2026-12-28T10:00:00Z' }];
+    expect(rejectedForGood(l)).toEqual(['10']); expect(rejectedForGood(l, back)).toEqual([]);
+    expect(activeReturns(back, l)).toEqual(back); expect(activeReturns(undefined, l)).toEqual([]);
+    const fresh = { ...f, returnedAt: back[0].at };
+    expect(withRetry(fresh, l).retry).toBeUndefined(); // ძველი უარი აღარ ითვლება
+    l = addRejection(l, fresh, why, '2027-01-04');
+    expect(l[0]).toMatchObject({ tries: 1, returnedAt: back[0].at }); expect(rejectedForGood(l, back)).toEqual([]);
+    expect(withRetry(fresh, l).retry.reason).toContain('დეველოპერი სხვაა');
+    l = addRejection(l, fresh, why, '2027-01-11');
+    expect(rejectedForGood(l, back)).toEqual(['10']); expect(activeReturns(back, l)).toEqual([]);
+    expect(activeReturns([{ ...back[0], at: '2027-02-01T00:00:00Z' }], l)).toHaveLength(1); // მეორედ დაბრუნება
   });
 });
 

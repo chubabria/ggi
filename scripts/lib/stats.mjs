@@ -55,9 +55,29 @@ export function parseSteamDetails(json, appId) {
   return out;
 }
 
+// დამატებები (DLC და საუნდტრეკი): თამაშის appdetails მხოლოდ ნომრებს ასახელებს, სახელს და ფასს თითოს საკუთარი გვერდი.
+// თამაშის გვერდზე ერთ ბლოკად ჩანს (src/views/Game.astro); ცალკე ბარათი არ იქმნება.
+export const ADDONS_MAX = 12;
+export function steamAddonIds(json, appId) {
+  const list = json?.[appId]?.success ? json[appId].data?.dlc : null;
+  return [...new Set((Array.isArray(list) ? list : []).filter((x) => Number.isInteger(x) && x > 0).map(String))].slice(0, ADDONS_MAX);
+}
+// null, თუ გვერდი დახურულია ან ეს დამატება არ არის.
+export function parseSteamAddon(json, id) {
+  const d = json?.[id]?.success ? json[id].data : null;
+  if (!d?.name || !['dlc', 'music'].includes(d.type)) return null;
+  const out = { id: String(id), name: String(d.name).replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").trim().slice(0, 120),
+    kind: d.type === 'music' || /(^|[^a-z])(soundtrack|ost)([^a-z]|$)/i.test(d.name) ? 'music' : 'dlc' };
+  if (d.is_free === true) out.free = true;
+  else if (d.price_overview?.final_formatted) out.price = String(d.price_overview.final_formatted).slice(0, 20);
+  if (d.release_date?.coming_soon) out.comingSoon = true;
+  else if (d.release_date?.date) out.released = String(d.release_date.date).slice(0, 40);
+  return out;
+}
+
 // რა მოდის appdetails-იდან. თუ დღეს ეს მისამართი არ გვპასუხობს, გუშინდელი რჩება: თორემ ფასი, კადრები და დემო
 // ერთი დღით გაქრებოდა და მეორე დღეს დაბრუნდებოდა.
-export const DETAIL_KEYS = ['free', 'price', 'basePrice', 'platforms', 'comingSoon', 'released', 'publisher', 'shots', 'demo'];
+export const DETAIL_KEYS = ['free', 'price', 'basePrice', 'platforms', 'comingSoon', 'released', 'publisher', 'shots', 'demo', 'addons'];
 export function carryDetails(old) {
   if (!old || old.store !== 'steam') return {};
   return Object.fromEntries(DETAIL_KEYS.filter((k) => old[k] !== undefined).map((k) => [k, old[k]]));
@@ -153,6 +173,8 @@ export function validateStats(stats, slugs) {
     if (s.bought != null && (int(s.bought) == null || s.bought > (s.total ?? 0))) errors.push(`${at}: bought უნდა იყოს მთელი რიცხვი და არ აღემატებოდეს total-ს`);
     if (s.demo != null && (typeof s.demo !== 'string' || !steamAppUrl(s.demo) || s.store !== 'steam')) errors.push(`${at}: demo უნდა იყოს Steam-ის აპის ნომერი (ციფრები) და მხოლოდ Steam-ის თამაშზე`);
     if (s.playtest != null && (!PLAYTEST_MODES.includes(s.playtest) || s.store !== 'steam')) errors.push(`${at}: playtest უნდა იყოს open ან request და მხოლოდ Steam-ის თამაშზე`);
+    if (s.addons != null && (s.store !== 'steam' || !Array.isArray(s.addons) || !s.addons.length || s.addons.length > ADDONS_MAX
+      || s.addons.some((a) => !steamAppUrl(a?.id) || typeof a.name !== 'string' || !a.name || !['dlc', 'music'].includes(a.kind)))) errors.push(`${at}: addons: Steam-ის დამატებების სია { id, name, kind: dlc | music }`);
     if (s.basePrice != null && !(typeof s.basePrice === 'number' && s.basePrice > 0 && s.basePrice < 1000)) errors.push(`${at}: basePrice დადებითი რიცხვი უნდა იყოს`);
   }
   return errors;
