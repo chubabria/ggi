@@ -126,6 +126,7 @@ const ERR = {
   'bad vote': ['badVote'],
   'bad media': ['badMedia'],
   'no file': ['noFile'],
+  'not checked': ['notChecked'],
   'file not removed': ['fileNotRemoved'],
   forbidden: ['forbidden'],
 };

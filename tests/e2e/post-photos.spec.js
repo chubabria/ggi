@@ -110,6 +110,47 @@ test('ატვირთვის უარი: პოსტი არ იწე
   expect(rpc(calls, 'create_post')).toEqual([]);
 });
 
+test('ფილტრი: დაბლოკილი ფოტო იხსნება, სუფთა რჩება და მეორე ცდაზე ქვეყნდება', async ({ page }) => {
+  let n = 0;
+  const calls = await mockSupabase(page, { signedIn: true, db: db({ 'fn/check-media': () => ({ result: (n += 1) === 1 ? 'blocked' : 'ok' }) }) });
+  await page.goto('/posts/new/');
+  await fill(page);
+  await input(page).setInputFiles([png('1.png'), png('2.png')]);
+  await expect(thumbs(page)).toHaveCount(2);
+  await publish(page);
+  await expect(form(page).locator('[data-msg]')).toContainText('ავტომატურმა ფილტრმა დაბლოკა');
+  await expect(thumbs(page)).toHaveCount(1);
+  expect(rpc(calls, 'create_post')).toEqual([]);
+  expect(calls.filter((c) => c.fn === 'check-media').every((c) => c.body.bucket === 'post-media' && /[.]webp$/.test(c.body.name))).toBe(true);
+  expect(stored(calls, 'remove')).toHaveLength(1);
+  await publish(page);
+  await page.waitForURL(/\/posts\/view\//);
+  expect(rpc(calls, 'create_post')[0].p_media).toHaveLength(1);
+});
+
+test('ფილტრი: შეუმოწმებელ ფოტოს ბაზა არ იღებს და მიზეზი გასაგებია', async ({ page }) => {
+  await mockSupabase(page, { signedIn: true, db: db(), fail: { 'fn/check-media': { status: 503, error: 'not configured' }, 'rpc/create_post': { status: 400, message: 'not checked' } } });
+  await page.goto('/posts/new/');
+  await fill(page);
+  await input(page).setInputFiles(png());
+  await expect(thumbs(page)).toHaveCount(1);
+  await publish(page);
+  await expect(form(page).locator('[data-msg]')).toHaveText('სურათის შემოწმება ვერ მოხერხდა. სცადე ცოტა ხანში.');
+});
+
+test('ფილტრი კომენტარზე: დაბლოკილი სურათი იხსნება, ტექსტი რჩება', async ({ page }) => {
+  const calls = await mockSupabase(page, { signedIn: true, db: db({ 'fn/check-media': { result: 'blocked' } }) });
+  await page.goto(`/posts/view/?id=${P1}`);
+  const box = page.locator('[data-comment-box]');
+  await box.locator('textarea').fill('ნახე ეს სურათი');
+  await box.locator('[data-media-input]').setInputFiles(png());
+  await page.getByRole('button', { name: 'დაწერა' }).click();
+  await expect(page.locator('[data-comment-msg]')).toContainText('ავტომატურმა ფილტრმა დაბლოკა');
+  await expect(box.locator('[data-media-preview]')).toBeHidden();
+  await expect(box.locator('textarea')).toHaveValue('ნახე ეს სურათი');
+  expect(rpc(calls, 'add_comment')).toEqual([]);
+});
+
 test('შესწორება: ძველი ფოტო ჩანს; მოხსნილი შენახვის მერე იშლება კალათიდან', async ({ page }) => {
   const calls = await mockSupabase(page, { signedIn: true, db: db({ 'rpc/post_get': [full({ mine: true, media: [F1, F2] })] }) });
   await page.goto(`/posts/new/?edit=${P1}`);

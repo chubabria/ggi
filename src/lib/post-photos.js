@@ -2,6 +2,7 @@
 // წესები ბაზაში: supabase/migrations/026_post_photos.sql.
 import { supabase, supabaseUrl } from './supabase.js';
 import { h } from './dom.js';
+import { isBlocked } from './media-check.js';
 import { PHOTO_BUCKET, PHOTO_LIMITS, PHOTO_SOURCES, mediaPath, photoList, photoUrl, shrinkPhoto, explainPhotoUpload } from './media.js';
 
 // ფაილების წაშლა კალათიდან. აბრუნებს true-ს, თუ წაიშალა.
@@ -84,6 +85,17 @@ export function photoPicker(root, { loc, onchange = () => {} }) {
         const { error } = await supabase.storage.from(PHOTO_BUCKET).upload(path, it.blob, { contentType: it.type, cacheControl: '31536000', upsert: false });
         if (error) { await this.undo(); return { error: explainPhotoUpload(error, loc) }; }
         it.path = path;
+      }
+      // ავტომატური ფილტრი: აკრძალული ფოტო სიიდანაც იხსნება (მისი ფაილი უკვე წაშლილია), დანარჩენი ფორმაში რჩება.
+      const fresh = items.filter((it) => it.blob);
+      const bad = await Promise.all(fresh.map((it) => isBlocked(PHOTO_BUCKET, it.path)));
+      if (bad.includes(true)) {
+        const gone = fresh.filter((_, i) => bad[i]);
+        items = items.filter((it) => !gone.includes(it));
+        for (const it of gone) URL.revokeObjectURL(it.src);
+        await this.undo();
+        paint();
+        return { error: t('photo.blocked') };
       }
       const paths = items.map((it) => it.path);
       return { paths, changed: paths.join() !== saved.join() };
