@@ -8,6 +8,7 @@ import { capture } from './analytics.js';
 import { LIMITS, SORTS, MAX_INDENT, segments, flagArgs, flagAnswer, reasonText, explain, editCommentArgs, voteValue, buildTree, countLive, countReplies, isGone, isPostId } from './posts.js';
 import { profileLink, when } from './post-card.js';
 import { MEDIA_BUCKET, MEDIA_TYPES, EMOJI, mediaCheck, mediaPath, mediaUrl, isGif, prepare, explainUpload, insertAt } from './media.js';
+import { isBlocked } from './media-check.js';
 import { autoLocale } from '../i18n/page-locale.js';
 
 // ტექსტი გვერდის ენაზე (th.*): ქართულ გვერდზე ქართული ლექსიკონი, სხვაზე გვერდის data-i18n ბლოკი (src/i18n/page-locale.js).
@@ -229,7 +230,10 @@ export function composer(area, { media = false } = {}) {
     if (ready.error) return ready;
     const path = mediaPath(crypto.randomUUID(), ready.ext);
     const { error } = await supabase.storage.from(MEDIA_BUCKET).upload(path, ready.blob, { contentType: ready.type, upsert: false });
-    return error ? { error: explainUpload(error, loc()) } : { path, gif: ready.ext === 'gif' };
+    if (error) return { error: explainUpload(error, loc()) };
+    // ავტომატური ფილტრი: აკრძალული სურათის ფაილი უკვე წაშლილია, ტექსტი ველში რჩება.
+    if (await isBlocked(MEDIA_BUCKET, path)) { clear(); return { error: tt('th.media.blocked') }; }
+    return { path, gif: ready.ext === 'gif' };
   }
 
   // ემოჯის ფანჯარა ზოლის ქვეშ იშლება და ფორმას ქვემოთ წევს: ღილაკებს არ ფარავს და ტელეფონზეც ეტევა.

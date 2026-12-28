@@ -839,6 +839,7 @@ export default {
   'th.err.tooManyFlags': 'You have already sent a lot of reports today. Try again tomorrow.',
   'th.err.badVote': 'The vote was not counted. Refresh the page.',
   'th.err.noFile': 'The image could not be uploaded. Try again.',
+  'th.err.notChecked': 'The image could not be checked. Try again in a moment.',
   'th.err.fileNotRemoved': 'The file has to be deleted first. Try again.',
   'th.err.forbidden': 'You are not allowed to do this.',
   'th.err.generic': 'Something went wrong. Try again in a moment.',
@@ -851,6 +852,7 @@ export default {
   'th.media.read': 'The image could not be read. Try another file.',
   'th.media.denied': 'Upload failed: the limit is {n} files a day.',
   'th.media.failed': 'The image could not be uploaded. Try again in a moment.',
+  'th.media.blocked': 'The automatic filter blocked this image: nudity and graphic violence are not allowed.',
 
   // Event page (src/views/EventView.astro)
   'evv.title': 'Event',
@@ -1481,6 +1483,7 @@ export default {
   'photo.read': 'The photo could not be processed. Try another file.',
   'photo.denied': 'Upload failed: the limit is {n} photos a day.',
   'photo.failed': 'The photo could not be uploaded. Try again in a moment.',
+  'photo.blocked': 'The automatic filter blocked and removed one or more photos: nudity and graphic violence are not allowed.',
   'pview.title': 'Post',
   'pview.description': 'A GGI member’s post and its comments.',
   'pview.side': 'Author and similar posts',
