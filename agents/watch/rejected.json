@@ -324,20 +324,6 @@
     "date": "2026-12-25"
   },
   {
-    "key": "2393580",
-    "name": "The Dead Await",
-    "studio": "shotx",
-    "matched": "სტუდიის ფაილში ჩაწერილი ბმული",
-    "tries": 1,
-    "reasons": [
-      {
-        "rule": 6,
-        "text": "მეორე წინადადების „ეპიდემიის მიზეზს არკვევს“ წყაროში არ წერია: იქ არის „discover the truth about the outbreak“ (სიმართლე და არა კონკრეტულად მიზეზი)."
-      }
-    ],
-    "date": "2026-12-18"
-  },
-  {
     "key": "2426330",
     "name": "Greed and Grind",
     "studio": "happy-bat-games",
@@ -966,33 +952,5 @@
       }
     ],
     "date": "2026-12-25"
-  },
-  {
-    "key": "gp:dasi.prsx.zombiechopper",
-    "name": "Zombie Chopper: Dead Harvest",
-    "studio": "dasi-games",
-    "matched": "https://play.google.com/store/apps/dev?id=5818328852601157830",
-    "tries": 1,
-    "reasons": [
-      {
-        "rule": 6,
-        "text": "„მოთამაშე მანქანას მართავს“ ნავარაუდევია: წყაროში მხოლოდ „Drive, Slice & Crush the Dead“ წერია და რას მართავს მოთამაშე, არ ჩანს (სათაურში „Chopper“ არის)."
-      }
-    ],
-    "date": "2026-12-18"
-  },
-  {
-    "key": "itch:nebitula.itch.io/bishop-takes-all",
-    "name": "Bishop Takes All",
-    "studio": "nebitula-games",
-    "matched": "https://nebitula.itch.io/",
-    "tries": 1,
-    "reasons": [
-      {
-        "rule": 6,
-        "text": "„მოწინააღმდეგის დარტყმებს წინასწარ ხედავს“: წყაროში წერია მხოლოდ „see every strike coming“, ვისი ან რისი დარტყმაა (მოწინააღმდეგე, ხაფანგი), არ წერია; „მოწინააღმდეგის“ დამატებულია."
-      }
-    ],
-    "date": "2026-12-10"
   }
 ]
