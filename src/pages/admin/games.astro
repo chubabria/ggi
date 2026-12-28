@@ -1,0 +1,429 @@
+---
+// თამაშების კონტროლი: რით ხელმძღვანელობს აგენტი, რა დაამატა, რა დაბლოკა და რატომ. ადმინი თამაშს ორივე მხარეს გადაიტანს
+// და დაბლოკილზე სტუდიას ჰკითხავს. წესები: src/lib/game-rules.js; ბაზა: მიგრაცია 027; საიტამდე: scripts/game-control.mjs.
+// გვერდში დევს მხოლოდ ის, რაც რეპოში საჯაროა; ადმინის ჩანაწერები (ვინ დაბლოკა, შენიშვნა, წერილი, პასუხი) ბაზიდან იტვირთება.
+import fs from 'node:fs';
+import path from 'node:path';
+import '../../styles/team.css';
+import Base from '../../layouts/Base.astro';
+import TeamNav from '../../components/TeamNav.astro';
+import { url } from '../../lib/url.js';
+import { everyGame, allStudios, isBlocked } from '../../lib/content.js';
+import { RULES } from '../../lib/game-rules.js';
+import { CHANNELS, channelOk } from '../../lib/studio-letters.js';
+import { storeKey } from '../../../scripts/lib/stores.mjs';
+
+// AGENTS_DIR-ით ბრაუზერის ტესტი თავის სიას იყენებს (playwright.config.js).
+const read = (f) => JSON.parse(fs.readFileSync(path.resolve(process.env.AGENTS_DIR || 'agents', f), 'utf8'));
+const studios = Object.fromEntries((await allStudios()).map((s) => [s.id, s.data]));
+const day = (d) => new Date(d).toISOString().slice(0, 10);
+const site = {
+  games: (await everyGame()).map((g) => ({ slug: g.id, name: g.data.name, studio: studios[g.data.studio]?.name ?? g.data.developer, store: g.data.storeName ?? '', key: storeKey(g.data.storeUrl) ?? null, added: day(g.data.added), blocked: isBlocked(g.id) }))
+    .sort((a, b) => (a.added === b.added ? a.name.localeCompare(b.name) : a.added < b.added ? 1 : -1)),
+  rejected: read('watch/rejected.json'),
+  dossiers: read('research/dossiers.json'),
+  studios: Object.fromEntries(Object.entries(studios).map(([slug, s]) => [slug, s.name])),
+  // სანამ მკვლევარი ჯგუფს ნახავს, არხები სტუდიის გვერდიდან მოდის.
+  links: Object.fromEntries(Object.entries(studios).map(([slug, s]) => [slug, Object.values(s.links ?? {}).flatMap((v) => Object.keys(CHANNELS).filter((k) => !['email', 'form'].includes(k) && channelOk({ kind: k, value: v })).map((kind) => ({ kind, value: v })))])),
+};
+const wanted = new Set(site.rejected.map((r) => r.studio));
+site.links = Object.fromEntries(Object.entries(site.links).filter(([slug]) => wanted.has(slug)));
+site.studios = Object.fromEntries(Object.entries(site.studios).filter(([slug]) => wanted.has(slug)));
+---
+<Base title="თამაშების კონტროლი" path="/admin/games/" wide noCapture description="GGI-ის თამაშების კონტროლი: რა დაამატა აგენტმა, რა დაბლოკა და რატომ. მხოლოდ ადმინისთვის.">
+  <div data-gc data-login-url={url('/login/')} data-site-root={url('/')}>
+    <div data-gate>
+      <p class="back"><a href={url('/admin/')}>← გუნდის გვერდი</a></p>
+      <h1>თამაშების კონტროლი</h1>
+      <p class="muted" data-state role="status">იტვირთება…</p>
+    </div>
+
+    <div class="team" data-view hidden>
+      <TeamNav current="games" />
+      <div class="team-main">
+        <header data-view-head><p class="team-kicker">/// კონტენტი</p></header>
+        <p class="team-lead">რა დაამატა აგენტმა, რა დაბლოკა და რატომ. თამაში ორივე მხარეს გადაგაქვს: დამატებულს ბლოკავ, დაბლოკილს აბრუნებ.</p>
+
+        <section class="gc-card gx" aria-labelledby="gc-crit" data-criteria>
+          <div class="gc-crit-head">
+            <h2 id="gc-crit" class="gh">რით ხელმძღვანელობს აგენტი</h2>
+            <span>ემატება, თუ ექვსივე სრულდება. დაბლოკვას მინიმუმ 2 მიზეზი სჭირდება.</span>
+          </div>
+          <ol class="gc-crit">
+            {RULES.map((r) => (
+              <li><span class="gc-n" aria-hidden="true">{r.n}</span><div><b>{r.title}</b><p>{r.text}</p><p class="who">ამოწმებს: {r.who}</p></div></li>
+            ))}
+          </ol>
+          <button type="button" class="gc-link gc-crit-more" aria-expanded="false" data-crit-more>რას ნიშნავს თითოეული</button>
+        </section>
+
+        <p class="gc-off" data-off role="status" hidden></p>
+
+        <div class="gc-bar">
+          <div role="group" aria-label="რომელი თამაშები" class="gc-tabs" data-tabs></div>
+          <label class="gc-search"><span class="sr">ძებნა</span><input type="search" placeholder="თამაში ან სტუდია" autocomplete="off" data-q /></label>
+        </div>
+        <div role="status" data-toast-box></div>
+        <div data-list></div>
+      </div>
+    </div>
+    <script type="application/json" data-site set:html={JSON.stringify(site).replace(/</g, '\\u003c')}></script>
+  </div>
+</Base>
+
+<style is:global>
+  [data-gc] .back { margin: 0 0 8px; font-size: .93rem; }
+  [data-gc] .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  [data-gc] .gc-card { margin-top: 16px; padding: 20px; background: #14161c; border: 1px solid #262a35; }
+  [data-gc] .gc-card h3 { margin: 0; font-size: 19px; line-height: 1.3; color: var(--white); overflow-wrap: anywhere; }
+  [data-gc] .gc-card h4 { margin: 0 0 8px; font-size: 13px; font-weight: 700; color: var(--hot); }
+  [data-gc] .sub { margin: 0; font-size: 13px; color: var(--soft); }
+  [data-gc] .sub b { color: var(--white); }
+  [data-gc] .gc-link { min-height: 44px; padding: 0 8px; border: 0; background: transparent; color: var(--hot); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+  [data-gc] .gc-link.quiet { color: var(--soft); font-size: 14px; font-weight: 600; }
+  [data-gc] .gc-btn { min-height: 44px; padding: 0 18px; border: 1px solid #3a3f4b; background: transparent; color: var(--white); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+  [data-gc] .gc-btn.main { border: 0; background: var(--red); font-weight: 700; }
+  [data-gc] .gc-btn.main:disabled { background: #2c303a; color: var(--soft); }
+  [data-gc] button:disabled { cursor: not-allowed; }
+  [data-gc] :is(.gc-link, .gc-btn):disabled:not(.main) { color: var(--muted); }
+  [data-gc] :is(button, input, textarea, .gc-game):focus-visible { outline: 2px solid var(--hot); outline-offset: -3px; }
+  [data-gc] textarea, [data-gc] .gc-field input { display: block; width: 100%; box-sizing: border-box; margin-top: 6px; padding: 10px 12px; border: 1px solid #4a4f5b; border-radius: 0; background: #101116; color: var(--white); font: inherit; font-size: 14px; font-weight: 400; line-height: 1.6; resize: vertical; }
+  [data-gc] .err { color: var(--hot); }
+
+  [data-gc] .gc-crit-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 20px; padding-right: 12px; }
+  [data-gc] .gc-crit-head h2 { margin: 0; font-size: 19px; line-height: 1.3; color: var(--white); }
+  [data-gc] .gc-crit-head span { font-size: 13px; color: var(--soft); }
+  [data-gc] .gc-crit { list-style: none; margin: 16px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr)); gap: 18px 28px; }
+  [data-gc] .gc-crit li { display: flex; gap: 12px; min-width: 0; }
+  [data-gc] .gc-n { flex: none; width: 22px; font: 700 22px/1.1 var(--mono); color: var(--hot); }
+  [data-gc] .gc-crit b { font-size: 15px; line-height: 1.35; color: var(--white); }
+  [data-gc] .gc-crit p { margin: 3px 0 0; font-size: 13px; line-height: 1.5; color: var(--soft); }
+  [data-gc] .gc-crit .who { font-size: 12px; color: var(--muted); }
+  [data-gc] .gc-crit-more { display: none; padding: 0; font-size: 14px; margin: 8px 0 -8px; }
+
+  [data-gc] .gc-off { margin: 16px 0 0; padding: 12px 16px; border: 1px solid #4a3f1c; background: #1c180c; color: var(--warn); font-size: 14px; }
+  [data-gc] .gc-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 20px; margin-top: 32px; }
+  [data-gc] .gc-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+  [data-gc] .gc-tab { display: inline-flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 18px; border: 1px solid #3a3f4b; background: transparent; color: var(--soft); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+  [data-gc] .gc-tab b { font: 700 14px var(--mono); color: var(--muted); }
+  [data-gc] .gc-tab[aria-pressed="true"] { border-color: var(--red); background: #2a1316; color: var(--white); --bcut: var(--red); }
+  [data-gc] .gc-tab[aria-pressed="true"] b { color: var(--hot); }
+  [data-gc] .gc-search { flex: 1 1 240px; max-width: 320px; }
+  [data-gc] .gc-search input { width: 100%; height: 46px; box-sizing: border-box; padding: 0 14px; border: 1px solid #3a3f4b; border-radius: 0; background: #101116; color: var(--white); font: inherit; font-size: 15px; }
+
+  [data-gc] .gc-toast { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; margin-top: 14px; padding: 8px 16px; border: 1px solid #1b3d2c; background: #0e1c16; color: #6fe3a8; font-size: 14px; }
+  [data-gc] .gc-toast.bad { border-color: #43191f; background: #1e1013; color: #ff9aa0; }
+  [data-gc] .gc-toast span { flex: 1 1 240px; }
+  [data-gc] .gc-toast button { min-height: 44px; padding: 0 8px; border: 0; background: transparent; color: var(--white); font: inherit; font-size: 14px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+  [data-gc] .gc-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; padding-right: 14px; }
+  [data-gc] .gc-head > div:first-child { flex: 1 1 260px; min-width: 0; }
+  [data-gc] .gc-count b { font: 700 28px/1 var(--mono); letter-spacing: -1px; color: var(--white); }
+  [data-gc] .gc-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); align-items: start; gap: 16px 28px; margin-top: 16px; }
+  [data-gc] .gc-two > * { min-width: 0; }
+  [data-gc] .gc-why { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; font-size: 14px; }
+  [data-gc] .gc-why li { display: flex; gap: 10px; }
+  [data-gc] .gc-why li > b { flex: none; font: 700 14px/1.55 var(--mono); color: var(--hot); }
+  [data-gc] .gc-why .rule { white-space: nowrap; font-size: 12px; color: var(--muted); }
+  [data-gc] .gc-find { padding: 14px 16px; border: 1px solid #1e3357; background: #0f1828; font-size: 14px; }
+  [data-gc] .gc-find h4 { color: #8ab8ff; margin-bottom: 6px; }
+  [data-gc] .gc-find .verdict { margin: 0; font-size: 15px; line-height: 1.45; font-weight: 700; color: var(--white); }
+  [data-gc] .gc-find p { margin: 6px 0 0; }
+  [data-gc] .gc-find .seen { font-size: 12px; color: var(--soft); }
+  [data-gc] .gc-find .seen a { color: var(--soft); text-decoration: underline; text-underline-offset: 2px; }
+  [data-gc] .gc-answer { margin-top: 16px; padding: 14px 16px; border: 1px solid #1b3d2c; background: #0e1c16; font-size: 14px; }
+  [data-gc] .gc-answer h4 { color: #6fe3a8; margin-bottom: 4px; }
+  [data-gc] .gc-answer p { margin: 4px 0 0; overflow-wrap: anywhere; white-space: pre-line; }
+  [data-gc] .gc-ask { margin-top: 16px; padding: 14px 16px; border: 1px solid #3a3f4b; background: #1a1d25; font-size: 14px; }
+  [data-gc] .gc-ask p { margin: 0; }
+  [data-gc] .gc-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
+  [data-gc] .gc-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; margin-top: 16px; }
+  [data-gc] .gc-games { list-style: none; margin: 16px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); column-gap: 28px; border-top: 1px solid #22252e; }
+  [data-gc] .gc-games li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; border-bottom: 1px solid #22252e; min-width: 0; }
+  [data-gc] .gc-game { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; min-height: 44px; font-size: 14px; line-height: 1.35; font-weight: 600; color: var(--ink, #ecedf0); overflow-wrap: anywhere; }
+  [data-gc] .gc-games .gc-link { flex: none; }
+
+  [data-gc] .gc-letter { margin-top: 16px; padding: 18px; border: 1px solid #3a3f4b; background: #1a1d25; }
+  [data-gc] .gc-letter .gc-two { margin-top: 0; }
+  [data-gc] .gc-field { display: block; font-size: 14px; font-weight: 700; color: var(--white); }
+  [data-gc] .gc-field + .gc-field { margin-top: 12px; }
+  [data-gc] .hint { margin: 6px 0 0; font-size: 13px; color: var(--soft); }
+  [data-gc] .gc-letter h4 { margin: 0; font-size: 14px; color: var(--white); }
+  [data-gc] .gc-ch { list-style: none; margin: 4px 0 0; padding: 0; }
+  [data-gc] .gc-ch li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 12px; min-height: 56px; padding: 4px 0; box-sizing: border-box; border-bottom: 1px solid #2c303a; }
+  [data-gc] .gc-ch li > div:first-child { flex: 1 1 180px; min-width: 0; font-size: 12px; line-height: 1.4; color: var(--soft); overflow-wrap: anywhere; }
+  [data-gc] .gc-ch li > div:first-child b { display: block; font-size: 14px; color: var(--white); }
+  [data-gc] .gc-ch .done { color: #6fe3a8; font-size: 14px; font-weight: 700; }
+  [data-gc] .gc-ch .gc-field { flex: 1 1 100%; font-size: 13px; font-weight: 400; color: var(--soft); padding-bottom: 6px; }
+  [data-gc] .gc-ch .gc-link { font-size: 14px; }
+
+  [data-gc] .gc-added { margin-top: 18px; border-top: 1px solid #22252e; }
+  [data-gc] .gc-added > div { border-bottom: 1px solid #22252e; }
+  [data-gc] .gc-line { display: flex; align-items: center; gap: 8px 20px; min-height: 60px; padding: 6px 8px; }
+  [data-gc] .gc-line:hover { background: #181a20; }
+  [data-gc] .gc-line > div { flex: 1 1 auto; min-width: 0; }
+  [data-gc] .gc-line a { display: block; font-size: 15px; line-height: 1.4; font-weight: 700; color: var(--white); overflow-wrap: anywhere; }
+  [data-gc] .gc-line time { flex: none; font: 13px var(--mono); color: var(--muted); }
+  [data-gc] .gc-line .gc-btn { flex: none; min-width: 104px; padding: 0 14px; }
+  [data-gc] .gc-form { margin: 4px 0 16px; padding: 18px; border: 1px solid #43191f; background: #1e1013; }
+  [data-gc] .gc-form fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+  [data-gc] .gc-form legend { padding: 0; font-size: 16px; font-weight: 700; color: var(--white); }
+  [data-gc] .gc-picks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 2px 28px; margin-top: 8px; }
+  [data-gc] .gc-picks label { display: flex; align-items: center; gap: 12px; min-height: 44px; margin: 0; font-size: 14px; font-weight: 400; line-height: 1.4; cursor: pointer; }
+  [data-gc] .gc-picks input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--red); }
+  [data-gc] .gc-form .gc-field { margin-top: 12px; font-size: 13px; font-weight: 400; color: var(--soft); }
+  [data-gc] .gc-form .gc-row .sub { flex: 1 1 260px; }
+  [data-gc] .gc-empty { margin: 18px 0 0; padding: 24px 20px; border: 1px dashed #343844; font-size: 14px; color: var(--soft); }
+  [data-gc] .gc-wait { padding: 10px 14px; border: 1px dashed #4a4f5b; font-size: 14px; color: var(--soft); }
+  [data-gc] .gc-retry { --cut: #4a3f1c; }
+  [data-gc] .gc-retry .gc-why li > b { color: var(--warn); }
+
+  @media (max-width: 960px) { [data-gc] .gc-search { max-width: none; } }
+  @media (max-width: 640px) {
+    [data-gc] .gc-crit { gap: 10px; }
+    [data-gc] .gc-crit-more { display: block; }
+    [data-gc] [data-criteria]:not(.open) .gc-crit p { display: none; }
+    [data-gc] .gc-tabs { gap: 6px; }
+    [data-gc] .gc-tab { gap: 6px; padding: 0 10px; }
+    [data-gc] .gc-line time { display: none; }
+    [data-gc] .gc-card, [data-gc] .gc-letter { padding: 16px; }
+  }
+</style>
+
+<script>
+  import { supabase, currentUser } from '../../lib/supabase.js';
+  import { loginHref } from '../../lib/return-to.js';
+  import { base as siteBase } from '../../lib/url.js';
+  import { kaDate } from '../../lib/ka.js';
+  import { h, copyText } from '../../lib/dom.js';
+  import { BLOCK_REASONS, MIN_REASONS, NOTE_MAX, pickReasons, reasonText, storePage } from '../../lib/game-rules.js';
+  import { CHANNELS, LETTER_LIMITS, answerLink, fillLink, isEmail, letterProblems, mailState } from '../../lib/studio-letters.js';
+  import { controlApi, controlView, explainControl, notReady, hit, ANSWERS, answerGames } from '../../lib/game-control.js';
+
+  const root = document.querySelector('[data-gc]');
+  const $ = (s) => root.querySelector(s);
+  const state = $('[data-state]');
+  const site = JSON.parse($('[data-site]').textContent);
+  const api = controlApi(supabase);
+  const FIRST = 6;
+  const PAGE = 20;
+  let db = null;    // game_control(): null, სანამ არ ჩაიტვირთა ან ბაზა მზად არ არის
+  let busy = false; // ერთი მოქმედება ერთ დროს: ორმაგი დაჭერა მეორედ არ აგზავნის
+  const ui = { tab: 'blocked', q: '', shown: PAGE, open: {}, asking: '', writing: '', drafts: {}, opened: {}, target: '', picked: [], note: '', toast: null };
+
+  const btn = (label, onclick, props = {}) => h('button', { type: 'button', class: 'gc-btn gb', disabled: !db || busy, onclick, ...props }, label);
+  const link = (label, onclick, props = {}) => h('button', { type: 'button', class: 'gc-link', disabled: !db || busy, onclick, ...props }, label);
+  const store = (g) => { const u = storePage(g.key); return u ? h('a', { class: 'gc-game', href: u, target: '_blank', rel: 'noopener' }, g.name) : h('span', { class: 'gc-game' }, g.name); };
+
+  // ── მოქმედება: ბაზა → ახალი მდგომარეობა → შეტყობინება „გაუქმებით“ ─────────────
+  async function act(run, done, undo = null) {
+    if (busy) return false;
+    busy = true; render();
+    let error = null;
+    let data = null;
+    try { ({ data, error } = await run()); } catch (e) { error = e; }
+    if (!error) { const r = await api.load(); if (!r.error && r.data) db = r.data; }
+    busy = false;
+    ui.toast = error ? { text: explainControl(error), bad: true } : done ? { text: done, undo } : null;
+    render();
+    return !error && (data ?? true);
+  }
+  const say = (text, bad = false) => { ui.toast = { text, bad }; render(); };
+
+  // ── დაბლოკილი ───────────────────────────────────────────────────────────────
+  function mineCard(m) {
+    const back = () => act(() => api.unblock(m.slug), `${m.name} კატალოგში დაბრუნდა. საიტზე რამდენიმე წუთში გამოჩნდება.`, () => act(() => api.block(m, m.reasons, m.note), `${m.name} ისევ დაბლოკილია.`));
+    return h('article', { class: 'gc-card gx', 'data-mine': m.slug },
+      h('div', { class: 'gc-head' },
+        h('div', {}, h('h3', {}, m.name), h('p', { class: 'sub' }, [m.game?.studio, m.at && `დაბლოკა: ${m.by || 'ადმინი'}, ${kaDate(m.at)}`].filter(Boolean).join(' · '))),
+        btn('დააბრუნე კატალოგში', back, { 'data-key': `back-${m.slug}` })),
+      m.reasons.length > 0 && h('ol', { class: 'gc-why', style: 'margin-top:12px' }, ...m.reasons.map((r, i) => h('li', {}, h('b', {}, i + 1), h('span', {}, reasonText(r))))),
+      m.note && h('p', { class: 'hint' }, `შენიშვნა: ${m.note}`));
+  }
+
+  const why = (reasons) => h('ol', { class: 'gc-why' }, ...reasons.map((r, i) => h('li', {}, h('b', {}, i + 1), h('span', {}, `${r.text} `, h('span', { class: 'rule' }, `კრიტერიუმი ${r.rule}`)))));
+  const letterOf = (id) => (db?.letters ?? []).find((l) => l.group === id) ?? null;
+
+  function finding(d) {
+    if (!d) return h('div', { class: 'gc-find' }, h('h4', {}, 'მკვლევარის დასკვნა'), h('p', {}, 'ჯერ არ არის. მკვლევარი ამ თამაშებს შემდეგ კვირეულ გაშვებაზე ნახავს.'));
+    return h('div', { class: 'gc-find', 'data-finding': '' }, h('h4', {}, 'მკვლევარის დასკვნა'), h('p', { class: 'verdict' }, d.title), h('p', {}, d.finding),
+      h('p', { class: 'seen' }, 'ნანახია: ', ...d.sources.flatMap((s, i) => [i ? ', ' : '', h('a', { href: s.url, target: '_blank', rel: 'noopener' }, s.label)]), ` · ${kaDate(d.date)}`));
+  }
+
+  function giveBack(g, games, developer = null) {
+    const text = games.length === 1 ? `${games[0].name} შემდეგ კვირეულ გაშვებაზე თავიდან შემოწმდება.` : `${games.length} თამაში შემდეგ კვირეულ გაშვებაზე თავიდან შემოწმდება.`;
+    ui.asking = '';
+    return act(() => api.giveBack(g.studio, games, developer), text, () => act(() => api.undoReturn(games.map((x) => x.key), g.studio, developer), games.length === 1 ? `${games[0].name} ისევ დაბლოკილია.` : `${games.length} თამაში ისევ დაბლოკილია.`));
+  }
+
+  function answerBox(g, l) {
+    if (!l?.answered_at) return null;
+    const list = answerGames(g, l);
+    return h('div', { class: 'gc-answer', 'data-answer-box': '' }, h('h4', {}, `სტუდიამ უპასუხა, ${kaDate(l.answered_at)}`),
+      h('p', {}, h('b', {}, ANSWERS[l.answer] ?? ''), l.answer === 'part' && l.answer_games?.length ? `: ${l.answer_games.join(', ')}` : ''),
+      l.answer_note && h('p', {}, `„${l.answer_note}“`),
+      list.length > 0 && l.answer === 'part' && h('div', { class: 'gc-row' }, btn(`დააბრუნე ეს ${list.length} თამაში`, () => giveBack(g, list), { 'data-key': `part-${g.id}` })));
+  }
+
+  // ── წერილი ──────────────────────────────────────────────────────────────────
+  function draftOf(g, d, l) {
+    if (!ui.drafts[g.id]) {
+      const src = l ?? d?.letter ?? { lang: 'ka', subject: `კითხვა ${g.studioName}-ს: „${g.developer}“`, body: `გამარჯობა,\n\nGGI (ggi.ge) ქართული თამაშების კატალოგია.\n\nმაღაზიაში „${g.developer}“-ის სახელით ${g.games.length} თამაში ვიპოვეთ. გვითხარით, რომელია თქვენი: ყველა, ნაწილი თუ არცერთი?\n\nპასუხი ამ ბმულზე, ანგარიშის გარეშე:\n{link}\n\nმადლობა,\nGGI-ის გუნდი` };
+      ui.drafts[g.id] = { lang: src.lang, subject: src.subject, body: src.body, to: l?.email_to || d?.channels.find((c) => c.kind === 'email')?.value || '' };
+    }
+    return ui.drafts[g.id];
+  }
+  // შენახული წერილი { data } ან { error }. უცვლელი ტექსტი თავიდან არ ინახება.
+  async function save(g, draft) {
+    const l = letterOf(g.id);
+    if (l && l.subject === draft.subject.trim() && l.body === draft.body.trim() && l.lang === draft.lang) return { data: l };
+    return api.saveLetter(g, draft);
+  }
+  function letterPanel(g, d, l) {
+    const draft = draftOf(g, d, l);
+    const mail = mailState(l);
+    const channels = [...(d?.channels ?? []).filter((c) => c.kind !== 'email'), ...(d ? [] : site.links[g.studio] ?? [])];
+    const mailText = { new: 'GGI აგზავნის შენს დაჭერაზე', queued: 'რიგშია: რამდენიმე წუთში გაიგზავნება', sent: l?.first_sent_at ? `გაიგზავნა ${kaDate(l.first_sent_at)}` : '', remind: l?.first_sent_at ? `გაიგზავნა ${kaDate(l.first_sent_at)}, პასუხი არ მოსულა` : '',
+      failed: 'ვერ გაიგზავნა', reminded: l?.reminded_at ? `შეხსენება გაიგზავნა ${kaDate(l.reminded_at)}` : '', answered: 'სტუდიამ უპასუხა' }[mail.state];
+    const problem = () => { const bad = letterProblems(draft); if (bad.length) say(`${bad.join('. ')}.`, true); return bad.length > 0; };
+    const send = () => {
+      if (problem()) return;
+      if (!isEmail(draft.to.trim())) { say('ელფოსტის მისამართი არასწორია.', true); return; }
+      act(async () => { const s = await save(g, draft); return s.error ? s : api.sendLetter(s.data.id, draft.to.trim()); },
+        `${mail.button === 'შეახსენე' ? 'შეხსენება' : 'წერილი'} რიგშია და რამდენიმე წუთში გაიგზავნება: ${draft.to.trim()}`);
+    };
+    const open = async (c) => {
+      if (problem()) return;
+      const { data: saved, error } = await save(g, draft);
+      if (error) { say(explainControl(error), true); return; }
+      const r = await api.load(); if (!r.error && r.data) db = r.data;
+      const ok = await copyText(fillLink(saved.body, answerLink(new URL(root.dataset.siteRoot, location.href).href, saved.token, saved.lang)));
+      const w = window.open(c.value, '_blank'); if (w) w.opener = null;
+      ui.opened[`${g.id}/${c.kind}`] = true;
+      say(ok ? `ტექსტი დაკოპირებულია. ჩასვი ${CHANNELS[c.kind].name}-ზე, გააგზავნე და მერე აქ დააჭირე „მივწერე“.` : 'ტექსტი ვერ დაკოპირდა. მონიშნე და დააკოპირე ხელით.', !ok);
+    };
+    const mark = async (c, sent) => { delete ui.opened[`${g.id}/${c.kind}`]; await act(() => api.markChannel(letterOf(g.id).id, c.kind, sent), ''); };
+    return h('section', { class: 'gc-letter', 'aria-label': `წერილი: ${g.studioName}`, 'data-letter': g.id }, h('div', { class: 'gc-two' },
+      h('div', {},
+        h('label', { class: 'gc-field' }, 'თემა', h('input', { type: 'text', maxlength: LETTER_LIMITS.subject, value: draft.subject, 'data-key': `subj-${g.id}`, oninput: (e) => { draft.subject = e.target.value; } })),
+        h('label', { class: 'gc-field' }, `წერილი: ${g.studioName}`, (() => { const t = h('textarea', { rows: 12, maxlength: LETTER_LIMITS.body, 'data-key': `body-${g.id}`, oninput: (e) => { draft.body = e.target.value; } }); t.value = draft.body; return t; })()),
+        h('p', { class: 'hint' }, '{link}-ის ადგილას პასუხის ბმული ჩაჯდება. სტუდია იქ პასუხობს და პასუხი აქ ჩნდება.')),
+      h('div', {},
+        h('h4', {}, 'სად მივწეროთ'),
+        h('ul', { class: 'gc-ch' },
+          h('li', { 'data-channel': 'email' }, h('div', {}, h('b', {}, CHANNELS.email.name), mailText),
+            mail.button ? link(mail.button, send, { 'data-key': `mail-${g.id}`, 'data-send': '' }) : h('span', { class: 'done' }, { queued: 'რიგშია', sent: 'გაიგზავნა', reminded: 'გაიგზავნა', answered: 'უპასუხა' }[mail.state]),
+            mail.button && h('label', { class: 'gc-field' }, 'მისამართი', h('input', { type: 'email', value: draft.to, autocomplete: 'off', 'data-key': `to-${g.id}`, oninput: (e) => { draft.to = e.target.value; } }))),
+          ...channels.map((c) => {
+            const at = l?.channels?.[c.kind];
+            const waiting = ui.opened[`${g.id}/${c.kind}`];
+            return h('li', { 'data-channel': c.kind }, h('div', {}, h('b', {}, CHANNELS[c.kind].name), at ? `მიწერილია ${kaDate(at)}` : waiting ? 'გაგზავნე და მერე მონიშნე' : 'ტექსტი კოპირდება და გვერდი იხსნება'),
+              h('div', {}, at ? [h('span', { class: 'done' }, 'მიწერილია'), link('გააუქმე', () => mark(c, false), { class: 'gc-link quiet', 'aria-label': `${CHANNELS[c.kind].name}: მონიშვნის გაუქმება` })]
+                : [waiting && link('მივწერე', () => mark(c, true), { 'data-key': `mark-${g.id}-${c.kind}`, 'aria-label': `${CHANNELS[c.kind].name}: მივწერე` }), link(waiting ? 'თავიდან' : 'გახსენი', () => open(c), { class: waiting ? 'gc-link quiet' : 'gc-link', 'data-key': `open-${g.id}-${c.kind}`, 'aria-label': `გახსენი: ${CHANNELS[c.kind].name}` })]));
+          })),
+        h('p', { class: 'hint' }, 'შენს დაჭერამდე არაფერი იგზავნება. თუ 7 დღეში პასუხი არ მოვა, აქ „შეახსენე“ გამოჩნდება.'))));
+  }
+
+  function groupCard(g0) {
+    const g = { ...g0, studioName: site.studios[g0.studio] ?? g0.studio };
+    const all = Boolean(ui.open[g.id]) || Boolean(ui.q.trim());
+    const list = g.games.filter((x) => hit(ui.q, x.name, g.studioName, g.developer));
+    const d = site.dossiers.find((x) => x.id === g.id) ?? null;
+    const l = letterOf(g.id);
+    const asking = ui.asking === g.id;
+    const writing = ui.writing === g.id;
+    const sent = Object.keys(l?.channels ?? {}).length + (l?.first_sent_at ? 1 : 0);
+    return h('article', { class: 'gc-card gx', 'data-group': g.id },
+      h('div', { class: 'gc-head' }, h('div', {}, h('h3', {}, g.studioName), h('p', { class: 'sub' }, 'მაღაზიაში დეველოპერად წერია: ', h('b', {}, g.developer))), h('p', { class: 'sub gc-count' }, h('b', {}, g.games.length), ' თამაში')),
+      answerBox(g, l),
+      h('div', { class: 'gc-two' }, h('div', {}, h('h4', {}, 'რატომ დაიბლოკა'), why(g.reasons)), finding(d)),
+      asking && h('div', { class: 'gc-ask', 'data-confirm': '' }, h('p', {}, `„${g.developer}“ დადასტურდება, როგორც ${g.studioName}-ის სახელი. ${g.games.length} თამაში შემდეგ კვირეულ გაშვებაზე თავიდან შემოწმდება, მფლობელობის კითხვის გარეშე.`),
+        h('div', { class: 'gc-row' }, btn('ვადასტურებ', () => giveBack(g, g.games, g.developer), { class: 'gc-btn main gb gbp', 'data-key': `yes-${g.id}` }), btn('არა', () => { ui.asking = ''; render(); }))),
+      writing && letterPanel(g, d, l),
+      h('ul', { class: 'gc-games' }, ...(all ? list : list.slice(0, FIRST)).map((x) => h('li', {}, store(x), link('დააბრუნე', () => giveBack(g, [x]), { 'data-key': `ret-${x.key}`, 'aria-label': `დააბრუნე: ${x.name}` })))),
+      h('div', { class: 'gc-foot' },
+        h('div', { class: 'gc-row', style: 'margin:0' },
+          btn(writing ? 'წერილის დახურვა' : sent ? `მიწერილია: ${sent} არხი` : 'ჰკითხე სტუდიას', () => { ui.writing = writing ? '' : g.id; ui.asking = ''; render(); }, { 'aria-expanded': String(writing), 'data-key': `write-${g.id}`, 'data-write': '' }),
+          btn('ყველა მართლა მათია', () => { ui.asking = asking ? '' : g.id; ui.writing = ''; render(); }, { 'aria-expanded': String(asking), 'data-key': `ask-${g.id}` })),
+        !ui.q.trim() && list.length > FIRST && link(all ? 'სიის ჩაკეცვა' : `კიდევ ${list.length - FIRST} თამაშის ნახვა`, () => { ui.open[g.id] = !ui.open[g.id]; render(); }, { class: 'gc-link quiet', disabled: false, 'data-key': `more-${g.id}` })));
+  }
+
+  // ── მეორე ცდაზე ──────────────────────────────────────────────────────────────
+  const retryCard = (r) => h('article', { class: 'gc-card gx gc-retry', 'data-retry': r.key }, h('h3', {}, r.name), h('p', { class: 'sub' }, [site.studios[r.studio] ?? r.studio, r.key.startsWith('gp:') ? 'Google Play' : r.key.startsWith('itch:') ? 'itch.io' : 'Steam'].join(' · ')),
+    h('div', { class: 'gc-two' }, why(r.reasons), h('p', { class: 'gc-wait', style: 'margin:0' }, 'მეორე მიზეზი ჯერ არ არის. თუ მეორე რევიუც უარს იტყვის, ის აქ დაიწერება და თამაში დაიბლოკება.')));
+  const returnedCard = (list) => h('article', { class: 'gc-card gx gc-retry', 'data-returned': '' }, h('h3', {}, 'დაბრუნებული'), h('p', { class: 'sub' }, 'ადმინმა დააბრუნა. აგენტი შემდეგ კვირეულ გაშვებაზე თავიდან ნახავს.'),
+    h('ul', { class: 'gc-games' }, ...list.map((r) => h('li', {}, store(r), link('გააუქმე', () => act(() => api.undoReturn([r.key]), `${r.name}: დაბრუნება გაუქმდა.`), { 'data-key': `undo-${r.key}`, 'aria-label': `დაბრუნების გაუქმება: ${r.name}` })))));
+
+  // ── დამატებული ──────────────────────────────────────────────────────────────
+  function blockForm(g) {
+    const picked = pickReasons(ui.picked);
+    const go = () => {
+      const { reasons } = pickReasons(ui.picked);
+      if (!reasons) return;
+      const note = ui.note.trim();
+      ui.target = ''; ui.picked = []; ui.note = '';
+      act(() => api.block(g, reasons, note), `${g.name} დაბლოკილებში გადავიდა. საიტიდან რამდენიმე წუთში გაქრება.`, () => act(() => api.unblock(g.slug), `${g.name} კატალოგში დარჩა.`));
+    };
+    return h('div', { class: 'gc-form', 'data-block-form': '' },
+      h('fieldset', {}, h('legend', {}, `რატომ ბლოკავ? აირჩიე მინიმუმ ${MIN_REASONS} მიზეზი`),
+        h('div', { class: 'gc-picks' }, ...BLOCK_REASONS.map((r) => h('label', {}, h('input', { type: 'checkbox', value: r.id, checked: ui.picked.includes(r.id), 'data-key': `why-${r.id}`,
+          onchange: (e) => { ui.picked = e.target.checked ? [...ui.picked, r.id] : ui.picked.filter((x) => x !== r.id); render(); } }), h('span', {}, r.text))))),
+      h('label', { class: 'gc-field' }, 'შენიშვნა, თუ გინდა', (() => { const t = h('textarea', { rows: 2, maxlength: NOTE_MAX, placeholder: 'მაგ. ვინ მოითხოვა ან რომელი გვერდია სწორი', 'data-key': 'note', oninput: (e) => { ui.note = e.target.value; } }); t.value = ui.note; return t; })()),
+      h('div', { class: 'gc-row' }, btn(picked.error ?? 'დაბლოკე თამაში', go, { class: 'gc-btn main gb gbp', disabled: Boolean(picked.error) || !db || busy, 'data-key': 'go', 'data-go': '' }),
+        h('span', { class: 'sub' }, 'საიტიდან რამდენიმე წუთში ქრება და აგენტი თავიდან აღარ დაამატებს. რევიუები და ქულები რჩება, დაბრუნებაც შეგიძლია.')));
+  }
+  const addedRow = (g) => { const open = ui.target === g.slug; return h('div', { 'data-added': g.slug },
+    h('div', { class: 'gc-line' }, h('div', {}, h('a', { href: `${root.dataset.siteRoot}games/${g.slug}/` }, g.name), h('span', { class: 'sub' }, [g.studio, g.store].filter(Boolean).join(' · '))),
+      h('time', { datetime: g.added }, g.added.split('-').reverse().join('.')),
+      btn(open ? 'დახურე' : 'დაბლოკე', () => { ui.target = open ? '' : g.slug; ui.picked = []; ui.note = ''; render(); }, { 'aria-expanded': String(open), 'aria-label': `${open ? 'დახურე' : 'დაბლოკე'}: ${g.name}`, 'data-key': `t-${g.slug}` })),
+    open && blockForm(g)); };
+
+  // ── ხატვა ───────────────────────────────────────────────────────────────────
+  function render() {
+    const v = controlView(site, db);
+    // ახლიდან ხატვისას ფოკუსი იმავე ელემენტზე რჩება (კლავიატურით მუშაობისთვის).
+    const key = document.activeElement?.closest?.('[data-key]')?.getAttribute('data-key');
+    const tabs = [['blocked', 'დაბლოკილი', v.counts.blocked], ['added', 'დამატებული', v.counts.added], ['retry', 'მეორე ცდაზე', v.counts.retry]];
+    $('[data-tabs]').replaceChildren(...tabs.map(([id, label, n]) => h('button', { type: 'button', class: 'gc-tab gb', 'aria-pressed': String(ui.tab === id), 'data-tab': id, 'data-key': `tab-${id}`,
+      onclick: () => { ui.tab = id; ui.target = ''; ui.toast = null; render(); } }, label, h('b', {}, n))));
+    $('[data-toast-box]').replaceChildren(...(ui.toast ? [h('div', { class: `gc-toast${ui.toast.bad ? ' bad' : ''}`, 'data-toast': '' }, h('span', {}, ui.toast.text), ui.toast.undo && h('button', { type: 'button', disabled: busy, onclick: ui.toast.undo, 'data-key': 'undo' }, 'გაუქმება'))] : []));
+    let items = [];
+    if (ui.tab === 'blocked') {
+      items = [...v.mine.filter((m) => hit(ui.q, m.name, m.game?.studio)).map(mineCard),
+        ...v.groups.filter((g) => g.games.some((x) => hit(ui.q, x.name, site.studios[g.studio], g.developer))).map(groupCard)];
+    } else if (ui.tab === 'retry') {
+      const back = v.returned.filter((r) => hit(ui.q, r.name, site.studios[r.studio]));
+      const again = v.retry.filter((r) => hit(ui.q, r.name, site.studios[r.studio]));
+      items = [...(back.length ? [returnedCard(back)] : []), ...(again.length ? [h('p', { class: 'team-lead', style: 'margin-top:18px' }, 'ამ თამაშებს ჯერ ერთი მიზეზი აქვს, ამიტომ დაბლოკილი არ არის. აგენტი აღწერას თავიდან წერს და გადამმოწმებელი ხელახლა ნახავს.')] : []), ...again.map(retryCard)];
+    } else {
+      const found = v.added.filter((g) => hit(ui.q, g.name, g.studio));
+      if (found.length) items = [h('div', { class: 'gc-added' }, ...found.slice(0, ui.shown).map(addedRow)), found.length > ui.shown && link(`კიდევ ${Math.min(PAGE, found.length - ui.shown)} თამაში (სულ ${found.length})`, () => { ui.shown += PAGE; render(); }, { class: 'gc-link quiet', disabled: false, 'data-key': 'more' })].filter(Boolean);
+    }
+    $('[data-list]').replaceChildren(...(items.length ? items : [h('p', { class: 'gc-empty' }, 'აქ ასეთი თამაში არ არის. შეცვალე ძებნა ან სხვა ჩანართი ნახე.')]));
+    if (key) root.querySelector(`[data-key="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });
+  }
+
+  const user = supabase ? await currentUser() : null;
+  let rank = 0;
+  if (user) rank = Number((await supabase.rpc('my_rank')).data) || 0;
+
+  if (!supabase) state.textContent = 'ანგარიშები ჯერ ჩართული არ არის.';
+  else if (!user) location.replace(loginHref(root.dataset.loginUrl, location, siteBase)); // შესვლის შემდეგ აქვე ბრუნდება
+  else if (rank < 2) state.textContent = 'ეს გვერდი მხოლოდ ადმინისთვისაა.';
+  else {
+    $('[data-view-head]').append($('[data-gate] h1'));
+    $('[data-gate]').remove();
+    $('[data-view]').hidden = false;
+    for (const a of root.querySelectorAll('[data-team-nav] [data-min]')) a.hidden = false; // ამ გვერდს მხოლოდ ადმინი ხედავს
+    $('[data-q]').addEventListener('input', (e) => { ui.q = e.target.value; ui.shown = PAGE; render(); });
+    $('[data-crit-more]').addEventListener('click', (e) => { const open = $('[data-criteria]').classList.toggle('open'); e.target.setAttribute('aria-expanded', String(open)); e.target.textContent = open ? 'მოკლედ' : 'რას ნიშნავს თითოეული'; });
+    render();
+    const { data, error } = await api.load();
+    if (error || !data) {
+      const off = $('[data-off]');
+      off.hidden = false;
+      off.textContent = notReady(error) ? 'სიები ჩანს, მაგრამ გადატანა და წერილი ჯერ არ მუშაობს: ბაზაში მიგრაცია 027 გასაშვებია.' : 'ბაზა არ პასუხობს: სიები ჩანს, გადატანა და წერილი კი ახლა არ მუშაობს. განაახლე გვერდი.';
+    } else db = data;
+    render();
+  }
+</script>

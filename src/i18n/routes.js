@@ -28,6 +28,7 @@ export const TRANSLATED = {
     '/events/', '/events/view/', // 2B
     '/leaderboard/', // 2B
     '/publishers/', '/publishers/view/', '/publishers/join/', '/publishers/answer/', '/publishers/manage/', // 2B
+    '/studio-answer/', // კითხვა სტუდიას: ბმულს ადმინი აგზავნის (/admin/games/)
     '/how-we-work/', '/support/', '/finances/', '/privacy/', // 2B
     '/login/', '/profile/', '/notifications/', '/unsubscribe/', // 3A
     '/rewards/', '/playtests/', // 3A

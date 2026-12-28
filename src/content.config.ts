@@ -66,6 +66,8 @@ const games = defineCollection({
     studio: z.string().optional(),
     // true = გაყიდვების შეფასება ამ თამაშის გვერდზე არ ჩანს (მაგ. დეველოპერმა გვთხოვა).
     hideRevenue: z.boolean().default(false),
+    // სრული თამაში არ არის: დემო, პროლოგი ან playtest (src/lib/game-rules.js → EDITIONS). ბარათზე ნიშნად ჩანს.
+    edition: z.enum(['demo', 'prologue', 'playtest']).optional(),
     added: z.coerce.date(),
   }),
 });

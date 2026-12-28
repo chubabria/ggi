@@ -2,6 +2,8 @@
 // სუფთა ფუნქციები: ქსელს და დისკს არ ეხება. ყველა ფაქტი (სახელი, ჟანრი, პლატფორმა, სტატუსი, თარიღი, ბმული)
 // მაღაზიის პასუხიდან კოდს გადმოაქვს. AI წერს მხოლოდ ქართულ ტექსტს, და ისიც აქ მოწმდება.
 import { slugify, draftFileName, draftMarkdown, englishBody } from './feed.mjs';
+import { editionOf } from './stores.mjs';
+import { MIN_REASONS, RULE_NUMBERS } from '../../src/lib/game-rules.js';
 
 // Steam-ის ძებნის პასუხიდან (json=1) აპების ნომრები: ნომერი სურათის მისამართშია.
 export function searchAppIds(json) {
@@ -12,11 +14,13 @@ export function searchAppIds(json) {
 const clean = (s, n) => String(s ?? '').replace(/<[^>]*>/g, ' ').replace(/\[\/?[a-z*][^\]]*\]/gi, ' ').replace(/\{STEAM_CLAN_IMAGE\}\S*/g, ' ')
   .replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/\s+/g, ' ').trim().slice(0, n);
 
-// Steam-ის appdetails → კატალოგის თამაშის ფაქტები. null, თუ თამაში არ არის (DLC, დემო, საუნდტრეკი).
+// Steam-ის appdetails → კატალოგის თამაშის ფაქტები. null, თუ თამაში არ არის (DLC, საუნდტრეკი, პროგრამა): DLC თამაშის გვერდზე ჩანს.
+// დემო, პროლოგი და სატესტო ვერსია თამაშია თავისი ნიშნით (edition). fullGame: სრული თამაშის ნომერი, თუ Steam მას ასახელებს.
 export function steamGame(json, appId) {
   const d = json?.[appId]?.success ? json[appId].data : null;
-  // პროლოგი, დემო და სატესტო ვერსია ცალკე თამაშად არ შედის კატალოგში.
-  if (!d || d.type !== 'game' || !d.name || !d.header_image || /(^|[^a-z])(prologue|demo|playtest)([^a-z]|$)/i.test(d.name)) return null;
+  if (!d || !['game', 'demo'].includes(d.type) || !d.name || !d.header_image) return null;
+  const edition = editionOf(d.name) ?? (d.type === 'demo' ? 'demo' : null);
+  const full = /^\d{1,10}$/.test(String(d.fullgame?.appid ?? '')) ? String(d.fullgame.appid) : null;
   const p = d.platforms ?? {};
   const free = d.is_free === true;
   return {
@@ -30,8 +34,10 @@ export function steamGame(json, appId) {
     storeUrl: `https://store.steampowered.com/app/${appId}/`,
     image: String(d.header_image),
     summaryEn: clean(d.short_description, 400),
-    free,
-    priceUnknown: !free && !d.price_overview,
+    free: free || edition === 'demo',
+    priceUnknown: !free && edition !== 'demo' && !d.price_overview,
+    ...(edition ? { edition } : {}),
+    ...(full ? { fullGame: full } : {}),
   };
 }
 
@@ -129,7 +135,7 @@ export function gameFile(facts, studio, summary, today) {
     `name: ${y(facts.name)}`, `developer: ${y(studio.name)}`, `genre: ${y(facts.genre)}`, `platforms: ${y(facts.platforms)}`,
     `status: ${y(facts.status)}`, `storeName: ${y(facts.store ?? 'Steam')}`, `storeUrl: ${y(facts.storeUrl)}`, `image: ${y(facts.image)}`,
     `summary: ${y(summary.trim())}`, ...(facts.summaryEn ? [`summaryEn: ${y(fitSummaryEn(facts.summaryEn))}`] : []),
-    `free: ${facts.free}`, ...(facts.priceUnknown ? ['priceUnknown: true'] : []),
+    `free: ${facts.free}`, ...(facts.priceUnknown ? ['priceUnknown: true'] : []), ...(facts.edition ? [`edition: ${y(facts.edition)}`] : []),
     `studio: ${y(studio.slug)}`, `source: ${y(`${facts.store ?? 'Steam'}, ავტომატური შემოწმება`)}`, `added: ${today}`, '---', ''].join('\n');
 }
 export const gameSlug = (name, taken) => { const base = slugify(name); let s = base, i = 2; while (taken.has(s)) s = `${base}-${i++}`; return s; };
@@ -152,20 +158,49 @@ export function studioSteamApps(md) {
 }
 
 // ── უარნათქვამი თამაშები (agents/watch/rejected.json) ─────────────────────
-// პირველ უარზე თამაში ერთხელ ბრუნდება უარის მიზეზით, რომ აღწერა თავიდან დაიწეროს; მეორე უარი საბოლოოა და თამაში აღარ მოდის.
-// საბოლოო უარის გასაუქმებლად ადამიანი ჩანაწერს ამ ფაილიდან შლის.
+// პირველ უარზე თამაში ერთხელ ბრუნდება უარის მიზეზით, რომ აღწერა თავიდან დაიწეროს; მეორე უარი საბოლოოა (თამაში დაბლოკილია) და
+// მას მინიმუმ ორი მიზეზი აქვს. დაბლოკილს აბრუნებს ადმინი /admin/games/-დან (agents/watch/returned.json).
 export const REJECT_FINAL = 2;
 export const gameKey = (facts) => facts.key ?? facts.appId;
-export function addRejection(list, finding, reason, date) {
+
+// რევიუს მიზეზები → [{ rule, text }]. rule: კრიტერიუმის ნომერი (src/lib/game-rules.js). ერთნაირი ტექსტი ერთხელ რჩება.
+export function rejectReasons(review) {
+  const raw = Array.isArray(review?.reasons) ? review.reasons : [{ rule: 6, text: review?.reason }];
+  const out = [];
+  for (const r of raw) {
+    const text = String(r?.text ?? '').trim().slice(0, 500);
+    if (text.length >= 10 && RULE_NUMBERS.includes(r?.rule) && !out.some((x) => x.text === text)) out.push({ rule: r.rule, text });
+  }
+  return out;
+}
+// რატომ ვერ ჩაიწერება უარი ჯერ: მეორე უარი თამაშს ბლოკავს, ბლოკს კი ორი მიზეზი სჭირდება.
+export function rejectProblems(finding, review) {
+  const n = rejectReasons(review).length;
+  if (finding.retry && n < MIN_REASONS) return [`მეორე უარი თამაშს ბლოკავს: reasons-ში მინიმუმ ${MIN_REASONS} სხვადასხვა მიზეზი უნდა ეწეროს ({ rule, text }), არის ${n}`];
+  return n ? [] : ['უარს მიზეზი სჭირდება: reasons: [{ rule: კრიტერიუმის ნომერი, text }]'];
+}
+export function addRejection(list, finding, review, date) {
   const key = gameKey(finding.facts);
   const old = list.find((x) => x.key === key);
+  const at = finding.returnedAt ?? old?.returnedAt;
+  // ადმინის დაბრუნების მერე ანგარიში თავიდან იწყება: კიდევ ორი ცდა.
+  const tries = finding.returnedAt && old?.returnedAt !== finding.returnedAt ? 1 : (old?.tries ?? 0) + 1;
   return [...list.filter((x) => x.key !== key), { key, name: finding.facts.name, studio: finding.studio, matched: finding.matchedDeveloper,
-    tries: (old?.tries ?? 0) + 1, reason: String(reason || 'მიზეზი არ წერია').slice(0, 500), date }];
+    tries, reasons: rejectReasons(review), date, ...(at ? { returnedAt: at } : {}) }];
 }
 export const dropRejection = (list, facts) => list.filter((x) => x.key !== gameKey(facts));
-export const rejectedForGood = (list) => list.filter((x) => x.tries >= REJECT_FINAL).map((x) => x.key);
-// ერთხელ უარნათქვამ ნაპოვნს უარის მიზეზი ემატება.
+// ადმინის დაბრუნებული თამაშები, რომლებიც ამ დაბრუნების მერე საბოლოოდ ჯერ არ უარყოფილა. returned: [{ key, studio, at }].
+export const activeReturns = (returned, list) => (Array.isArray(returned) ? returned : []).filter((r) => {
+  const x = list.find((e) => e.key === r.key);
+  return !x || x.returnedAt !== r.at || x.tries < REJECT_FINAL;
+});
+export function rejectedForGood(list, returned = []) {
+  const back = new Set(activeReturns(returned, list).map((r) => r.key));
+  return list.filter((x) => x.tries >= REJECT_FINAL && !back.has(x.key)).map((x) => x.key);
+}
+// ერთხელ უარნათქვამ ნაპოვნს უარის მიზეზი ემატება. ადმინის ახლახან დაბრუნებული თამაში პირველ ცდას თავიდან იწყებს.
 export function withRetry(finding, list) {
   const r = list.find((x) => x.key === gameKey(finding.facts));
-  return r ? { ...finding, retry: { reason: r.reason } } : finding;
+  if (!r || (finding.returnedAt && r.returnedAt !== finding.returnedAt)) return finding;
+  return { ...finding, retry: { reason: (r.reasons ?? []).map((x) => x.text).join(' ') || 'მიზეზი არ წერია' } };
 }

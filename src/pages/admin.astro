@@ -7,7 +7,7 @@ import '../styles/team.css';
 import Base from '../layouts/Base.astro';
 import TeamNav from '../components/TeamNav.astro';
 import { SLIDE_KINDS, SLIDE_LIMIT } from '../lib/slides.js';
-import { allGames, allStudios, publishedNews } from '../lib/content.js';
+import { allGames, everyGame, allStudios, publishedNews } from '../lib/content.js';
 import { allJobs } from '../lib/jobs.js';
 import { allVideos } from '../lib/videos.js';
 import { GROUPS } from '../lib/agent-settings.js';
@@ -35,7 +35,11 @@ const flowSub = `ბოლო ${flow.months.length} თვე · ${flow.empty ? 
 // სტუდიები აგენტების განყოფილებისთვის: რომელ სტუდიას რა სახელით იცნობს მაღაზია.
 const studios = (await allStudios()).map((s) => ({ slug: s.id, name: s.data.name })).sort((a, b) => kaCompare(a.name, b.name));
 // studio: თამაშის ფაილის studio ველი; ბაზას აქედან ეცნობება, რომელი თამაში რომელ სტუდიას ეკუთვნის (დეველოპერების განყოფილება).
-const games = (await allGames()).map((g) => ({ slug: g.id, name: g.data.name, studio: g.data.studio, genre: g.data.genre, platforms: g.data.platforms })).sort((a, b) => a.name.localeCompare(b.name));
+const cardRow = (g) => ({ slug: g.id, name: g.data.name, studio: g.data.studio, genre: g.data.genre, platforms: g.data.platforms });
+const byName = (a, b) => a.name.localeCompare(b.name);
+const games = (await allGames()).map(cardRow).sort(byName);
+// ბაზას დაბლოკილი თამაშიც ეცნობება: თორემ დეველოპერი დაბრუნებამდე მასზე წვდომას დაკარგავდა.
+const everyCard = (await everyGame()).map(cardRow).sort(byName);
 // დეშბორდის „კონტენტი“: რა დევს საიტზე. იგივე წყაროები, რასაც საჯარო გვერდები კითხულობს (აწყობისას, ბაზის გარეშე).
 const contentTiles = [
   { key: 'games', label: 'თამაში', n: games.length, href: url('/games/') },
@@ -246,7 +250,7 @@ const contentTiles = [
         <div class="list" data-playtest-list></div>
       </section>
 
-      <section id="developers" data-developers-admin hidden data-catalog={JSON.stringify(catalogMap(games))} data-catalog-sync={JSON.stringify(catalogSyncMap(games))} data-studio-names={JSON.stringify(Object.fromEntries(studios.map((s) => [s.slug, s.name])))}
+      <section id="developers" data-developers-admin hidden data-catalog={JSON.stringify(catalogMap(everyCard))} data-catalog-sync={JSON.stringify(catalogSyncMap(everyCard))} data-studio-names={JSON.stringify(Object.fromEntries(studios.map((s) => [s.slug, s.name])))}
         data-studios-url={url('/studios/')} data-reason-max={REASON[1]}>
         <div class="section-head left"><h2>დეველოპერები</h2><span class="small muted">ვინ რომელი სტუდიის თამაშებს მართავს; ამტკიცებს ადმინი</span></div>
         <p class="small muted">დამტკიცებული დეველოპერი თავისი სტუდიის თამაშებზე თვითონ ხსნის, ასწორებს და ხურავს ტესტს და კითხულობს ანგარიშებს (უარყოფილის გარეშე). ქულას ვერ არიცხავს.

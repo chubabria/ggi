@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { storeKey, storeOf, findingId, studioStorePages, studioGameLinks, playDeveloperApps, playGame, itchProfileGames, itchGame, sameGame } from '../../scripts/lib/stores.mjs';
+import { storeKey, storeOf, findingId, studioStorePages, studioGameLinks, playDeveloperApps, playGame, itchProfileGames, itchGame, sameGame, editionOf, sameTitle } from '../../scripts/lib/stores.mjs';
 
 const ld = (o) => `<script type="application/ld+json" nonce="x">${JSON.stringify(o)}</script>`;
 const play = (over = {}) => ld({ '@type': 'SoftwareApplication', name: 'Rally Flow', description: 'Read the hills &amp; hold the throttle.', applicationCategory: 'GAME_RACING', image: 'https://play-lh.googleusercontent.com/abc', author: { name: 'AKV Studio' }, offers: [{ price: '0' }], ...over });
@@ -47,10 +47,11 @@ describe('Google Play', () => {
   it('თამაშის ფაქტები გვერდიდან მოდის', () => {
     expect(playGame(play(), 'com.akvdev.rallyflow')).toMatchObject({ key: 'gp:com.akvdev.rallyflow', store: 'Google Play', name: 'Rally Flow', genre: 'Racing', platforms: ['Android'], status: 'released', free: true, developers: ['AKV Studio'], summaryEn: 'Read the hills & hold the throttle.', storeUrl: 'https://play.google.com/store/apps/details?id=com.akvdev.rallyflow' });
   });
-  it('აპი, რომელიც თამაში არ არის, კაზინო და დემო არ გადის', () => {
+  it('აპი, რომელიც თამაში არ არის, და კაზინო არ გადის; დემო თავისი ნიშნით გადის', () => {
     expect(playGame(play({ applicationCategory: 'FINANCE' }), 'a.b')).toBe(null);
     expect(playGame(play({ applicationCategory: 'GAME_CASINO' }), 'a.b')).toBe(null);
-    expect(playGame(play({ name: 'Rally Flow Demo' }), 'a.b')).toBe(null);
+    expect(playGame(play({ name: 'Rally Flow Demo' }), 'a.b')).toMatchObject({ name: 'Rally Flow Demo', edition: 'demo' });
+    expect(playGame(play(), 'a.b').edition).toBeUndefined();
     expect(playGame('<html></html>', 'a.b')).toBe(null);
   });
   it('ფასიანი და უცნობი ფასი; ჟანრის სახელი', () => {
@@ -72,6 +73,10 @@ describe('itch.io', () => {
     expect(itchGame(itch().replace('A one-button ink platformer.', ''), 'https://nebitula.itch.io/inklination').summaryEn).toBe('');
     expect(itchGame(itch({ status: 'Released', free: false }), 'https://nebitula.itch.io/inklination')).toMatchObject({ status: 'released', free: false });
   });
+  it('დემო და პროლოგი თავისი ნიშნით გადის', () => {
+    expect(itchGame(itch({ name: 'Inklination (Demo)' }), 'https://nebitula.itch.io/x').edition).toBe('demo');
+    expect(itchGame(itch({ name: 'Inklination: Prologue' }), 'https://nebitula.itch.io/x').edition).toBe('prologue');
+  });
   it('ასეტი, გაუქმებული პროექტი და სატესტო ნამუშევარი არ გადის', () => {
     const u = 'https://nebitula.itch.io/x';
     expect(itchGame(itch({ first: 'https://itch.io/game-assets' }), u)).toBe(null);
@@ -88,5 +93,16 @@ describe('იგივე თამაში სხვა მაღაზია�
     expect(sameGame('Mainframe Defenders: Meltdown', 'Mainframe Defenders')).toBe(true);
     expect(sameGame('Coalheart', 'Coal')).toBe(false); // ძალიან მოკლეა
     expect(sameGame('REM Rush', 'Hourglass Rush')).toBe(false);
+  });
+});
+
+describe('ერთი თამაშის ვერსიები', () => {
+  it('ვერსიის სახელი სიტყვად იცნობა', () => {
+    expect(['X Demo', 'X: Prologue', 'X Playtest', 'X (demo)', 'Demolition X', 'Democracy', 'X'].map(editionOf)).toEqual(['demo', 'prologue', 'playtest', 'demo', null, null, null]);
+  });
+  it('ერთი თამაშია: დემო, პროლოგი, PC; სხვა თამაშია: გაგრძელება და ქვესათაური', () => {
+    for (const x of ['Kolkhi Quest Demo', 'Kolkhi Quest: Prologue', 'Kolkhi Quest - Playtest', 'KOLKHI QUEST (Demo)', 'Kolkhi Quest: Free Prologue', 'Kolkhi Quest PC']) expect(sameTitle(x, 'Kolkhi Quest'), x).toBe(true);
+    for (const x of ['Kolkhi Quest 2', 'Kolkhi Quest: Origins', 'Kolkhi', 'Demolition Quest', '']) expect(sameTitle(x, 'Kolkhi Quest'), x).toBe(false);
+    expect(sameTitle('Demo', 'Demo')).toBe(true);
   });
 });

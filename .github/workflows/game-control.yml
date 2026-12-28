@@ -1,0 +1,55 @@
+name: Game control
+
+# ადმინის გადაწყვეტილებები (/admin/games/): დაბლოკილი თამაში საიტიდან ქრება, დაბრუნებული ჩნდება, აგენტის უარნათქვამი
+# თამაში კი თავიდან მოწმდება შემდეგ კვირეულ გაშვებაზე. ბაზა ამ workflow-ს ყოველ გადაწყვეტილებაზე უშვებს
+# (supabase/migrations/027_game_control.sql, request_workflow); განრიგი იჭერს იმას, რაც თხოვნას გამორჩა.
+# რამდენიმე გადაწყვეტილება ზედიზედ: GitHub რიგში მხოლოდ ბოლოს ტოვებს, ის კი ყველაფერს ერთად კითხულობს.
+on:
+  schedule:
+    - cron: "47 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: game-control
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SUPABASE_URL: ${{ vars.PUBLIC_SUPABASE_URL }}
+      SUPABASE_ANON_KEY: ${{ vars.PUBLIC_SUPABASE_ANON_KEY }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: შეიცვალა რამე?
+        id: sync
+        run: node scripts/game-control.mjs
+      - name: შემოწმება ჩაწერამდე (არასწორი მონაცემი რეპოში არ ხვდება)
+        if: steps.sync.outputs.changed == 'true'
+        run: npm ci && npx vitest run tests/data tests/unit && npm run build && npm run test:dist
+      - name: Commit
+        id: commit
+        if: steps.sync.outputs.changed == 'true'
+        run: |
+          git config user.name "ggi-game-control"
+          git config user.email "ggi-game-control@users.noreply.github.com"
+          git add src/data/blocked-games.json agents/watch/returned.json
+          if git diff --cached --quiet; then echo "pushed=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          git commit -m "Game control decisions"
+          git pull --rebase
+          git push
+          echo "pushed=true" >> "$GITHUB_OUTPUT"
+      # GITHUB_TOKEN-ით გაკეთებული push სხვა workflow-ს არ უშვებს, ამიტომ გამოქვეყნებას აქედან ვიძახებთ.
+      - name: გამოქვეყნება
+        if: steps.commit.outputs.pushed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy.yml --ref main

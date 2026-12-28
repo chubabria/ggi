@@ -7,7 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { steamAppId, appStoreId, googlePlayId, parseSteamReviews, parseSteamDetails, parseAppStore, parseGooglePlay, mergeStats, carryDetails, playtestsUrl, parseSteamPlaytests, playtestOf } from './lib/stats.mjs';
+import { steamAppId, appStoreId, googlePlayId, parseSteamReviews, parseSteamDetails, parseAppStore, parseGooglePlay, mergeStats, carryDetails, playtestsUrl, parseSteamPlaytests, playtestOf, steamAddonIds, parseSteamAddon } from './lib/stats.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const GAMES = path.join(here, '..', 'src', 'content', 'games');
@@ -31,6 +31,18 @@ async function steamReviews(id, type = 'all') {
     try { const r = parseSteamReviews(await getJson(`https://store.steampowered.com/${p}/${id}?${q}`)); if (r) return r; } catch (e) { last = e; }
   }
   throw last || new Error('რევიუების შეჯამება ვერ წაიკითხა');
+}
+
+// დამატებები თითო-თითოდ. რომელიც დღეს ვერ წაიკითხა, გუშინდელი რჩება.
+async function steamAddons(ids, before = []) {
+  const out = [];
+  for (const id of ids) {
+    await sleep(400);
+    let a = null;
+    try { a = parseSteamAddon(await getJson(`https://store.steampowered.com/api/appdetails?appids=${id}&cc=us&l=english`), id); } catch { a = before.find((x) => x.id === id) ?? null; }
+    if (a) out.push(a);
+  }
+  return out;
 }
 
 const games = fs.readdirSync(GAMES).filter((f) => f.endsWith('.md')).map((f) => {
@@ -63,7 +75,12 @@ for (const g of games) {
     if (steam) {
       const reviews = await steamReviews(steam);
       let details = null;
-      try { details = parseSteamDetails(await getJson(`https://store.steampowered.com/api/appdetails?appids=${steam}&cc=us&l=english`), steam); } catch { /* ფასი, პლატფორმა და დემო არასავალდებულოა: ქვემოთ გუშინდელი რჩება */ }
+      try {
+        const json = await getJson(`https://store.steampowered.com/api/appdetails?appids=${steam}&cc=us&l=english`);
+        details = parseSteamDetails(json, steam);
+        const addons = details ? await steamAddons(steamAddonIds(json, steam), old[g.slug]?.addons) : [];
+        if (addons.length) details.addons = addons;
+      } catch { /* ფასი, პლატფორმა და დემო არასავალდებულოა: ქვემოთ გუშინდელი რჩება */ }
       // გაყიდვების შეფასებისთვის: რამდენი რევიუა Steam-ზე მყიდველებისგან. არასავალდებულოა.
       let bought = null;
       try { bought = (await steamReviews(steam, 'steam')).total; } catch { /* შეფასება მაშინ ყველა რევიუს დაეყრდნობა */ }

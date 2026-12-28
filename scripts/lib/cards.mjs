@@ -40,7 +40,7 @@ export function pendingOf(feed, state) {
 // ── თამაშის ფაილი ───────────────────────────────────────────────────────────
 // frontmatter-ის ველების რიგი ფაილში. უცნობი ველი (თუ ვინმემ ხელით დაამატა) ბოლოში რჩება.
 const ORDER = ['name', 'developer', 'developerUrl', 'genre', 'platforms', 'status', 'storeName', 'storeUrl', 'image', 'summary', 'summaryEn',
-  'free', 'priceUnknown', 'source', 'ai', 'aiNote', 'studio', 'hideRevenue', 'added'];
+  'free', 'priceUnknown', 'source', 'ai', 'aiNote', 'studio', 'hideRevenue', 'edition', 'added'];
 
 // მნიშვნელობა YAML-ად. ტექსტი ყოველთვის ორმაგ ბრჭყალებშია (JSON-ის ფორმა YAML-შიც სწორია), ამიტომ ბარათის ტექსტი
 // ფაილის სტრუქტურას ვერ შეცვლის. თარიღი (added) ბრჭყალების გარეშე იწერება, როგორც დანარჩენ ფაილებში.

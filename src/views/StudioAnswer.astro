@@ -1,0 +1,98 @@
+---
+// სტუდიის პასუხი კითხვაზე „ეს თამაშები თქვენია?“: /studio-answer/?t=<გასაღები>. ბმულს ადმინი აგზავნის (/admin/games/).
+// მეილის სკანერები ბმულს წინასწარ ხსნიან, ამიტომ გვერდი თავისით არაფერს პასუხობს და არაფერი არ არის წინასწარ არჩეული.
+// პასუხი კატალოგს თავისით არ ცვლის: მას ადმინი ხედავს და თვითონ წყვეტს.
+import Base from '../layouts/Base.astro';
+import { STUDIO_ANSWER_T as T } from '../lib/studio-letters.js';
+import '../styles/publishers-public.css';
+
+const { lang = 'ka' } = Astro.props;
+const tx = (k) => T[k][lang === 'en' ? 1 : 0];
+---
+<Base lang={lang} title={tx('title')} noCapture description={tx('desc')}>
+  <div class="pub pub-page sa" data-studio-answer>
+    <h1 data-title>{tx('title')}</h1>
+    <p class="pub-lead" data-lead></p>
+    <p class="muted" data-state role="status" aria-live="polite">{tx('loading')}</p>
+    <form data-form hidden novalidate>
+      <fieldset class="sa-opts">
+        <legend>{tx('choose')}</legend>
+        {['all', 'part', 'none'].map((k) => <label><input type="radio" name="reply" value={k} /><span>{tx(k)}</span></label>)}
+      </fieldset>
+      <fieldset class="sa-games" data-games hidden><legend>{tx('which')}</legend><div data-game-list></div></fieldset>
+      <div class="pub-field sa-note"><label for="sa-note">{tx('note')}</label><textarea id="sa-note" rows="3" maxlength="1000"></textarea></div>
+      <button type="submit" class="pub-btn main gb gbp" data-send>{tx('send')}</button>
+      <p class="pub-msg" data-msg role="status" aria-live="polite">{tx('hint')}</p>
+    </form>
+  </div>
+</Base>
+
+<style>
+  .sa { max-width: 640px; }
+  .sa [hidden] { display: none; }
+  .sa h1 { overflow-wrap: anywhere; }
+  .sa form { margin-top: 22px; }
+  .sa legend { padding: 0 0 10px; font-size: 15px; font-weight: 700; color: var(--white); }
+  .sa-opts label { display: flex; align-items: center; gap: 14px; min-height: 60px; box-sizing: border-box; margin: 0 0 10px; padding: 8px 16px; border: 1px solid #3a3f4b; background: #14161c; font-size: 15px; font-weight: 600; color: var(--white); cursor: pointer; }
+  .sa-opts label:has(input:checked) { border-color: var(--red); background: #2a1316; }
+  .sa-opts label:focus-within { outline: 2px solid var(--hot); outline-offset: 2px; }
+  .sa input[type="radio"] { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--red); }
+  .sa-games { margin-top: 12px; }
+  .sa-games :global(label) { display: flex; align-items: center; gap: 12px; min-height: 44px; margin: 0; font-size: 15px; font-weight: 400; cursor: pointer; overflow-wrap: anywhere; }
+  .sa-games :global(input) { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--red); }
+  .sa-games > div { max-height: 420px; overflow-y: auto; }
+  .sa-note { margin-top: 16px; }
+  .sa .pub-btn { width: 100%; min-height: 52px; margin-top: 18px; }
+  .sa .pub-msg { margin-top: 14px; }
+</style>
+
+<script>
+  import { supabase } from '../lib/supabase.js';
+  import { STUDIO_ANSWER_T as T } from '../lib/studio-letters.js';
+  import { pageLang } from '../i18n/client.js';
+  import { h } from '../lib/dom.js';
+
+  const root = document.querySelector('[data-studio-answer]');
+  if (root) {
+    const $ = (s) => root.querySelector(s);
+    const t = (k, v = {}) => T[k][pageLang() === 'en' ? 1 : 0].replace(/\{(\w+)\}/g, (_, x) => v[x] ?? '');
+    const token = new URLSearchParams(location.search).get('t') || '';
+    const state = $('[data-state]');
+    const msg = $('[data-msg]');
+    const form = $('[data-form]');
+    const say = (text, cls = '') => { msg.className = `pub-msg ${cls}`; msg.textContent = text; };
+    const picked = () => form.querySelector('input[name="reply"]:checked')?.value || '';
+
+    form.addEventListener('change', () => { $('[data-games]').hidden = picked() !== 'part'; say(t('hint')); });
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const reply = picked();
+      const note = $('#sa-note').value.trim();
+      const games = reply === 'part' ? [...form.querySelectorAll('[data-game-list] input:checked')].map((x) => x.value) : [];
+      if (!reply) { say(t('pick'), 'err'); return; }
+      if (reply === 'part' && !games.length && !note) { say(t('pickGames'), 'err'); return; }
+      const send = $('[data-send]');
+      send.disabled = true;
+      const { data, error } = await supabase.rpc('answer_studio_question', { p_token: token, p_reply: reply, p_games: games, p_note: note });
+      send.disabled = false;
+      if (error) say(t('failed'), 'err');
+      else if (data === 'ok') say(t('done'), 'ok');
+      else say(t(data === 'expired' ? 'expired' : 'invalid'), 'err');
+    });
+
+    const open = async () => {
+      if (!/^[0-9a-f]{64}$/.test(token)) { state.textContent = t('invalid'); return; }
+      if (!supabase) { state.textContent = t('offline'); return; }
+      const { data, error } = await supabase.rpc('studio_question', { p_token: token });
+      if (error) { state.textContent = t('offline'); return; }
+      if (!data || data.state === 'invalid') { state.textContent = t('invalid'); return; }
+      state.textContent = data.state === 'answered' ? t('answered', { a: T[data.answer] ? t(data.answer) : '' }) : '';
+      state.hidden = !state.textContent;
+      $('[data-title]').textContent = t('question', { dev: data.developer });
+      $('[data-lead]').textContent = t(data.games.length === 1 ? 'leadOne' : 'lead', { studio: data.studio, n: data.games.length });
+      $('[data-game-list]').replaceChildren(...data.games.map((g) => h('label', {}, h('input', { type: 'checkbox', value: g }), h('span', { 'data-content': '' }, g))));
+      form.hidden = false;
+    };
+    await open();
+  }
+</script>

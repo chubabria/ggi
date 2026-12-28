@@ -1,4 +1,5 @@
 import { getCollection, getEntry } from 'astro:content';
+import fs from 'node:fs';
 
 // გამოქვეყნებული სიახლეები, ახლიდან ძველისკენ. დრაფტი (დაუმტკიცებელი AI მასალა) არ ჩანს.
 export async function publishedNews() {
@@ -14,7 +15,14 @@ export async function newsBody(post, lang) {
   return (await getEntry('newsEn', post.id)) ?? null;
 }
 
-export async function allGames() {
+// ადმინის დაბლოკილი თამაში (/admin/games/ → scripts/game-control.mjs → src/data/blocked-games.json) საიტზე არსად ჩანს:
+// არც სიაში, არც თავისი გვერდით. ფაილი კატალოგში რჩება, რომ დაბრუნდეს და აგენტმა თავიდან არ დაამატოს.
+// BLOCKED_GAMES_FILE-ით ბრაუზერის ტესტი თავის სიას იყენებს (playwright.config.js).
+const blocked = JSON.parse(fs.readFileSync(process.env.BLOCKED_GAMES_FILE || 'src/data/blocked-games.json', 'utf8'));
+export const isBlocked = (slug) => blocked.includes(slug);
+export const allGames = async () => (await everyGame()).filter((g) => !isBlocked(g.id));
+// დაბლოკილებიანად: მხოლოდ ადმინის გვერდისთვის.
+export async function everyGame() {
   const order = { released: 0, 'in-development': 1, prototype: 2 };
   const all = await getCollection('games');
   return all.sort((a, b) => order[a.data.status] - order[b.data.status] || a.data.name.localeCompare(b.data.name));

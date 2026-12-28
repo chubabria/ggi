@@ -165,6 +165,7 @@ export default {
   'game.noRating': 'No ratings yet',
   'game.playtestOpen': 'Playtest open',
   'game.demo': 'Demo',
+  'game.edition.demo': 'Demo', 'game.edition.prologue': 'Prologue', 'game.edition.playtest': 'Playtest',
   'rating.steam': { one: '{store}: {pct}% positive · {total} review', other: '{store}: {pct}% positive · {total} reviews' },
   'rating.store': { one: '{store}: {rating} / 5 · {total} rating', other: '{store}: {rating} / 5 · {total} ratings' },
 
@@ -292,6 +293,7 @@ export default {
   'gp.storeReviews': '{store} reviews',
   'gp.updated': 'Updated {date}',
   'gp.reviews': 'Reviews',
+  'gp.addons': 'Add-ons', 'gp.addon.dlc': 'DLC', 'gp.addon.music': 'Soundtrack', 'gp.addon.soon': 'Coming soon', 'gp.addon.see': 'View on Steam', 'gp.addon.seeNamed': '{name}: view on Steam',
   'gp.storeUsers': 'Reviews from {store} users',
   'gp.storeSee': 'View on {store} →',
   'gp.pos': '{n} positive',

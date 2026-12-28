@@ -9,8 +9,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { steamAppId } from './lib/stats.mjs';
-import { searchAppIds, steamGame, sharesDeveloper, ownDeveloperNames, steamNews, checkText, gameFile, gameSlug, setStatus, newsDraft, studioSteamApps, gameKey, addRejection, dropRejection, rejectedForGood, withRetry } from './lib/watch.mjs';
+import { searchAppIds, steamGame, sharesDeveloper, ownDeveloperNames, steamNews, checkText, gameFile, gameSlug, setStatus, newsDraft, studioSteamApps, gameKey, addRejection, dropRejection, rejectedForGood, activeReturns, rejectProblems, rejectReasons, withRetry } from './lib/watch.mjs';
 import { QUESTIONS, fingerprint, reviewProblems } from './lib/review.mjs';
+import { placeGame, dropOwnDemos } from './lib/one-card.mjs';
+import { storePage } from '../src/lib/game-rules.js';
 import { storeKey, sameGame, findingId, studioStorePages, studioGameLinks, playUrl, playDeveloperApps, playGame, itchProfileGames, itchGame } from './lib/stores.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -21,6 +23,7 @@ const BOX = path.join(root, 'agents/watch');
 const FINDINGS = path.join(BOX, 'findings.json');
 const SEEN = path.join(BOX, 'seen.json');
 const REJECTED = path.join(BOX, 'rejected.json'); // თამაშები, რომლებსაც გადამმოწმებელმა უარი უთხრა
+const RETURNED = path.join(BOX, 'returned.json'); // რა დააბრუნა ან დაადასტურა ადმინმა /admin/games/-ზე (scripts/game-control.mjs წერს)
 const TEXTS = path.join(BOX, 'texts');
 const REVIEWS = path.join(BOX, 'reviews');
 const config = JSON.parse(fs.readFileSync(path.join(root, 'agents/config.json'), 'utf8')).watch;
@@ -53,17 +56,25 @@ if (cmd === 'scan') {
   if (!config.enabled) { console.log('მეთვალყურე პარამეტრებში გამორთულია (watch.enabled).'); process.exit(0); }
   const seen = readJson(SEEN, { news: [], games: [] });
   const rejected = readJson(REJECTED, []);
-  const handled = new Set([...seen.games, ...rejectedForGood(rejected)]); // უკვე გადაწყვეტილი: დამატებული ან საბოლოოდ უარყოფილი
+  const owner = readJson(RETURNED, {});
+  const returns = activeReturns(owner.games, rejected); // ადმინმა დააბრუნა: თავიდან მოწმდება, მფლობელობის კითხვის გარეშე
+  const blockedForGood = new Set(rejectedForGood(rejected, owner.games));
+  const handled = new Set([...seen.games, ...blockedForGood]); // უკვე გადაწყვეტილი: დამატებული ან საბოლოოდ უარყოფილი
+  const aliases = (studio) => [...(config.developerAliases?.[studio] ?? []), ...(owner.names ?? []).filter((n) => n.studio === studio).map((n) => n.developer)];
   const studios = new Map(fs.readdirSync(STUDIOS).filter((f) => f.endsWith('.md')).map((f) => [f.slice(0, -3), fm(path.join(STUDIOS, f), 'name')]));
   const games = fs.readdirSync(GAMES).filter((f) => f.endsWith('.md')).map((f) => {
     const file = path.join(GAMES, f);
-    return { slug: f.slice(0, -3), name: fm(file, 'name'), studio: fm(file, 'studio'), status: fm(file, 'status'), appId: steamAppId(fm(file, 'storeUrl')), storeUrl: fm(file, 'storeUrl'), key: storeKey(fm(file, 'storeUrl')) };
+    return { slug: f.slice(0, -3), name: fm(file, 'name'), studio: fm(file, 'studio'), status: fm(file, 'status'), edition: fm(file, 'edition') ?? null, auto: /ავტომატური შემოწმება$/.test(fm(file, 'source') ?? ''), appId: steamAppId(fm(file, 'storeUrl')), storeUrl: fm(file, 'storeUrl'), key: storeKey(fm(file, 'storeUrl')) };
   });
   const inCatalog = new Set(games.map((g) => g.appId).filter(Boolean));
   const known = new Set(games.map((g) => g.key).filter(Boolean));
-  const out = { date: today, statusChanges: [], deadPages: [], newGames: [], news: [], aliasesToConfirm: [], noText: [], unreadable: [] };
+  const out = { date: today, statusChanges: [], deadPages: [], newGames: [], news: [], aliasesToConfirm: [], noText: [], sameGame: [], unreadable: [] };
   // აღწერის გარეშე თამაშზე ტექსტი გამოგონილი ან უშინაარსო იქნებოდა: ის AI-სთან არ მიდის და თავისით დაბრუნდება, როცა მაღაზიაში აღწერა გაჩნდება.
   const offer = (n) => {
+    // ერთი თამაში, ერთი ბარათი: სხვა მაღაზიის იგივე თამაში და თამაშის დემო მეორე ბარათს არ ქმნის (scripts/lib/one-card.mjs).
+    const place = placeGame(n, { games, rejected: rejected.filter((x) => blockedForGood.has(x.key)) });
+    if (place.skip) { if (!out.sameGame.some((x) => x.url === n.facts.storeUrl)) out.sameGame.push({ studio: n.studio, name: n.facts.name, url: n.facts.storeUrl, why: place.skip }); return false; }
+    if (place.replaces) n = { ...n, replaces: place.replaces };
     if (n.facts.summaryEn) { out.newGames.push(withRetry(n, rejected)); return true; }
     if (!out.noText.some((x) => x.url === n.facts.storeUrl)) out.noText.push({ studio: n.studio, name: n.facts.name, url: n.facts.storeUrl });
     return false;
@@ -89,6 +100,19 @@ if (cmd === 'scan') {
   out.news = out.news.sort((a, b) => b.date.localeCompare(a.date)).slice(0, config.maxNewsPerRun);
 
   if (config.newGames) {
+    // ადმინის დაბრუნებული თამაშები: პირდაპირ თავისი გვერდიდან, სახელების შედარების გარეშე.
+    for (const r of returns.filter((x) => studios.has(x.studio) && !known.has(x.key) && !inCatalog.has(x.key))) {
+      try {
+        await sleep(400);
+        const facts = /^\d+$/.test(r.key) ? steamGame(await getJson(`https://store.steampowered.com/api/appdetails?appids=${r.key}&cc=us&l=english`), r.key)
+          : r.key.startsWith('gp:') ? playGame((await playPage(r.key.slice(3), 'US')).html, r.key.slice(3))
+            : itchGame((await getPage(storePage(r.key))).html, storePage(r.key));
+        if (!facts) { out.unreadable.push(`${r.studio}: დაბრუნებული თამაში ვერ წაიკითხა ან თამაში არ არის: ${storePage(r.key)}`); continue; }
+        if (facts.appId) inCatalog.add(facts.appId);
+        offer({ id: facts.key ? findingId(facts.key) : `game-${r.key}`, kind: 'game', studio: r.studio, studioName: studios.get(r.studio),
+          matchedDeveloper: rejected.find((x) => x.key === r.key)?.matched ?? facts.developers[0] ?? '', ownerConfirmed: 'საიტის ადმინმა დაადასტურა, რომ თამაში ამ სტუდიისაა', returnedAt: r.at, facts });
+      } catch (err) { out.unreadable.push(`${r.studio}: დაბრუნებული ${r.key}: ${err.message}`); }
+    }
     // სტუდიის ფაილში ჩაწერილი Steam-ის თამაშის ბმული: სტუდია ამ ბმულით დადასტურდა, ამიტომ თამაში მისია, სახელების შედარების გარეშე.
     // ამის გარეშე აგენტის დამატებული სტუდია კატალოგში თამაშის გარეშე ჩანს.
     for (const studio of studios.keys()) {
@@ -104,10 +128,10 @@ if (cmd === 'scan') {
       }
     }
     for (const [studio, allNames] of devs) {
-      const { own, unconfirmed } = ownDeveloperNames(studios.get(studio), allNames, config.developerAliases?.[studio]);
+      const { own, unconfirmed } = ownDeveloperNames(studios.get(studio), allNames, aliases(studio));
       // სახელი, რომელიც სტუდიის სახელს არ ჰგავს: შეიძლება იგივე ხალხია, შეიძლება თანადეველოპერი. ადამიანი წყვეტს.
       for (const n of unconfirmed) out.aliasesToConfirm.push({ studio, studioName: studios.get(studio), developer: n });
-      for (const name of own) {
+      for (const name of new Set([...own, ...(owner.names ?? []).filter((n) => n.studio === studio).map((n) => n.developer)])) {
         try {
           const ids = searchAppIds(await getJson(`https://store.steampowered.com/search/results/?developer=${encodeURIComponent(name)}&ndl=1&json=1`));
           for (const id of ids.filter((x) => !inCatalog.has(x) && !handled.has(x) && !out.newGames.some((n) => n.facts.appId === x))) {
@@ -143,7 +167,7 @@ if (cmd === 'scan') {
     const fresh = (key) => !known.has(key) && !handled.has(key) && !out.newGames.some((n) => n.facts.key === key);
     // სტუდიის ფაილში ჩაწერილი თამაშის ბმული, როგორც Steam-ზე: თამაში მისია, თუნდაც კატალოგში მისი სხვა თამაში ჯერ არ იყოს.
     for (const studio of studios.keys()) {
-      const mine = games.filter((g) => g.studio === studio).map((g) => g.name);
+      const mine = games.filter((g) => g.studio === studio && !g.edition).map((g) => g.name);
       for (const link of studioGameLinks(fs.readFileSync(path.join(STUDIOS, `${studio}.md`), 'utf8')).filter((l) => fresh(l.key))) {
         try {
           const pkg = link.key.startsWith('gp:') ? link.key.slice(3) : null;
@@ -151,7 +175,7 @@ if (cmd === 'scan') {
           const page = pkg ? await playPage(pkg, 'US') : await getPage(url);
           if (page.status === 404) { out.unreadable.push(`${studio}: თამაშის გვერდი აღარ არის: ${url}`); continue; }
           const facts = pkg ? playGame(page.html, pkg) : itchGame(page.html, url);
-          if (facts && ![...mine, ...out.newGames.filter((n) => n.studio === studio).map((n) => n.facts.name)].some((n) => sameGame(n, facts.name))) offer({ id: findingId(facts.key), kind: 'game', studio, studioName: studios.get(studio), matchedDeveloper: 'სტუდიის ფაილში ჩაწერილი ბმული', facts });
+          if (facts && ![...mine, ...out.newGames.filter((n) => n.studio === studio && !n.facts.edition).map((n) => n.facts.name)].some((n) => sameGame(n, facts.name))) offer({ id: findingId(facts.key), kind: 'game', studio, studioName: studios.get(studio), matchedDeveloper: 'სტუდიის ფაილში ჩაწერილი ბმული', facts });
         } catch (err) { out.unreadable.push(`${studio}: ${link.url}: ${err.message}`); }
         await sleep(400);
       }
@@ -159,10 +183,10 @@ if (cmd === 'scan') {
     for (const studio of [...studios.keys()].filter((s) => withGames.has(s))) {
       const pagesOf = studioStorePages(fs.readFileSync(path.join(STUDIOS, `${studio}.md`), 'utf8'));
       let added = 0;
-      const mine = games.filter((g) => g.studio === studio).map((g) => g.name);
+      const mine = games.filter((g) => g.studio === studio && !g.edition).map((g) => g.name);
       const add = (facts, page) => {
         // იგივე თამაში კატალოგში უკვე დევს სხვა მაღაზიის ბმულით: მეორე ბარათი არ იქმნება.
-        if (mine.some((n) => sameGame(n, facts.name)) || out.newGames.some((n) => n.studio === studio && sameGame(n.facts.name, facts.name))) return;
+        if (mine.some((n) => sameGame(n, facts.name)) || out.newGames.some((n) => n.studio === studio && !n.facts.edition && sameGame(n.facts.name, facts.name))) return;
         if (offer({ id: findingId(facts.key), kind: 'game', studio, studioName: studios.get(studio), matchedDeveloper: page, facts })) added++;
       };
       for (const dev of pagesOf.play) {
@@ -193,6 +217,10 @@ if (cmd === 'scan') {
       }
     }
   }
+  // დემო, რომლის სრული თამაშიც ამავე გაშვებაში მოიძებნა, ცალკე აღარ მიდის.
+  const once = dropOwnDemos(out.newGames);
+  out.newGames = once.keep;
+  for (const n of once.dropped) out.sameGame.push({ studio: n.studio, name: n.facts.name, url: n.facts.storeUrl, why: 'სრული თამაშიც ახლა ემატება' });
   fs.mkdirSync(BOX, { recursive: true });
   fs.writeFileSync(FINDINGS, JSON.stringify(out, null, 2) + '\n');
   console.log(`გამოვიდა: ${out.statusChanges.length} · გვერდი გაქრა: ${out.deadPages.length} · ახალი თამაში: ${out.newGames.length} · სიახლე: ${out.news.length} · ვერ წაიკითხა: ${out.unreadable.length}`);
@@ -200,6 +228,7 @@ if (cmd === 'scan') {
   for (const d of out.deadPages) console.log(`  გვერდი გაქრა: ${d.name} ${d.url}`);
   for (const n of out.newGames) console.log(`  ახალი თამაში (${n.facts.store ?? 'Steam'}): ${n.facts.name} — ${n.studioName} [${n.id}]${n.retry ? `\n    მეორე ცდა, უარის მიზეზი: ${n.retry.reason}` : ''}`);
   for (const n of out.noText) console.log(`  აღწერის გარეშე, გამოტოვებულია: ${n.name} — ${n.studio} ${n.url}`);
+  for (const n of out.sameGame) console.log(`  მეორე ბარათი არ იქმნება: ${n.name} — ${n.studio} (${n.why})`);
   for (const a of out.aliasesToConfirm) console.log(`  დასადასტურებელი სახელი: Steam-ზე „${a.developer}“ წერია ${a.studioName}-ის თამაშზე`);
   for (const n of out.news) console.log(`  სიახლე: ${n.game}: ${n.title} [${n.id}]`);
 } else if (cmd === 'check' || cmd === 'for-review' || cmd === 'apply') {
@@ -222,7 +251,7 @@ if (cmd === 'scan') {
     if (problems.length) { bad++; console.log(`✗ ${it.id}\n${list(problems)}`); continue; }
     const bundle = { finding: it, text };
     if (cmd === 'check') { console.log(`✓ ${it.id}${text.skip ? ` (გამოტოვებულია: ${text.reason})` : ''}`); continue; }
-    if (cmd === 'for-review') { if (!text.skip) console.log(JSON.stringify({ id: it.id, sha: fingerprint(bundle), questions: QUESTIONS.watch, source: { ...it, retry: undefined }, georgianText: text }, null, 1)); continue; }
+    if (cmd === 'for-review') { if (!text.skip) console.log(JSON.stringify({ id: it.id, sha: fingerprint(bundle), questions: QUESTIONS.watch, source: { ...it, retry: undefined }, ...(it.retry ? { reasonsNeeded: 2 } : {}), georgianText: text }, null, 1)); continue; }
     const clear = () => { fs.rmSync(path.join(TEXTS, `${it.id}.json`), { force: true }); fs.rmSync(path.join(REVIEWS, `${it.id}.json`), { force: true }); };
     const mark = () => { (it.kind === 'game' ? seen.games : seen.news).push(it.kind === 'game' ? gameKey(it.facts) : it.gid); clear(); };
     if (text.skip) { mark(); console.log(`– ${it.id}: გამოტოვებულია (${text.reason})`); continue; }
@@ -231,15 +260,20 @@ if (cmd === 'scan') {
     if (it.kind === 'news' && review?.verdict === 'no' && review.sha === fingerprint(bundle)) { mark(); console.log(`– ${it.id}: რევიუმ უარი უთხრა (${review.reason})`); continue; }
     // თამაში: ტექსტი იშლება, რომ თავიდან დაიწეროს; უარი ინიშნება, რომ მეორე უარის მერე აღარ მოვიდეს.
     if (it.kind === 'game' && review?.verdict === 'no' && review.sha === fingerprint(bundle)) {
-      rejected = addRejection(rejected, it, review.reason, today); clear(); refused++;
-      console.log(`${it.retry ? '–' : '↻'} ${it.id}: ${it.retry ? 'რევიუმ მეორედაც უარი უთხრა, აღარ მოვა' : 'რევიუმ უარი უთხრა, შემდეგ scan-ზე თავიდან დაიწერება'} (${review.reason})`);
+      const missing = rejectProblems(it, review);
+      if (missing.length) { waiting++; console.log(`⏸ ${it.id}\n${list(missing)}`); continue; }
+      rejected = addRejection(rejected, it, review, today); clear(); refused++;
+      console.log(`${it.retry ? '–' : '↻'} ${it.id}: ${it.retry ? 'რევიუმ მეორედაც უარი უთხრა, აღარ მოვა' : 'რევიუმ უარი უთხრა, შემდეგ scan-ზე თავიდან დაიწერება'} (${rejectReasons(review).map((x) => x.text).join(' / ')})`);
       continue;
     }
     const rp = reviewProblems('watch', bundle, review);
     if (rp.length) { waiting++; console.log(`⏸ ${it.id}\n${list(rp)}`); continue; }
     if (it.kind === 'game') {
-      const slug = gameSlug(it.facts.name, taken); taken.add(slug);
-      fs.writeFileSync(path.join(GAMES, `${slug}.md`), gameFile(it.facts, { slug: it.studio, name: it.studioName }, text.summary, today));
+      // დემოს ბარათი სრულ თამაშად იქცევა იმავე მისამართზე: რევიუები და ბმულები რჩება.
+      const slug = it.replaces ?? gameSlug(it.facts.name, taken); taken.add(slug);
+      const file = path.join(GAMES, `${slug}.md`);
+      const added = it.replaces ? fm(file, 'added') ?? today : today;
+      fs.writeFileSync(file, gameFile(it.facts, { slug: it.studio, name: it.studioName }, text.summary, added));
       rejected = dropRejection(rejected, it.facts);
       console.log(`✓ ${it.id} → src/content/games/${slug}.md`);
     } else {

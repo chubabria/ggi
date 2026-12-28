@@ -1,6 +1,7 @@
 // როლები საიტზე. წესები იგივეა, რაც ბაზაში (supabase/migrations/002_roles.sql); ბოლო სიტყვა ბაზისაა,
 // აქ მხოლოდ იმას ვწყვეტთ, რომელი ღილაკი ჩანდეს.
 import { describeSettingsLog } from './agent-settings.js';
+import { reasonText } from './game-rules.js';
 
 export const ROLE_RANK = { user: 0, moderator: 1, admin: 2, super_admin: 3 };
 export const ROLE_NAMES = { user: 'მომხმარებელი', moderator: 'მოდერატორი', admin: 'ადმინი', super_admin: 'სუპერ ადმინი' };
@@ -34,6 +35,8 @@ export const ACTION_NAMES = {
   publisher_approve: 'დაამტკიცა გამომცემელი', publisher_reject: 'უარყო გამომცემლის განაცხადი', publisher_suspend: 'შეაჩერა გამომცემელი',
   publisher_edit: 'შეცვალა გამომცემლის მონაცემები', publisher_pause: 'დააპაუზა გამომცემელი', publisher_resume: 'გააგრძელა გამომცემელი',
   publisher_unsubscribe: 'გამომცემელმა გააუქმა მეილი', publisher_subscribe: 'გამომცემელმა ჩართო მეილი',
+  game_block: 'დაბლოკა თამაში', game_unblock: 'დააბრუნა კატალოგში', game_return: 'დააბრუნა აგენტთან', game_return_undo: 'გააუქმა დაბრუნება',
+  letter_send: 'გაუგზავნა კითხვა სტუდიას',
   pitch_approve: 'დაამტკიცა pitch', pitch_return: 'დააბრუნა pitch', pitch_withdraw: 'ამოიღო pitch',
 };
 const SLIDE_KINDS = { news: 'სიახლე', game: 'თამაში', event: 'ივენთი', post: 'პოსტი' }; // იგივეა, რაც src/lib/slides.js-ში
@@ -48,6 +51,8 @@ export function logSubject(entry) {
   if (a === 'agents_settings') return 'აგენტები';
   if (a === 'catalog_sync') return 'თამაშების სია';
   if (a.startsWith('event_') || a === 'doc_remove') return entry.detail?.title || 'ივენთი';
+  if (a.startsWith('game_')) return entry.detail?.game || (entry.detail?.n > 1 ? `${entry.detail.n} თამაში` : 'თამაში');
+  if (a === 'letter_send') return entry.detail?.game || 'სტუდია';
   if (a.startsWith('slide_')) return entry.detail?.label || 'სლაიდი';
   if (a.startsWith('publisher_') && entry.target_user == null) return entry.detail?.name || 'გამომცემელი';
   if (a.startsWith('pitch_') && entry.target_user == null) return entry.detail?.game || 'pitch';
@@ -91,6 +96,9 @@ function describeDetail(entry, { roles = ROLE_NAMES, badges = {}, studios = {} }
     case 'publisher_unsubscribe': case 'publisher_subscribe': case 'publisher_edit':
       return `${d.name ? ` — ${d.name}` : ''}${Array.isArray(d.fields) && d.fields.length ? ` (${d.fields.join(', ')})` : ''}`
         + `${d.until ? ` — ${d.until}-მდე` : ''}${d.by === 'email' ? ' — მეილის ბმულით' : d.by === 'owner' ? ' — თვითონ' : ''}${d.reason ? ` — მიზეზი: ${d.reason}` : ''}`;
+    case 'game_block': return Array.isArray(d.reasons) && d.reasons.length ? ` — ${d.reasons.map(reasonText).join('; ')}` : '';
+    case 'game_return': return d.developer ? ` — „${d.developer}“ სტუდიის სახელად დადასტურდა` : '';
+    case 'letter_send': return `${d.developer ? ` — „${d.developer}“` : ''}${d.kind === 'reminder' ? ' (შეხსენება)' : ''}`;
     case 'pitch_approve': return `${d.game ? ` — ${d.game}` : ''}${Number.isInteger(d.count) ? `, გაეგზავნა ${d.count}` : ''}`;
     case 'pitch_return': case 'pitch_withdraw': return `${d.game ? ` — ${d.game}` : ''}${d.reason ? ` — მიზეზი: ${d.reason}` : ''}`;
     default: return '';

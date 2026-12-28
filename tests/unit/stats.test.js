@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { steamAppId, appStoreId, googlePlayId, parseSteamReviews, parseSteamDetails, parseAppStore, parseGooglePlay, mergeStats, validateStats, carryDetails, steamAppUrl, DETAIL_KEYS, playtestsUrl, parseSteamPlaytests, playtestOf, PLAYTEST_MODES } from '../../scripts/lib/stats.mjs';
-import { ratingLabel, ratingTone, storeSummary, demoUrl, demoGames, steamPlaytest, steamPlaytestGames, PLAYTEST_MODE } from '../../src/lib/stats.js';
+import { steamAppId, appStoreId, googlePlayId, parseSteamReviews, parseSteamDetails, parseAppStore, parseGooglePlay, mergeStats, validateStats, carryDetails, steamAppUrl, DETAIL_KEYS, playtestsUrl, parseSteamPlaytests, playtestOf, PLAYTEST_MODES, steamAddonIds, parseSteamAddon, ADDONS_MAX } from '../../scripts/lib/stats.mjs';
+import { ratingLabel, ratingTone, storeSummary, demoUrl, demoGames, steamPlaytest, steamPlaytestGames, PLAYTEST_MODE, addonsOf } from '../../src/lib/stats.js';
 import { gameFacets } from '../../src/lib/facets.js';
 
 describe('მაღაზიის იდენტიფიკატორი ბმულიდან', () => {
@@ -209,7 +209,7 @@ describe('დემო Steam-იდან', () => {
 
   it('თუ Steam დეტალებს დღეს არ გვაძლევს, გუშინდელი ფასი, კადრები და დემო რჩება', () => {
     const old = { store: 'steam', total: 5, positive: 4, percent: 80, bought: 3, price: '$4.99', free: false, basePrice: 4.99, platforms: ['Windows'], comingSoon: false,
-      released: 'Nov 19, 2025', publisher: 'X', shots: [{ thumb: 'https://a/t.jpg', full: 'https://a/f.jpg' }], demo: '42', checked: '2026-12-08' };
+      released: 'Nov 19, 2025', publisher: 'X', shots: [{ thumb: 'https://a/t.jpg', full: 'https://a/f.jpg' }], demo: '42', addons: [{ id: '43', name: 'OST', kind: 'music' }], checked: '2026-12-08' };
     const kept = carryDetails(old);
     expect(Object.keys(kept).sort()).toEqual([...DETAIL_KEYS].sort());
     expect(kept).toMatchObject({ demo: '42', price: '$4.99', free: false });
@@ -222,7 +222,8 @@ describe('დემო Steam-იდან', () => {
   it('რაც parseSteamDetails-ს შეუძლია დააბრუნოს, ყველაფერი გადმოსატან სიაშია', () => {
     const full = parseSteamDetails({ 10: { success: true, data: { is_free: false, price_overview: { final_formatted: '$4.99', currency: 'USD', initial: 499 }, platforms: { windows: true },
       release_date: { coming_soon: false, date: 'Nov 19, 2025' }, publishers: ['X'], screenshots: [{ path_thumbnail: 'https://a/t.jpg', path_full: 'https://a/f.jpg' }], demos: [{ appid: 42 }] } } }, '10');
-    expect(Object.keys(full).sort()).toEqual([...DETAIL_KEYS].sort());
+    // addons თითოს საკუთარი გვერდიდან იკითხება (steamAddonIds, parseSteamAddon) და იმავე ჩანაწერს ემატება.
+    expect([...Object.keys(full), 'addons'].sort()).toEqual([...DETAIL_KEYS].sort());
   });
 
   const game = (id, name, status) => ({ id, data: { name, status } });
@@ -340,5 +341,31 @@ describe('გამოშვების თარიღი ქართულ�
     const dates = Object.values(stats).map((s) => s.released).filter(Boolean);
     expect(dates.length).toBeGreaterThan(5);
     for (const d of dates) expect(releasedLabel(d), d).toMatch(/^\d{1,2} [ა-ჿ]+, \d{4}$/);
+  });
+});
+
+describe('დამატებები (DLC და საუნდტრეკი)', () => {
+  const one = (o) => ({ 5: { success: true, data: { type: 'dlc', name: 'Kolkhi &amp; Co - Skins', is_free: false, price_overview: { final_formatted: '$2.99' }, release_date: { coming_soon: false, date: 'Jun 23, 2026' }, ...o } } });
+  it('ნომრები თამაშის გვერდიდან: გამეორების გარეშე და ზღვრამდე', () => {
+    expect(steamAddonIds({ 1: { success: true, data: { dlc: [5, 5, 'x', -1, 6] } } }, '1')).toEqual(['5', '6']);
+    expect(steamAddonIds({ 1: { success: true, data: { dlc: Array.from({ length: 40 }, (_, i) => i + 1) } } }, '1')).toHaveLength(ADDONS_MAX);
+    expect(steamAddonIds({ 1: { success: false } }, '1')).toEqual([]); expect(steamAddonIds(null, '1')).toEqual([]);
+  });
+  it('სახელი, სახე, ფასი და თარიღი დამატების გვერდიდან', () => {
+    expect(parseSteamAddon(one(), '5')).toEqual({ id: '5', name: 'Kolkhi & Co - Skins', kind: 'dlc', price: '$2.99', released: 'Jun 23, 2026' });
+    expect(parseSteamAddon(one({ name: 'Kolkhi OST' }), '5').kind).toBe('music'); expect(parseSteamAddon(one({ name: 'Lost Coast' }), '5').kind).toBe('dlc');
+    expect(parseSteamAddon(one({ type: 'music', is_free: true, release_date: { coming_soon: true, date: 'Q1' } }), '5')).toEqual({ id: '5', name: 'Kolkhi & Co - Skins', kind: 'music', free: true, comingSoon: true });
+    expect(parseSteamAddon(one({ type: 'game' }), '5')).toBe(null); expect(parseSteamAddon({ 5: { success: false } }, '5')).toBe(null);
+  });
+  it('გაფუჭებული სია შემოწმებას ვერ გადის', () => {
+    const base = { store: 'steam', total: 1, checked: '2026-12-09' };
+    const bad = (addons, o = {}) => validateStats({ a: { ...base, ...o, addons } }, new Set(['a'])).length;
+    expect(bad([{ id: '5', name: 'X', kind: 'dlc' }])).toBe(0);
+    for (const x of [[], 'x', [{ id: 'x', name: 'X', kind: 'dlc' }], [{ id: '5', name: '', kind: 'dlc' }], [{ id: '5', name: 'X', kind: 'game' }]]) expect(bad(x)).toBeGreaterThan(0);
+  });
+  it('თამაშის გვერდზე: თამაშის სახელი აღარ მეორდება, ბმული ნომრიდან იწყობა', () => {
+    const s = { store: 'steam', addons: [{ id: '5', name: 'Kolkhi - Soundtrack', kind: 'music' }, { id: '6', name: 'Kolkhi', kind: 'dlc' }, { id: 'evil', name: 'X', kind: 'dlc' }] };
+    expect(addonsOf(s, 'Kolkhi').map((a) => [a.name, a.url])).toEqual([['Soundtrack', 'https://store.steampowered.com/app/5/'], ['Kolkhi', 'https://store.steampowered.com/app/6/']]);
+    expect(addonsOf(null)).toEqual([]); expect(addonsOf({ store: 'steam' })).toEqual([]);
   });
 });
