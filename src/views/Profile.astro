@@ -232,7 +232,7 @@ const [i1, i2] = t('prof.inviteText', { n: POINTS.invite }).split('{rules}');
 </style>
 
 <script>
-  import { MEDIA_BUCKET } from '../lib/media.js';
+  import { MEDIA_BUCKET, PHOTO_BUCKET } from '../lib/media.js';
   import { COVER_BUCKET } from '../lib/cards.js';
   import { supabase, currentUser } from '../lib/supabase.js';
   import { h, fmtDate } from '../lib/dom.js';
@@ -494,6 +494,13 @@ const [i1, i2] = t('prof.inviteText', { n: POINTS.invite }).split('{rules}');
         let failed = Boolean(media.error);
         for (let i = 0; i < files.length && !failed; i += 100) {
           failed = Boolean((await supabase.storage.from(MEDIA_BUCKET).remove(files.slice(i, i + 100))).error);
+        }
+        // იგივე პოსტების ფოტოებზე.
+        const photos = failed ? { data: [] } : await supabase.rpc('my_post_media');
+        const photoFiles = Array.isArray(photos.data) ? photos.data.filter((f) => typeof f === 'string') : [];
+        failed = failed || Boolean(photos.error);
+        for (let i = 0; i < photoFiles.length && !failed; i += 100) {
+          failed = Boolean((await supabase.storage.from(PHOTO_BUCKET).remove(photoFiles.slice(i, i + 100))).error);
         }
         // იგივე თამაშის ბარათის ყდებზე (დეველოპერის კაბინეტი). სია ვერ მოვიდა = ყდა არ აქვს ატვირთული.
         const covers = await supabase.rpc('my_covers');

@@ -26,7 +26,7 @@ export const ACTION_NAMES = {
   post_hide: 'დამალა პოსტი', post_restore: 'დააბრუნა პოსტი', comment_hide: 'დამალა კომენტარი', comment_restore: 'დააბრუნა კომენტარი',
   flags_dismiss: 'დახურა შეტყობინებები',
   event_approve: 'გამოაქვეყნა ივენთი', event_reject: 'უარყო ივენთი', event_hide: 'დამალა ივენთი', event_restore: 'დააბრუნა ივენთი',
-  doc_remove: 'მოხსნა დოკუმენტი', media_remove: 'მოხსნა სურათი კომენტარიდან',
+  doc_remove: 'მოხსნა დოკუმენტი', media_remove: 'მოხსნა სურათი კომენტარიდან', post_media_remove: 'მოხსნა ფოტოები პოსტიდან',
   agents_settings: 'შეცვალა პარამეტრები',
   studio_approve: 'დაუმტკიცა სტუდია', studio_reject: 'უარყო სტუდიის მოთხოვნა', studio_revoke: 'გაუუქმა სტუდიის მართვა', catalog_sync: 'განაახლა ბაზაში',
   card_approve: 'დაუმტკიცა თამაშის ბარათი', card_reject: 'უარყო თამაშის ბარათი',
@@ -72,7 +72,7 @@ function describeDetail(entry, { roles = ROLE_NAMES, badges = {}, studios = {} }
     case 'reward_codes': return ` — ${d.added} გასაღები`;
     case 'reward_draw': return ` — მონაწილე: ${d.entrants}, გამარჯვებული: ${d.winners}`;
     case 'reward_end': return ` — ${d.status === 'cancelled' ? 'გაუქმდა' : 'დასრულდა'}`;
-    case 'post_hide': case 'post_restore': return `${d.title ? ` — „${d.title}“` : ''}${d.reason ? ` — მიზეზი: ${d.reason}` : ''}`;
+    case 'post_hide': case 'post_restore': case 'post_media_remove': return `${d.title ? ` — „${d.title}“` : ''}${d.reason ? ` — მიზეზი: ${d.reason}` : ''}`;
     case 'comment_hide': case 'media_remove': return d.reason ? ` — მიზეზი: ${d.reason}` : '';
     case 'flags_dismiss': return d.count ? ` — ${d.count} შეტყობინება, ნაწერი რჩება` : '';
     case 'event_reject': case 'event_hide': return d.reason ? ` — მიზეზი: ${d.reason}` : '';

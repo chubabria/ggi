@@ -1,6 +1,8 @@
 // პოსტის ბარათი ლენტისთვის, პროფილისთვის და თამაშის გვერდისთვის. ტექსტი მხოლოდ textContent-ით ჩაიწერება (h).
 import { h, fmtDate } from './dom.js';
 import { KINDS, kindName, isPostId, ago } from './posts.js';
+import { photoUrl } from './media.js';
+import { supabaseUrl } from './supabase.js';
 import { KA } from '../i18n/ka-default.js';
 import { formatDay } from '../i18n/format.js';
 import { hrefLang } from '../i18n/client.js';
@@ -24,11 +26,14 @@ export function postTags(p, { urls, games = {}, loc = KA }) {
     game && h('a', { class: 'tag', href: `${urls.games}${encodeURIComponent(p.game_slug)}/`, hreflang: hrefLang(urls.games), 'data-game': p.game_slug }, h('span', { 'data-content': '' }, game)));
 }
 
+// cover = ფოტოს მზა მისამართი (წინასწარი ხედი, სანამ ფოტო ატვირთულია); მის გარეშე p.cover-იდან იწყობა.
 // p = post_feed-ის სტრიქონი. urls = { feed, view, profile, games }. სათაური და ტექსტი წევრისაა (data-content): არ ითარგმნება.
-export function postCard(p, { urls, games = {}, level = 'h2', loc = KA }) {
+export function postCard(p, { urls, games = {}, level = 'h2', loc = KA, cover = photoUrl(supabaseUrl, p?.cover) }) {
   if (!isPostId(p?.id)) return null;
   const excerpt = String(p.excerpt ?? '');
   return h('article', { class: 'panel post-card', 'data-post-id': p.id },
+    cover && h('a', { class: 'post-cover', href: `${urls.view}?id=${p.id}`, tabindex: '-1', 'aria-hidden': 'true' },
+      h('img', { src: cover, alt: '', loading: 'lazy', decoding: 'async', onerror: (e) => e.currentTarget.closest('.post-cover')?.remove() })),
     postTags(p, { urls, games, loc }),
     h(level, { class: 'post-title' }, h('a', { href: `${urls.view}?id=${p.id}`, hreflang: hrefLang(urls.view) }, h('span', { 'data-content': '' }, p.title))),
     h('p', { class: 'post-excerpt', 'data-content': '' }, [...excerpt].length >= 300 ? `${excerpt}…` : excerpt),
