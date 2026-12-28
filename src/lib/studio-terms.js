@@ -26,6 +26,7 @@ export const STUDIO_TERMS = {
   country: {
     'შვედეთი': 'sweden',
     'დიდი ბრიტანეთი': 'uk',
+    'კვიპროსი': 'cyprus',
   },
 };
 

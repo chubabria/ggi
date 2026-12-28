@@ -412,13 +412,15 @@ describe('გატესტე თამაში', () => {
     const catalog = page('games/index.html');
     const cells = [...catalog.matchAll(/<div class="cell[^"]*"[^>]*data-facets="([^"]*)"[^>]*>([\s\S]*?)(?=<div class="cell|<\/main>)/g)];
     expect(cells.length).toBe(games.length);
+    // ფილტრში ორი სახის ბარათია: თამაში, რომელსაც დემო აქვს (data-demo-tag), და ბარათი, რომელიც თვითონ არის დემო ან პროლოგი (data-edition).
+    const lone = games.filter((g) => ['demo', 'prologue'].includes(g.data.edition)).map((g) => g.slug);
     let tagged = 0;
     for (const [, facets, body] of cells) {
       const f = JSON.parse(unescape(facets));
-      expect(body.includes('data-demo-tag'), body.slice(0, 120)).toBe(f.try.includes('demo'));
+      expect(/data-demo-tag|data-edition="(demo|prologue)"/.test(body), body.slice(0, 120)).toBe(f.try.includes('demo'));
       if (f.try.includes('demo')) tagged++;
     }
-    expect(tagged).toBe(withDemo.length);
+    expect(tagged).toBe(new Set([...withDemo, ...lone]).size);
     // „სცადე უფასოდ“ ფილა ორივეს ითვლის: დემო ან Steam Playtest.
     const tryTile = Number(catalog.match(/class="tile[^"]*\btry\b[^"]*"[\s\S]*?<span class="tile-n[^"]*"[^>]*>(\d+)</)[1]);
     expect(tryTile).toBe(cells.filter(([, facets]) => JSON.parse(unescape(facets)).try.length > 0).length);
@@ -462,13 +464,15 @@ describe('გატესტე თამაში', () => {
 
     const catalog = page('games/index.html');
     const cells = [...catalog.matchAll(/<div class="cell[^"]*"[^>]*data-facets="([^"]*)"[^>]*>([\s\S]*?)(?=<div class="cell|<\/main>)/g)];
+    // ბარათი, რომელიც თვითონ არის playtest (data-edition), ამავე ფილტრშია, Steam-ის ტესტის გარეშეც.
+    const lone = games.filter((g) => g.data.edition === 'playtest').map((g) => g.slug);
     let tagged = 0;
     for (const [, facets, body] of cells) {
       const f = JSON.parse(unescape(facets));
-      expect(body.includes('data-steam-playtest-tag'), body.slice(0, 120)).toBe(f.try.includes('playtest'));
+      expect(/data-steam-playtest-tag|data-edition="playtest"/.test(body), body.slice(0, 120)).toBe(f.try.includes('playtest'));
       if (f.try.includes('playtest')) tagged++;
     }
-    expect(tagged).toBe(withTest.length);
+    expect(tagged).toBe(new Set([...withTest, ...lone]).size);
     // „სცადე უფასოდ“ ფილა ორივეს ითვლის: დემო ან Steam Playtest.
     const tryTile = Number(catalog.match(/class="tile[^"]*\btry\b[^"]*"[\s\S]*?<span class="tile-n[^"]*"[^>]*>(\d+)</)[1]);
     expect(tryTile).toBe(cells.filter(([, facets]) => JSON.parse(unescape(facets)).try.length > 0).length);

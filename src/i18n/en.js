@@ -531,6 +531,7 @@ export default {
   'studio.city.abroad': 'Abroad',
   'studio.country.sweden': 'Sweden',
   'studio.country.uk': 'United Kingdom',
+  'studio.country.cyprus': 'Cyprus',
   'studio.src.ggc': 'GGC public database',
   'studio.src.extra': 'additional public sources',
   'studio.src.auto': 'automated search, verified sources',
