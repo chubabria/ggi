@@ -1,0 +1,117 @@
+{
+  "name": "Belka Games",
+  "found": "2026-12-28",
+  "fields": {
+    "origin": "foreign",
+    "kind": "company",
+    "city": "თბილისი",
+    "hqCountry": "კვიპროსი",
+    "founded": 2010,
+    "focus": [
+      "დეველოპმენტი",
+      "მობილური"
+    ],
+    "platforms": [
+      "Android",
+      "iOS"
+    ],
+    "links": {
+      "Google Play": "https://play.google.com/store/apps/details?id=com.belkatechnologies.clockmaker"
+    },
+    "summary": "მობილური თამაშების კომპანია ლიმასოლიდან, Tripledot Studios-ის ერთ-ერთი სტუდია. თბილისში სამუშაო ადგილები აქვს. მისი თამაშებია Clockmaker და Solitaire Cruise.",
+    "summaryEn": "Mobile games company from Limassol, one of the studios of Tripledot Studios. It has jobs in Tbilisi. Its games include Clockmaker and Solitaire Cruise."
+  },
+  "evidence": [
+    {
+      "supports": [
+        "georgia",
+        "city"
+      ],
+      "url": "https://job-boards.eu.greenhouse.io/tripledotstudios/jobs/5043846101",
+      "quote": "Game Designer / AI Game Prototyper Tbilisi Apply"
+    },
+    {
+      "supports": [
+        "games",
+        "kind"
+      ],
+      "url": "https://job-boards.eu.greenhouse.io/tripledotstudios/jobs/5043846101",
+      "quote": "The role is working within our studio: Belka Games Belka Games is a game development company."
+    },
+    {
+      "supports": [
+        "georgia",
+        "city"
+      ],
+      "url": "https://bg.ingamejob.com/en/job/system-administrator-18",
+      "quote": "System Administrator (Tbilisi) Tbilisi | Belka Games"
+    },
+    {
+      "supports": [
+        "platforms",
+        "focus"
+      ],
+      "url": "https://bg.ingamejob.com/en/job/system-administrator-18",
+      "quote": "Genres: Casual Platforms: Mobile, iOS, Android"
+    },
+    {
+      "supports": [
+        "games",
+        "focus"
+      ],
+      "url": "https://ingamejob.com/en/company/belka-games",
+      "quote": "We are Belka Games, a mobile gaming company based in Limassol."
+    },
+    {
+      "supports": [
+        "games"
+      ],
+      "url": "https://ingamejob.com/en/company/belka-games",
+      "quote": "We've released 3 projects internationally: \"Clockmaker\", \"Solitaire Cruise\" and \"Bermuda Adventures\"."
+    },
+    {
+      "supports": [
+        "hqCountry",
+        "founded"
+      ],
+      "url": "https://www.cbinsights.com/company/belka-games",
+      "quote": "It was founded in 2010 and is based in Limassol, Cyprus."
+    }
+  ],
+  "checked": "2026-12-28",
+  "review": {
+    "sha": "27c48ee886489431",
+    "verdict": "ok",
+    "answers": {
+      "located": {
+        "ok": true,
+        "why": "greenhouse.io: ვაკანსია „Game Designer / AI Game Prototyper Tbilisi“, რომლის ტექსტში წერია „The role is working within our studio: Belka Games“; ingamejob.com: „System Administrator (Tbilisi) Tbilisi | Belka Games“, იმავე გვერდზე ოფისებში ჩამოთვლილია „Tbilisi, Georgia“. ორი სხვადასხვა საიტი და ორი სხვადასხვა ვაკანსიაა, ქვეყანა საქართველოა."
+      },
+      "games": {
+        "ok": true,
+        "why": "„Belka Games is a game development company“, „a mobile gaming company“; თამაშებია Clockmaker, Solitaire Cruise და Bermuda Adventures, აზარტული თამაშების კომპანია არ არის."
+      },
+      "sameStudio": {
+        "ok": true,
+        "why": "ყველა გვერდზე Belka Games წერია; ingamejob და CB Insights ერთსა და იმავე საიტს (belka-games.com) ასახელებს. Google Play-ზე Clockmaker-ის გამომცემელია BELKA GAMES, მეილი info@belka-games.com."
+      },
+      "fields": {
+        "ok": true,
+        "why": "kind: „game development company“; city: ორივე ვაკანსიის Tbilisi; hqCountry და founded: „It was founded in 2010 and is based in Limassol, Cyprus“; platforms: „Mobile, iOS, Android“; focus: „a mobile gaming company“."
+      },
+      "summary": {
+        "ok": true,
+        "why": "ლიმასოლი: „based in Limassol“; Tripledot: „our studio: Belka Games“ Tripledot Studios-ის ვაკანსიაში; თბილისის სამუშაო ადგილები ორ ვაკანსიაშია; ორივე თამაში ingamejob-ის ციტატაშია. შეფასება არ არის, ინგლისური იგივეს ამბობს."
+      },
+      "active": {
+        "ok": true,
+        "why": "ingamejob-ის ვაკანსია 17-11-2023-ით თარიღდება (ხუთწლიან ვადაშია); greenhouse-ის გვერდზე თბილისის ვაკანსიას განაცხადის ფორმა ახლაც აქვს; კანდიდატის ბმულზე Clockmaker ბოლოს 2026 წლის 23 დეკემბერს განახლდა."
+      },
+      "notDuplicate": {
+        "ok": true,
+        "why": "კატალოგში Tripledot Studios ცალკე კომპანიაა (ლონდონი, 2017), მისი ჩანაწერი Belka Games-ს არ ახსენებს. Belka Games ცალკე სტუდიაა თავისი სახელით, დაარსების წლით და თამაშებით; იგივე სტუდია სხვა სახელით არ მოიძებნა."
+      }
+    },
+    "date": "2026-12-28"
+  }
+}

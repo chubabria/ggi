@@ -1,27 +1,30 @@
 [
   {
     "name": "Error Games",
-    "missing": "მეორე დამოუკიდებელი წყარო საქართველოსთან კავშირზე: ყველა ნაპოვნი გვერდი ისევ entrepreneur.com-ია ან იგივე პრესრელიზი; 504042-ზე სტუდიის სახელი საერთოდ არ წერია. cbw.ge-ს სტატიაც იმავე პრესრელიზის ინგლისური თარგმანია (იგივე აბზაცები და ციტატები, რაც entrepreneur 505839-ზე).",
+    "missing": "მეორე დამოუკიდებელი წყარო საქართველოსთან კავშირზე: ყველა ნაპოვნი გვერდი ისევ entrepreneur.com-ია ან იგივე პრესრელიზი; 504042-ზე სტუდიის სახელი საერთოდ არ წერია. cbw.ge-ს სტატიაც იმავე პრესრელიზის ინგლისური თარგმანია (იგივე აბზაცები და ციტატები, რაც entrepreneur 505839-ზე). 2026-12-28: ხელახლა ვცადე; თამაშის საიტი alchemist404.com წერს მხოლოდ, რომ დამფუძნებელი თბილისში დაიბადა, ეს სტუდიის ადგილს არ ადასტურებს.",
     "tried": [
       "https://www.entrepreneur.com/ka/business-news/error-games-ma-200-000-laris/505839",
       "https://www.marketer.ge/alchemist-404-roguelike-deckbuilder/",
       "https://store.steampowered.com/app/5232950/Alchemist_404/",
       "https://www.entrepreneur.com/ka/business-news/alchemist-404-pirveli-qartuli/504042",
-      "https://cbw.ge/business/alchemist-404-the-first-georgian-science-inspired-roguelike-deckbuilder-announces-a-new-partnership-and-steam-festival-investment-round-of-70k-usd"
+      "https://cbw.ge/business/alchemist-404-the-first-georgian-science-inspired-roguelike-deckbuilder-announces-a-new-partnership-and-steam-festival-investment-round-of-70k-usd",
+      "https://alchemist404.com"
     ],
-    "date": "2026-12-09"
+    "date": "2026-12-28"
   },
   {
     "name": "Surreal Genesis",
-    "missing": "მეორე დამოუკიდებელი წყარო საქართველოსთან კავშირზე: ძებნა მხოლოდ აგრეგატორებს აბრუნებს (rawg, vgdb, idownload), რომლებიც Steam-ის აღწერას იმეორებენ; sgfounder.itch.io სხვა დეველოპერია (Steader)",
+    "missing": "მეორე დამოუკიდებელი წყარო საქართველოსთან კავშირზე: ძებნა მხოლოდ აგრეგატორებს აბრუნებს (rawg, vgdb, idownload), რომლებიც Steam-ის აღწერას იმეორებენ; sgfounder.itch.io სხვა დეველოპერია (Steader) 2026-12-28: ხელახლა ვცადე; dekudeals და gamebrain Steam-ის აღწერას იმეორებენ და სტუდიის ადგილს არ წერენ.",
     "tried": [
       "https://store.steampowered.com/app/2772720/",
       "https://rawg.io/games/veiled-tales",
       "https://www.vgdb.co/games/veiled-tales",
       "https://idownload.it.com/game/2772720",
-      "https://sgfounder.itch.io"
+      "https://sgfounder.itch.io",
+      "https://www.dekudeals.com/items/veiled-tales",
+      "https://gamebrain.co/game/veiled-tales"
     ],
-    "date": "2026-12-09"
+    "date": "2026-12-28"
   },
   {
     "name": "Colourplay Games",
@@ -125,14 +128,15 @@
   },
   {
     "name": "OneUp Games",
-    "missing": "რევიუმ არ გაატარა (sameStudio, fields, summary, active): მტკიცებულება, რომ App Store-ის დეველოპერი OneUp Games (Urban Heat) იგივე კომპანიაა, რაც თბილისის OneUp Games (oneupgames.gg პროექტად Guns & Gangs-ს წერს და Urban Heat-ს არ ახსენებს); დათარიღებული მტკიცებულება ბოლო წლებიდან, რომელიც თვითონ სტუდიას ეკუთვნის; hqCountry-ზე გვერდი, რომელიც ისრაელს სათავო ოფისად ასახელებს; გასარკვევია madloba.info-ზე წარწერა Closed. ადგილი (თბილისი, ორი საიტი) და ის, რომ თამაშების სტუდიაა, დადასტურებულია.",
+    "missing": "რევიუმ არ გაატარა (sameStudio, fields, summary, active): მტკიცებულება, რომ App Store-ის დეველოპერი OneUp Games (Urban Heat) იგივე კომპანიაა, რაც თბილისის OneUp Games (oneupgames.gg პროექტად Guns & Gangs-ს წერს და Urban Heat-ს არ ახსენებს); დათარიღებული მტკიცებულება ბოლო წლებიდან, რომელიც თვითონ სტუდიას ეკუთვნის; hqCountry-ზე გვერდი, რომელიც ისრაელს სათავო ოფისად ასახელებს; გასარკვევია madloba.info-ზე წარწერა Closed. ადგილი (თბილისი, ორი საიტი) და ის, რომ თამაშების სტუდიაა, დადასტურებულია. 2026-12-28: ხელახლა ვცადე; jobs.lever.co/oneup-ზე ღია ვაკანსია არ არის („No job postings currently open“), oneupgames.gg-ზე მისამართი ჰერცლიაა (ისრაელი), თბილისი არ ჩანს.",
     "tried": [
       "https://is.ingamejob.com/en/company/oneup-games",
       "https://madloba.info/en/tbilisi/igrovyye-kompanii-i-studii/oneup-games",
       "https://www.oneupgames.gg/",
-      "https://apps.apple.com/us/app/id1611003698"
+      "https://apps.apple.com/us/app/id1611003698",
+      "https://jobs.lever.co/oneup"
     ],
-    "date": "2026-12-09"
+    "date": "2026-12-28"
   },
   {
     "name": "OkoruDev",
@@ -165,16 +169,18 @@
   },
   {
     "name": "Ripple Games",
-    "missing": "მეორე დამოუკიდებელი წყარო საქართველოსთან კავშირზე და თამაშის გვერდი: Georgia Today (2025 წლის 1 ნოემბერი) წერს „created by the Georgian startup Ripple Games“ (თამაში Chompocalypse), საკუთარ საიტზე (ripplegames.org) წერია, რომ თამაშებს აკეთებს, მაგრამ საქართველო არ ჩანს; სტატიაში მოცემული თამაშის ბმული HTTP 404-ს აბრუნებს. UNDP-ის გვერდი ვერ ვიპოვე.",
+    "missing": "მეორე დამოუკიდებელი წყარო საქართველოსთან კავშირზე და თამაშის გვერდი: Georgia Today (2025 წლის 1 ნოემბერი) წერს „created by the Georgian startup Ripple Games“ (თამაში Chompocalypse), საკუთარ საიტზე (ripplegames.org) წერია, რომ თამაშებს აკეთებს, მაგრამ საქართველო არ ჩანს; სტატიაში მოცემული თამაშის ბმული HTTP 404-ს აბრუნებს. UNDP-ის გვერდი ვერ ვიპოვე. 2026-12-28: ხელახლა ვცადე; unv.org-ის გვერდი (ძებნის მიხედვით Ripple Games-თან პარტნიორობას ახსენებს) სკრიპტს HTTP 403-ს უბრუნებს.",
     "tried": [
       "https://georgiatoday.ge/chompocalypse-georgian-game-turns-waste-management-into-a-battle-against-monsters/",
       "https://ripplegames.org/",
       "https://ripplegames.org/game-chompocalypse",
       "https://ripplegames.org/games",
       "https://ripplegames.org/news",
-      "https://ripplegames.org/what-we-do"
+      "https://ripplegames.org/what-we-do",
+      "https://www.unv.org/es/node/48274",
+      "https://www.unv.org/node/48274"
     ],
-    "date": "2026-12-10"
+    "date": "2026-12-28"
   },
   {
     "name": "K.O.Jimas",
@@ -323,5 +329,53 @@
       "https://kurdgela.itch.io/"
     ],
     "date": "2026-12-25"
+  },
+  {
+    "name": "Azur Games",
+    "missing": "მტკიცებულება, რომ ბათუმის ოფისი ახლაც არსებობს: pocketgamer.biz (2022 წლის 9 ნოემბერი) წერს „Recently opened office in Batumi“, career.habr.com-ის უთარიღო პროფილზე წერია „10 Loria St, Batumi, Georgia“ (ღია ვაკანსია არ არის), საკუთარ საიტზე კი (azurgames.com/about, 2026) მხოლოდ სათავო ოფისი ნიქოზიაში და მთავარი ოფისი დუბაიშია ნახსენები. თამაშები, 2017 წელი და სათავო ოფისი დადასტურებულია; საქართველო ორ საიტზე წერია, აკლია მხოლოდ ახალი თარიღი.",
+    "tried": [
+      "https://www.pocketgamer.biz/how-azur-games-took-their-business-out-of-russia",
+      "https://career.habr.com/companies/azurgames",
+      "https://azurgames.com/about",
+      "https://ingamejob.com/en/company/azur-games",
+      "https://azurgames.com/blog/abandoned-homes-week-long-car-trips-and-plane-tickets-to-random-countries-how-azur-games-took-everyone-out-of-russia"
+    ],
+    "date": "2026-12-28"
+  },
+  {
+    "name": "Mytona",
+    "missing": "მეორე დამოუკიდებელი წყარო საქართველოსთან კავშირზე, რომელსაც სკრიპტი იღებს: mytona.com/careers-ზე ვაკანსიაა „Community producer Remote, Kazakhstan, Georgia, Thailand“; career.habr.com წერს, რომ ჯგუფს ოფისი საქართველოშიც აქვს, მაგრამ რუსულად („Грузии“), და სკრიპტი ციტატაში საქართველოს მხოლოდ ინგლისურად ან ქართულად ცნობს. en.wikipedia.org საქართველოს არ ახსენებს, wikiwand სკრიპტს HTTP 403-ს უბრუნებს. ქალაქი არსად წერია. სათავო ოფისი ახალ ზელანდიაშია.",
+    "tried": [
+      "https://mytona.com/careers",
+      "https://career.habr.com/companies/mytona",
+      "https://en.wikipedia.org/wiki/MYTONA",
+      "https://wikiwand.com/en/Mytona",
+      "https://ingamejob.com/en/company/mytona",
+      "https://mytona.com/position/111"
+    ],
+    "date": "2026-12-28"
+  },
+  {
+    "name": "MY.GAMES",
+    "missing": "მეორე დამოუკიდებელი წყარო საქართველოსთან კავშირზე და ახალი თარიღი: about.my.games-ის პრესრელიზი (ერევნის ოფისის გახსნა) წერს „regional hubs in Cyprus, Georgia, Turkey, and UAE“; ძებნის მიხედვით 2024 წლის ბოლოს თბილისში ვაკანსიები ჰქონდა (headhunter.ge), მაგრამ hh.ru სკრიპტს HTTP 406-ს უბრუნებს და headhunter.ge-ს ეს გვერდები არ გამიხსნია. სათავო ოფისი ამსტერდამშია.",
+    "tried": [
+      "https://about.my.games/news/201",
+      "https://about.my.games/",
+      "https://careers.my.games/",
+      "https://careers.my.games/25586",
+      "https://ingamejob.com/en/company/my-games"
+    ],
+    "date": "2026-12-28"
+  },
+  {
+    "name": "Nekki",
+    "missing": "ორი დამოუკიდებელი წყარო საქართველოსთან კავშირზე, რომელსაც სკრიპტი ხსნის: ingamejob-ის 2024 წლის 22 აგვისტოს ვაკანსია დისტანციურია და ქვეყნებს შორის Georgia-ს ასახელებს; ძებნის მიხედვით 2025 წლის ოქტომბერში თბილისში ვაკანსია ჰქონდა, მაგრამ nekki.com-ის და nesiditsa.ru-ს ეს გვერდები HTTP 404-ს აბრუნებს. საკუთარი საიტის მთავარი გვერდი საქართველოს არ ახსენებს.",
+    "tried": [
+      "https://nekki.com/",
+      "https://nekki.com/vacancy/middle-senior-core-game-designer",
+      "https://nesiditsa.ru/vacancy/126479377",
+      "https://ingamejob.com/uk/job/technical-game-designer-middle-unity"
+    ],
+    "date": "2026-12-28"
   }
 ]

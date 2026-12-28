@@ -1,0 +1,125 @@
+{
+  "name": "TAPCLAP",
+  "found": "2026-12-28",
+  "fields": {
+    "origin": "foreign",
+    "kind": "company",
+    "city": "თბილისი",
+    "hqCountry": "კვიპროსი",
+    "founded": 2010,
+    "size": "51-200",
+    "focus": [
+      "დეველოპმენტი",
+      "მობილური"
+    ],
+    "platforms": [
+      "Android",
+      "iOS",
+      "Web"
+    ],
+    "website": "https://tapclap.com/",
+    "links": {
+      "App Store": "https://apps.apple.com/us/developer/tapclap/id1450512742",
+      "Google Play": "https://play.google.com/store/apps/developer?id=TAPCLAP",
+      "Facebook": "https://www.facebook.com/tapclapgames/",
+      "Instagram": "https://www.instagram.com/tapclapgames/",
+      "LinkedIn": "https://www.linkedin.com/company/tapclap/"
+    },
+    "summary": "მობილური თამაშების დეველოპერი, რომელსაც ოფისები თბილისსა და ლიმასოლში აქვს. მისი თამაშებია Candy Valley და Pirate Treasures.",
+    "summaryEn": "Mobile game developer with offices in Tbilisi and Limassol. Its games include Candy Valley and Pirate Treasures."
+  },
+  "evidence": [
+    {
+      "supports": [
+        "georgia",
+        "city",
+        "games",
+        "focus"
+      ],
+      "url": "https://tapclap.global.huntflow.io/vacancy/user-acquisition-manager",
+      "quote": "TAPCLAP is one of the leading independent developers of mobile casual games, with offices in Georgia (Tbilisi) and Cyprus (Limassol)."
+    },
+    {
+      "supports": [
+        "georgia",
+        "city"
+      ],
+      "url": "https://ingamejob.com/en/company/tapclap",
+      "quote": "We have offices in Cyprus in Limassol and in Georgia in Tbilisi."
+    },
+    {
+      "supports": [
+        "size",
+        "platforms"
+      ],
+      "url": "https://ingamejob.com/en/company/tapclap",
+      "quote": "Employees : 51-200 Office(s) : Limassol Platforms : PC, Mobile, Browser, Social, iOS, Android"
+    },
+    {
+      "supports": [
+        "founded",
+        "games"
+      ],
+      "url": "https://ingamejob.com/en/company/tapclap",
+      "quote": "Основанная в 2010 году компания TAPCLAP занимается разработкой мобильных и социальных игр для многих платформ"
+    },
+    {
+      "supports": [
+        "games"
+      ],
+      "url": "https://ingamejob.com/en/company/tapclap",
+      "quote": "Такие игры, как Candy Valley и Pirate Treasures, завоевали десятки миллионов пользователей по всему миру."
+    },
+    {
+      "supports": [
+        "kind",
+        "hqCountry"
+      ],
+      "url": "https://tapclap.com/terms-of-service-en.html",
+      "quote": "Limited, a Cyprus company with registered number HE 388641"
+    },
+    {
+      "supports": [
+        "games"
+      ],
+      "url": "https://quick-offer.ru/job/qa-inzhener-middlesenior-124175",
+      "quote": "TAPCLAP Местоположение: Тбилиси, Лимассол Формат работы: Офис или удаленно Опубликована: 18.11.2026"
+    }
+  ],
+  "checked": "2026-12-28",
+  "review": {
+    "sha": "49e1c28aeb9214e3",
+    "verdict": "ok",
+    "answers": {
+      "located": {
+        "ok": true,
+        "why": "ვაკანსიის გვერდი (huntflow.io): „with offices in Georgia (Tbilisi) and Cyprus (Limassol)“; კომპანიის პროფილი სხვა საიტზე (ingamejob.com): „We have offices in Cyprus in Limassol and in Georgia in Tbilisi.“ ორივე თვითონ სტუდიის ოფისზეა, ქვეყანა საქართველოა, ტექსტები სხვადასხვაა."
+      },
+      "games": {
+        "ok": true,
+        "why": "„one of the leading independent developers of mobile casual games“; დასახელებული თამაშებია Candy Valley და Pirate Treasures (match-3), კაზინო ან ფსონები არ არის."
+      },
+      "sameStudio": {
+        "ok": true,
+        "why": "ყველა გვერდზე TAPCLAP წერია, იგივე ქალაქებით (თბილისი, ლიმასოლი), tapclap.com-ის მისამართით ან მეილით და იგივე თამაშებით. App Store-ის, Google Play-ის, Instagram-ის და LinkedIn-ის გვერდები იმავე თამაშებს ან tapclap.com-ს ასახელებს; Facebook-ის გვერდის სათაურია Tapclap."
+      },
+      "fields": {
+        "ok": true,
+        "why": "kind და hqCountry: „Limited, a Cyprus company“; city: „Georgia (Tbilisi)“; founded: „Основанная в 2010 году“; size: „Employees : 51-200“; focus: „developers of mobile casual games“; platforms: „Browser, Social, iOS, Android“."
+      },
+      "summary": {
+        "ok": true,
+        "why": "მობილური თამაშების დეველოპერი და ორი ოფისი huntflow-ს ციტატაშია, ორი თამაში ingamejob-ის ციტატაში. შეფასება არ არის, ინგლისური იგივეს ამბობს."
+      },
+      "active": {
+        "ok": true,
+        "why": "quick-offer.ru: QA-ინჟინრის ვაკანსია „TAPCLAP Местоположение: Тбилиси, Лимассол“, გამოქვეყნებული 18.11.2026."
+      },
+      "notDuplicate": {
+        "ok": true,
+        "why": "known-ის სიაში TAPCLAP ან მსგავსი სახელი არ არის; src/content/studios-ში ხსენება არ მოიძებნა."
+      }
+    },
+    "date": "2026-12-28"
+  }
+}
