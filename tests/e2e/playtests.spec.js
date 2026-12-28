@@ -447,6 +447,9 @@ test.describe('ტესტების გვერდი', () => {
     await expect(page).toHaveURL(/\?try=1$/);
     await expect(page.locator('[data-count]')).toHaveText(String(new Set([...DEMOS, ...STEAM_TESTS].map((g) => g.slug)).size));
     await expect(page.locator('#games [data-steam-playtest-tag]')).toHaveCount(STEAM_TESTS.length);
+    // სია ნაწილებად იხსნება: Steam-ის ტესტების რაოდენობა ყოველდღე იცვლება და ნაწილი „მეტის“ ქვეშ შეიძლება მოხვდეს.
+    const more = page.locator('[data-more]');
+    while (await more.isVisible()) await more.click();
     await expect(page.locator('#games [data-facets]:visible [data-steam-playtest-tag]')).toHaveCount(STEAM_TESTS.length);
   });
 
