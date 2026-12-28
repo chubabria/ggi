@@ -5,6 +5,7 @@
 import Base from '../../layouts/Base.astro';
 import { allGames } from '../../lib/content.js';
 import { KINDS, LIMITS, kindName, kindHint } from '../../lib/posts.js';
+import { PHOTO_LIMITS } from '../../lib/media.js';
 import { translator, locale } from '../../i18n/index.js';
 import { linker, hrefIn } from '../../i18n/link.js';
 
@@ -15,7 +16,7 @@ const to = linker(lang);
 const games = (await allGames()).map((g) => ({ id: g.id, name: g.data.name })).sort((a, b) => a.name.localeCompare(b.name));
 const [g1, g2] = t('pnew.guest').split('{link}');
 ---
-<Base lang={lang} title={t('pnew.title')} description={t('pnew.description')} noCapture i18n={['pnew.', 'pside.', 'post.', 'pcard.', 'ago.', 'th.err.', 'feed.back', 'feed.nav']}>
+<Base lang={lang} title={t('pnew.title')} description={t('pnew.description')} noCapture i18n={['pnew.', 'pside.', 'post.', 'pcard.', 'ago.', 'th.err.', 'photo.', 'feed.back', 'feed.nav']}>
   <div class="write" data-write data-view-url={hrefIn(lang, '/posts/view/')} data-feed-url={hrefIn(lang, '/posts/')}>
     <nav class="crumbs" aria-label={t('feed.nav')}><a {...to('/posts/')}>{t('feed.back')}</a></nav>
     <h1 data-heading>{t('pnew.title')}</h1>
@@ -52,6 +53,15 @@ const [g1, g2] = t('pnew.guest').split('{link}');
         <textarea id="post-body" name="body" maxlength={LIMITS.body[1]} required
           placeholder={t('pnew.placeholder', { n: LIMITS.body[0] })}></textarea>
         <p class="small muted count" data-count></p>
+      </div>
+
+      <div class="field photos" role="group" aria-labelledby="photos-label" data-photos>
+        <span class="photos-label" id="photos-label">{t('photo.label', { n: PHOTO_LIMITS.count })}</span>
+        <ul class="photo-list" data-photo-list hidden></ul>
+        <input type="file" multiple hidden data-photo-input aria-label={t('photo.add')} />
+        <button class="btn small ghost gb" type="button" data-photo-pick>{t('photo.add')}</button>
+        <p class="small muted">{t('photo.note')}</p>
+        <p class="photo-msg" data-photo-msg role="status"></p>
       </div>
 
       <p class="small muted">
@@ -111,6 +121,15 @@ const [g1, g2] = t('pnew.guest').split('{link}');
   .kind strong { color: var(--white); font-size: .95rem; }
   #post-body { min-height: 260px; }
   .count { margin: 6px 0 0; text-align: right; }
+  .photos { display: grid; justify-items: start; gap: 8px; }
+  .photos p { margin: 0; }
+  .photos-label { font-size: .87rem; color: var(--soft); }
+  .photo-list { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+  .photo-list :global(li) { display: grid; gap: 6px; align-content: start; min-width: 0; }
+  .photo-list :global(img) { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); }
+  .photo-msg { font-size: .9rem; color: var(--hot); }
+  .photo-msg.muted { color: var(--muted); }
+  .photo-msg:empty { display: none; }
   .acts { display: flex; flex-wrap: wrap; gap: 10px; }
   form .msg:empty { display: none; }
   form p { margin: 0 0 14px; }
@@ -123,6 +142,7 @@ const [g1, g2] = t('pnew.guest').split('{link}');
   import { h } from '../../lib/dom.js';
   import { LIMITS, isPostId, postArgs, editArgs, readFilters, explain } from '../../lib/posts.js';
   import { postCard } from '../../lib/post-card.js';
+  import { photoPicker } from '../../lib/post-photos.js';
   import { publishChecks, previewRow, debounce } from '../../lib/post-side.js';
   import { pageLocale } from '../../i18n/client.js';
 
@@ -161,7 +181,7 @@ const [g1, g2] = t('pnew.guest').split('{link}');
           h('span', { class: 'note' }, c.note)))));
     }
     function renderPreview() {
-      const card = postCard(previewRow(fields(), new Date(), loc), { urls: cardUrls, games, level: 'h3', loc });
+      const card = postCard(previewRow(fields(), new Date(), loc), { urls: cardUrls, games, level: 'h3', loc, cover: photos.cover() });
       if (!card) return;
       card.classList.add('gx');
       for (const a of card.querySelectorAll('a')) a.replaceWith(h('span', { class: a.className || null }, ...a.childNodes));
@@ -169,6 +189,7 @@ const [g1, g2] = t('pnew.guest').split('{link}');
     }
     // სია მაშინვე იცვლება; ბარათი (ხმოვანი რეგიონი) აკრეფის პაუზაზე, რომ ეკრანის წამკითხველმა ყოველ ასოზე არ წაიკითხოს.
     const later = debounce(renderPreview, 500);
+    const photos = photoPicker($('[data-photos]'), { loc, onchange: () => later() });
     const changed = () => { renderChecks(); later(); };
     form.addEventListener('input', changed);
     form.addEventListener('change', changed);
@@ -185,6 +206,7 @@ const [g1, g2] = t('pnew.guest').split('{link}');
       el.body.value = p.body;
       // თამაში, რომელიც კატალოგში აღარ არის, სიაში არ ჩანს: პოსტი მის გარეშე შეინახება.
       el.game.value = [...el.game.options].some((o) => o.value === p.game_slug) ? p.game_slug : '';
+      photos.set(p.media);
       counter();
     }
 
@@ -195,13 +217,19 @@ const [g1, g2] = t('pnew.guest').split('{link}');
       if (res.error) { tell(res.error, 'err'); return; }
       submit.disabled = true;
       tell(t('pnew.saving'));
+      const up = await photos.upload();
+      if (up.error) { submit.disabled = false; tell(up.error, 'err'); return; }
+      if (up.changed) res.args.p_media = up.paths;
       const { data, error } = await supabase.rpc(editId ? 'edit_post' : 'create_post', res.args);
       if (error || (!editId && !isPostId(data))) {
+        // პოსტი ვერ შეინახა: ახლად ატვირთული ფაილები უპატრონოდ არ უნდა დარჩეს.
+        await photos.undo();
         submit.disabled = false;
         tell(error ? explain(error, loc) : t('pnew.saveFail'), 'err');
         return;
       }
-      if (!editId) await capture('post_create', { kind: res.args.p_kind, game: res.args.p_game || '' }, { leaving: true });
+      if (up.changed) await photos.cleanup();
+      if (!editId) await capture('post_create', { kind: res.args.p_kind, game: res.args.p_game || '', ...(up.paths.length ? { photos: up.paths.length } : {}) }, { leaving: true });
       location.href = viewUrl(editId || data);
     });
 

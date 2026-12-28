@@ -4,7 +4,7 @@
 import { POINTS, LEVELS, BADGES } from '../../lib/levels.js';
 import { MODEL, NET_SHARE } from '../../lib/revenue.js';
 import { KINDS, LIMITS } from '../../lib/posts.js';
-import { MEDIA_LIMITS } from '../../lib/media.js';
+import { MEDIA_LIMITS, PHOTO_LIMITS } from '../../lib/media.js';
 import { KINDS as EVENT_KINDS, LIMITS as EVENT_LIMITS } from '../../lib/events.js';
 import { SLIDE_LIMIT } from '../../lib/slides.js';
 import { site } from '../../config.js';
@@ -161,6 +161,7 @@ const inGroup = 'in the GGI group';
     <li><strong>Votes on comments.</strong> A signed-in member can give a comment a "Like" or "Dislike"; only the total is shown, not who voted how. Votes only change the order of comments ("Best" are at the top): they neither give nor take away points. You cannot vote on your own comment.</li>
     <li><strong>Points are for likes, not volume.</strong> Publishing and commenting earn no points. The author gets +{POINTS.like} points for every "Like", up to {POINTS.likeCap} per post. You cannot like your own post; points for a hidden or deleted post are cancelled.</li>
     <li><strong>Limits.</strong> Up to {LIMITS.perDay} posts and {LIMITS.commentsPerDay} comments a day. Text is plain text: links become clickable by themselves.</li>
+    <li><strong>Photos in posts.</strong> You can attach up to {PHOTO_LIMITS.count} photos (JPG, PNG, WebP) to a post, at most {PHOTO_LIMITS.perDay} a day. A photo is shrunk in your browser before upload (to {PHOTO_LIMITS.side} pixels) and re-saved, so the location and device recorded in it never reach us. Photos that break the rules are removed by a moderator with a reason: the files are deleted, the text stays and the reason is visible to everyone. Deleting a post also deletes its photos.</li>
     <li><strong>Images, GIFs and emoji.</strong> You can attach one image (JPG, PNG, WebP) or GIF to a comment, up to {MEDIA_LIMITS.bytes / 1048576} MB; a comment can also be sent with just an image. A photo is shrunk and re-saved in your browser before upload, so the location and device recorded in it never reach us; a GIF is uploaded unchanged. Up to {MEDIA_LIMITS.perDay} files a day. Emoji are ordinary text: type them or pick them below the text box. Images follow the same rules as text: no one else's personal data, insults or advertising. An image that breaks the rules is removed by a moderator with a reason: the file is deleted, the text stays and the reason is visible to everyone. Deleting a comment also deletes its image.</li>
   </ul>
 

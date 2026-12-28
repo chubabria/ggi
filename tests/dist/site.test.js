@@ -905,7 +905,7 @@ describe('ივენთები', () => {
     const privacy = page('privacy/index.html');
     expect(privacy).toContain('<strong>ივენთები და ანგარიშები:</strong>');
     expect(privacy).toContain('ფაილს ბმულით ნებისმიერი ხსნის');
-    expect(privacy).toContain('ივენთის დოკუმენტები (ფოტო და PDF) და კომენტარებზე მიბმული სურათები ინახება Supabase-ის ფაილების საცავში');
+    expect(privacy).toContain('ივენთის დოკუმენტები (ფოტო და PDF) და პოსტებსა და კომენტარებზე მიბმული სურათები ინახება Supabase-ის ფაილების საცავში');
     expect(privacy).toContain('გამოქვეყნებული ფინანსური ჩანაწერი არ იშლება');
   });
 });

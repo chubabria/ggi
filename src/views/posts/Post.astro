@@ -14,7 +14,7 @@ const t = translator(lang);
 const to = linker(lang);
 const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.name]));
 ---
-<Base lang={lang} title={t('pview.title')} description={t('pview.description')} i18n={['pview.', 'pside.all.', 'post.', 'pcard.', 'ago.', 'th.']}>
+<Base lang={lang} title={t('pview.title')} description={t('pview.description')} i18n={['pview.', 'pside.all.', 'post.', 'pcard.', 'ago.', 'th.', 'photo.']}>
   <div data-post data-games={JSON.stringify(games)} data-feed-url={hrefIn(lang, '/posts/')} data-view-url={hrefIn(lang, '/posts/view/')}
     data-new-url={hrefIn(lang, '/posts/new/')} data-profile-url={hrefIn(lang, '/profile/')} data-games-url={hrefIn(lang, '/games/')} data-login-url={hrefIn(lang, '/login/')}>
     <nav class="crumbs" aria-label={t('feed.nav')}><a {...to('/posts/')}>{t('feed.back')}</a></nav>
@@ -28,6 +28,8 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
       <p class="small muted" data-meta></p>
       <p class="notice" data-hidden-note hidden></p>
       <div class="post-body" data-body data-content></div>
+      <div class="post-photos" data-post-photos hidden></div>
+      <p class="small muted" data-photos-gone hidden></p>
       <div class="acts" data-acts></div>
       <div data-slot></div>
       <p class="msg" data-msg role="status"></p>
@@ -63,6 +65,12 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
   .post h1 { margin: 6px 0 0; font-size: clamp(1.6rem, 3.6vw, 2.2rem); overflow-wrap: anywhere; }
   .post p { margin: 0; }
   .post-body { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); font-size: 1.02rem; line-height: 1.65; margin: 8px 0; }
+  /* ერთი ფოტო თავისი პროპორციით ჩანს; ორი და მეტი ერთნაირ ჩარჩოებში ჯდება. დაჭერით სრული იხსნება. */
+  .post-photos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .post-photos :global(a) { display: block; overflow: hidden; line-height: 0; border-radius: 10px; border: 1px solid var(--line); }
+  .post-photos :global(img) { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+  .post-photos :global(a:only-child) { grid-column: 1 / -1; justify-self: start; max-width: 100%; }
+  .post-photos :global(a:only-child img) { width: auto; max-width: 100%; max-height: 560px; aspect-ratio: auto; object-fit: contain; }
   .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
   [data-post] :global([data-like][aria-pressed='true']) { border-color: var(--accent); color: var(--hot); }
   [data-post] :global(.msg:empty) { display: none; }
@@ -96,13 +104,15 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
 </style>
 
 <script>
-  import { supabase, currentUser } from '../../lib/supabase.js';
+  import { supabase, supabaseUrl, currentUser } from '../../lib/supabase.js';
   import { h } from '../../lib/dom.js';
   import { capture } from '../../lib/analytics.js';
-  import { isPostId, commentArgs, explain, feedArgs, filterQuery } from '../../lib/posts.js';
+  import { isPostId, commentArgs, explain, feedArgs, filterQuery, reasonText } from '../../lib/posts.js';
+  import { photoList, photoUrl } from '../../lib/media.js';
+  import { dropPhotos } from '../../lib/post-photos.js';
   import { postTags, profileLink, when } from '../../lib/post-card.js';
   import { relatedPosts, kindAll } from '../../lib/post-side.js';
-  import { mountThread, tell, rich, twice, flagButton, modButton } from '../../lib/thread.js';
+  import { mountThread, tell, rich, twice, askReason, flagButton, modButton } from '../../lib/thread.js';
   import { pageLocale } from '../../i18n/client.js';
 
   const loc = pageLocale();
@@ -138,6 +148,14 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
       note.hidden = !hidden;
       note.textContent = hidden ? t('pview.hidden', { reason: p.hidden_reason || t('pview.noReason') }) : '';
       $('[data-body]').replaceChildren(...rich(p.body));
+      const photos = photoList(p.media);
+      const gallery = $('[data-post-photos]');
+      gallery.replaceChildren(...photos.map((path, i) => h('a', { href: photoUrl(supabaseUrl, path), target: '_blank', rel: 'noopener noreferrer' },
+        h('img', { src: photoUrl(supabaseUrl, path), alt: t('photo.alt', { n: i + 1 }), decoding: 'async', onerror: (e) => e.currentTarget.closest('a')?.remove() }))));
+      gallery.hidden = !photos.length;
+      const gone = $('[data-photos-gone]');
+      gone.hidden = !p.media_removed;
+      gone.textContent = p.media_removed ? t('photo.gone', { reason: p.media_removed }) : '';
 
       const slot = $('[data-slot]');
       slot.replaceChildren();
@@ -166,9 +184,22 @@ const games = Object.fromEntries((await allGames()).map((g) => [g.id, g.data.nam
         p.mine && twice(h('button', { class: 'btn ghost small gb', type: 'button', 'data-delete': '' }, t('pview.delete')), async () => {
           const { data, error } = await supabase.rpc('delete_post', { pid: p.id });
           if (error || data !== true) { tell(msg, error ? explain(error, loc) : t('pview.deleteFail'), 'err'); return; }
+          await dropPhotos(photos);
           location.href = d.feedUrl;
         }),
         user && !p.mine && !hidden && flagButton({ post: p.id }, p.flagged, slot, msg),
+        // გუნდი ხსნის ფოტოებს: ჯერ ფაილები იშლება (ბაზა უარს ამბობს, სანამ ადგილზეა), პოსტზე რჩება ტექსტი და მიზეზი.
+        rank >= 1 && photos.length && h('button', { class: 'btn ghost small gb', type: 'button', 'data-photos-remove': '', onclick: () => askReason(slot, {
+          label: t('photo.why'), button: t('photo.removeAll'),
+          check: (v) => reasonText(v, loc),
+          run: async (r) => {
+            if (!(await dropPhotos(photos))) return { message: 'file not removed' };
+            const { error } = await supabase.rpc('remove_post_media', { pid: p.id, reason: r.reason });
+            if (error) return error;
+            await load();
+            return null;
+          },
+        }) }, t('photo.removeAll')),
         rank >= 1 && modButton('moderate_post', 'pid', p, slot, msg, load),
       ].filter(Boolean));
     }
