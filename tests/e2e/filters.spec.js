@@ -87,7 +87,7 @@ test.describe('თამაშების კატალოგი', () => {
     await tile(page, 'try', '1').click();
     await expectFound(page, tryIt);
     await expect(page).toHaveURL(/\?try=1$/);
-    await expect(visible(page).filter({ has: page.locator('[data-demo-tag], [data-steam-playtest-tag]') })).toHaveCount(Math.min(PAGE, tryIt));
+    await expect(visible(page).filter({ has: page.locator('[data-demo-tag], [data-steam-playtest-tag], [data-edition]') })).toHaveCount(Math.min(PAGE, tryIt));
   });
 
   test('სიები: დეველოპერი, ჟანრი და პლატფორმა ერთად მუშაობს; ჩიპი თავის ფილტრს ხსნის', async ({ page }) => {

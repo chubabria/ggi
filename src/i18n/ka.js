@@ -531,6 +531,7 @@ export default {
   'studio.city.abroad': 'საზღვარგარეთ',
   'studio.country.sweden': 'შვედეთი',
   'studio.country.uk': 'დიდი ბრიტანეთი',
+  'studio.country.cyprus': 'კვიპროსი',
   'studio.src.ggc': 'GGC-ის საჯარო ბაზა',
   'studio.src.extra': 'დამატებით საჯარო წყაროები',
   'studio.src.auto': 'ავტომატური ძიება, შემოწმებული წყაროები',

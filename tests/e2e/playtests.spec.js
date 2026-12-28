@@ -7,6 +7,9 @@ import { mockSupabase, USER, OTHER, XSS } from './mock.js';
 const STATS = JSON.parse(fs.readFileSync('src/data/game-stats.json', 'utf8'));
 const STEAM_TESTS = Object.entries(STATS).filter(([, s]) => s.store === 'steam' && ['open', 'request'].includes(s.playtest)).map(([slug, s]) => ({ slug, mode: s.playtest }));
 const DEMOS = Object.entries(STATS).filter(([, s]) => s.store === 'steam' && s.demo).map(([slug, s]) => ({ slug, url: `https://store.steampowered.com/app/${s.demo}/` }));
+// ბარათი, რომელიც თვითონ არის დემო, პროლოგი ან playtest (edition ფაილში), „სცადე უფასოდ“ ფილტრშია, თუნდაც Steam-ის დემო არ ჰქონდეს.
+const EDITIONS = fs.readdirSync('src/content/games').filter((f) => f.endsWith('.md') && /^edition:/m.test(fs.readFileSync(`src/content/games/${f}`, 'utf8'))).map((f) => ({ slug: f.slice(0, -3) }));
+const TRY = new Set([...DEMOS, ...STEAM_TESTS, ...EDITIONS].map((g) => g.slug)).size;
 
 const T1 = 'aaaaaaaa-0000-4000-8000-00000000000a';
 const T2 = 'bbbbbbbb-0000-4000-8000-00000000000b';
@@ -365,11 +368,11 @@ test.describe('ტესტების გვერდი', () => {
     await expect(tile).toContainText('დემო ან Steam Playtest');
     await tile.click();
     await expect(page).toHaveURL(/\?try=1$/);
-    const tryIt = new Set([...DEMOS, ...STEAM_TESTS].map((g) => g.slug)).size;
+    const tryIt = TRY;
     await expect(page.locator('[data-count]')).toHaveText(String(tryIt));
     await expect(tile.locator('.tile-n')).toHaveText(String(tryIt));
     await expect(page.locator('#games [data-facets]:visible')).toHaveCount(Math.min(12, tryIt));
-    await expect(page.locator('#games [data-facets]:visible').filter({ has: page.locator('[data-demo-tag], [data-steam-playtest-tag]') })).toHaveCount(Math.min(12, tryIt));
+    await expect(page.locator('#games [data-facets]:visible').filter({ has: page.locator('[data-demo-tag], [data-steam-playtest-tag], [data-edition]') })).toHaveCount(Math.min(12, tryIt));
     await expect(page.locator('#games [data-demo-tag]')).toHaveCount(DEMOS.length); // დანარჩენ ბარათებზე ნიშანი არ არის
   });
 
@@ -445,7 +448,7 @@ test.describe('ტესტების გვერდი', () => {
     await page.goto('/games/?try=playtest');
     await expect(page.locator('.tile[data-key="try"]')).toHaveAttribute('aria-pressed', 'true');
     await expect(page).toHaveURL(/\?try=1$/);
-    await expect(page.locator('[data-count]')).toHaveText(String(new Set([...DEMOS, ...STEAM_TESTS].map((g) => g.slug)).size));
+    await expect(page.locator('[data-count]')).toHaveText(String(TRY));
     await expect(page.locator('#games [data-steam-playtest-tag]')).toHaveCount(STEAM_TESTS.length);
     // სია ნაწილებად იხსნება: Steam-ის ტესტების რაოდენობა ყოველდღე იცვლება და ნაწილი „მეტის“ ქვეშ შეიძლება მოხვდეს.
     const more = page.locator('[data-more]');
