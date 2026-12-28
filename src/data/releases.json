@@ -407,7 +407,7 @@
   ],
   "developer": "Naked Rain Studio",
   "price": "უფასო",
-  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4814120/72a93e44443ca5a6178cad227d4889de6d84c160/header.jpg?t=1797578563",
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4814120/72a93e44443ca5a6178cad227d4889de6d84c160/header.jpg?t=1798443062",
   "url": "https://store.steampowered.com/app/4814120/"
  },
  {
@@ -615,6 +615,25 @@
   "price": "$69.99",
   "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2963950/d14b324cb0a9c42fde6f63f5c954fc501cff6fb1/header.jpg?t=1796774856",
   "url": "https://store.steampowered.com/app/2963950/"
+ },
+ {
+  "id": "3371050",
+  "name": "Zeverland",
+  "date": "2027-02-17",
+  "precision": "day",
+  "released": false,
+  "genres": [
+   "Action",
+   "Adventure",
+   "Indie"
+  ],
+  "platforms": [
+   "Windows"
+  ],
+  "developer": "Quantum Quirks",
+  "price": null,
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3371050/7ffaeb76a70a95024d9fd1172c878b49cde712fd/header.jpg?t=1798455186",
+  "url": "https://store.steampowered.com/app/3371050/"
  },
  {
   "id": "2769570",
