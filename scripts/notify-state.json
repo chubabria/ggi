@@ -3,6 +3,7 @@
   "abelix-games": [
    "game:a-difficult-game-about-letters",
    "game:alter-world",
+   "game:antibacteria",
    "game:circularity",
    "game:drift-king",
    "game:slice"
@@ -144,6 +145,7 @@
    "game:one-more-bite"
   ],
   "nebitula-games": [
+   "game:bitlings-factory",
    "game:blotosis",
    "game:cineruption",
    "game:coalheart",
@@ -161,12 +163,18 @@
   ],
   "postred": [],
   "prilansera": [],
+  "rerodev": [],
   "revolt-entertainment": [
    "game:gatekeeper-simulator-inner-circle",
    "game:the-seven-enchantments",
    "game:unobserved"
   ],
   "rodi": [],
+  "rubel-games": [
+   "game:listeria-wars",
+   "game:moldwasher",
+   "game:staying-fresh"
+  ],
   "santawar-studio": [],
   "shotx": [],
   "soapy": [],
@@ -178,6 +186,8 @@
   ],
   "synthetic-domain": [
    "game:aim-war-protocol",
+   "game:diesel-dogs",
+   "game:headkeeper",
    "game:lords-of-ravage",
    "game:mainframe-defenders",
    "game:the-bunker-notes-horror-drama-visual-novel"
@@ -203,8 +213,10 @@
    "game:another-top-down-game",
    "game:cuberts-clean-sweep",
    "game:duskblade",
+   "game:solar-system-2d",
    "game:the-blade-of-scodfolia",
-   "game:the-liftman"
+   "game:the-liftman",
+   "game:weird-boxing-the-game"
   ],
   "xidepunk-studio": [],
   "you-more-games": [],
