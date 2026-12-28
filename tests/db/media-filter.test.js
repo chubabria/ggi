@@ -1,4 +1,4 @@
-// ფოტოების ფილტრი ბაზაში: გამორთული არაფერს ცვლის; ჩართული შეუმოწმებელ ფაილს არ იღებს. წესები: 027_media_filter.sql.
+// ფოტოების ფილტრი ბაზაში: გამორთული არაფერს ცვლის; ჩართული შეუმოწმებელ ფაილს არ იღებს. წესები: 028_media_filter.sql.
 import { describe, it, expect, beforeEach } from 'vitest';
 import { randomUUID } from 'node:crypto';
 import { createDb, LONG, SERVICE } from './helpers.js';

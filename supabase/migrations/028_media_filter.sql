@@ -1,5 +1,5 @@
--- GGI — 027: ფოტოების ავტომატური ფილტრი (OpenAI Moderation).
--- გაშვება: Supabase → SQL Editor → ჩასვი მთლიანად → Run. ეშვება ერთხელ, 026-ის შემდეგ.
+-- GGI — 028: ფოტოების ავტომატური ფილტრი (OpenAI Moderation).
+-- გაშვება: Supabase → SQL Editor → ჩასვი მთლიანად → Run. ეშვება ერთხელ, 026-ის შემდეგ (027-ზე არ არის დამოკიდებული).
 -- გაშვების მერე ფილტრი გამორთულია და არაფერი იცვლება. ირთვება მაშინ, როცა ფუნქცია check-media დადებულია, OPENAI_API_KEY
 -- ჩაწერილია და საიტის ახალი ვერსია გამოქვეყნებულია:  update public.media_filter set enabled = true;
 -- გამორთვა (თუ OpenAI დიდხანს არ მუშაობს):          update public.media_filter set enabled = false;
