@@ -1,0 +1,5 @@
+Matt Hammill, creator of the stealth puzzle game Gesundheit, says the version listed as coming soon on Steam is unauthorised. A Bluesky post by Hammill says it is being made without the creator's involvement or consent and uses copyrighted material, including the name, characters, artwork, animation, levels and audio.
+
+The Steam page names Revolutionary Concepts as developer and publisher. The Australian studio ported the game to mobile, with Konami publishing it on iOS in 2011 and Android in 2014. Hammill says their business relationship has ended, no agreement remains in effect and the rights were never assigned to the studio. According to SteamDB and the Wayback Machine, the page was created in February 2026 and last updated in early November.
+
+Hammill has contacted the company privately and through legal means with little success. The developer still hopes for a resolution but says legal costs are extremely high for independent developers. Hammill made the original PC game between 2006 and 2010, and had hoped to bring it back on modern platforms one day.
