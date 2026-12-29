@@ -5,7 +5,9 @@
    "game:alter-world",
    "game:antibacteria",
    "game:circularity",
+   "game:cube-fold-demo",
    "game:drift-king",
+   "game:drift-king-2",
    "game:slice"
   ],
   "akv-studio": [
@@ -40,6 +42,9 @@
    "game:zombie-basketball-feed-monster"
   ],
   "avtandil-ghviniashvili": [],
+  "belka-games": [
+   "game:clockmaker-jewel-match-3-game"
+  ],
   "black-room-games": [
    "game:dark-room",
    "game:drown-land",
@@ -75,7 +80,8 @@
    "game:space-adventure",
    "game:taxi-manager",
    "game:vet-house-manager",
-   "game:wild-west-adventure"
+   "game:wild-west-adventure",
+   "game:zombie-chopper-dead-harvest"
   ],
   "f1zzi": [],
   "felid-entertainment": [
@@ -145,6 +151,7 @@
    "game:one-more-bite"
   ],
   "nebitula-games": [
+   "game:bishop-takes-all",
    "game:bitlings-factory",
    "game:blotosis",
    "game:cineruption",
@@ -163,7 +170,9 @@
   ],
   "postred": [],
   "prilansera": [],
-  "rerodev": [],
+  "rerodev": [
+   "game:odyssey-sakutaiso"
+  ],
   "revolt-entertainment": [
    "game:gatekeeper-simulator-inner-circle",
    "game:the-seven-enchantments",
@@ -171,12 +180,21 @@
   ],
   "rodi": [],
   "rubel-games": [
+   "game:ascent-of-light",
+   "game:blood-butcher-with-an-axe",
    "game:listeria-wars",
    "game:moldwasher",
+   "game:mole-bass",
+   "game:mr-meow-studio",
+   "game:shuttershock",
    "game:staying-fresh"
   ],
-  "santawar-studio": [],
-  "shotx": [],
+  "santawar-studio": [
+   "game:samotxis-mcveli"
+  ],
+  "shotx": [
+   "game:the-dead-await"
+  ],
   "soapy": [],
   "softcurse-systems": [
    "game:fakechecker"
@@ -190,8 +208,10 @@
    "game:headkeeper",
    "game:lords-of-ravage",
    "game:mainframe-defenders",
+   "game:mainframe-defenders-meltdown-prologue",
    "game:the-bunker-notes-horror-drama-visual-novel"
   ],
+  "tapclap": [],
   "tensu-forge": [
    "game:hole-ball-puzzle-game"
   ],
