@@ -1,0 +1,5 @@
+Any Austin, a YouTuber known for examining small details in games, has responded to criticism over an app used in his latest GTA 6 video. Uploaded on 27 December, the video follows his attempts to reach points on the map at set times using the game's buses, with the app estimating journey times. In a comment, he said Anthropic's Claude did all the coding, while his artists Luke and Sadie made the map art and icons.
+
+Users on Reddit, Bluesky and YouTube said they were disappointed. Kotaku says this is largely because the channel usually celebrates human-crafted details in games. The outlet also notes that in a June 2025 interview he called LLMs capable educational tools.
+
+In his response, Any Austin said such videos take dozens or hundreds of hours and involve a team working on art, editing, motion graphics and music. The data was gathered by hand. He has used LLMs to visualise data before and may do so again, though he is reassessing this in light of the feedback. He promised to be more proactive about sharing which tools were used for which parts of a video, and said he respects anyone's decision to stop watching.

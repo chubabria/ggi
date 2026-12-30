@@ -1,0 +1,5 @@
+Patrick Gibson, the lead actor in 007 First Light, has told PC Gamer that playing James Bond in a video game was the nearest thing to theatre he had experienced. It was his first video game and his first time playing a pre-existing character. He said performing with other actors in an empty motion capture space demands far more imagination, and that a single day could include scenes in Mauritania, at a London gala, in a casino and on a mountain top. The team could shoot up to about 18 pages a day.
+
+Gibson also discussed the bluff skill, which has Bond distract guards with a one-liner. He recalled being handed 65 bluffs for four rooms at the end of a recording day. In his view, a film tells one linear story, while a game lets an actor play out every version of what could happen.
+
+PC Gamer describes First Light as a seven-year project for IO Interactive. The next story expansion, Crown of Aleph, brings back Bawma, played by Lenny Kravitz, and introduces his bodyguard, played by Doja Cat. The studio's next 007 game is also in development.
