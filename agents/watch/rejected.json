@@ -18,24 +18,6 @@
     "date": "2026-12-25"
   },
   {
-    "key": "1043150",
-    "name": "Danger Gazers",
-    "studio": "happy-bat-games",
-    "matched": "DIG Games",
-    "tries": 2,
-    "reasons": [
-      {
-        "rule": 2,
-        "text": "Steam-ზე დეველოპერად „DIG Games“ წერია. Happy Bat-ის საკუთარ თამაშებზე „Happy Bat“ ან „HappyBat Games“ წერია."
-      },
-      {
-        "rule": 2,
-        "text": "49-იდან 46 თამაშს მხარდაჭერის ელფოსტა exosyphen-development.com-ზე აქვს. Happy Bat-ისა happybat.com-ზეა."
-      }
-    ],
-    "date": "2026-12-25"
-  },
-  {
     "key": "1087100",
     "name": "The Last Cowboy",
     "studio": "happy-bat-games",
@@ -110,24 +92,6 @@
   {
     "key": "1297320",
     "name": "ACT",
-    "studio": "happy-bat-games",
-    "matched": "DIG Games",
-    "tries": 2,
-    "reasons": [
-      {
-        "rule": 2,
-        "text": "Steam-ზე დეველოპერად „DIG Games“ წერია. Happy Bat-ის საკუთარ თამაშებზე „Happy Bat“ ან „HappyBat Games“ წერია."
-      },
-      {
-        "rule": 2,
-        "text": "49-იდან 46 თამაშს მხარდაჭერის ელფოსტა exosyphen-development.com-ზე აქვს. Happy Bat-ისა happybat.com-ზეა."
-      }
-    ],
-    "date": "2026-12-25"
-  },
-  {
-    "key": "1332940",
-    "name": "Dungeons of Clay",
     "studio": "happy-bat-games",
     "matched": "DIG Games",
     "tries": 2,
@@ -902,24 +866,6 @@
   {
     "key": "922520",
     "name": "Blood City",
-    "studio": "happy-bat-games",
-    "matched": "DIG Games",
-    "tries": 2,
-    "reasons": [
-      {
-        "rule": 2,
-        "text": "Steam-ზე დეველოპერად „DIG Games“ წერია. Happy Bat-ის საკუთარ თამაშებზე „Happy Bat“ ან „HappyBat Games“ წერია."
-      },
-      {
-        "rule": 2,
-        "text": "49-იდან 46 თამაშს მხარდაჭერის ელფოსტა exosyphen-development.com-ზე აქვს. Happy Bat-ისა happybat.com-ზეა."
-      }
-    ],
-    "date": "2026-12-25"
-  },
-  {
-    "key": "924370",
-    "name": "Kontrakt",
     "studio": "happy-bat-games",
     "matched": "DIG Games",
     "tries": 2,

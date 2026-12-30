@@ -1,6 +1,6 @@
 ---
 name: "A.I.M. War Protocol"
-developer: "Synthetic Domain"
+developer: "SkyRiver Studios"
 genre: "Action"
 platforms: ["Windows"]
 status: "in-development"

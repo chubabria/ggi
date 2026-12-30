@@ -358,36 +358,6 @@
     "free": true,
     "checked": "2026-12-30"
   },
-  "cube-fold-demo": {
-    "store": "steam",
-    "total": 0,
-    "positive": 0,
-    "percent": null,
-    "bought": 0,
-    "free": true,
-    "platforms": [
-      "Windows",
-      "macOS"
-    ],
-    "comingSoon": false,
-    "released": "Jun 24, 2026",
-    "publisher": "Giorgi Gogeishvili",
-    "shots": [
-      {
-        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4876880/cbeb5684ec9e2e16b6befe57bc368885e3f2f119/ss_cbeb5684ec9e2e16b6befe57bc368885e3f2f119.600x338.jpg?t=1782286947",
-        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4876880/cbeb5684ec9e2e16b6befe57bc368885e3f2f119/ss_cbeb5684ec9e2e16b6befe57bc368885e3f2f119.1920x1080.jpg?t=1782286947"
-      },
-      {
-        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4876880/3baacfa4ca3fc6e5c8f0cafac9becdfb398f63ae/ss_3baacfa4ca3fc6e5c8f0cafac9becdfb398f63ae.600x338.jpg?t=1782286947",
-        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4876880/3baacfa4ca3fc6e5c8f0cafac9becdfb398f63ae/ss_3baacfa4ca3fc6e5c8f0cafac9becdfb398f63ae.1920x1080.jpg?t=1782286947"
-      },
-      {
-        "thumb": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4876880/33cb195a2d8f47a064a822a7a9885cadacc57c23/ss_33cb195a2d8f47a064a822a7a9885cadacc57c23.600x338.jpg?t=1782286947",
-        "full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4876880/33cb195a2d8f47a064a822a7a9885cadacc57c23/ss_33cb195a2d8f47a064a822a7a9885cadacc57c23.1920x1080.jpg?t=1782286947"
-      }
-    ],
-    "checked": "2026-12-30"
-  },
   "dark-room": {
     "store": "googleplay",
     "total": 0,

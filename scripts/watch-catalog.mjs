@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { steamAppId } from './lib/stats.mjs';
-import { searchAppIds, steamGame, sharesDeveloper, ownDeveloperNames, steamNews, checkText, gameFile, gameSlug, setStatus, newsDraft, studioSteamApps, gameKey, addRejection, dropRejection, rejectedForGood, activeReturns, rejectProblems, rejectReasons, withRetry } from './lib/watch.mjs';
+import { searchAppIds, steamGame, sharesDeveloper, judgeNames, nameVariants, contactsOf, steamContacts, steamNews, checkText, gameFile, gameSlug, setStatus, newsDraft, studioSteamApps, gameKey, addRejection, dropRejection, rejectedForGood, activeReturns, rejectProblems, rejectReasons, withRetry } from './lib/watch.mjs';
 import { QUESTIONS, fingerprint, reviewProblems } from './lib/review.mjs';
 import { placeGame, dropOwnDemos } from './lib/one-card.mjs';
 import { storePage } from '../src/lib/game-rules.js';
@@ -24,6 +24,7 @@ const FINDINGS = path.join(BOX, 'findings.json');
 const SEEN = path.join(BOX, 'seen.json');
 const REJECTED = path.join(BOX, 'rejected.json'); // თამაშები, რომლებსაც გადამმოწმებელმა უარი უთხრა
 const RETURNED = path.join(BOX, 'returned.json'); // რა დააბრუნა ან დაადასტურა ადმინმა /admin/games/-ზე (scripts/game-control.mjs წერს)
+const OTHERS = path.join(BOX, 'other-names.json'); // სახელები, რომლებზეც გადაწყდა, რომ სტუდიის არ არის: აღარ ვკითხულობთ
 const TEXTS = path.join(BOX, 'texts');
 const REVIEWS = path.join(BOX, 'reviews');
 const config = JSON.parse(fs.readFileSync(path.join(root, 'agents/config.json'), 'utf8')).watch;
@@ -33,8 +34,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const readJson = (f, fallback) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return fallback; } };
 const fm = (file, k) => { const v = fs.readFileSync(file, 'utf8').match(new RegExp(`^${k}:\\s*(.+?)\\s*$`, 'm'))?.[1]; try { return v && JSON.parse(v); } catch { return v; } };
 
-async function getJson(url) {
+async function getJson(url, tries = 3) {
   const res = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0 (compatible; ggi-watch)', accept: 'application/json' }, signal: AbortSignal.timeout(20000) });
+  // Steam ბევრ მოთხოვნაზე ცოტა ხნით გვაჩერებს: ვიცდით და თავიდან ვცდით, თორემ სიის ბოლო სტუდიები შეუმოწმებელი რჩება.
+  if (res.status === 429 && tries > 1) { await sleep(30000); return getJson(url, tries - 1); }
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return JSON.parse(await res.text());
 }
@@ -49,6 +52,8 @@ async function getPage(url) {
 const playPage = (pkg, gl) => getPage(`${playUrl(pkg)}&hl=en&gl=${gl}`);
 const MAX_NEW_PER_STUDIO = 5; // ერთ გაშვებაზე ერთი სტუდიიდან: დიდი გამომცემელი კატალოგს არ უნდა ავსებდეს
 
+// ადამიანისთვის: სახელი ფაქტებით, რომ ბრმად არ დაადასტუროს. ეს ტექსტი საჯარო PR-ში ხვდება: პირადი მეილიდან მხოლოდ დომენი ჩანს.
+const aliasLine = (a) => `${a.studioName} ← „${a.developer}“: წერია თამაშზე ${(a.games ?? []).join(', ')}; ამ სახელით Steam-ზე სულ ${a.total ?? '?'}; საკონტაქტო: ${a.contacts?.map((c) => c.replace(/^.*@/, '@')).join(', ') || 'არ წერია'}`;
 const list = (p) => p.map((x) => `    - ${x}`).join('\n');
 const items = (f) => [...f.newGames, ...f.news];
 
@@ -68,7 +73,7 @@ if (cmd === 'scan') {
   });
   const inCatalog = new Set(games.map((g) => g.appId).filter(Boolean));
   const known = new Set(games.map((g) => g.key).filter(Boolean));
-  const out = { date: today, statusChanges: [], deadPages: [], newGames: [], news: [], aliasesToConfirm: [], noText: [], sameGame: [], unreadable: [] };
+  const out = { date: today, statusChanges: [], deadPages: [], newGames: [], news: [], aliasesToConfirm: [], wrongDeveloper: [], noText: [], sameGame: [], unreadable: [] };
   // აღწერის გარეშე თამაშზე ტექსტი გამოგონილი ან უშინაარსო იქნებოდა: ის AI-სთან არ მიდის და თავისით დაბრუნდება, როცა მაღაზიაში აღწერა გაჩნდება.
   const offer = (n) => {
     // ერთი თამაში, ერთი ბარათი: სხვა მაღაზიის იგივე თამაში და თამაშის დემო მეორე ბარათს არ ქმნის (scripts/lib/one-card.mjs).
@@ -79,7 +84,9 @@ if (cmd === 'scan') {
     if (!out.noText.some((x) => x.url === n.facts.storeUrl)) out.noText.push({ studio: n.studio, name: n.facts.name, url: n.facts.storeUrl });
     return false;
   };
-  const devs = new Map(); // სტუდია → დეველოპერის სახელები Steam-ზე (მისი უკვე ცნობილი თამაშებიდან)
+  const devs = new Map(); // სტუდია → მისი უკვე ცნობილი თამაშები Steam-ზე: [{ name, developers, publishers, contacts }]
+  const others = readJson(OTHERS, {});
+  const note = (studio, json, id, facts) => devs.set(studio, [...(devs.get(studio) ?? []), { name: facts.name, developers: facts.developers, publishers: json[id].data.publishers ?? [], contacts: steamContacts(json, id) }]);
 
   for (const g of games.filter((x) => x.appId)) {
     try {
@@ -87,7 +94,7 @@ if (cmd === 'scan') {
       if (json?.[g.appId]?.success === false) { out.deadPages.push({ game: g.slug, name: g.name, url: `https://store.steampowered.com/app/${g.appId}/` }); continue; }
       const facts = steamGame(json, g.appId);
       if (!facts) continue;
-      if (g.studio && studios.has(g.studio)) devs.set(g.studio, [...new Set([...(devs.get(g.studio) ?? []), ...facts.developers])]);
+      if (g.studio && studios.has(g.studio)) note(g.studio, json, g.appId, facts);
       if (config.statusChanges && g.status !== 'released' && facts.status === 'released') out.statusChanges.push({ game: g.slug, name: g.name, from: g.status, to: 'released', released: facts.released, url: facts.storeUrl });
       if (config.news) {
         await sleep(300);
@@ -119,26 +126,48 @@ if (cmd === 'scan') {
       for (const id of studioSteamApps(fs.readFileSync(path.join(STUDIOS, `${studio}.md`), 'utf8')).filter((x) => !inCatalog.has(x) && !handled.has(x))) {
         try {
           await sleep(400);
-          const facts = steamGame(await getJson(`https://store.steampowered.com/api/appdetails?appids=${id}&cc=us&l=english`), id);
+          const json = await getJson(`https://store.steampowered.com/api/appdetails?appids=${id}&cc=us&l=english`);
+          const facts = steamGame(json, id);
           if (!facts) continue;
           inCatalog.add(id);
           offer({ id: `game-${id}`, kind: 'game', studio, studioName: studios.get(studio), matchedDeveloper: 'სტუდიის ფაილში ჩაწერილი ბმული', facts });
-          devs.set(studio, [...new Set([...(devs.get(studio) ?? []), ...facts.developers])]);
+          note(studio, json, id, facts);
         } catch (err) { out.unreadable.push(`${studio}: Steam ${id}: ${err.message}`); }
       }
     }
-    for (const [studio, allNames] of devs) {
-      const { own, unconfirmed } = ownDeveloperNames(studios.get(studio), allNames, aliases(studio));
-      // სახელი, რომელიც სტუდიის სახელს არ ჰგავს: შეიძლება იგივე ხალხია, შეიძლება თანადეველოპერი. ადამიანი წყვეტს.
-      for (const n of unconfirmed) out.aliasesToConfirm.push({ studio, studioName: studios.get(studio), developer: n });
-      for (const name of new Set([...own, ...(owner.names ?? []).filter((n) => n.studio === studio).map((n) => n.developer)])) {
+    const search = async (name) => searchAppIds(await getJson(`https://store.steampowered.com/search/results/?developer=${encodeURIComponent(name)}&ndl=1&json=1`));
+    for (const [studio, theirs] of devs) {
+      const studioName = studios.get(studio);
+      const { own, ask, wrongDeveloper } = judgeNames(studioName, theirs, aliases(studio), others[studio]);
+      for (const w of wrongDeveloper) for (const name of w.games) {
+        const card = games.find((g) => g.studio === studio && g.name === name);
+        if (card && fm(path.join(GAMES, `${card.slug}.md`), 'developer') === studioName) out.wrongDeveloper.push({ game: card.slug, name, developer: w.developer, studioName });
+      }
+      // სახელი, რომელიც სტუდიის სახელს არ ჰგავს და მის გვერდით არ წერია: ადამიანი წყვეტს, ოღონდ ფაქტებით ხელში.
+      for (const a of ask) {
         try {
-          const ids = searchAppIds(await getJson(`https://store.steampowered.com/search/results/?developer=${encodeURIComponent(name)}&ndl=1&json=1`));
+          await sleep(400);
+          const total = (await search(a.developer)).length;
+          out.aliasesToConfirm.push({ studio, studioName, developer: a.developer, games: a.games, total, contacts: [...new Set(theirs.filter((g) => a.games.includes(g.name)).flatMap((g) => g.contacts))] });
+        } catch (err) { out.unreadable.push(`ძებნა ${a.developer}: ${err.message}`); }
+      }
+      // სტუდიის საკონტაქტო: მისი საიტი და იმ თამაშების გვერდები, რომლებზეც დეველოპერად თვითონ წერია.
+      const mineContacts = new Set([...contactsOf(fm(path.join(STUDIOS, `${studio}.md`), 'website')), ...theirs.filter((g) => sharesDeveloper(g, own)).flatMap((g) => g.contacts)]);
+      const sure = new Set([...own, ...(owner.names ?? []).filter((n) => n.studio === studio).map((n) => n.developer)]);
+      // სახელის სხვა დაწერა („HappyBat Games“) ჯერ სტუდიისად არ ითვლება: თამაში მხოლოდ საერთო საკონტაქტოთი შემოდის, თორემ სხვა სტუდიაა მსგავსი სახელით.
+      const guesses = nameVariants(studioName).filter((v) => ![...sure].some((s) => s.toLowerCase() === v.toLowerCase()) && !(others[studio] ?? []).some((o) => o.toLowerCase() === v.toLowerCase()));
+      for (const name of [...sure, ...guesses]) {
+        try {
+          const ids = await search(name);
           for (const id of ids.filter((x) => !inCatalog.has(x) && !handled.has(x) && !out.newGames.some((n) => n.facts.appId === x))) {
             await sleep(400);
-            const facts = steamGame(await getJson(`https://store.steampowered.com/api/appdetails?appids=${id}&cc=us&l=english`), id);
+            const json = await getJson(`https://store.steampowered.com/api/appdetails?appids=${id}&cc=us&l=english`);
+            const facts = steamGame(json, id);
             // ძებნა ზუსტი ფილტრი არ არის: თამაშს ვიღებთ მხოლოდ მაშინ, თუ მის გვერდზე დეველოპერად იგივე სახელი წერია.
-            if (facts && sharesDeveloper(facts, [name])) offer({ id: `game-${id}`, kind: 'game', studio, studioName: studios.get(studio), matchedDeveloper: name, facts });
+            if (!facts || !sharesDeveloper(facts, [name])) continue;
+            const contact = sure.has(name) ? null : steamContacts(json, id).find((c) => mineContacts.has(c));
+            if (!sure.has(name) && !contact) continue;
+            offer({ id: `game-${id}`, kind: 'game', studio, studioName, matchedDeveloper: name, ...(contact ? { sameContact: contact } : {}), facts });
           }
         } catch (err) { out.unreadable.push(`ძებნა ${name}: ${err.message}`); }
         await sleep(400);
@@ -162,8 +191,7 @@ if (cmd === 'scan') {
     await sleep(400);
   }
   if (config.newGames) {
-    // ახალ თამაშს ვეძებთ მხოლოდ იმ სტუდიის საკუთარ გვერდზე (ბმული მის ფაილში წერია), რომელსაც კატალოგში უკვე აქვს თამაში.
-    const withGames = new Set(games.map((g) => g.studio).filter(Boolean));
+    // ახალ თამაშს ვეძებთ სტუდიის საკუთარ გვერდზე (ბმული მის ფაილში წერია), თუნდაც კატალოგში მისი თამაში ჯერ არ იყოს.
     const fresh = (key) => !known.has(key) && !handled.has(key) && !out.newGames.some((n) => n.facts.key === key);
     // სტუდიის ფაილში ჩაწერილი თამაშის ბმული, როგორც Steam-ზე: თამაში მისია, თუნდაც კატალოგში მისი სხვა თამაში ჯერ არ იყოს.
     for (const studio of studios.keys()) {
@@ -180,7 +208,7 @@ if (cmd === 'scan') {
         await sleep(400);
       }
     }
-    for (const studio of [...studios.keys()].filter((s) => withGames.has(s))) {
+    for (const studio of studios.keys()) {
       const pagesOf = studioStorePages(fs.readFileSync(path.join(STUDIOS, `${studio}.md`), 'utf8'));
       let added = 0;
       const mine = games.filter((g) => g.studio === studio && !g.edition).map((g) => g.name);
@@ -229,7 +257,8 @@ if (cmd === 'scan') {
   for (const n of out.newGames) console.log(`  ახალი თამაში (${n.facts.store ?? 'Steam'}): ${n.facts.name} — ${n.studioName} [${n.id}]${n.retry ? `\n    მეორე ცდა, უარის მიზეზი: ${n.retry.reason}` : ''}`);
   for (const n of out.noText) console.log(`  აღწერის გარეშე, გამოტოვებულია: ${n.name} — ${n.studio} ${n.url}`);
   for (const n of out.sameGame) console.log(`  მეორე ბარათი არ იქმნება: ${n.name} — ${n.studio} (${n.why})`);
-  for (const a of out.aliasesToConfirm) console.log(`  დასადასტურებელი სახელი: Steam-ზე „${a.developer}“ წერია ${a.studioName}-ის თამაშზე`);
+  for (const a of out.aliasesToConfirm) console.log(`  დასადასტურებელი სახელი: ${aliasLine(a)}`);
+  for (const w of out.wrongDeveloper) console.log(`  ბარათზე დეველოპერი გასასწორებელია: ${w.name} — Steam-ზე ${w.developer}, ${w.studioName} მხოლოდ გამომცემელია`);
   for (const n of out.news) console.log(`  სიახლე: ${n.game}: ${n.title} [${n.id}]`);
 } else if (cmd === 'check' || cmd === 'for-review' || cmd === 'apply') {
   const f = readJson(FINDINGS, null);
@@ -292,7 +321,9 @@ if (cmd === 'scan') {
     fs.rmSync(FINDINGS);
     console.log(`\nჩაიწერა ${done}, სტატუსი შეიცვალა ${f.statusChanges.length}, უარი ეთქვა ${refused}, რევიუს გარეშე დარჩა ${waiting}, ტექსტის გარეშე ან შეცდომით ${bad}.`);
     if (f.aliasesToConfirm?.length) console.log(`დასადასტურებელი დეველოპერის სახელები (თუ იგივე სტუდიაა, დაამატე გუნდის გვერდზე /admin/#agents ან agents/config.json → watch.developerAliases):
-${list(f.aliasesToConfirm.map((a) => `${a.studio}: "${a.developer}"`))}`);
+თუ სხვაა, ჩაწერე agents/watch/other-names.json-ში და აღარ იკითხავს.
+${list(f.aliasesToConfirm.map(aliasLine))}`);
+    if (f.wrongDeveloper?.length) console.log(`ბარათზე დეველოპერი გასასწორებელია (სტუდია მხოლოდ გამომცემელია):\n${list(f.wrongDeveloper.map((w) => `${w.name}: Steam-ზე ${w.developer}`))}`);
     if (f.deadPages.length) console.log(`ყურადღება, მაღაზიის გვერდი გაქრა (ხელით სანახავია):\n${list(f.deadPages.map((d) => `${d.name}: ${d.url}`))}`);
   } else if (cmd === 'check') process.exitCode = bad ? 1 : 0;
 } else {

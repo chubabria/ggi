@@ -51,6 +51,49 @@ export function ownDeveloperNames(studioName, seenNames, aliases = []) {
   const like = (n) => { const x = squash(n); return x.length >= 4 && (s.includes(x) || x.includes(s)); };
   return { own: seenNames.filter((n) => like(n) || aliases.some((a) => same(a, n))), unconfirmed: seenNames.filter((n) => !like(n) && !aliases.some((a) => same(a, n))) };
 }
+// უცნობი სახელი სტუდიის თამაშზე: რომელზე ღირს ადამიანის კითხვა და რომელზე არა. „იგივე სტუდიაა?“ მხოლოდ მაშინ ისმის, როცა თამაშზე
+// სტუდიის საკუთარი სახელი საერთოდ არ წერია. თუ წერია, უცხო სახელი სხვა ვინმეა:
+//   coAuthors:      სტუდიაც დეველოპერია, ანუ ეს თანაავტორია (Klukva Games, HeadKeeper);
+//   wrongDeveloper: სტუდია მხოლოდ გამომცემელია, ანუ თამაში სხვისია (SkyRiver Studios, A.I.M. War Protocol).
+// games: [{ name, developers, publishers }] სტუდიის უკვე ცნობილი თამაშები; others: სახელები, რომლებზეც უკვე გადაწყდა, რომ სხვაა.
+export function judgeNames(studioName, games, aliases = [], others = []) {
+  const { own, unconfirmed } = ownDeveloperNames(studioName, [...new Set(games.flatMap((g) => [...g.developers, ...(g.publishers ?? [])]))], aliases);
+  const isOwn = (n) => own.some((o) => same(o, n));
+  const devs = [...new Set(games.flatMap((g) => g.developers))];
+  const out = { own: devs.filter(isOwn), ask: [], coAuthors: [], wrongDeveloper: [] };
+  for (const n of unconfirmed.filter((x) => devs.includes(x))) {
+    const on = games.filter((g) => g.developers.some((d) => same(d, n)));
+    if (on.some((g) => g.developers.some(isOwn))) out.coAuthors.push({ developer: n, games: on.map((g) => g.name) });
+    else if (on.some((g) => (g.publishers ?? []).some(isOwn))) out.wrongDeveloper.push({ developer: n, games: on.map((g) => g.name) });
+    else if (!others.some((o) => same(o, n))) out.ask.push({ developer: n, games: on.map((g) => g.name) });
+  }
+  return out;
+}
+// სტუდიის სახელის სხვანაირი დაწერა მაღაზიაში: „Happy Bat Games“ → „HappyBat Games“, „Happy Bat“. Steam-ის ძებნა მხოლოდ ზუსტ სახელს პოულობს.
+const SUFFIX = /\s+(games?|studios?|interactive|entertainment)$/i;
+export function nameVariants(studioName) {
+  const full = String(studioName).trim().replace(/\s+/g, ' ');
+  const tail = SUFFIX.exec(full)?.[0].trim() ?? '';
+  const base = full.replace(SUFFIX, '');
+  const joined = base.replace(/\s+/g, '');
+  return [...new Set([full, base, tail && `${joined} ${tail}`, joined])].filter((x) => x && squash(x).length >= 4);
+}
+// საკონტაქტო მაღაზიის გვერდიდან (საიტი, მხარდაჭერის ელფოსტა). ერთი და იგივე საკონტაქტო ორ თამაშზე ნიშნავს, რომ ერთი სტუდიისაა.
+// საერთო სერვისები (gmail, facebook, discord) არაფერს ამტკიცებს: gmail-ზე მთელი მისამართი დარდება, დანარჩენი არ ითვლება.
+const FREE_MAIL = /^(gmail|googlemail|outlook|hotmail|live|yahoo|icloud|proton|protonmail|mail|yandex|gmx)\./i;
+const SHARED_HOST = /(^|\.)(facebook|fb|instagram|twitter|x|discord|discordapp|youtube|youtu|tiktok|linkedin|linktr|t|telegram|vk|reddit|github|google|goo|bit|itch|steampowered|steamcommunity|carrd|wixsite|wordpress|blogspot|notion|patreon)\.[a-z]+$/i;
+const siteHost = (u) => { try { return new URL(/^https?:/i.test(u) ? u : `https://${u}`).hostname.toLowerCase().replace(/^www\./, ''); } catch { return null; } };
+export function contactsOf(...values) {
+  const out = new Set();
+  for (const v of values.map((x) => String(x ?? '').trim()).filter(Boolean)) {
+    if (v.includes('@') && !v.includes('/')) { const d = v.toLowerCase().split('@')[1]; if (d) out.add(FREE_MAIL.test(d) ? v.toLowerCase() : d); continue; }
+    const h = siteHost(v);
+    if (h && !SHARED_HOST.test(h)) out.add(h);
+  }
+  return [...out];
+}
+export const steamContacts = (json, appId) => { const d = json?.[appId]?.data; return contactsOf(d?.website, d?.support_info?.url, d?.support_info?.email); };
+
 export const sharesDeveloper = (game, names) => game.developers.some((d) => names.some((n) => same(d, n)));
 
 // Steam-ის განცხადებები ერთ თამაშზე: მხოლოდ დეველოპერის საკუთარი, ვადაში, ჯერ უნახავი, და არა წვრილი შესწორებების სია.

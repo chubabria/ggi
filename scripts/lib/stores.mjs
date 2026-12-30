@@ -1,7 +1,8 @@
 // მეთვალყურე Steam-ის გარეთ: Google Play და itch.io.
 // სუფთა ფუნქციები: გვერდის HTML → ფაქტები. ქსელს და დისკს არ ეხება. ყველა ფაქტი მაღაზიის გვერდიდან მოდის.
 
-const decode = (s) => String(s ?? '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;|&#x27;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+const NAMED = { nbsp: ' ', mdash: '—', ndash: '–', hellip: '…', rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“', bull: '•', trade: '™', copy: '©', reg: '®' };
+const decode = (s) => String(s ?? '').replace(/&amp;/g, '&').replace(/&([a-z]+);/g, (m, k) => NAMED[k] ?? m).replace(/&#(\d{2,5});/g, (m, n) => String.fromCodePoint(Number(n))).replace(/&quot;/g, '"').replace(/&#0?39;|&#x27;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
 const clean = (s, n) => decode(String(s ?? '').replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim().slice(0, n);
 // ვერსია, რომელიც სრული თამაში არ არის, სახელიდან: „X Demo“, „X: Prologue“, „X Playtest“ (src/lib/game-rules.js → EDITIONS).
 export const editionOf = (name) => /(?:^|[^a-z])(prologue|demo|playtest)(?:[^a-z]|$)/i.exec(String(name ?? ''))?.[1].toLowerCase() ?? null;

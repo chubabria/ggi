@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import { test, expect } from '@playwright/test';
 import { mockSupabase, XSS } from './mock.js';
 
+// საცდელ სიაში ნომრები გამოგონილია (99…): ნამდვილი თამაში კატალოგში შეიძლება შევიდეს და აქედან გაქრეს.
 const REJECTED = JSON.parse(fs.readFileSync('tests/e2e/fixtures/agents/watch/rejected.json', 'utf8'));
 const DIG = REJECTED.filter((r) => r.matched === 'DIG Games');
 const GROUP = 'happy-bat-games--dig-games';
