@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { searchAppIds, steamGame, sharesDeveloper, ownDeveloperNames, steamNews, checkText, gameFile, gameSlug, setStatus, newsDraft, studioSteamApps, addRejection, dropRejection, rejectedForGood, withRetry, activeReturns, rejectReasons, rejectProblems, fitSummaryEn, SUMMARY_EN_MAX } from '../../scripts/lib/watch.mjs';
+import fs from 'node:fs';
+import { searchAppIds, steamGame, sharesDeveloper, ownDeveloperNames, judgeNames, nameVariants, contactsOf, steamContacts, steamNews, checkText, gameFile, gameSlug, setStatus, newsDraft, studioSteamApps, addRejection, dropRejection, rejectedForGood, withRetry, activeReturns, rejectReasons, rejectProblems, fitSummaryEn, SUMMARY_EN_MAX } from '../../scripts/lib/watch.mjs';
 import { LIMITS } from '../../src/lib/cards.js';
 
 const details = (o = {}) => ({ 10: { success: true, data: { type: 'game', name: 'Kolkhi Quest', header_image: 'https://cdn.example/h.jpg', developers: ['Kolkhi'], genres: [{ description: 'Adventure' }], platforms: { windows: true, linux: true }, release_date: { coming_soon: false, date: 'Dec 1, 2026' }, short_description: 'Explore <b>3</b> islands.', is_free: false, price_overview: { final_formatted: '$9.99' }, ...o } } });
@@ -33,6 +34,39 @@ describe('ვისი თამაშია', () => {
     expect(ownDeveloperNames('Happy Bat Games', ['Happy Bat', 'DIG Games'])).toEqual({ own: ['Happy Bat'], unconfirmed: ['DIG Games'] });
     expect(ownDeveloperNames('Abelix Games', ['Giorgi Abelashvili'], ['giorgi abelashvili'])).toEqual({ own: ['Giorgi Abelashvili'], unconfirmed: [] });
     expect(ownDeveloperNames('LisiSoft', ['Lisisoft', 'LisiSoft']).own).toEqual(['Lisisoft', 'LisiSoft']);
+  });
+  it('უცხო სახელი: თანაავტორზე და სხვის თამაშზე აღარ კითხულობს, კითხულობს მხოლოდ გაურკვეველზე', () => {
+    const g = (name, developers, publishers = developers) => ({ name, developers, publishers });
+    // HeadKeeper: სტუდია თვითონაც დეველოპერია, ამიტომ მეორე სახელი თანაავტორია.
+    expect(judgeNames('Synthetic Domain', [g('HeadKeeper', ['Klukva Games', 'Synthetic Domain'], ['Klukva Games'])]))
+      .toEqual({ own: ['Synthetic Domain'], ask: [], coAuthors: [{ developer: 'Klukva Games', games: ['HeadKeeper'] }], wrongDeveloper: [] });
+    // SLICE: ადამიანის დადასტურებული სახელიც სტუდიისაა.
+    expect(judgeNames('Abelix Games', [g('SLICE', ['Giorgi Abelashvili', 'Nukri Zhvania'])], ['Giorgi Abelashvili'])).toMatchObject({ ask: [], coAuthors: [{ developer: 'Nukri Zhvania' }] });
+    // A.I.M. War Protocol: სტუდია მხოლოდ გამომცემელია.
+    expect(judgeNames('Synthetic Domain', [g('A.I.M.', ['SkyRiver Studios'], ['SkyRiver Studios', 'Synthetic Domain'])], [], ['SkyRiver Studios']))
+      .toEqual({ own: [], ask: [], coAuthors: [], wrongDeveloper: [{ developer: 'SkyRiver Studios', games: ['A.I.M.'] }] });
+    const vr = [g('VR Table Sports', ['DIG Games']), g('Mad Farm VR', ['Happy Bat'])];
+    expect(judgeNames('Happy Bat Games', vr)).toMatchObject({ own: ['Happy Bat'], ask: [{ developer: 'DIG Games', games: ['VR Table Sports'] }] });
+    expect(judgeNames('Happy Bat Games', vr, [], ['dig games']).ask).toEqual([]); // უკვე გადაწყვეტილზე აღარ კითხულობს
+  });
+  it('სახელის სხვა დაწერა და საერთო საკონტაქტო', () => {
+    expect(nameVariants('Happy Bat Games')).toEqual(['Happy Bat Games', 'Happy Bat', 'HappyBat Games', 'HappyBat']);
+    expect(nameVariants('Shotx')).toEqual(['Shotx']);
+    expect(nameVariants('Ab Games')).toEqual(['Ab Games']); // ძალიან მოკლე სახელი სხვისასაც დაემთხვევა
+    expect(contactsOf('http://www.happybat.com/index.php?game=vts', 'admin@happybat.com')).toEqual(['happybat.com']);
+    expect(contactsOf('someone@gmail.com', 'https://discord.gg/x', 'https://www.facebook.com/y', 'https://x.com/z', '', null)).toEqual(['someone@gmail.com']);
+    expect(contactsOf('https://box.com', 'https://klukvagames.com')).toEqual(['box.com', 'klukvagames.com']);
+    expect(steamContacts(details({ website: null, support_info: { url: '', email: 'admin@happybat.com' } }), '10')).toEqual(['happybat.com']);
+    expect(steamContacts({ 10: { success: false } }, '10')).toEqual([]);
+  });
+  it('ერთი სახელი დადასტურებულიც და უარყოფილიც ვერ იქნება', () => {
+    const read = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
+    const others = read('agents/watch/other-names.json');
+    const aliases = read('agents/config.json').watch.developerAliases;
+    for (const [studio, names] of Object.entries(others)) {
+      expect(fs.existsSync(`src/content/studios/${studio}.md`), studio).toBe(true);
+      for (const n of names) expect((aliases[studio] ?? []).map((x) => x.toLowerCase()), n).not.toContain(n.toLowerCase());
+    }
   });
   it('თამაში ითვლება მხოლოდ მაშინ, თუ მის გვერდზე იგივე დეველოპერი წერია', () => {
     const g = steamGame(details(), '10');
