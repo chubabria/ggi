@@ -74,6 +74,7 @@ describe('itch.io', () => {
     expect(itchGame(itch({ status: 'Released', free: false }), 'https://nebitula.itch.io/inklination')).toMatchObject({ status: 'released', free: false });
   });
   it('დემო და პროლოგი თავისი ნიშნით გადის', () => {
+    expect(itchGame(itch({ name: 'Rock &mdash; Roll&nbsp;2 &#8211; It&#39;s' }), 'https://nebitula.itch.io/x').name).toBe("Rock — Roll 2 – It's");
     expect(itchGame(itch({ name: 'Inklination (Demo)' }), 'https://nebitula.itch.io/x').edition).toBe('demo');
     expect(itchGame(itch({ name: 'Inklination: Prologue' }), 'https://nebitula.itch.io/x').edition).toBe('prologue');
   });
