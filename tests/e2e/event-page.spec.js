@@ -120,6 +120,23 @@ test.describe('ივენთის გვერდი: ყდა, ფოტო
     await expect(box).toBeHidden();
   });
 
+  test('მთავარი ფოტოც იხსნება დიდ ხედში და მერე დანარჩენზე გადადის', async ({ page }) => {
+    await mockSupabase(page, { db: viewDb() });
+    await page.goto(`/events/view/?id=${E1}`);
+    const box = page.locator('[data-box]');
+    await view(page).locator('[data-cover-zoom]').click();
+    await expect(box).toBeVisible();
+    await expect(box.locator('[data-box-img]')).toHaveAttribute('src', src(COVER));
+    await expect(box.locator('[data-box-count]')).toHaveText('1 / 4');
+    await box.locator('[data-box-next]').click();
+    await expect(box.locator('[data-box-img]')).toHaveAttribute('src', src(PHOTOS[0].path));
+    await box.locator('[data-box-close]').click();
+    // ქვედა ფოტოდან გახსნილ რიგში ყდა არ ერევა
+    await view(page).locator('[data-photos] .photo').first().click();
+    await expect(box.locator('[data-box-count]')).toHaveText('1 / 3');
+    await expect(box.locator('[data-box-img]')).toHaveAttribute('src', src(PHOTOS[0].path));
+  });
+
   test('„დაამატე კალენდარში“ იძლევა მთელი დღის ივენთის ფაილს', async ({ page }) => {
     await mockSupabase(page, { db: viewDb(full({ title: 'ჯემი, ზამთარი' })) });
     await page.goto(`/events/view/?id=${E1}`);

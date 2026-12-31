@@ -19,7 +19,7 @@ const to = linker(lang);
     <p class="muted" data-state role="status">{t('events.loading')}</p>
 
     <article class="event" data-view hidden>
-      <div class="ev-cover" data-cover hidden><img data-cover-img alt="" /></div>
+      <div class="ev-cover" data-cover hidden><button class="cover-zoom" type="button" data-cover-zoom aria-label={t('evv.coverZoom')}><img data-cover-img alt="" /></button></div>
       <div class="ev-grid">
         <div class="ev-main">
           <div class="ev-tags" data-tags></div>
@@ -94,6 +94,8 @@ const to = linker(lang);
   .event h1 { margin: 0; font-size: clamp(1.7rem, 3.8vw, 2.5rem); overflow-wrap: anywhere; }
   .event p { margin: 0; }
   .ev-cover { position: relative; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); aspect-ratio: 21 / 8; background: var(--panel); }
+  .cover-zoom { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
+  .cover-zoom:focus-visible { outline: 2px solid var(--red); outline-offset: -2px; }
   .ev-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .ev-cover :global(.media-drop) { position: absolute; top: 10px; right: 10px; }
   .ev-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 28px; align-items: start; }
@@ -197,7 +199,9 @@ const to = linker(lang);
     let event = null;
     let thread = null;
     let icsUrl = null;
-    let shots = []; // ფოტოების ბმულები დიდი ხედისთვის
+    let shots = []; // დიდ ხედში გახსნილი რიგი
+    let gallery = []; // ფოტოების ბმულები
+    let coverShot = ''; // ყდის ბმული: ყდიდან გახსნილ რიგში პირველია
     let shotAt = 0;
 
     // ── ფოტოს დიდი ხედი ──
@@ -210,6 +214,8 @@ const to = linker(lang);
       for (const sel of ['[data-box-prev]', '[data-box-next]']) $(sel).hidden = shots.length < 2;
       if (!box.open) box.showModal();
     }
+    const openShots = (list, i) => { shots = list; showShot(i); };
+    $('[data-cover-zoom]').addEventListener('click', () => { if (coverShot) openShots([coverShot, ...gallery], 0); });
     $('[data-box-prev]').addEventListener('click', () => showShot(shotAt - 1));
     $('[data-box-next]').addEventListener('click', () => showShot(shotAt + 1));
     $('[data-box-close]').addEventListener('click', () => box.close());
@@ -271,16 +277,17 @@ const to = linker(lang);
 
       // ყდა და ფოტოები: მხოლოდ ჩვენი ყუთიდან.
       const cover = mediaUrl(supabaseUrl, e.cover);
+      coverShot = cover || '';
       const coverEl = $('[data-cover]');
       coverEl.hidden = !cover;
       coverEl.querySelector('[data-media-remove]')?.remove();
       if (cover) { $('[data-cover-img]').src = cover; coverEl.append(mediaDrop(e.cover, t('evv.coverWhat')) || ''); }
       else $('[data-cover-img]').removeAttribute('src');
       const photos = (Array.isArray(e.photos) ? e.photos : []).filter((p) => isMediaPath(p?.path));
-      shots = photos.map((p) => mediaUrl(supabaseUrl, p.path));
+      gallery = photos.map((p) => mediaUrl(supabaseUrl, p.path));
       $('[data-photos-wrap]').hidden = !photos.length;
       $('[data-photos]').replaceChildren(...photos.map((p, i) => h('li', { 'data-photo': p.id || '' },
-        h('button', { class: 'photo', type: 'button', 'aria-label': t('evv.zoom', { i: i + 1, total: photos.length }), onclick: () => showShot(i) }, h('img', { src: shots[i], alt: '', loading: 'lazy', decoding: 'async' })),
+        h('button', { class: 'photo', type: 'button', 'aria-label': t('evv.zoom', { i: i + 1, total: photos.length }), onclick: () => openShots(gallery, i) }, h('img', { src: gallery[i], alt: '', loading: 'lazy', decoding: 'async' })),
         mediaDrop(p.path, t('evv.photoWhat')))));
 
       // ბილეთი: ფასი და ღილაკი გამყიდველის საიტზე. დასრულებულ ივენთზე ღილაკი აღარ ჩანს.
