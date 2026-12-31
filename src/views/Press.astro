@@ -4,6 +4,7 @@
 import '../styles/page-head.css';
 import Base from '../layouts/Base.astro';
 import { allGames, allStudios } from '../lib/content.js';
+import { listedStudios } from '../lib/studio-catalog.js';
 import { site, fmtDate } from '../config.js';
 import { formatDay, formatNumber } from '../i18n/format.js';
 import { linker } from '../i18n/link.js';
@@ -17,7 +18,7 @@ const MAIL = 'press@ggi.ge';
 const GROUP = { members: 5082, date: '2026-12-31' };
 const day = (d) => (en ? formatDay(d, lang) : fmtDate(d));
 const games = await allGames();
-const studios = await allStudios();
+const studios = listedStudios(await allStudios(), games);
 const today = day(new Date());
 const facts = [
   { key: 'games', n: games.length, label: pick('ქართული თამაში კატალოგში', 'Georgian games in the catalogue'), date: today },
