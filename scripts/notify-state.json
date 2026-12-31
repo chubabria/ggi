@@ -55,7 +55,9 @@
    "game:project-dark",
    "game:slapper-battle-cheek-slap"
   ],
-  "codemama": [],
+  "codemama": [
+   "game:survive-georgia"
+  ],
   "dasi-games": [
    "game:alien-invader-ufo-game",
    "game:attack-and-loot",
@@ -83,7 +85,10 @@
    "game:wild-west-adventure",
    "game:zombie-chopper-dead-harvest"
   ],
-  "f1zzi": [],
+  "f1zzi": [
+   "game:deliver-that-pizza",
+   "game:whistling-away"
+  ],
   "felid-entertainment": [
    "game:valiant-tactics"
   ],
@@ -115,10 +120,12 @@
   ],
   "guram-beritashvili": [],
   "happy-bat-games": [
+   "game:balliators",
    "game:draft",
    "game:eggcellent-vr",
    "game:mad-farm-vr",
-   "game:snakes-vs-bricks"
+   "game:snakes-vs-bricks",
+   "game:sudoku-styles"
   ],
   "human-qube": [],
   "irakli-kokrashvili": [
@@ -194,6 +201,9 @@
    "game:samotxis-mcveli"
   ],
   "shotx": [
+   "game:danger-gazers",
+   "game:dungeons-of-clay",
+   "game:kontrakt",
    "game:the-dead-await"
   ],
   "soapy": [],
@@ -212,7 +222,13 @@
    "game:mainframe-defenders-meltdown-prologue",
    "game:the-bunker-notes-horror-drama-visual-novel"
   ],
-  "tapclap": [],
+  "tapclap": [
+   "game:candy-valley-match-3-puzzle",
+   "game:designville-merge-design",
+   "game:mansion-tale-merge-secrets",
+   "game:pirate-treasures-jewel-gems",
+   "game:tropicville"
+  ],
   "tensu-forge": [
    "game:hole-ball-puzzle-game"
   ],
