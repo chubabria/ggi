@@ -894,6 +894,7 @@ export default {
   'evv.where': 'სად',
   'evv.who': 'ვინ ატარებს',
   'evv.by': 'დაამატა:',
+  'evv.coverZoom': 'მთავარი ფოტო: გადიდება',
   'evv.zoom': 'ფოტო {i} / {total}: გადიდება',
   'evv.ticket': 'ბილეთი',
   'evv.buy': 'ბილეთის ყიდვა ↗',

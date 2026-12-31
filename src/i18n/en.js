@@ -894,6 +894,7 @@ export default {
   'evv.where': 'Where',
   'evv.who': 'Organiser',
   'evv.by': 'Added by:',
+  'evv.coverZoom': 'Main photo: enlarge',
   'evv.zoom': 'Photo {i} of {total}: enlarge',
   'evv.ticket': 'Tickets',
   'evv.buy': 'Buy tickets ↗',
