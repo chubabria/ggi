@@ -1,0 +1,106 @@
+---
+// პრესის გვერდი: ვინ ვართ, რიცხვები თარიღით, ლოგო და კონტაქტი. ორივე ენისთვის ერთი ფაილი (src/pages/press.astro, src/pages/en/press.astro).
+// თამაშების და სტუდიების რიცხვი აწყობისას ითვლება კატალოგიდან; ჯგუფის რიცხვი და მისი თარიღი ხელით იწერება (GROUP).
+import '../styles/page-head.css';
+import Base from '../layouts/Base.astro';
+import { allGames, allStudios } from '../lib/content.js';
+import { site, fmtDate } from '../config.js';
+import { formatDay, formatNumber } from '../i18n/format.js';
+import { linker } from '../i18n/link.js';
+import { url } from '../lib/url.js';
+
+const { lang = 'ka' } = Astro.props;
+const en = lang === 'en';
+const to = linker(lang);
+const pick = (ka, english) => (en ? english : ka);
+const MAIL = 'press@ggi.ge';
+const GROUP = { members: 5082, date: '2026-12-31' };
+const day = (d) => (en ? formatDay(d, lang) : fmtDate(d));
+const games = await allGames();
+const studios = await allStudios();
+const today = day(new Date());
+const facts = [
+  { key: 'games', n: games.length, label: pick('ქართული თამაში კატალოგში', 'Georgian games in the catalogue'), date: today },
+  { key: 'released', n: games.filter((g) => g.data.status === 'released').length, label: pick('მათგან უკვე გამოსულია', 'of them already released'), date: today },
+  { key: 'studios', n: studios.length, label: pick('სტუდია და დამოუკიდებელი ავტორი', 'studios and solo developers'), date: today },
+  { key: 'group', n: formatNumber(GROUP.members, lang), label: pick('წევრი Facebook-ჯგუფში', 'members in the Facebook group'), date: day(GROUP.date) },
+];
+const files = [
+  { src: '/img/brand/ggi-logo.svg', name: pick('ლოგო მუქი ფონისთვის', 'Logo for dark backgrounds'), type: 'SVG' },
+  { src: '/img/brand/ggi-logo-dark.svg', name: pick('ლოგო ღია ფონისთვის', 'Logo for light backgrounds'), type: 'SVG', light: true },
+  { src: '/img/brand/ggi-mark.svg', name: pick('ნიშანი', 'Mark'), type: 'SVG' },
+  { src: '/img/brand/share.png', name: pick('სურათი სტატიისთვის', 'Picture for an article'), type: 'PNG' },
+];
+const title = pick('პრესისთვის', 'Press');
+const description = pick('GGI მოკლედ: ვინ ვართ, რიცხვები თარიღით, ლოგო და კონტაქტი ჟურნალისტებისთვის.', 'GGI in short: who we are, dated numbers, logo files and a contact for journalists.');
+---
+<Base lang={lang} title={title} description={description}>
+  <section class="ghead">
+    <div class="ghead-text">
+      <p class="gkicker">/// {pick('პრესა', 'Press')}</p>
+      <h1>{title}</h1>
+      <p class="gintro">{pick('წერ ქართულ თამაშებზე? აქ არის რიცხვები, ლოგო და კონტაქტი. მოგვწერე:', 'Writing about Georgian games? Here are the numbers, the logo and a contact. Write to us:')} <a href={`mailto:${MAIL}`}>{MAIL}</a></p>
+    </div>
+  </section>
+
+  <section aria-labelledby="p-who">
+    <div class="section-head"><h2 class="gh" id="p-who">{pick('ვინ ვართ', 'Who we are')}</h2></div>
+    {en ? (
+      <div class="who">
+        <p><strong>GGI (Georgian Game Industry)</strong> is an open catalogue of games made in Georgia. ggi.ge brings together the games, the studios behind them, jobs, events and news.</p>
+        <p>GGI has a <a href={site.fbGroupUrl} rel="noopener">Facebook group</a> where Georgian developers and players talk to each other. David Chubabria started the catalogue.</p>
+        <p>The site's income and spending are public: <a {...to('/finances/')}>finances</a>. Places in the catalogue and ratings are not for sale: <a {...to('/how-we-work/')}>how we work</a>.</p>
+      </div>
+    ) : (
+      <div class="who">
+        <p><strong>GGI (Georgian Game Industry)</strong> ქართული თამაშების ღია კატალოგია. ggi.ge-ზე ერთად არის ქართული თამაშები, მათი შემქმნელი სტუდიები, ვაკანსიები, ივენთები და სიახლეები ქართულად.</p>
+        <p>GGI-ს აქვს <a href={site.fbGroupUrl} rel="noopener">Facebook-ჯგუფი</a>, სადაც ქართველი დეველოპერები და მოთამაშეები ერთმანეთს ელაპარაკებიან. კატალოგი დავით ჭუბაბრიამ წამოიწყო.</p>
+        <p>საიტის შემოსავალი და ხარჯი საჯაროა: <a {...to('/finances/')}>ფინანსები</a>. კატალოგში ადგილი და შეფასება არ იყიდება: <a {...to('/how-we-work/')}>როგორ ვმუშაობთ</a>.</p>
+      </div>
+    )}
+  </section>
+
+  <section aria-labelledby="p-num">
+    <div class="section-head"><h2 class="gh" id="p-num">{pick('რიცხვები', 'Numbers')}</h2><span>{pick('შეგიძლია გამოიყენო, წყაროდ მიუთითე ggi.ge', 'Free to use; please credit ggi.ge')}</span></div>
+    <ul class="nums">
+      {facts.map((f) => <li class="panel gx" data-fact={f.key}><b>{f.n}</b><span>{f.label}</span><small class="muted">{f.date}</small></li>)}
+    </ul>
+    <p class="small muted">{pick('კატალოგში ის თამაშებია, რომლებიც ვიპოვეთ და გადავამოწმეთ. ეს საქართველოში შექმნილი ყველა თამაშის სია არ არის.', 'The catalogue holds the games we have found and checked. It is not a list of every game made in Georgia.')}</p>
+  </section>
+
+  <section aria-labelledby="p-files">
+    <div class="section-head"><h2 class="gh" id="p-files">{pick('ლოგო და სურათები', 'Logo and pictures')}</h2></div>
+    <ul class="files">
+      {files.map((f) => (
+        <li class="panel gx" data-file>
+          <span class:list={['shot', { light: f.light }]}><img src={url(f.src)} alt="" loading="lazy" /></span>
+          <span><b>{f.name}</b> <small class="muted">{f.type}</small></span>
+          <a class="btn ghost small gb" href={url(f.src)} download aria-label={`${pick('ჩამოტვირთე', 'Download')}: ${f.name}`}>{pick('ჩამოტვირთე', 'Download')}</a>
+        </li>
+      ))}
+    </ul>
+    <p class="small muted">{pick('ლოგოს ფერს და პროპორციას ნუ შეცვლი. ჩვენი ივენთების ფოტოები:', 'Please keep the logo colours and proportions. Photos from our events:')} <a {...to('/events/')}>{pick('ივენთები', 'events')}</a>.</p>
+  </section>
+
+  <section class="panel gx ask" aria-labelledby="p-ask">
+    <h2 class="gh" id="p-ask">{pick('კითხვა ან ინტერვიუ', 'A question or an interview')}</h2>
+    {en
+      ? <p>Tell us what you are working on and when you need an answer. If you want a particular studio, find its page in the <a {...to('/studios/')}>studio list</a>.</p>
+      : <p>მოგვწერე, რაზე მუშაობ და როდის გჭირდება პასუხი. თუ კონკრეტული სტუდია გაინტერესებს, მისი გვერდი <a {...to('/studios/')}>სტუდიების სიაშია</a>.</p>}
+    <p><a class="btn gb gbp" href={`mailto:${MAIL}`}>{MAIL}</a></p>
+  </section>
+</Base>
+
+<style>
+  .who { max-width: 720px; color: var(--soft); }
+  .nums, .files { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 14px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .nums li { display: grid; gap: 4px; align-content: start; }
+  .nums b { font: 700 2.2rem/1.1 var(--display); color: var(--white); }
+  .files li { display: grid; gap: 12px; align-content: space-between; }
+  .shot { display: grid; place-items: center; height: 110px; }
+  .shot.light { background: var(--white); border-radius: 8px; padding: 0 12px; }
+  .shot img { max-width: 100%; max-height: 110px; }
+  .ask { margin: 56px 0; }
+  .ask h2 { margin-top: 0; }
+  @media (max-width: 860px) { .nums, .files { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>

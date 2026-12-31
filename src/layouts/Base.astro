@@ -38,7 +38,7 @@ const menu = ((await allVideos()).length ? [...nav.slice(0, 1), { href: '/videos
 const here = routed.path;
 const footLinks = [
   ['/leaderboard/', 'foot.leaderboard'], ['/rewards/', 'foot.rewards'], ['/playtests/', 'foot.playtests'], ['/dev/', 'foot.dev'],
-  ['/events/', 'foot.events'], ['/how-we-work/', 'foot.howWeWork'], ['/finances/', 'foot.finances'], ['/support/', 'foot.support'], ['/privacy/', 'foot.privacy'],
+  ['/events/', 'foot.events'], ['/how-we-work/', 'foot.howWeWork'], ['/press/', 'foot.press'], ['/finances/', 'foot.finances'], ['/support/', 'foot.support'], ['/privacy/', 'foot.privacy'],
 ].map(([p, key]) => ({ label: tr(key), ...link(p) }));
 // ბრაუზერის სკრიპტების ტექსტი: ზედა ზოლი, მხარდაჭერის ზოლი და გვერდის საკუთარი ნაწილი.
 const clientDict = inlineJson(pick(lang, ['chrome.', 'don.', 'goal.', ...i18n]));

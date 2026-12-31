@@ -137,6 +137,7 @@ describe.each(enPages.map((p) => [p.rel, p]))('%s', (rel, p) => {
       const href = attr(a, 'href');
       if (!href || !href.startsWith('/') || href.startsWith('//')) continue;
       if (!resolves(href)) { bad.push(`არ არსებობს: ${href}`); continue; }
+      if (href.startsWith(`${BASE}img/`)) continue; // ჩამოსატვირთი ფაილი (პრესის გვერდი): ენა არ აქვს
       const isEn = href.startsWith(`${BASE}en/`);
       const lang = attr(a, 'hreflang');
       if (isEn && lang && lang !== 'en') bad.push(`hreflang ${lang}: ${href}`);
@@ -241,7 +242,7 @@ describe('hreflang და გადამრთველი', () => {
 // ეტაპი 2B: საჯარო გვერდები (კალენდარი, ივენთები, ლიდერბორდი, გამომცემლები, წესები, მხარდაჭერა, ფინანსები, კონფიდენციალურობა).
 describe('ეტაპი 2B: გვერდები', () => {
   const PAGES = ['calendar/', 'events/', 'events/view/', 'leaderboard/', 'publishers/', 'publishers/view/', 'publishers/join/', 'publishers/answer/',
-    'publishers/manage/', 'how-we-work/', 'support/', 'finances/', 'privacy/'];
+    'publishers/manage/', 'how-we-work/', 'press/', 'support/', 'finances/', 'privacy/'];
 
   it.each(PAGES)('%s: ინგლისური ვერსია არსებობს და routes.js-შია', (p) => {
     expect(TRANSLATED.en).toContain(`/${p}`);

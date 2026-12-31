@@ -24,6 +24,8 @@ fs.mkdirSync('public/img/brand', { recursive: true });
 fs.writeFileSync('public/img/brand/ggi-mark.svg', mark);
 fs.writeFileSync('public/img/brand/ggi-wordmark.svg', word);
 fs.writeFileSync('public/img/brand/ggi-logo.svg', lockup);
+// იგივე ლოგო ღია ფონისთვის (პრესის გვერდი): თეთრი ნაწილი მუქია.
+fs.writeFileSync('public/img/brand/ggi-logo-dark.svg', lockup.replaceAll(WHITE, '#101114'));
 fs.writeFileSync('public/favicon.svg', fav);
 // შედარება ორიგინალთან
 const src = process.argv[2], out = process.argv[3];
