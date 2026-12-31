@@ -47,6 +47,7 @@ export default {
   'foot.dev': 'დეველოპერებისთვის',
   'foot.events': 'ივენთები',
   'foot.howWeWork': 'როგორ ვმუშაობთ',
+  'foot.press': 'პრესისთვის',
   'foot.finances': 'საჯარო ფინანსები',
   'foot.support': 'მხარდაჭერა და რეკლამა',
   'foot.privacy': 'კონფიდენციალურობა',

@@ -47,6 +47,7 @@ export default {
   'foot.dev': 'For developers',
   'foot.events': 'Events',
   'foot.howWeWork': 'How we work',
+  'foot.press': 'Press',
   'foot.finances': 'Public finances',
   'foot.support': 'Support and advertising',
   'foot.privacy': 'Privacy',

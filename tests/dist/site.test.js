@@ -41,7 +41,7 @@ const frontmatter = (dir) => fs.readdirSync(path.join(root, 'src/content', dir))
 
 describe('გვერდები', () => {
   it.each(['index.html', 'news/index.html', 'games/index.html', 'studios/index.html', 'jobs/index.html', 'finances/index.html',
-    'support/index.html', 'how-we-work/index.html', 'privacy/index.html', 'login/index.html', 'profile/index.html', 'unsubscribe/index.html', 'admin/index.html', 'admin/analytics/index.html', 'admin/games/index.html', 'studio-answer/index.html', 'videos/index.html', 'leaderboard/index.html', 'rewards/index.html', 'playtests/index.html', 'dev/index.html', '404.html'])('არსებობს %s', (rel) => {
+    'support/index.html', 'how-we-work/index.html', 'press/index.html', 'privacy/index.html', 'login/index.html', 'profile/index.html', 'unsubscribe/index.html', 'admin/index.html', 'admin/analytics/index.html', 'admin/games/index.html', 'studio-answer/index.html', 'videos/index.html', 'leaderboard/index.html', 'rewards/index.html', 'playtests/index.html', 'dev/index.html', '404.html'])('არსებობს %s', (rel) => {
     expect(pages.some((p) => p.rel === rel)).toBe(true);
   });
 
@@ -1429,5 +1429,24 @@ describe('სტუდიის გვერდი: სოლო დეველ
       expect(page, s.slug).toContain(solo ? 'მხოლოდ ამ დეველოპერის სიახლეები' : 'მხოლოდ ამ სტუდიის სიახლეები');
       if (solo) expect(page, s.slug).not.toMatch(/ამ სტუდიის (თამაში|ღია ვაკანსია)/);
     }
+  });
+});
+
+describe('პრესის გვერდი', () => {
+  const html = pages.find((p) => p.rel === 'press/index.html')?.html ?? '';
+  it('რიცხვები კატალოგს ემთხვევა და თარიღი აწერია', () => {
+    const fact = (key) => html.match(new RegExp(`data-fact="${key}"[^>]*><b[^>]*>([^<]+)</b>`))?.[1];
+    const games = frontmatter('games');
+    expect(fact('games')).toBe(String(games.length));
+    expect(fact('released')).toBe(String(games.filter((g) => g.data.status === 'released').length));
+    expect(fact('studios')).toBe(String(frontmatter('studios').length));
+    expect([...html.matchAll(/data-fact="\w+"[\s\S]*?<small[^>]*>[^<]*\d{4}<\/small>/g)]).toHaveLength(4);
+  });
+  it('ლოგოს ფაილები არსებობს, კონტაქტი და ჯგუფის ბმული ჩანს', () => {
+    const files = attrs(html, /<a[^>]*href="([^"]+)"[^>]* download/g);
+    expect(files).toHaveLength(4);
+    for (const f of files) expect(resolves(f), f).toBe(true);
+    expect(html).toContain('href="mailto:press@ggi.ge"');
+    expect(html).toContain('href="https://www.facebook.com/groups/GeorgianGameIndustry"');
   });
 });

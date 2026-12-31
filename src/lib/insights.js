@@ -12,7 +12,7 @@ export const periodOf = (v) => (PERIODS.includes(Number(v)) ? Number(v) : 30);
 export const SECTIONS = {
   '': 'მთავარი', games: 'თამაშები', studios: 'სტუდიები', news: 'სიახლეები', videos: 'ვიდეოები', posts: 'პოსტები', events: 'ივენთები',
   jobs: 'ვაკანსიები', publishers: 'გამომცემლები', notifications: 'შეტყობინებები', calendar: 'კალენდარი', playtests: 'გატესტე თამაში', rewards: 'ჯილდოები', leaderboard: 'ლიდერბორდი', finances: 'ფინანსები', support: 'მხარდაჭერა',
-  'how-we-work': 'როგორ ვმუშაობთ', privacy: 'კონფიდენციალურობა', login: 'შესვლა', profile: 'პროფილი', dev: 'დეველოპერის კაბინეტი',
+  'how-we-work': 'როგორ ვმუშაობთ', press: 'პრესისთვის', privacy: 'კონფიდენციალურობა', login: 'შესვლა', profile: 'პროფილი', dev: 'დეველოპერის კაბინეტი',
   // ინგლისური ვერსიის ყველა გვერდი (/en/…) ანალიტიკაში ერთ განყოფილებად ითვლება.
   en: 'ინგლისური ვერსია',
 };
