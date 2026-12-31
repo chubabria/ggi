@@ -371,7 +371,7 @@
   ],
   "developer": "Cygnus Cross",
   "price": null,
-  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2295170/99852482000e8eb5b7b75c52bf5f70406c6f6e5f/header.jpg?t=1795649607",
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2295170/99852482000e8eb5b7b75c52bf5f70406c6f6e5f/header.jpg?t=1798657778",
   "url": "https://store.steampowered.com/app/2295170/"
  },
  {
@@ -501,28 +501,8 @@
   ],
   "developer": "NEARstudios",
   "price": null,
-  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3078150/cd84f5c1706e73bdd1bcb0a77f43dfdf18434b0a/header.jpg?t=1796744942",
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3078150/cd84f5c1706e73bdd1bcb0a77f43dfdf18434b0a/header.jpg?t=1798651456",
   "url": "https://store.steampowered.com/app/3078150/"
- },
- {
-  "id": "3710600",
-  "name": "Warhammer 40,000: Dark Heresy",
-  "date": "2027-01-28",
-  "precision": "day",
-  "released": false,
-  "genres": [
-   "Adventure",
-   "Indie",
-   "RPG"
-  ],
-  "platforms": [
-   "Windows",
-   "macOS"
-  ],
-  "developer": "Owlcat Games",
-  "price": null,
-  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3710600/c9cff4a2e091c0590909762a6d4296eeee5859a1/header.jpg?t=1797430511",
-  "url": "https://store.steampowered.com/app/3710600/"
  },
  {
   "id": "1846700",
@@ -632,7 +612,7 @@
   ],
   "developer": "Quantum Quirks",
   "price": null,
-  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3371050/7ffaeb76a70a95024d9fd1172c878b49cde712fd/header.jpg?t=1798455186",
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3371050/7ffaeb76a70a95024d9fd1172c878b49cde712fd/header.jpg?t=1798698539",
   "url": "https://store.steampowered.com/app/3371050/"
  },
  {
@@ -653,6 +633,26 @@
   "price": "$69.99",
   "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2769570/d2ffd7e15a91f3e5485601d3d876988ba3a859d7/header.jpg?t=1796847027",
   "url": "https://store.steampowered.com/app/2769570/"
+ },
+ {
+  "id": "3710600",
+  "name": "Warhammer 40,000: Dark Heresy",
+  "date": "2027-02-25",
+  "precision": "day",
+  "released": false,
+  "genres": [
+   "Adventure",
+   "Indie",
+   "RPG"
+  ],
+  "platforms": [
+   "Windows",
+   "macOS"
+  ],
+  "developer": "Owlcat Games",
+  "price": null,
+  "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3710600/c9cff4a2e091c0590909762a6d4296eeee5859a1/header.jpg?t=1798556536",
+  "url": "https://store.steampowered.com/app/3710600/"
  },
  {
   "id": "3073940",
