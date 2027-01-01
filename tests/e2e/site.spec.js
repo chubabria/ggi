@@ -1,5 +1,12 @@
+import fs from 'node:fs';
 import { test, expect } from '@playwright/test';
 import { mockSupabase, openMenu } from './mock.js';
+
+// სტუდიის თამაშები კატალოგის ფაილებიდან, დაბლოკილების გარეშე (იგივე სია, რომლითაც სატესტო საიტი იწყობა, playwright.config.js):
+// კატალოგს აგენტი ყოველ კვირას ავსებს, ამიტომ რიცხვი ტესტში ხელით არ იწერება.
+const BLOCKED = JSON.parse(fs.readFileSync('tests/e2e/fixtures/blocked-games.json', 'utf8'));
+const gamesOf = (studio) => fs.readdirSync('src/content/games').filter((f) => f.endsWith('.md')).map((f) => f.slice(0, -3))
+  .filter((slug) => !BLOCKED.includes(slug) && new RegExp(`^studio: "?${studio}"?\\s*$`, 'm').test(fs.readFileSync(`src/content/games/${slug}.md`, 'utf8')));
 
 const PAGES = ['/', '/news/', '/games/', '/games/hellven/', '/studios/', '/studios/anti-gaming-studio/', '/jobs/', '/finances/', '/support/', '/how-we-work/', '/privacy/', '/login/', '/leaderboard/', '/rewards/', '/playtests/', '/posts/', '/posts/new/', '/events/', '/events/new/', '/events/manage/'];
 const menu = (page) => page.getByRole('navigation', { name: 'მთავარი მენიუ' });
@@ -72,7 +79,11 @@ test('თამაშის გვერდიდან სტუდიაზე
   await page.goto('/games/hellven/');
   await page.getByRole('main').getByRole('link', { name: 'Anti-Gaming Studio' }).first().click();
   await expect(page).toHaveURL(/\/studios\/anti-gaming-studio\/$/);
-  await expect(page.locator('a.game')).toHaveCount(6);
+  const games = gamesOf('anti-gaming-studio');
+  expect(games).toContain('hellven');
+  await expect(page.locator('a.game')).toHaveCount(games.length);
+  const shown = await page.locator('a.game').evaluateAll((links) => links.map((a) => a.pathname.split('/').filter(Boolean).pop()));
+  expect(shown.sort()).toEqual([...games].sort());
 });
 
 test('Steam-ის ფასიან თამაშზე ჩანს გაყიდვების შეფასება და მეთოდის ახსნაზე გადადის', async ({ page }) => {
