@@ -14,7 +14,18 @@ const US_STATE = /\b(Atlanta|Savannah|Alpharetta|Georgia Tech|State of Georgia|G
 
 // გვერდები, რომლებიც მაღაზიის აღწერას იმეორებენ: დამოუკიდებელ მეორე წყაროდ არ ითვლება.
 const MIRRORS = new Set(['rawg.io', 'vgdb.co', 'steampeaks.com', 'gamepressure.com', 'steamdb.info', 'steambase.io', 'igdb.com', 'mobygames.com', 'gg.deals', 'isthereanydeal.com', 'steamcharts.com']);
-const CITY = { 'თბილისი': /tbilisi|თბილის/i, 'ბათუმი': /batumi|ბათუმ/i, 'ქუთაისი': /kutaisi|ქუთაის/i, 'რუსთავი': /rustavi|რუსთავ/i };
+const CITY = { 'თბილისი': /tbilisi|თბილის/i, 'ბათუმი': /batumi|ბათუმ/i, 'ქუთაისი': /kutaisi|ქუთაის/i, 'რუსთავი': /rustavi|რუსთავ/i,
+  'ზუგდიდი': /zugdidi|ზუგდიდ/i, 'გორი': /\bgori\b|(?<![ა-ჰ])გორ(ი|ში|ის|ელ)/i, 'ფოთი': /\bpoti\b|(?<![ა-ჰ])ფოთ(ი|ში|ის|ელ)/i, 'თელავი': /telavi|თელავ/i,
+  'ქობულეთი': /kobuleti|ქობულეთ/i, 'ახალციხე': /akhaltsikhe|ახალციხ/i, 'ოზურგეთი': /ozurgeti|ოზურგეთ/i, 'ზესტაფონი': /zesta(f|ph|p)oni|ზესტაფონ/i, 'მარნეული': /marneuli|მარნეულ/i };
+
+// საიტის ლექსიკონი (src/lib/studio-terms.js): თემა, ქალაქი და ქვეყანა კატალოგში მხოლოდ აქედანაა, თორემ ინგლისურ გვერდზე ქართული სიტყვა
+// ჩანს და ტესტი მთელ PR-ს აჩერებს. აქ მოწმდება, რომ უცნობი სიტყვა მხოლოდ თავის სტუდიას აჩერებდეს. სია აგენტს `known`-ში მისდის.
+const TERM_KIND = { focus: 'focus', city: 'city', hqCountry: 'country' };
+export const siteTerms = () => Object.fromEntries(Object.entries(TERM_KIND).map(([field, kind]) => [field, Object.keys(STUDIO_TERMS[kind])]));
+export function unknownTerms(fields) {
+  return Object.entries(TERM_KIND).flatMap(([field, kind]) => [fields?.[field] ?? []].flat()
+    .filter((v) => typeof v === 'string' && v.trim() && !hasTerm(kind, v)).map((value) => ({ field, value })));
+}
 
 export const isUrl = (u) => { try { return /^https?:$/.test(new URL(u).protocol); } catch { return false; } };
 
@@ -91,6 +102,7 @@ export function notOwnSite(url) {
 export const hasShowcase = (f) => (isUrl(f?.website) && !notOwnSite(f.website)) || Object.values(f?.links ?? {}).some((u) => STORE_PAGE.test(String(u)));
 
 import { STORE_PAGE } from '../../src/lib/studio-catalog.js';
+import { STUDIO_TERMS, hasTerm } from '../../src/lib/studio-terms.js';
 export const candidateUrls = (c) => [c.fields?.website, ...Object.values(c.fields?.links ?? {})].filter(isUrl);
 
 // 1) ფორმის შემოწმება, ქსელის გარეშე. existing: [{ slug, name, urls: [] }], rejected: [{ name }].
@@ -119,6 +131,7 @@ export function checkShape(slug, c, { existing = [], rejected = [], include = {}
   if (f.founded !== undefined && !(Number.isInteger(f.founded) && f.founded >= 1980 && f.founded <= new Date().getFullYear())) p.push('fields.founded: წელი');
   for (const k of ['focus', 'platforms']) if (f[k] !== undefined && !(Array.isArray(f[k]) && f[k].every((x) => typeof x === 'string' && x.trim()))) p.push(`fields.${k}: სტრიქონების სია`);
   for (const k of ['city', 'hqCountry']) if (f[k] !== undefined && (typeof f[k] !== 'string' || !f[k].trim())) p.push(`fields.${k}: ტექსტი`);
+  for (const { field, value } of unknownTerms(f)) p.push(`fields.${field}: „${value}“ საიტის სიაში არ არის (known → terms.${field})`);
   if (!hasShowcase(f)) p.push('სტუდიას არც საკუთარი საიტი აქვს და არც მაღაზიის გვერდი (Steam, Google Play, App Store, itch.io): კატალოგში ცარიელი ბარათი გამოვა. გუნდი, რომელსაც ჯერ არაფერი აქვს გამოქვეყნებული, კატალოგში არ ემატება.');
   if (f.website !== undefined && !isUrl(f.website)) p.push('fields.website: ბმული არ არის');
   else if (f.website !== undefined && notOwnSite(f.website)) p.push('fields.website: ეს სტუდიის საკუთარი საიტი არ არის (მაღაზია, სოციალური ქსელი ან ბმულების გვერდი): გადაიტანე fields.links-ში');

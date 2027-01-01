@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { pageText, hasQuote, hasName, sameText, site, urlKey, checkShape, checkEvidence, toStudioFile, isNameForm, nameCore } from '../../scripts/lib/candidates.mjs';
+import { pageText, hasQuote, hasName, sameText, site, urlKey, checkShape, checkEvidence, toStudioFile, isNameForm, nameCore, siteTerms } from '../../scripts/lib/candidates.mjs';
+import { STUDIO_TERMS, studioTerm } from '../../src/lib/studio-terms.js';
+import { locale } from '../../src/i18n/index.js';
 
 const STEAM = 'https://store.steampowered.com/developer/kolkhi';
 const SITE = 'https://kolkhi.example/';
@@ -202,6 +204,34 @@ describe('სახელის სხვა ფორმა (aliases)', () => {
     c.evidence[0].quote = 'Kolkhi is an indie game studio founded in 2021 in Tbilisi, Georgia.';
     c.evidence[1].quote = 'ქართული სტუდია Kolkhi ახალ თამაშს აანონსებს';
     expect(checkEvidence(c, p).join()).toMatch(/არცერთ გვერდზე არ წერია ზუსტად/);
+  });
+});
+
+describe('თემა, ქალაქი და ქვეყანა საიტის სიიდან', () => {
+  const foreign = (hqCountry, quote) => {
+    const c = good(); Object.assign(c.fields, { origin: 'foreign', hqCountry });
+    c.evidence.push({ supports: ['hqCountry'], url: NEWS, quote }); return c;
+  };
+  it('სიაში არსებული სიტყვები გადის', () => {
+    const c = good(); c.fields.focus = ['დეველოპმენტი', 'PC თამაშები']; c.evidence[0].supports.push('focus');
+    expect(checkShape('kolkhi-games', c)).toEqual([]);
+    expect(checkShape('kolkhi-games', foreign('პოლონეთი', 'The head office of Kolkhi Games is in Warsaw, Poland'))).toEqual([]);
+  });
+  it('უცნობი სიტყვა სახელდება და მხოლოდ თავის სტუდიას აჩერებს', () => {
+    const c = foreign('ატლანტიდა', 'The head office of Kolkhi Games is in Atlantis'); c.fields.focus = ['დეველოპმენტი', 'რობოტები']; c.evidence[0].supports.push('focus');
+    expect(checkShape('kolkhi-games', c)).toEqual(['fields.focus: „რობოტები“ საიტის სიაში არ არის (known → terms.focus)', 'fields.hqCountry: „ატლანტიდა“ საიტის სიაში არ არის (known → terms.hqCountry)']);
+    const city = good(); city.fields.city = 'მთვარე';
+    expect(checkShape('kolkhi-games', city).join()).toMatch(/fields\.city: „მთვარე“ საიტის სიაში არ არის/);
+    expect(checkShape('kolkhi-games', good())).toEqual([]);
+  });
+  it('აგენტის სია იგივეა, რაც საიტის; ყოველ ქართულ ქალაქს ციტატაში ლათინურადაც ვცნობთ', () => {
+    expect(siteTerms()).toEqual({ focus: Object.keys(STUDIO_TERMS.focus), city: Object.keys(STUDIO_TERMS.city), hqCountry: Object.keys(STUDIO_TERMS.country) });
+    for (const city of siteTerms().city.filter((x) => x !== 'საზღვარგარეთ')) {
+      const c = good(); c.fields.city = city; c.evidence[0].quote = `Kolkhi Games is an indie game studio founded in 2021 in ${studioTerm('city', city, locale('en'))}, Georgia.`;
+      expect(checkShape('kolkhi-games', c), city).toEqual([]);
+      c.evidence[0].quote = 'Kolkhi Games is an indie game studio founded in 2021 in Georgia, a category of its own.';
+      expect(checkShape('kolkhi-games', c).join(), city).toMatch(/არცერთ city-ციტატაში არ წერია/);
+    }
   });
 });
 

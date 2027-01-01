@@ -2,7 +2,8 @@
 // სუფთა ფუნქციები: ქსელს და დისკს არ ეხება. ყველა ფაქტი (სახელი, ჟანრი, პლატფორმა, სტატუსი, თარიღი, ბმული)
 // მაღაზიის პასუხიდან კოდს გადმოაქვს. AI წერს მხოლოდ ქართულ ტექსტს, და ისიც აქ მოწმდება.
 import { slugify, draftFileName, draftMarkdown, englishBody } from './feed.mjs';
-import { editionOf } from './stores.mjs';
+import { editionOf, siteGenre } from './stores.mjs';
+import { LIMITS } from '../../src/lib/cards.js';
 import { MIN_REASONS, RULE_NUMBERS } from '../../src/lib/game-rules.js';
 
 // Steam-ის ძებნის პასუხიდან (json=1) აპების ნომრები: ნომერი სურათის მისამართშია.
@@ -27,7 +28,7 @@ export function steamGame(json, appId) {
     appId: String(appId),
     name: clean(d.name, 120),
     developers: (d.developers ?? []).map((x) => clean(x, 80)),
-    genre: clean(d.genres?.[0]?.description, 40) || 'Indie',
+    ...siteGenre((d.genres ?? []).map((g) => g?.description)),
     platforms: [p.windows && 'Windows', p.mac && 'macOS', p.linux && 'Linux'].filter(Boolean),
     status: d.release_date?.coming_soon ? 'in-development' : 'released',
     released: d.release_date?.coming_soon ? null : clean(d.release_date?.date, 40) || null,
@@ -113,22 +114,28 @@ const hype = /!|საუკეთესო|უნიკალურ|გას�
 
 // AI-ის დაწერილი ტექსტის შემოწმება. finding: { kind: 'game' | 'news', ... }; text: { summary } | { title, summary, body, tags, titleEn, summaryEn, bodyEn } | { skip, reason }.
 // სიახლეს ქართულთან ერთად ინგლისური ვერსიაც სჭირდება (checkEnglish), თამაშის აღწერას არა (summaryEn მაღაზიიდან მოდის).
+// თამაშის ზღვრები საიტისაა (src/lib/cards.js, LIMITS); აღწერაზე აგენტს თავისი, უფრო მოკლე ზედა ზღვარი აქვს.
+const GAME_SUMMARY_MAX = Math.min(260, LIMITS.summary[1]);
+const size = (s) => [...String(s ?? '').trim()].length; // ისე, როგორც საიტი და ბაზა ითვლის: ემოჯი ერთი სიმბოლოა
 export function checkText(finding, text, { bodyMax = 700 } = {}) {
   if (!text || typeof text !== 'object') return ['ტექსტი ჯერ არ არის'];
   if (text.skip === true && finding.kind === 'game') return ['თამაშს ვერ გამოტოვებ: skip მხოლოდ სიახლეზეა'];
   if (text.skip === true) return typeof text.reason === 'string' && text.reason.trim() ? [] : ['skip-ს მიზეზი (reason) სჭირდება'];
   const p = [];
-  const ka = (k, max) => {
+  const ka = (k, max, min = 0) => {
     const v = text[k];
     if (typeof v !== 'string' || !v.trim()) return p.push(`${k} აკლია`);
     if (v.length > max) p.push(`${k}: ${max} სიმბოლოზე მეტია`);
+    if (size(v) < min) p.push(`${k}: მოკლეა, მინიმუმ ${min} სიმბოლო`);
     if (!/[ა-ჰ]/.test(v)) p.push(`${k}: ქართულად`);
     if (hype.test(v)) p.push(`${k}: შეფასება ან ძახილის ნიშანი`);
     if (/\p{Extended_Pictographic}/u.test(v)) p.push(`${k}: სმაილი`);
   };
   const source = finding.kind === 'game' ? `${finding.facts.name} ${finding.facts.summaryEn}` : `${finding.game} ${finding.title} ${finding.text}`;
   if (finding.kind === 'game') {
-    ka('summary', 260);
+    const [min, max] = LIMITS.name;
+    if (size(finding.facts.name) < min || size(finding.facts.name) > max) p.push(`თამაშის სახელი მაღაზიაში ${size(finding.facts.name)} სიმბოლოა, საიტზე კი ${min}-${max}: ტექსტით ვერ გასწორდება, თამაში არ ემატება, ანგარიშში დაწერე`);
+    ka('summary', GAME_SUMMARY_MAX, LIMITS.summary[0]);
     for (const k of Object.keys(text)) if (k !== 'summary') p.push(`${k}: თამაშზე მხოლოდ summary იწერება, დანარჩენი მაღაზიიდან მოდის`);
   } else {
     ka('title', 90); ka('summary', 200); ka('body', bodyMax);
@@ -159,10 +166,10 @@ export function checkEnglish(text, source, { bodyMax = 700 } = {}) {
 }
 
 const y = (v) => JSON.stringify(v);
-// მაღაზიის ინგლისური აღწერა ფაილში: საიტის ზღვარი 300 სიმბოლოა (src/lib/cards.js, LIMITS.summaryEn), მაღაზიები კი უფრო გრძელს იძლევა.
+// მაღაზიის ინგლისური აღწერა ფაილში: ზღვარი საიტისაა (src/lib/cards.js, LIMITS.summaryEn), მაღაზიები კი უფრო გრძელს იძლევა.
 // გრძელი ტექსტი ბოლო სრულ წინადადებაზე წყდება, თუ ასე ზღვრის ნახევარზე მეტი რჩება; სხვა შემთხვევაში ბოლო სრულ სიტყვაზე, სამი წერტილით
 // (ერთი მოკლე წინადადების დატოვება თამაშის ჟანრს და არსს კარგავს).
-export const SUMMARY_EN_MAX = 300;
+export const SUMMARY_EN_MAX = LIMITS.summaryEn[1];
 export function fitSummaryEn(text, max = SUMMARY_EN_MAX) {
   const s = String(text ?? '').trim();
   if (s.length <= max) return s;
@@ -172,12 +179,13 @@ export function fitSummaryEn(text, max = SUMMARY_EN_MAX) {
   const cut = head.slice(0, max - 1);
   return `${cut.slice(0, Math.max(cut.lastIndexOf(' '), 1)).replace(/[\s,;:–-]+$/, '')}…`;
 }
-// ახალი თამაშის ფაილი. studio: { slug, name }.
+// ახალი თამაშის ფაილი. studio: { slug, name }. ინგლისური აღწერა, რომელიც საიტის მინიმუმზე მოკლეა, საერთოდ არ იწერება: ველი არასავალდებულოა.
 export function gameFile(facts, studio, summary, today) {
+  const en = fitSummaryEn(facts.summaryEn);
   return ['---',
     `name: ${y(facts.name)}`, `developer: ${y(studio.name)}`, `genre: ${y(facts.genre)}`, `platforms: ${y(facts.platforms)}`,
     `status: ${y(facts.status)}`, `storeName: ${y(facts.store ?? 'Steam')}`, `storeUrl: ${y(facts.storeUrl)}`, `image: ${y(facts.image)}`,
-    `summary: ${y(summary.trim())}`, ...(facts.summaryEn ? [`summaryEn: ${y(fitSummaryEn(facts.summaryEn))}`] : []),
+    `summary: ${y(summary.trim())}`, ...(size(en) >= LIMITS.summaryEn[0] ? [`summaryEn: ${y(en)}`] : []),
     `free: ${facts.free}`, ...(facts.priceUnknown ? ['priceUnknown: true'] : []), ...(facts.edition ? [`edition: ${y(facts.edition)}`] : []),
     `studio: ${y(studio.slug)}`, `source: ${y(`${facts.store ?? 'Steam'}, ავტომატური შემოწმება`)}`, `added: ${today}`, '---', ''].join('\n');
 }

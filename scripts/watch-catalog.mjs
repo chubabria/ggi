@@ -56,6 +56,8 @@ const MAX_NEW_PER_STUDIO = 5; // ერთ გაშვებაზე ერთ
 const aliasLine = (a) => `${a.studioName} ← „${a.developer}“: წერია თამაშზე ${(a.games ?? []).join(', ')}; ამ სახელით Steam-ზე სულ ${a.total ?? '?'}; საკონტაქტო: ${a.contacts?.map((c) => c.replace(/^.*@/, '@')).join(', ') || 'არ წერია'}`;
 const list = (p) => p.map((x) => `    - ${x}`).join('\n');
 const items = (f) => [...f.newGames, ...f.news];
+// მაღაზიის ჟანრი საიტის სიაში არ იყო (siteGenre, scripts/lib/stores.mjs): ბარათზე Indie წერია და ადამიანმა უნდა ნახოს.
+const indieLine = (n) => `${n.facts.name}: მაღაზიაში ჟანრი „${n.facts.shopGenre}“, საიტზე Indie (${n.facts.storeUrl})`;
 
 if (cmd === 'scan') {
   if (!config.enabled) { console.log('მეთვალყურე პარამეტრებში გამორთულია (watch.enabled).'); process.exit(0); }
@@ -255,6 +257,7 @@ if (cmd === 'scan') {
   for (const s of out.statusChanges) console.log(`  გამოვიდა: ${s.name} (${s.released})`);
   for (const d of out.deadPages) console.log(`  გვერდი გაქრა: ${d.name} ${d.url}`);
   for (const n of out.newGames) console.log(`  ახალი თამაში (${n.facts.store ?? 'Steam'}): ${n.facts.name} — ${n.studioName} [${n.id}]${n.retry ? `\n    მეორე ცდა, უარის მიზეზი: ${n.retry.reason}` : ''}`);
+  for (const n of out.newGames.filter((x) => x.facts.shopGenre)) console.log(`  ჟანრი საიტის სიაში არ არის: ${indieLine(n)}`);
   for (const n of out.noText) console.log(`  აღწერის გარეშე, გამოტოვებულია: ${n.name} — ${n.studio} ${n.url}`);
   for (const n of out.sameGame) console.log(`  მეორე ბარათი არ იქმნება: ${n.name} — ${n.studio} (${n.why})`);
   for (const a of out.aliasesToConfirm) console.log(`  დასადასტურებელი სახელი: ${aliasLine(a)}`);
@@ -267,6 +270,7 @@ if (cmd === 'scan') {
   const taken = new Set(fs.readdirSync(GAMES).map((x) => x.replace(/\.md$/, '')));
   let bad = 0, waiting = 0, done = 0, refused = 0;
   let rejected = readJson(REJECTED, []);
+  const indie = []; // ჩაწერილი თამაშები, რომელთა ჟანრიც საიტის სიაში არ იყო
   if (cmd === 'apply') {
     for (const s of f.statusChanges) {
       const file = path.join(GAMES, `${s.game}.md`);
@@ -312,6 +316,7 @@ if (cmd === 'scan') {
       fs.writeFileSync(path.join(NEWS, '..', 'en', 'news', d.file), d.en); // ინგლისური ტექსტი (checkText ამოწმებს, რომ არის)
       console.log(`✓ ${it.id} → src/content/news/${d.file} (დრაფტი)`);
     }
+    if (it.kind === 'game' && it.facts.shopGenre) indie.push(it);
     mark(); done++;
   }
   if (cmd === 'apply') {
@@ -324,6 +329,7 @@ if (cmd === 'scan') {
 თუ სხვაა, ჩაწერე agents/watch/other-names.json-ში და აღარ იკითხავს.
 ${list(f.aliasesToConfirm.map(aliasLine))}`);
     if (f.wrongDeveloper?.length) console.log(`ბარათზე დეველოპერი გასასწორებელია (სტუდია მხოლოდ გამომცემელია):\n${list(f.wrongDeveloper.map((w) => `${w.name}: Steam-ზე ${w.developer}`))}`);
+    if (indie.length) console.log(`ჟანრი საიტის სიაში არ იყო, ბარათზე Indie წერია (ხელით სანახავია):\n${list(indie.map(indieLine))}`);
     if (f.deadPages.length) console.log(`ყურადღება, მაღაზიის გვერდი გაქრა (ხელით სანახავია):\n${list(f.deadPages.map((d) => `${d.name}: ${d.url}`))}`);
   } else if (cmd === 'check') process.exitCode = bad ? 1 : 0;
 } else {

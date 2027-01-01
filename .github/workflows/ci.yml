@@ -1,11 +1,11 @@
 name: Tests
 
-# ეშვება ყოველ ცვლილებაზე (push ნებისმიერ ტოტზე main-ის გარდა, pull request) და გამოქვეყნებამდე (deploy.yml იძახებს).
+# ეშვება pull request-ზე (გახსნისას და ყოველ ახალ push-ზე) და გამოქვეყნებამდე (deploy.yml იძახებს).
+# push-ზე ცალკე არ ეშვება: PR-იან ტოტზე იგივე კომიტი ორჯერ მოწმდებოდა და ჩავარდნაზე ორი ერთნაირი მეილი მოდიოდა.
+# ტოტი PR-ის გარეშე: Actions → Tests → Run workflow, ან `gh workflow run ci.yml --ref <ტოტი>`.
 # main-ზე ტესტებს deploy.yml უშვებს: თუ რომელიმე ჩავარდა, საიტი არ ქვეყნდება.
 on:
   pull_request:
-  push:
-    branches-ignore: [main]
   workflow_call:
   workflow_dispatch:
 

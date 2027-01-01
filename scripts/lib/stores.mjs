@@ -1,5 +1,6 @@
 // მეთვალყურე Steam-ის გარეთ: Google Play და itch.io.
 // სუფთა ფუნქციები: გვერდის HTML → ფაქტები. ქსელს და დისკს არ ეხება. ყველა ფაქტი მაღაზიის გვერდიდან მოდის.
+import { GENRES } from '../../src/lib/cards.js';
 
 const NAMED = { nbsp: ' ', mdash: '—', ndash: '–', hellip: '…', rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“', bull: '•', trade: '™', copy: '©', reg: '®' };
 const decode = (s) => String(s ?? '').replace(/&amp;/g, '&').replace(/&([a-z]+);/g, (m, k) => NAMED[k] ?? m).replace(/&#(\d{2,5});/g, (m, n) => String.fromCodePoint(Number(n))).replace(/&quot;/g, '"').replace(/&#0?39;|&#x27;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
@@ -8,6 +9,18 @@ const clean = (s, n) => decode(String(s ?? '').replace(/<[^>]*>/g, ' ')).replace
 export const editionOf = (name) => /(?:^|[^a-z])(prologue|demo|playtest)(?:[^a-z]|$)/i.exec(String(name ?? ''))?.[1].toLowerCase() ?? null;
 // itch.io-ზე ავტორები სატესტო ნამუშევრებსაც დებენ: ისინი კატალოგის თამაში არ არის.
 const ITCH_SCRAP = /(^|[^a-z])(test|prototype|template|tutorial|asset pack|assets)([^a-z]|$)/i;
+
+// მაღაზიის ჟანრი → საიტის ჟანრი (src/lib/cards.js, GENRES). მაღაზიას თავისი სიტყვები აქვს (Board, Card Game, Free To Play), საიტის ფილტრი,
+// თარგმანი და ბაზა კი მხოლოდ თავის სიას იცნობს. მაღაზიის სიიდან რჩება პირველი, რომელსაც საიტი იცნობს; თუ ვერცერთს, მაშინ Indie,
+// და shopGenre ინახავს, რა ეწერა მაღაზიაში: scan და apply ამას ბეჭდავს, რომ ანგარიშში მოხვდეს.
+const SHOP_GENRE = { 'role playing': 'RPG', 'card game': 'Card', board: 'Casual', family: 'Casual', music: 'Rhythm', education: 'Educational',
+  word: 'Puzzle', trivia: 'Puzzle', 'interactive fiction': 'Adventure' };
+const SITE_GENRE = new Map([...GENRES.map((g) => [g.toLowerCase(), g]), ...Object.entries(SHOP_GENRE)]);
+export function siteGenre(shop) {
+  const words = (Array.isArray(shop) ? shop : [shop]).map((x) => clean(x, 40)).filter(Boolean);
+  const hit = words.find((w) => SITE_GENRE.has(w.toLowerCase()));
+  return hit ? { genre: SITE_GENRE.get(hit.toLowerCase()) } : { genre: 'Indie', shopGenre: words.join(', ') || 'არ წერია' };
+}
 
 // იგივე თამაში სხვა მაღაზიაში: „Legends Forge PC“ ~ „Legends Forge“. სახელები ერთი სტუდიის ფარგლებში დარდება.
 const squash = (s) => String(s ?? '').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
@@ -67,7 +80,6 @@ export const playUrl = (pkg) => `https://play.google.com/store/apps/details?id=$
 export function playDeveloperApps(html) {
   return [...new Set([...String(html ?? '').matchAll(/\/store\/apps\/details\?id=([A-Za-z0-9_.]+)/g)].map((m) => m[1]))];
 }
-const PLAY_GENRE = { ROLE_PLAYING: 'RPG', EDUCATIONAL: 'Educational', WORD: 'Puzzle', TRIVIA: 'Puzzle', BOARD: 'Board', CARD: 'Card' };
 // აპის გვერდი → ფაქტები. null, თუ თამაში არ არის (კატეგორია GAME_ არ იწყება) ან აზარტულია.
 export function playGame(html, pkg) {
   const d = ldBlocks(html).find((x) => x?.['@type'] === 'SoftwareApplication');
@@ -80,7 +92,7 @@ export function playGame(html, pkg) {
     key: `gp:${pkg}`, store: 'Google Play',
     name: clean(d.name, 120),
     developers: [clean(d.author?.name, 80)].filter(Boolean),
-    genre: PLAY_GENRE[cat] ?? cat.split('_').map((w) => w[0] + w.slice(1).toLowerCase()).join(' '),
+    ...siteGenre(cat.replace(/_/g, ' ')),
     platforms: ['Android'],
     status: 'released', released: null,
     storeUrl: playUrl(pkg),
@@ -122,7 +134,7 @@ export function itchGame(html, url) {
     key, store: 'itch.io',
     name: clean(product.name, 120),
     developers: infoRow(html, 'Authors?'),
-    genre: (infoRow(html, 'Genre')[0] || 'Indie').replace(/^Role Playing$/i, 'RPG'),
+    ...siteGenre(infoRow(html, 'Genre')),
     platforms: [...new Set(infoRow(html, 'Platforms').map((p) => ITCH_PLATFORM[p.toLowerCase()]).filter(Boolean))],
     status, released: null,
     storeUrl: url.replace(/\/+$/, ''),

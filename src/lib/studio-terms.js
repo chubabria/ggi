@@ -2,6 +2,7 @@
 // (src/content/studios/*.md, ?focus=… მისამართი ქართულ გვერდზე); აქ მხოლოდ ის იცვლება, რასაც მკითხველი ხედავს.
 // თარგმანი ლექსიკონშია (studio.focus.*, studio.city.*, studio.country.*, studio.src.*); აქ მხოლოდ ქართული → გასაღები.
 // ახალი მნიშვნელობა = ერთი ხაზი აქ და ერთი ორივე ლექსიკონში. რაც აქ არ არის, ორიგინალად ჩანს (lang="ka").
+// კვირის აგენტიც ამ სიას კითხულობს (scripts/lib/candidates.mjs): სტუდია, რომლის ქვეყანა, ქალაქი ან თემა აქ არ არის, კატალოგში არ ემატება.
 import { KA } from '../i18n/ka-default.js';
 
 export const STUDIO_TERMS = {
@@ -21,12 +22,60 @@ export const STUDIO_TERMS = {
     'თბილისი': 'tbilisi',
     'ბათუმი': 'batumi',
     'ქუთაისი': 'kutaisi',
+    'რუსთავი': 'rustavi',
+    'ზუგდიდი': 'zugdidi',
+    'გორი': 'gori',
+    'ფოთი': 'poti',
+    'თელავი': 'telavi',
+    'ქობულეთი': 'kobuleti',
+    'ახალციხე': 'akhaltsikhe',
+    'ოზურგეთი': 'ozurgeti',
+    'ზესტაფონი': 'zestafoni',
+    'მარნეული': 'marneuli',
     'საზღვარგარეთ': 'abroad',
   },
   country: {
     'შვედეთი': 'sweden',
     'დიდი ბრიტანეთი': 'uk',
     'კვიპროსი': 'cyprus',
+    // დანარჩენი ქვეყნები იგივეა და ისევე იწერება, როგორც გამომცემლის ფორმაში (src/lib/publishers.js, COUNTRY_KA).
+    'თურქეთი': 'turkey',
+    'სომხეთი': 'armenia',
+    'აზერბაიჯანი': 'azerbaijan',
+    'უკრაინა': 'ukraine',
+    'პოლონეთი': 'poland',
+    'გერმანია': 'germany',
+    'ნიდერლანდები': 'netherlands',
+    'საფრანგეთი': 'france',
+    'ესპანეთი': 'spain',
+    'იტალია': 'italy',
+    'პორტუგალია': 'portugal',
+    'ირლანდია': 'ireland',
+    'ბელგია': 'belgium',
+    'ავსტრია': 'austria',
+    'შვეიცარია': 'switzerland',
+    'ჩეხეთი': 'czechia',
+    'უნგრეთი': 'hungary',
+    'რუმინეთი': 'romania',
+    'ბულგარეთი': 'bulgaria',
+    'საბერძნეთი': 'greece',
+    'ესტონეთი': 'estonia',
+    'ლატვია': 'latvia',
+    'ლიტვა': 'lithuania',
+    'ფინეთი': 'finland',
+    'დანია': 'denmark',
+    'ნორვეგია': 'norway',
+    'აშშ': 'usa',
+    'კანადა': 'canada',
+    'ბრაზილია': 'brazil',
+    'ისრაელი': 'israel',
+    'არაბთა გაერთიანებული საამიროები': 'uae',
+    'ყაზახეთი': 'kazakhstan',
+    'იაპონია': 'japan',
+    'სამხრეთ კორეა': 'southkorea',
+    'ჩინეთი': 'china',
+    'სინგაპური': 'singapore',
+    'ავსტრალია': 'australia',
   },
 };
 

@@ -54,7 +54,7 @@ tools: Read, Write, Glob, Grep, Bash
      თუ `for-review`-ში `reasonsNeeded: 2` წერია, უარს მინიმუმ ორი სხვადასხვა მიზეზი სჭირდება, თითო თავისი ფაქტით. ერთი და იგივე სხვა სიტყვებით ორი მიზეზი არ არის. თუ მხოლოდ ერთი ნამდვილი მიზეზი გაქვს, მეორეს არ იგონებ: დაწერე ერთი, კოდი რევიუს არ მიიღებს, თამაში არ დაიბლოკება და შენ ამას ანგარიშში წერ.
    - ვაკანსიების წყარო: წაშალე კანდიდატის და რევიუს ფაილი და ჩაწერე `agents/jobs/checked.json`-ში `{ "studio", "date", "result": "რევიუმ არ გაატარა: მიზეზი" }`.
 7. თუ `config.review.auditPublished` ჩართულია: `node scripts/studio-candidates.mjs audit`. ის თავიდან ხსნის უკვე გამოქვეყნებული სტუდიების წყაროებს. არაფერს შლი და არაფერს ასწორებ; შედეგს ანგარიშში წერ, გადაწყვეტილება ადამიანისაა.
-8. `npx vitest run tests/data tests/unit/candidates.test.js tests/unit/job-sources.test.js tests/unit/review.test.js tests/unit/watch.test.js tests/unit/news.test.js` და `node scripts/fetch-jobs.mjs --dry` (მხოლოდ `--dry`).
+8. `npx vitest run tests/data tests/unit` (ორივე საქაღალდე მთლიანად: საიტის სიებს, ჟანრს და ქვეყანას `tests/unit` ამოწმებს) და `node scripts/fetch-jobs.mjs --dry` (მხოლოდ `--dry`).
 9. ანგარიში გამშვებს, PR-ის აღწერისთვის გამოსადეგი:
    - რა გავიდა: თითო სტუდიაზე სახელი, ერთი წინადადება, წყაროების ბმულები; თითო ვაკანსიების წყაროზე გვერდი და წაკითხული ვაკანსიები.
    - რას უთხარი უარი და რატომ.
