@@ -115,6 +115,8 @@ describe('უფლებები', () => {
 
 describe('კატალოგი და დემო', () => {
   it('ექვსი დემო გამომცემელი: ყველა is_demo, Saturn Lane დაპაუზებულია; ჯერ ვინც იღებს, მერე ანბანით; საკონტაქტო არ ჩანს', async () => {
+    // მიგრაციაში პაუზა 2027-02-01-მდეა. იმ დღიდან ბაზა გამომცემელს სწორად ხსნის, ამიტომ აქ პაუზა ყოველთვის დღევანდელ დღეს მიჰყვება.
+    await t.admin(`update public.publishers set paused_until = current_date + 30 where slug = 'demo-saturn-lane-interactive'`);
     const list = await rows(null, 'publisher_list');
     expect(list.map((p) => p.name)).toEqual(['Demo Mtsvane Kva Games', 'Demo Orbit Pear Mobile', 'Demo Pixelharbor', 'Demo Quietfox Publishing',
       'Demo Rkinis Kari', 'Demo Saturn Lane Interactive']);
