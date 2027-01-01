@@ -14,6 +14,14 @@ describe('Steam-ის პასუხების გარჩევა', () =>
     expect(g).toMatchObject({ name: 'Kolkhi Quest', genre: 'Adventure', platforms: ['Windows', 'Linux'], status: 'released', released: 'Dec 1, 2026', storeUrl: 'https://store.steampowered.com/app/10/', summaryEn: 'Explore 3 islands.', free: false, priceUnknown: false });
     expect(steamGame(details({ release_date: { coming_soon: true, date: 'Coming soon' }, price_overview: undefined }), '10')).toMatchObject({ status: 'in-development', released: null, priceUnknown: true });
   });
+  it('ჟანრი მაღაზიის სიიდან პირველი, რომელსაც საიტი იცნობს', () => {
+    const genres = (...list) => steamGame(details({ genres: list.map((description) => ({ description })) }), '10');
+    expect(genres('Free To Play', 'Massively Multiplayer', 'Strategy').genre).toBe('Strategy');
+    expect(genres('Adventure', 'RPG').genre).toBe('Adventure');
+    expect(genres('Adventure', 'RPG').shopGenre).toBeUndefined();
+    expect(genres('Massively Multiplayer', 'Early Access')).toMatchObject({ genre: 'Indie', shopGenre: 'Massively Multiplayer, Early Access' });
+    expect(steamGame(details({ genres: undefined }), '10')).toMatchObject({ genre: 'Indie', shopGenre: 'არ წერია' });
+  });
   it('დემო, პროლოგი და playtest თავისი ნიშნით ემატება; დემო უფასოა და სრულ თამაშს ასახელებს', () => {
     expect(steamGame(details({ type: 'demo', name: 'Kolkhi Quest', price_overview: undefined, fullgame: { appid: '99' } }), '10')).toMatchObject({ edition: 'demo', fullGame: '99', free: true, priceUnknown: false });
     expect(steamGame(details({ name: 'Kolkhi Quest - Prologue' }), '10')).toMatchObject({ edition: 'prologue' });
@@ -142,6 +150,18 @@ describe('ქართული ტექსტის შემოწმებ�
     const md = gameFile({ ...game.facts, summaryEn: blurb }, { slug: 'kolkhi-games', name: 'Kolkhi Games' }, 'სათავგადასავლო თამაში.', '2026-12-09');
     const en = JSON.parse(/^summaryEn: (.*)$/m.exec(md)[1]);
     expect(en.length).toBeLessThanOrEqual(LIMITS.summaryEn[1]); expect(en).toMatch(/into scrap\.$/);
+  });
+  it('სიგრძის ზღვრები საიტისაა: რასაც აგენტის შემოწმება უშვებს, ბარათის წესებშიც ეტევა', () => {
+    const named = (name) => ({ kind: 'game', facts: { ...game.facts, name } });
+    const ok = { summary: 'სათავგადასავლო თამაში 3 კუნძულზე.' };
+    expect(checkText(named('K'.repeat(LIMITS.name[1])), ok)).toEqual([]);
+    expect(checkText(named('K'.repeat(LIMITS.name[1] + 1)), ok).join()).toMatch(/სახელი მაღაზიაში 81 სიმბოლოა, საიტზე კი 2-80/);
+    expect(checkText(game, { summary: 'ა'.repeat(LIMITS.summary[0]) })).toEqual([]);
+    expect(checkText(game, { summary: `  ${'ა'.repeat(LIMITS.summary[0] - 1)}  ` }).join()).toMatch(/მოკლეა, მინიმუმ 20/);
+    expect(checkText(game, { summary: 'ა'.repeat(260) })).toEqual([]);
+    expect(checkText(game, { summary: 'ა'.repeat(261) }).join()).toMatch(/260 სიმბოლოზე მეტია/);
+    const file = (summaryEn) => gameFile({ ...game.facts, summaryEn }, { slug: 'kolkhi-games', name: 'Kolkhi Games' }, ok.summary, '2026-12-09');
+    expect(file('Too short')).not.toContain('summaryEn'); expect(file('Ten chars.')).toContain('summaryEn: "Ten chars."'); expect(file('')).not.toContain('summaryEn');
   });
   it('სახელი არ მეორდება; სტატუსი იცვლება მხოლოდ თავის ხაზზე', () => {
     expect(gameSlug('Kolkhi Quest', new Set(['kolkhi-quest']))).toBe('kolkhi-quest-2');

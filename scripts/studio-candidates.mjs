@@ -1,7 +1,7 @@
 // სტუდიების კანდიდატები: agents/studios/candidates/<slug>.json → შემოწმება → src/content/studios/<slug>.md.
 // AI-ს არ იყენებს. თვითონ ხსნის ყველა წყაროს და ამოწმებს, რომ ციტატა მართლა იქ წერია.
 //
-//   node scripts/studio-candidates.mjs known            რა ვიცით უკვე (საიტზეა, რიგშია, უარყოფილია)
+//   node scripts/studio-candidates.mjs known            რა ვიცით უკვე (საიტზეა, რიგშია, უარყოფილია) და რა სიტყვებს იცნობს საიტი (terms)
 //   node scripts/studio-candidates.mjs text <url> [regex]   გვერდის ტექსტი ისე, როგორც შემმოწმებელი ხედავს (ციტატა აქედან გადმოიწერება)
 //   node scripts/studio-candidates.mjs check [slug…]    ამოწმებს კანდიდატებს; შეცდომაზე exit 1
 //   node scripts/studio-candidates.mjs for-review [slug…]  შემოწმებაგავლილი კანდიდატები და კითხვები გადამმოწმებლისთვის
@@ -12,7 +12,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { get } from './lib/page.mjs';
 import { QUESTIONS, fingerprint, reviewProblems } from './lib/review.mjs';
-import { checkShape, checkEvidence, candidateUrls, toStudioFile, isUrl, pageText } from './lib/candidates.mjs';
+import { checkShape, checkEvidence, candidateUrls, toStudioFile, isUrl, pageText, siteTerms } from './lib/candidates.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const STUDIOS = path.join(root, 'src/content/studios');
@@ -54,6 +54,8 @@ async function check(slug) {
 if (cmd === 'known') {
   console.log(JSON.stringify({
     config: config.studios,
+    // თემა, ქალაქი და ქვეყანა ზუსტად ამ სიებიდან იწერება (src/lib/studio-terms.js).
+    terms: siteTerms(),
     onSite: existing.map((s) => s.name),
     candidates: slugs(),
     // ნამდვილს ჰგავს, მაგრამ მტკიცებულება აკლია: ღირს თავიდან ცდა, ოღონდ უკვე ნაცადი ბმულების გარეშე.

@@ -11,6 +11,8 @@ import { priceText } from '../../src/lib/facets.js';
 import { jobTiles, jobChips } from '../../src/lib/job-board.js';
 import { ago } from '../../src/lib/posts.js';
 import { STUDIO_TERMS, studioTerm, sourceText } from '../../src/lib/studio-terms.js';
+import { COUNTRY_CODES } from '../../src/lib/publisher-view.js';
+import { countryName } from '../../src/lib/publishers.js';
 
 const EN = locale('en');
 const KA = locale('ka');
@@ -61,6 +63,11 @@ describe('სტუდიის ტერმინები', () => {
       if (s.hqCountry && GEO.test(s.hqCountry) && !Object.hasOwn(STUDIO_TERMS.country, s.hqCountry)) missing.push(`country: ${s.hqCountry}`);
     }
     expect(missing).toEqual([]);
+  });
+  it('გამომცემლის ფორმის ყველა ქვეყანა სტუდიასაც შეიძლება ჰქონდეს, იმავე დაწერილობით', () => {
+    // დიდი ბრიტანეთი სტუდიის ფაილებში უკვე ასე წერია; საქართველო უცხოური სტუდიის ქვეყანა ვერ იქნება.
+    const names = COUNTRY_CODES.filter((c) => c !== 'GE').map((c) => (c === 'GB' ? 'დიდი ბრიტანეთი' : countryName(c)));
+    expect(names.filter((n) => !Object.hasOwn(STUDIO_TERMS.country, n))).toEqual([]);
   });
   it('თარგმანი ინგლისურად, ქართულზე ორიგინალი', () => {
     expect(studioTerm('city', 'თბილისი', EN)).toBe('Tbilisi');

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { storeKey, storeOf, findingId, studioStorePages, studioGameLinks, playDeveloperApps, playGame, itchProfileGames, itchGame, sameGame, editionOf, sameTitle } from '../../scripts/lib/stores.mjs';
+import { storeKey, storeOf, findingId, studioStorePages, studioGameLinks, playDeveloperApps, playGame, itchProfileGames, itchGame, sameGame, editionOf, sameTitle, siteGenre } from '../../scripts/lib/stores.mjs';
+import { GENRES } from '../../src/lib/cards.js';
 
 const ld = (o) => `<script type="application/ld+json" nonce="x">${JSON.stringify(o)}</script>`;
 const play = (over = {}) => ld({ '@type': 'SoftwareApplication', name: 'Rally Flow', description: 'Read the hills &amp; hold the throttle.', applicationCategory: 'GAME_RACING', image: 'https://play-lh.googleusercontent.com/abc', author: { name: 'AKV Studio' }, offers: [{ price: '0' }], ...over });
@@ -37,6 +38,35 @@ describe('სტუდიის გვერდები მაღაზიე�
     const md = '---\nlinks:\n  "Google Play": "https://play.google.com/store/apps/details?id=com.RERO.KutaisiGame&hl=en"\n  "Dev": "https://play.google.com/store/apps/dev?id=1"\n  "itch.io": "https://a.itch.io/"\n  "Game": "https://a.itch.io/some-game"\n  "App Store": "https://apps.apple.com/us/app/id1"\n---\nhttps://b.itch.io/other\n';
     expect(studioGameLinks(md)).toEqual([{ key: 'gp:com.RERO.KutaisiGame', url: 'https://play.google.com/store/apps/details?id=com.RERO.KutaisiGame&hl=en' }, { key: 'itch:a.itch.io/some-game', url: 'https://a.itch.io/some-game' }]);
     expect(studioGameLinks('')).toEqual([]);
+  });
+});
+
+describe('მაღაზიის ჟანრი საიტის ჟანრად', () => {
+  it('საიტის სიაში არსებული ჟანრი უცვლელია, მაღაზიის სიტყვა ითარგმნება', () => {
+    for (const g of GENRES) expect(siteGenre(g)).toEqual({ genre: g });
+    for (const [shop, site] of [['Card Game', 'Card'], ['Music', 'Rhythm'], ['Education', 'Educational'], ['Family', 'Casual'], ['BOARD', 'Casual'], ['Interactive Fiction', 'Adventure'], ['Role Playing', 'RPG'], ['TRIVIA', 'Puzzle']]) expect(siteGenre(shop), shop).toEqual({ genre: site });
+  });
+  it('სიიდან პირველი, რომელსაც საიტი იცნობს', () => {
+    expect(siteGenre(['Free To Play', 'Massively Multiplayer', 'RPG', 'Action'])).toEqual({ genre: 'RPG' });
+    expect(siteGenre(['Early Access', 'Indie'])).toEqual({ genre: 'Indie' });
+  });
+  it('უცნობი ან ცარიელი ჟანრი Indie-ა და ჩანს, რა ეწერა მაღაზიაში', () => {
+    expect(siteGenre(['Free To Play', 'Early Access'])).toEqual({ genre: 'Indie', shopGenre: 'Free To Play, Early Access' });
+    expect(siteGenre('Other')).toEqual({ genre: 'Indie', shopGenre: 'Other' });
+    for (const none of [[], undefined, [undefined], '']) expect(siteGenre(none)).toEqual({ genre: 'Indie', shopGenre: 'არ წერია' });
+  });
+  it('Google Play-ის ყველა კატეგორია და itch.io-ს ყველა ჟანრი საიტის სიაში ხვდება', () => {
+    for (const c of ['ACTION', 'ADVENTURE', 'ARCADE', 'BOARD', 'CARD', 'CASUAL', 'EDUCATIONAL', 'FAMILY', 'MUSIC', 'PUZZLE', 'RACING', 'ROLE_PLAYING', 'SIMULATION', 'SPORTS', 'STRATEGY', 'TRIVIA', 'WORD']) {
+      const g = playGame(play({ applicationCategory: `GAME_${c}` }), 'a.b');
+      expect(GENRES, c).toContain(g.genre); expect(g.shopGenre, c).toBeUndefined();
+    }
+    const genre = (g) => itchGame(itch().replace(/(<td>Genre<\/td><td>)[\s\S]*?(<\/td>)/, `$1${g}$2`), 'https://nebitula.itch.io/x');
+    for (const g of ['Action', 'Adventure', 'Card Game', 'Educational', 'Fighting', 'Interactive Fiction', 'Platformer', 'Puzzle', 'Racing', 'Rhythm', 'Role Playing', 'Shooter', 'Simulation', 'Sports', 'Strategy', 'Survival', 'Visual Novel']) {
+      const r = genre(`<a href="#">${g}</a>`);
+      expect(GENRES, g).toContain(r.genre); expect(r.shopGenre, g).toBeUndefined();
+    }
+    expect(genre('<a href="#">Other</a>, <a href="#">Card Game</a>').genre).toBe('Card');
+    expect(genre('<a href="#">Other</a>')).toMatchObject({ genre: 'Indie', shopGenre: 'Other' });
   });
 });
 
