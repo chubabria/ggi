@@ -133,7 +133,7 @@ test.describe('კაბინეტი: შემოსული თამა�
     await expect(o.getByRole('heading', { name: 'not-in-catalog' })).toBeVisible();
     await expect(o.locator('[data-build]')).toHaveCount(0);
     await expect(o.locator('[data-deck]')).toHaveCount(0);
-    await expect(o.locator('.pc-when')).toHaveText('1 დეკემბერი');
+    await expect(o.locator('.pc-when')).toHaveText('1 დეკემბერი, 2026');
     expect(rpc(calls, 'mark_delivery_seen')).toEqual([{ p_id: D1 }]); // უკვე ნანახს თავიდან არ ვნიშნავთ
     await tab(page, 'interested').click();
     await expect(card(page, D3).locator('.pc-acts')).toHaveCount(0);
