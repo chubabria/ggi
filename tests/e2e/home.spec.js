@@ -37,7 +37,7 @@ test.describe('მთავარი გვერდი', () => {
     await page.goto(games.href);
     await expect(page.locator('#games .cell')).toHaveCount(games.n);
     await page.goto(studios.href);
-    await expect(page.locator('#studios [data-card]')).toHaveCount(studios.n);
+    await expect(page.locator('#studios [data-card]:visible')).toHaveCount(studios.n); // დამალული ახალი გუნდები არ ითვლება
     expect(tests.href).toBe('#tests');
     await page.goto(demos.href);
     await expect(page.locator('[data-steam-playtest]')).toHaveCount(tests.n);

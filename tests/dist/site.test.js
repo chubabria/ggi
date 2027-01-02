@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import YAML from 'yaml';
 import { estimate, span, usd } from '../../src/lib/revenue.js';
-import { typeOf, showsSomething } from '../../src/lib/studio-catalog.js';
+import { typeOf, showsSomething, listedStudios } from '../../src/lib/studio-catalog.js';
 import { NAV, VIEWS } from '../../src/lib/team.js';
 import { GENRES, PLATFORMS, STATUS, AI, PRICE, LIMITS as CARD_LIMITS, cardOf } from '../../src/lib/cards.js';
 import { sortGenres, genreLabel } from '../../src/lib/genres.js';
@@ -38,6 +38,8 @@ const frontmatter = (dir) => fs.readdirSync(path.join(root, 'src/content', dir))
   slug: f.replace(/\.md$/, ''),
   data: YAML.parse(fs.readFileSync(path.join(root, 'src/content', dir, f), 'utf8').replace(/\r\n/g, '\n').match(/^---\n([\s\S]*?)\n---/)[1]),
 }));
+// სტუდიები, რომლებიც /studios/-ის მთავარ სიაში ჩანს.
+const listed = () => listedStudios(frontmatter('studios').map((s) => ({ ...s, id: s.slug })), frontmatter('games')).length;
 
 describe('გვერდები', () => {
   it.each(['index.html', 'news/index.html', 'games/index.html', 'studios/index.html', 'jobs/index.html', 'finances/index.html',
@@ -962,7 +964,8 @@ describe('ივენთის გვერდი და მთავარი 
     const stat = Object.fromEntries([...home.matchAll(/<a class="stat"[^>]*data-stat="(\w+)"[^>]*><b[^>]*>(\d+)<\/b>/g)].map((m) => [m[1], Number(m[2])]));
     const built = (dir) => pages.filter((p) => new RegExp(`^${dir}/[^/]+/index\.html$`).test(p.rel)).length;
     expect(stat.games).toBe(built('games'));
-    expect(stat.studios).toBe(built('studios'));
+    expect(stat.studios).toBe(listed());
+    expect(html('studios/index.html')).toMatch(new RegExp(`data-shown[^>]*>${stat.studios}</b>`)); // იგივე რიცხვი, რაც სტუდიების გვერდზე
     const playtests = html('playtests/index.html');
     expect(stat.tests).toBe((playtests.match(/data-steam-playtest="/g) || []).length);
     expect(stat.demos).toBe((playtests.match(/data-demo="/g) || []).length);
@@ -1439,7 +1442,7 @@ describe('პრესის გვერდი', () => {
     const games = frontmatter('games');
     expect(fact('games')).toBe(String(games.length));
     expect(fact('released')).toBe(String(games.filter((g) => g.data.status === 'released').length));
-    expect(fact('studios')).toBe(String(frontmatter('studios').length));
+    expect(fact('studios')).toBe(String(listed()));
     expect([...html.matchAll(/data-fact="\w+"[\s\S]*?<small[^>]*>[^<]*\d{4}<\/small>/g)]).toHaveLength(4);
   });
   it('ლოგოს ფაილები არსებობს, კონტაქტი და ჯგუფის ბმული ჩანს', () => {

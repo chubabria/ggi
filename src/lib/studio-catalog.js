@@ -9,6 +9,10 @@ export const TYPES = { studio: 'სტუდია', solo: 'სოლო', early
 export const STORE_PAGE = /^https:\/\/(store\.steampowered\.com\/(app|developer|publisher|curator)\/|play\.google\.com\/store\/|apps\.apple\.com\/|[a-z0-9-]+\.itch\.io(\/|$))/i;
 export const showsSomething = ({ games = 0, website, links } = {}) => games > 0 || Boolean(website) || Object.values(links ?? {}).some((u) => STORE_PAGE.test(String(u)));
 export const typeOf = (kind, shows = true) => (!shows ? 'early' : kind === 'solo' ? 'solo' : 'studio');
+// ვინც მთავარ სიაში ჩანს. მთავარი გვერდი და პრესის გვერდი ამ რიცხვს წერს, რომ /studios/-ს დაემთხვეს.
+export const listedStudios = (studios, games) => studios.filter((s) => showsSomething({
+  games: games.filter((g) => g.data.studio === s.id).length, website: s.data.website, links: s.data.links,
+}));
 
 // პლატფორმები ბარათზე და ფილტრში ჯგუფებად ჩანს: Windows და Linux ორივე „PC“-ა.
 const GROUP_OF = {

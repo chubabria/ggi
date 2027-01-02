@@ -8,6 +8,7 @@ import Base from '../layouts/Base.astro';
 import GameCard from '../components/GameCard.astro';
 import { publishedNews, allGames, allStudios } from '../lib/content.js';
 import { tbilisiDay } from '../lib/donation.js';
+import { listedStudios } from '../lib/studio-catalog.js';
 import { statsOf, demoGames, steamPlaytestGames } from '../lib/stats.js';
 import { genreLabel } from '../lib/genres.js';
 import { POINTS } from '../lib/levels.js';
@@ -23,7 +24,7 @@ const to = (p) => { const l = linkTo(lang, p); return { href: url(l.href), hrefl
 
 const allNews = await publishedNews();
 const games = await allGames();
-const studios = await allStudios();
+const studios = listedStudios(await allStudios(), games);
 // სიახლეების ზოლი: ფართო ეკრანზე ორი, ვიწროზე სამი (მესამე CSS-ით ჩანს).
 const news = allNews.slice(0, 3);
 // ყველაზე მეტი რევიუ Steam-ზე; ტოლობისას სახელით.
