@@ -124,7 +124,7 @@ test.describe('მთავარი გვერდი', () => {
     await noOverflow(page);
     const pub = page.locator('[data-home-pub]');
     await expect(pub.locator('.pub-steps li')).toHaveCount(3);
-    await pub.getByRole('link', { name: 'Join as a publisher' }).click();
+    await pub.getByRole('link', { name: 'How to join' }).click();
     await expect(page).toHaveURL(/\/publishers\/join\/$/);
     await page.goto('/');
     await expect(page.locator('[data-home-points] .pt b')).toHaveText(['+15', '+5', '+3']);

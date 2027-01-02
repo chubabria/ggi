@@ -39,6 +39,8 @@ const pitch = (user) => call(user, 'submit_pitch', ['hellven', 'demo', ['marketi
 
 beforeEach(async () => {
   t = await createDb();
+  // საჯარო განაცხადი 029-დან დახურულია; აქ მისი წესები და დამტკიცების გზა მოწმდება, ამიტომ ტესტი მას ხსნის.
+  await t.admin('grant execute on function public.apply_publisher(jsonb) to anon, authenticated');
   [boss, admin, admin2, mod, dev, member] = await Promise.all(Array.from({ length: 6 }, (_, i) => t.signUp({}, `u${i}@mail.example`)));
   for (const [id, name] of [[boss, 'boss'], [admin, 'admin_one'], [admin2, 'admin_two'], [mod, 'mod_one'], [dev, 'dev_one'], [member, 'member']]) {
     await t.admin('update public.profiles set username = $2 where id = $1', [id, name]);

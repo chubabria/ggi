@@ -15,9 +15,10 @@
 //                                           games_published, is_demo, lang, created_at }]
 //                                           მხოლოდ დამტკიცებული; დალაგებული: ჯერ accepting, მერე ანბანით. საკონტაქტო არ არის.
 //   publisher_get(p_slug)               → იგივე ფორმის 0 ან 1 სტრიქონი.
-//   apply_publisher(p)                  → 'ok' | 'exists'. p = applyArgs(form).args.p (იხ. ქვემოთ). სტუმარი მხოლოდ delivery 'email'.
-//                                           დაკავებულ მეილზე და ლიმიტის გადაჭარბებაზეც 'ok' (ჩანაწერი არ იქმნება; არაფერს ამხელს).
-//                                           email_freq 'never' მხოლოდ delivery 'account'-ს.
+//   publisher_invite(p_token)           → { state: open|used|expired|cancelled|invalid }; open: + name, email, country; used: + slug (ან null).
+//   accept_publisher_invite(p_token, p) → { state: 'ok', status: approved|pending, slug } | { state: used|expired|cancelled|invalid|email|exists }.
+//                                           p = applyArgs(form).p. სტუმარი მხოლოდ delivery 'email'. ბმული მხოლოდ 'ok'-ზე იხარჯება.
+//   apply_publisher(p)                  → დახურულია (029): საიტიდან ვერავინ იძახებს.
 //   answer_by_token(p_token, p_answer, p_reason, p_note) → 'ok' | 'already' | 'invalid' | 'expired'  (მეილის ბმული)
 //   token_delivery(p_token)             → { state: 'ok'|'invalid'|'expired', game?, status? } (ხსნისას „ნანახია“)
 //   manage_by_token(p_token, p_action, p_until) → { state, name?, paused?, paused_until?, email_freq? }
@@ -136,7 +137,7 @@ export const TEXTS = {
   title: { ka: 'გამომცემლები', en: 'Publishers' },
   subtitle: { ka: 'გამომცემლები, რომლებიც ქართულ თამაშებს ეძებენ. მონიშნე თამაში და ის თავისით მივა მათთან, ვისაც მოერგება.', en: 'Publishers looking for games from Georgia. Tell us what you are looking for and matching games come to you.' },
   devButton: { ka: 'გამომცემელს ვეძებ', en: 'Find a publisher' },
-  joinButton: { ka: 'გამომცემელი ხარ? დაემატე', en: 'Are you a publisher? Join' },
+  joinButton: { ka: 'გამომცემლებს ჩვენ ვიწვევთ', en: 'Publishers join by invitation' },
   emptyFilter: { ka: 'ამ ფილტრებით გამომცემელი ვერ მოიძებნა. მოხსენი ერთი ფილტრი.', en: 'No publishers match these filters.' },
   emptyCabinet: { ka: 'ჯერ ცარიელია. როცა შენს კრიტერიუმებს თამაში დაემთხვევა, აქ და მეილში მოვა.', en: 'No matching games yet. We will email you when one comes in.' },
   demoTag: { ka: 'დემო', en: 'Demo' },
@@ -230,7 +231,7 @@ export function sortPublishers(list, today = todayTbilisi()) {
 
 // ── კატალოგის ფილტრები ───────────────────────────────────────────────────────
 export const isGeorgian = (pub) => pub?.country === 'GE';
-const inTab = (p, tab, today) => tab === 'all' || (tab === 'geo' && isGeorgian(p)) || (tab === 'intl' && !isGeorgian(p)) || (tab === 'open' && isAccepting(p, today));
+const inTab = (p, tab, today) => tab === 'all' || (tab === 'geo' && isGeorgian(p)) || (tab === 'intl' && Boolean(p.country) && !isGeorgian(p)) || (tab === 'open' && isAccepting(p, today));
 // f: { tab, q, genre, platform, stage, offer }. ცარიელი ველი = ფილტრი არ არის.
 export function filterPublishers(list, f = {}, today = todayTbilisi()) {
   const q = String(f.q ?? '').trim().toLowerCase();
@@ -273,7 +274,7 @@ export function placeText(pub, lang = 'ka') {
   const cityText = lang !== 'en' && Object.hasOwn(CITIES, city) ? CITIES[city] : city;
   return [countryName(pub?.country, lang), cityText].filter(Boolean).join(', ');
 }
-export const originText = (pub, lang = 'ka') => pick(isGeorgian(pub) ? TABS.geo : TABS.intl, lang);
+export const originText = (pub, lang = 'ka') => (!pub?.country ? '' : pick(isGeorgian(pub) ? TABS.geo : TABS.intl, lang));
 export const budgetText = (pub, lang = 'ka') => String(pub?.budget ?? '').trim() || (lang === 'en' ? 'Budget not specified' : 'ბიუჯეტი არ არის მითითებული');
 // „იღებს pitch-ებს“ / „დაპაუზებულია 2027-02-01-მდე“.
 export function statusText(pub, lang = 'ka', today = todayTbilisi()) {
@@ -346,23 +347,26 @@ const optInt = (v, lo, hi) => {
   return Number.isInteger(n) && n >= lo && n <= hi ? { ok: true, n } : { ok: false };
 };
 
-// განაცხადის ფორმა → apply_publisher-ის არგუმენტი { p } ან { error }. f: { name, site, country, city, email, phone,
+// ბმულის ფორმა → accept_publisher_invite-ის (იგივე ველებია apply_publisher-შიც) არგუმენტი { p } ან { error }. f: { name, site, country, city, email, phone,
 // about, genres, platforms, stages, offers, budget, pitchWants, responseDays, gamesPublished, lang, mailOnly, consent, signedIn }.
 // mailOnly ან სტუმარი → delivery 'email'; შესული და mailOnly = false → 'account' (მფლობელი ხდება).
 export function applyArgs(f, lang = 'ka') {
   const L = (ka, en) => (lang === 'en' ? en : ka);
   const name = text(f?.name);
-  const site = text(f?.site);
+  // „realfox.com“ → „https://realfox.com“; სხვა სქემა (http:, javascript:) ისევ შეცდომაა.
+  const typed = text(f?.site);
+  const site = typed && !/^[a-z]+:/i.test(typed) ? `https://${typed}` : typed;
   const email = text(f?.email).toLowerCase();
   const country = text(f?.country).toUpperCase();
   if (len(name) < LIMITS.name[0] || len(name) > LIMITS.name[1] || CONTROL.test(name)) return { error: L('ჩაწერე გამომცემლის სახელი.', 'Enter the publisher name.') };
-  if (!/^[A-Z]{2}$/.test(country)) return { error: L('აირჩიე ქვეყანა.', 'Choose a country.') };
+  // ქვეყანა და შეთავაზება არასავალდებულოა (029): ცარიელი ნიშნავს, რომ გამომცემელს არ უთქვამს.
+  if (country && !/^[A-Z]{2}$/.test(country)) return { error: L('აირჩიე ქვეყანა.', 'Choose a country.') };
   if (!EMAIL.test(email) || email.length > LIMITS.email) return { error: L('ჩაწერე სწორი მეილი.', 'Enter a valid email.') };
   if (site && (!HTTPS.test(site) || len(site) < LIMITS.url[0] || len(site) > LIMITS.url[1])) return { error: L('ვებსაიტი https://-ით უნდა იწყებოდეს.', 'The website must start with https://.') };
   const genres = codesIn(f?.genres, GENRE_CODES);
   const platforms = codesIn(f?.platforms, Object.keys(PLATFORMS));
   const stages = codesIn(f?.stages, Object.keys(STAGES));
-  const offers = codesIn(f?.offers, Object.keys(OFFERS));
+  const offers = Array.isArray(f?.offers) && f.offers.length === 0 ? [] : codesIn(f?.offers, Object.keys(OFFERS));
   if (!genres || genres.length > LIMITS.genres) return { error: L(`აირჩიე ჟანრები (1–${LIMITS.genres}).`, `Choose genres (1–${LIMITS.genres}).`) };
   if (!platforms) return { error: L('აირჩიე პლატფორმა.', 'Choose a platform.') };
   if (!stages) return { error: L('აირჩიე სტადია.', 'Choose a stage.') };
@@ -433,6 +437,7 @@ const ERRORS = {
   'too many pitches': { ka: 'დღეს ძალიან ბევრი pitch გაგზავნე. სცადე ხვალ.', en: 'You have sent too many pitches today. Try again tomorrow.' },
   'bad answer': { ka: 'პასუხი არასწორია.', en: 'Invalid answer.' },
   'bad date': { ka: 'თარიღი უნდა იყოს მომავალში, ერთ წლამდე.', en: 'The date must be in the future, within a year.' },
+  'bad invite': { ka: 'შეამოწმე სახელი, მეილი და ვადა.', en: 'Check the name, email and expiry.' },
   'bad state': { ka: 'ეს მოქმედება ახლა შეუძლებელია. განაახლე გვერდი.', en: 'Not possible right now. Refresh the page.' },
   'already decided': { ka: 'უკვე განხილულია. განაახლე გვერდი.', en: 'Already reviewed. Refresh the page.' },
   'reason required': { ka: `ჩაწერე მიზეზი (${LIMITS.reason[0]} სიმბოლოდან).`, en: `Write a reason (at least ${LIMITS.reason[0]} characters).` },
@@ -464,7 +469,8 @@ export function publishersApi(client) {
     // საჯარო
     list: () => rpc('publisher_list'),
     get: (slug) => rpc('publisher_get', { p_slug: slug }),
-    apply: (p) => rpc('apply_publisher', { p }),
+    invite: (token) => rpc('publisher_invite', { p_token: token }),
+    acceptInvite: (token, p) => rpc('accept_publisher_invite', { p_token: token, p }),
     answerByToken: (token, answer, reason = '', note = '') => rpc('answer_by_token', { p_token: token, p_answer: answer, p_reason: reason, p_note: note }),
     tokenDelivery: (token) => rpc('token_delivery', { p_token: token }),
     manageByToken: (token, action = 'status', until = null) => rpc('manage_by_token', { p_token: token, p_action: action, p_until: until }),
@@ -492,6 +498,10 @@ export function publishersApi(client) {
     unread: () => rpc('unread_notifications'),
     markRead: (ids = null) => rpc('mark_notifications_read', { p_ids: ids }),
     // გუნდი
+    invites: () => rpc('staff_publisher_invites'),
+    createInvite: (p) => rpc('create_publisher_invite', { p }),
+    cancelInvite: (id) => rpc('cancel_publisher_invite', { p_id: id }),
+    inviteAutoApprove: (on) => rpc('set_invite_auto_approve', { p_on: on }),
     staffPublishers: () => rpc('staff_publishers'),
     decidePublisher: (id, verdict, reason = '') => rpc('decide_publisher', { p_id: id, p_verdict: verdict, p_reason: reason }),
     staffEditPublisher: (id, p) => rpc('staff_edit_publisher', { p_id: id, p }),

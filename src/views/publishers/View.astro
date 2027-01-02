@@ -128,6 +128,7 @@ const check = '<path d="M5 12.5l4.5 4.5L19 7.5"/>';
         $('[data-place]').textContent = v.place;
         const geo = $('[data-geo]');
         geo.textContent = v.geoTag;
+        geo.hidden = !v.geoTag;
         geo.classList.toggle('geo', v.geo);
         const status = $('[data-status]');
         status.textContent = v.status;

@@ -12,6 +12,7 @@ import { WAITING } from '../../src/lib/team.js';
 import { ACTION_NAMES, describeLog, logSubject } from '../../src/lib/roles.js';
 
 const SQL = fs.readFileSync(new URL('../../supabase/migrations/018_publishers.sql', import.meta.url), 'utf8');
+const INVITES_SQL = fs.readFileSync(new URL('../../supabase/migrations/029_publisher_invites.sql', import.meta.url), 'utf8');
 const sqlArray = (fn) => [...new RegExp(`function public\\.${fn}\\(\\)[^$]*\\$\\$([^$]*)\\$\\$`).exec(SQL)[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
 const TODAY = '2026-12-11';
 
@@ -74,6 +75,9 @@ describe('სიტყვები იგივეა, რაც ბაზაშ
     expect(describeLog({ action: 'publisher_pause', detail: { name: 'Realfox', until: '2027-02-01', by: 'email' } })).toBe(' — Realfox — 2027-02-01-მდე — მეილის ბმულით');
     expect(describeLog({ action: 'pitch_approve', detail: { game: 'hellven', count: 3 } })).toBe(' — hellven, გაეგზავნა 3');
     expect(describeLog({ action: 'pitch_return', detail: { game: 'hellven', reason: 'ტრეილერი' } })).toBe(' — hellven — მიზეზი: ტრეილერი');
+    for (const a of ['publisher_invite', 'publisher_invite_cancel', 'publisher_join', 'publisher_invite_mode']) expect(ACTION_NAMES[a], a).toMatch(/[ა-ჰ]/);
+    expect(describeLog({ action: 'publisher_join', detail: { name: 'Realfox', status: 'pending' } })).toBe(' — Realfox — ელოდება დამტკიცებას');
+    expect(describeLog({ action: 'publisher_invite_mode', detail: { auto: false } })).toContain('გუნდი ამტკიცებს');
     expect(logSubject({ action: 'publisher_unsubscribe', target_user: null, detail: { name: 'Realfox' } })).toBe('Realfox');
     expect(logSubject({ action: 'pitch_approve', target_user: 'u1', detail: { game: 'hellven' } })).toBeNull();
   });
@@ -213,7 +217,10 @@ describe('ფორმები', () => {
     expect(applyArgs(F({ stages: ['demo', 'demo'] })).error).toContain('სტადია');
     expect(applyArgs(F({ offers: null })).error).toBeTruthy();
     expect(applyArgs(F({ responseDays: 0 })).error).toBe('რიცხვი არასწორია.');
-    expect(applyArgs(F({ country: '' })).error).toBe('აირჩიე ქვეყანა.');
+    expect(applyArgs(F({ country: 'Poland' })).error).toBe('აირჩიე ქვეყანა.');
+    // მოკლე განაცხადი: ქვეყანა და შეთავაზება ცარიელი რჩება, საიტს https:// თვითონ ემატება
+    expect(applyArgs(F({ country: '', offers: [], site: 'realfox.example' })).p).toMatchObject({ country: '', offers: [], site: 'https://realfox.example' });
+    for (const site of ['http://realfox.example', 'javascript:alert(1)']) expect(applyArgs(F({ site })).error, site).toBeTruthy();
     expect(applyArgs(null).error).toBeTruthy();
   });
 
@@ -269,19 +276,19 @@ describe('გამოძახებები', () => {
     const client = { rpc: async (fn, args) => { calls.push([fn, args]); return { data: 'ok', error: null }; } };
     const api = publishersApi(client);
     await api.list();
-    await api.apply({ name: 'x' });
+    await api.acceptInvite('t', { name: 'x' });
     await api.matches('hellven', 'demo', ['qa']);
     await api.answerByToken('t', 'interested');
     await api.decidePitch('id', 'approved', '', ['p1']);
     await api.pause('2027-02-01');
     expect(calls).toEqual([
-      ['publisher_list', undefined], ['apply_publisher', { p: { name: 'x' } }], ['pitch_matches', { p_game: 'hellven', p_stage: 'demo', p_needs: ['qa'] }],
+      ['publisher_list', undefined], ['accept_publisher_invite', { p_token: 't', p: { name: 'x' } }], ['pitch_matches', { p_game: 'hellven', p_stage: 'demo', p_needs: ['qa'] }],
       ['answer_by_token', { p_token: 't', p_answer: 'interested', p_reason: '', p_note: '' }],
       ['decide_pitch', { p_id: 'id', p_verdict: 'approved', p_note: '', p_exclude: ['p1'] }], ['set_my_pause', { p_paused: true, p_until: '2027-02-01' }],
     ]);
     // ყველა გამოძახება ბაზაში არსებულ ფუნქციას ეძახის.
     const src = fs.readFileSync(new URL('../../src/lib/publishers.js', import.meta.url), 'utf8');
-    for (const [, fn] of src.matchAll(/rpc\('([a-z_]+)'/g)) expect(SQL, fn).toMatch(new RegExp(`function public\\.${fn}\\(`));
+    for (const [, fn] of src.matchAll(/rpc\('([a-z_]+)'/g)) expect(new RegExp(`function public\\.${fn}\\(`).test(SQL + INVITES_SQL), fn).toBe(true);
     expect(await publishersApi(null).list()).toEqual({ data: null, error: { message: 'offline' } });
   });
 });

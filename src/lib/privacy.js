@@ -25,7 +25,7 @@ export const allowed = ({ key, choice }) => Boolean(key) && choice === 'yes';
 // ── მისამართების გაწმენდა ─────────────────────────────────────────────────
 // მისამართში შეიძლება იყოს შესვლის კოდი, გამოწერის გაუქმების გასაღები ან მოწვევის კოდი. ესენი ანალიტიკაში არ უნდა
 // მოხვდეს: # ნაწილი მთლიანად იჭრება, ქვემოთ ჩამოთვლილი პარამეტრები კი იშლება. ფილტრების პარამეტრები რჩება.
-const SECRET_PARAMS = ['code', 'token', 'token_hash', 't', 'ref', 'access_token', 'refresh_token', 'redirect_to', 'email', 'error_description'];
+const SECRET_PARAMS = ['code', 'token', 'token_hash', 't', 'ref', 'access_token', 'refresh_token', 'redirect_to', 'next', 'email', 'error_description'];
 
 export function cleanUrl(value) {
   if (typeof value !== 'string' || !/^https?:\/\//i.test(value)) return value;

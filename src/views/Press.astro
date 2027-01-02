@@ -14,7 +14,7 @@ const { lang = 'ka' } = Astro.props;
 const en = lang === 'en';
 const to = linker(lang);
 const pick = (ka, english) => (en ? english : ka);
-const MAIL = 'press@ggi.ge';
+const MAIL = site.pressEmail;
 const GROUP = { members: 5082, date: '2026-12-31' };
 const day = (d) => (en ? formatDay(d, lang) : fmtDate(d));
 const games = await allGames();
