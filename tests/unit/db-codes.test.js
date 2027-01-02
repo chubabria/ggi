@@ -58,6 +58,8 @@ describe('ბაზაში ქართული ტექსტი არ ა
   const ALLOWED = {
     '019_random_names.sql': (s, f) => f.bare.lastIndexOf('create function public.name_words', s.at) > f.bare.lastIndexOf('$$;', s.at),
     '018_publishers.sql': (s, f) => f.bare.lastIndexOf('insert into public.publishers (slug', s.at) > f.bare.lastIndexOf(';', s.at),
+    // 030: თანხმობის წინადადება ორივე ენაზე. ბაზაშია, რადგან ზუსტად ნაჩვენები ტექსტი უნდა შეინახოს.
+    '030_news_subscribe.sql': (s, f) => f.bare.lastIndexOf('insert into public.mail_topics', s.at) > f.bare.lastIndexOf(';', s.at),
     '021_instant_transfer.sql': (s, f) => /raise notice\s*$/.test(f.bare.slice(0, s.at)),
   };
   it('ქართული ლიტერალი მხოლოდ დაშვებულ ადგილებშია', () => {

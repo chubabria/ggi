@@ -287,7 +287,7 @@ describe('ეტაპი 2B: გვერდები', () => {
 
 // ეტაპი 3A: ანგარიში (შესვლა, პროფილი, შეტყობინებები, გამოწერის გაუქმება), ჯილდოები, ტესტები, პოსტები.
 describe('ეტაპი 3A: ანგარიშის გვერდები', () => {
-  const PAGES = ['login/', 'profile/', 'notifications/', 'unsubscribe/', 'rewards/', 'playtests/', 'posts/', 'posts/new/', 'posts/view/'];
+  const PAGES = ['login/', 'profile/', 'notifications/', 'unsubscribe/', 'subscribe/', 'rewards/', 'playtests/', 'posts/', 'posts/new/', 'posts/view/'];
   const hrefs = (rel) => tagsOf(html(rel), 'a').map((a) => attr(a, 'href')).filter(Boolean);
 
   it.each(PAGES)('%s: ინგლისური ვერსია არსებობს, ქართული უცვლელად ქართულია', (p) => {

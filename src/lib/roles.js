@@ -36,7 +36,7 @@ export const ACTION_NAMES = {
   publisher_edit: 'შეცვალა გამომცემლის მონაცემები', publisher_pause: 'დააპაუზა გამომცემელი', publisher_resume: 'გააგრძელა გამომცემელი',
   publisher_unsubscribe: 'გამომცემელმა გააუქმა მეილი', publisher_subscribe: 'გამომცემელმა ჩართო მეილი',
   game_block: 'დაბლოკა თამაში', game_unblock: 'დააბრუნა კატალოგში', game_return: 'დააბრუნა აგენტთან', game_return_undo: 'გააუქმა დაბრუნება',
-  letter_send: 'გაუგზავნა კითხვა სტუდიას',
+  letter_send: 'გაუგზავნა კითხვა სტუდიას', news_links: 'შექმნა გამოწერის ბმულები',
   pitch_approve: 'დაამტკიცა pitch', pitch_return: 'დააბრუნა pitch', pitch_withdraw: 'ამოიღო pitch',
 };
 const SLIDE_KINDS = { news: 'სიახლე', game: 'თამაში', event: 'ივენთი', post: 'პოსტი' }; // იგივეა, რაც src/lib/slides.js-ში
@@ -53,6 +53,7 @@ export function logSubject(entry) {
   if (a.startsWith('event_') || a === 'doc_remove') return entry.detail?.title || 'ივენთი';
   if (a.startsWith('game_')) return entry.detail?.game || (entry.detail?.n > 1 ? `${entry.detail.n} თამაში` : 'თამაში');
   if (a === 'letter_send') return entry.detail?.game || 'სტუდია';
+  if (a === 'news_links') return `${entry.detail?.n ?? 0} ბმული`;
   if (a.startsWith('slide_')) return entry.detail?.label || 'სლაიდი';
   if (a.startsWith('publisher_') && entry.target_user == null) return entry.detail?.name || 'გამომცემელი';
   if (a.startsWith('pitch_') && entry.target_user == null) return entry.detail?.game || 'pitch';

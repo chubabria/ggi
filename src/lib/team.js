@@ -22,6 +22,7 @@ export const NAV = [
   { id: 'developers', label: 'დეველოპერები', min: 2 },
   { id: 'publishers', label: 'გამომცემლები', min: 2 },
   { id: 'rewards', label: 'ჯილდოები', min: 2 },
+  { id: 'subscriptions', label: 'გამოწერები', min: 2 },
   { group: 'სისტემა' },
   { id: 'agents', label: 'აგენტები', min: 2 },
   { id: 'log', label: 'ჟურნალი', min: 1 },

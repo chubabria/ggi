@@ -1,0 +1,123 @@
+---
+// GGI-ის სიახლეების გამოწერა პირადი ბმულით: /subscribe/#t=<გასაღები>, /en/subscribe/#t=… (მიგრაცია 030).
+// ბმულს ადმინი ქმნის (/admin/#subscriptions). გვერდის გახსნა მხოლოდ კითხულობს: მეილის დამცავი პროგრამები ბმულებს თვითონ
+// ხსნიან, ამიტომ გამოწერად მხოლოდ ღილაკზე დაჭერა ითვლება. წინადადება ბაზიდან მოდის და ზუსტად ის ინახება, რაც აქ ეწერა.
+// დამატებითი თემა (თუ გაჩნდა) ცალკე, მოუნიშნავი ველია.
+import Base from '../layouts/Base.astro';
+import { translator, linkTo } from '../i18n/index.js';
+import { linker } from '../i18n/link.js';
+import '../styles/publishers-public.css';
+
+const { lang = 'ka' } = Astro.props;
+const t = translator(lang);
+const to = linker(lang);
+---
+<Base lang={lang} title={t('nsub.title')} description={t('nsub.description')} noCapture i18n={['nsub.', 'unsub.working', 'fail.']}>
+  <div class="pub pub-page nsub" data-news-sub>
+    <h1>{t('nsub.title')}</h1>
+    <p class="nsub-msg" data-msg role="status" aria-live="polite">{t('nsub.opening')}</p>
+    <div class="panel gx nsub-box" data-box hidden>
+      <p class="nsub-label">{t('nsub.to')}</p>
+      <p class="nsub-mail ph-no-capture" data-mail data-content></p>
+      <p class="nsub-line" data-line></p>
+      <div data-more hidden></div>
+      <button class="btn gb gbp" type="button" data-go>{t('nsub.go')}</button>
+      <button class="btn ghost gb" type="button" data-leave hidden>{t('nsub.leave')}</button>
+      <p class="small muted">{t('nsub.note')} <a {...to('/privacy/#news')}>{t('nsub.privacy')}</a></p>
+    </div>
+  </div>
+</Base>
+
+<style>
+  .nsub { max-width: 620px; padding-top: 20px; }
+  .nsub [hidden] { display: none; }
+  .nsub-msg { margin: 14px 0 0; }
+  .nsub-msg:empty { display: none; }
+  .nsub-msg.ok { color: #7fd8a4; font-weight: 600; }
+  .nsub-msg.err { color: #ff8a8f; }
+  .nsub-box { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; margin-top: 20px; padding: 26px; }
+  .nsub-box p { margin: 0; }
+  .nsub-label { color: var(--soft); font-size: .875rem; }
+  .nsub-box .nsub-mail { margin-top: -12px; color: var(--white); font-size: 1.15rem; font-weight: 700; overflow-wrap: anywhere; }
+  .nsub-line { font-size: 1.05rem; line-height: 1.55; }
+  .nsub-box :global(.nsub-tick) { display: flex; align-items: flex-start; gap: 12px; margin: 0 0 10px; cursor: pointer; }
+  .nsub-box :global(.nsub-tick input) { flex: none; width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--red); }
+  .nsub-box .btn { min-height: 52px; min-width: 200px; }
+  @media (max-width: 520px) { .nsub-box { padding: 20px; } .nsub-box .btn { width: 100%; } }
+</style>
+
+<script>
+  import { supabase } from '../lib/supabase.js';
+  import { pageLocale } from '../i18n/client.js';
+  import { readToken } from '../lib/news-list.js';
+  import { h } from '../lib/dom.js';
+
+  const root = document.querySelector('[data-news-sub]');
+  if (root) {
+    const { t, lang } = pageLocale();
+    const $ = (s) => root.querySelector(s);
+    const msg = $('[data-msg]');
+    const go = $('[data-go]');
+    const leave = $('[data-leave]');
+    const say = (key, kind = '') => { msg.className = `nsub-msg ${kind}`.trim(); msg.textContent = key ? t(key) : ''; };
+    const token = readToken(location.hash);
+    if (token) {
+      // გასაღები მისამართის ზოლიდან ქრება; მეორე ენაზე გადასვლისას ბმულს მიჰყვება.
+      for (const a of document.querySelectorAll('a[data-lang-link]')) a.href = `${a.href.split('#')[0]}#t=${token}`;
+      history.replaceState(null, '', location.pathname);
+    }
+    let main = null; // მთავარი თემა: ღილაკი მას ეხება
+    let more = [];
+
+    const paint = () => {
+      const on = Boolean(main.leave);
+      const left = more.filter((x) => !x.leave);
+      $('[data-line]').textContent = main.sentence;
+      $('[data-more]').hidden = !left.length;
+      $('[data-more]').replaceChildren(...left.map((x) => h('label', { class: 'nsub-tick' }, h('input', { type: 'checkbox', value: x.id }), h('span', {}, x.sentence))));
+      go.hidden = on && !left.length;
+      leave.hidden = !on;
+    };
+    const load = async () => {
+      const { data, error } = await supabase.rpc('news_link', { p_token: token, p_lang: lang });
+      if (error) return say('fail.retry', 'err');
+      if (data?.state !== 'open' || !data.topics?.length) return say(data?.state === 'expired' ? 'nsub.expired' : 'nsub.bad', 'err');
+      [main, ...more] = data.topics;
+      $('[data-mail]').textContent = data.email;
+      paint();
+      $('[data-box]').hidden = false;
+      say(main.leave ? 'nsub.already' : '', main.leave ? 'ok' : '');
+      return null;
+    };
+
+    go.addEventListener('click', async () => {
+      const ticked = [...root.querySelectorAll('[data-more] input:checked')].map((x) => x.value);
+      const picked = [...(main.leave ? [] : [main]), ...more.filter((x) => ticked.includes(x.id))];
+      if (!picked.length) return say('nsub.pick', 'err');
+      go.disabled = true;
+      say('nsub.working');
+      const { data, error } = await supabase.rpc('news_subscribe', { p_token: token, p_lang: lang, p_topics: picked.map(({ id, sentence }) => ({ id, sentence })) });
+      go.disabled = false;
+      if (error) return say('fail.retry', 'err');
+      if (data?.state === 'changed') { await load(); return say('nsub.changed', 'err'); }
+      if (data?.state !== 'ok') return say(data?.state === 'expired' ? 'nsub.expired' : 'nsub.bad', 'err');
+      for (const x of [main, ...more]) x.leave = data.leave[x.id] || x.leave;
+      paint();
+      return say('nsub.done', 'ok');
+    });
+    leave.addEventListener('click', async () => {
+      leave.disabled = true;
+      say('unsub.working');
+      const { error } = await supabase.rpc('unsubscribe', { t: main.leave });
+      leave.disabled = false;
+      if (error) return say('fail.retry', 'err');
+      main.leave = null;
+      paint();
+      return say('nsub.left', 'ok');
+    });
+
+    if (!token) say('nsub.only');
+    else if (!supabase) say('nsub.off', 'err');
+    else await load();
+  }
+</script>

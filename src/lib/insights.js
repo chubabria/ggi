@@ -17,7 +17,7 @@ export const SECTIONS = {
   en: 'ინგლისური ვერსია',
 };
 // გვერდები, რომლებსაც ვიზიტორი არ „იყენებს“ (გუნდის გვერდი, გამოწერის გაუქმება, შეცდომის გვერდი): სიაში ჩანს, „არავის გაუხსნია“-ში არა.
-const SERVICE_SECTIONS = { admin: 'გუნდის გვერდი', 'studio-answer': 'სტუდიის პასუხი', unsubscribe: 'გამოწერის გაუქმება' };
+const SERVICE_SECTIONS = { admin: 'გუნდის გვერდი', 'studio-answer': 'სტუდიის პასუხი', unsubscribe: 'გამოწერის გაუქმება', subscribe: 'GGI-ის სიახლეების გამოწერა' };
 export const sectionName = (s) => SECTIONS[s] ?? SERVICE_SECTIONS[s] ?? `/${s}/`;
 
 // ჩვენი მოვლენები (capture(…) საიტის კოდში). ახალი მოვლენა აქაც უნდა დაემატოს, თორემ სიაში უსახელოდ გამოჩნდება.
