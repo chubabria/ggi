@@ -74,6 +74,14 @@ test.describe('ენის გადამრთველი', () => {
     expect(await stored(page, 'ggi-lang')).toBe('ka');
   });
 
+  test('არჩევანი ინახება მაშინაც, როცა გვერდის სკრიპტები ჯერ არ ჩატვირთულა', async ({ page }) => {
+    await page.route(/\/_astro\/.*\.js/, () => {}); // პასუხი არასდროს მოდის
+    await page.goto('/en/', { waitUntil: 'commit' });
+    await langLink(page, 'ka').click();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'ka');
+    expect(await stored(page, 'ggi-lang')).toBe('ka');
+  });
+
   test('გვერდი, რომელიც ინგლისურად ჯერ არ არის: EN ინგლისურ მთავარზე მიდის და ამას ამბობს', async ({ page }) => {
     await asMember(page);
     await page.goto(KA_ONLY);
