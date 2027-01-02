@@ -898,5 +898,23 @@
       }
     ],
     "date": "2026-12-25"
+  },
+  {
+    "key": "gp:bebi.family.baby.photo.album",
+    "name": "Baby Photo Editor",
+    "studio": "founder",
+    "matched": "[ ] founder",
+    "tries": 2,
+    "reasons": [
+      {
+        "rule": 3,
+        "text": "ფოტოების დასამუშავებელი აპია და არა თამაში."
+      },
+      {
+        "rule": 3,
+        "text": "Google Play-ზე კატეგორია „მშობლებისთვის“ (Parenting) უწერია, თამაშების განყოფილებაში არ არის."
+      }
+    ],
+    "date": "2027-01-02"
   }
 ]
