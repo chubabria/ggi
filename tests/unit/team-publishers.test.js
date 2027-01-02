@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { siteLabel, deliveryText, criteria, publisherView, matchRows, matchLead, startExcluded, excludeArg, pitchView, noteArg, pitchDone, manageAction, manageRows, manageCounts, PUB_CHECK } from '../../src/lib/team-publishers.js';
+import { siteLabel, deliveryText, criteria, publisherView, matchRows, matchLead, startExcluded, excludeArg, pitchView, noteArg, pitchDone, manageAction, manageRows, manageCounts, PUB_CHECK, PUB_CHECK_ACCOUNT } from '../../src/lib/team-publishers.js';
 import { QUEUE_KINDS } from '../../src/lib/publishers.js';
 import { SELF_OK } from '../../src/lib/roles.js';
 import { WAITING, NAV, VIEWS, queueKind, queueHash } from '../../src/lib/team.js';
@@ -55,6 +55,7 @@ describe('გამომცემლის განაცხადი', () => 
     expect(v.facts[1].href).toBe('https://www.pixelharbor.example/');
     expect(v.parts).toEqual([{ k: 'გამომცემლის შესახებ', v: 'ვართ' }]);
     expect(v.check).toEqual({ label: 'შესამოწმებელი:', text: PUB_CHECK });
+    expect(publisherView(pub({ delivery: 'account', owner_username: 'boss' })).check.text).toBe(`${PUB_CHECK} ${PUB_CHECK_ACCOUNT}`);
     expect(PUB_CHECK).toBe('საიტი ცოცხალია, გამოცემული თამაშები ჩანს, მეილი კორპორატიულია.');
     expect(v.self).toBe('');
     expect(publisherView(pub({ owner_id: 'me' }), { me: 'me' }).self).toMatch(/სხვა ადმინი/);

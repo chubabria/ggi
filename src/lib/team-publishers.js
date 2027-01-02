@@ -30,6 +30,8 @@ export function criteria(p) {
 }
 
 export const PUB_CHECK = 'საიტი ცოცხალია, გამოცემული თამაშები ჩანს, მეილი კორპორატიულია.';
+// ანგარიშით მიმღები კაბინეტის მფლობელი ხდება, ამიტომ ესეც მოწმდება.
+export const PUB_CHECK_ACCOUNT = 'ანგარიში: დარწმუნდი, რომ ეს წევრი ნამდვილად ამ კომპანიისაა. თუ არ ხარ დარწმუნებული, ჯერ კომპანიის მეილზე ჰკითხე.';
 
 // გამომცემლის განაცხადი → ბარათის ხედი (team: label/tags/who/facts/chips/check/parts). me: შესული ადმინის id.
 // me: ვინ ათვალიერებს; rank: მისი საფეხური (სუპერ ადმინი საკუთარსაც წყვეტს: self ცარიელია, selfOk ჩანს).
@@ -55,7 +57,7 @@ export function publisherView(p, { me = null, rank = 0 } = {}) {
       text(p?.pitch_wants) && { k: 'რას ელის pitch-ში', v: text(p.pitch_wants) },
       text(p?.budget) && { k: 'ბიუჯეტი', v: text(p.budget) },
     ].filter(Boolean),
-    check: { label: 'შესამოწმებელი:', text: PUB_CHECK },
+    check: { label: 'შესამოწმებელი:', text: p?.delivery === 'account' ? `${PUB_CHECK} ${PUB_CHECK_ACCOUNT}` : PUB_CHECK },
     self: me && p?.owner_id === me && !canDecideOwn(rank) ? 'საკუთარ განაცხადს სხვა ადმინი განიხილავს.' : '',
     selfOk: me && p?.owner_id === me && canDecideOwn(rank) ? SELF_OK : '',
   };
