@@ -85,6 +85,14 @@ const analyticsOn = Boolean(import.meta.env.PUBLIC_POSTHOG_KEY);
     <meta property="og:image:alt" content={share.isDefault ? `${site.name} — ${site.full}` : fullTitle} />
     <meta name="twitter:card" content="summary_large_image" />
     {/* სკრიპტის გარეშე მენიუ ვიწრო ეკრანზეც ღიაა: ღილაკი მას ვერ გახსნიდა. */}
+    {/* ენის არჩევანი: გადამრთველზე ან ენის ზოლზე დაჭერა ბრაუზერში ინახება (src/i18n/routes.js, LANG_KEY). მხოლოდ ინახება:
+        საიტი არავის გადაამისამართებს თავისით. აქაა და არა ქვემოთ, საერთო სკრიპტში, რომ მის ჩატვირთვამდე დაჭერაც შეინახოს. */}
+    <script is:inline>
+      document.addEventListener('click', function (e) {
+        var a = e.target instanceof Element ? e.target.closest('a[data-lang-link]') : null;
+        if (a) try { localStorage.setItem('ggi-lang', a.dataset.langLink); } catch (err) { /* private mode */ }
+      });
+    </script>
     <noscript><style is:inline>.top nav { display: flex !important; } .nav-toggle { display: none !important; }</style></noscript>
     <script>
       // მოწვევის ბმული (?ref=…): კოდს ვიმახსოვრებთ და მისამართს ვასუფთავებთ. ეს <head>-შია, რომ გვერდის
@@ -262,13 +270,6 @@ const analyticsOn = Boolean(import.meta.env.PUBLIC_POSTHOG_KEY);
       });
 
       // ტელეფონის ზოლი: მიმდინარე გვერდის ღილაკი ხილულ ნაწილში უნდა იყოს (მაგ. „მხარდაჭერა“ ბოლოშია).
-      // ენის არჩევანი: გადამრთველზე ან ენის ზოლზე დაჭერა ბრაუზერში ინახება (src/i18n/routes.js: LANG_KEY).
-      // მხოლოდ ინახება: საიტი არავის გადაამისამართებს თავისით.
-      document.addEventListener('click', (e) => {
-        const a = e.target instanceof Element ? e.target.closest('a[data-lang-link]') : null;
-        if (a) try { localStorage.setItem('ggi-lang', a.dataset.langLink); } catch { /* პირადი რეჟიმი */ }
-      });
-
       const strip = document.querySelector('[data-nav-strip]');
       const cur = strip?.querySelector('[aria-current]');
       if (cur && strip.scrollWidth > strip.clientWidth) strip.scrollLeft = cur.offsetLeft - (strip.clientWidth - cur.offsetWidth) / 2;
