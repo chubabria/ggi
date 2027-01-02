@@ -6,8 +6,10 @@
 -- 2. პირადი ბმული: ადმინი ქმნის, ერთხელ მუშაობს, ვადა აქვს, უქმდება. ბაზაში მხოლოდ გასაღების ჰეშია.
 --    დადასტურებისთანავე გამომცემელი კატალოგშია (გუნდმა ბმულით უკვე აირჩია); ადმინს შეუძლია ხელით დამტკიცებაზე გადართვა.
 -- 3. apply_publisher დახურულია სტუმარისთვისაც და წევრისთვისაც.
--- 4. წერილების რიგი: შემოვიდა → წერილი გუნდს; კატალოგში გამოჩნდა → ერთი მისალმება გამომცემელს.
+-- 4. წერილების რიგი, მხოლოდ ბმულით შემოსულზე: შემოვიდა → წერილი გუნდს; კატალოგში გამოჩნდა → ერთი მისალმება
+--    გამომცემელს. 24 საათში სულ მაქსიმუმ 20 წერილი, დანარჩენი რიგში ელოდება.
 --    აგზავნის scripts/publisher-letters.mjs (.github/workflows/publisher-letters.yml). ძველ განაცხადებზე წერილი არ იქმნება.
+-- საჯარო განაცხადი ამ ფაილში წერილებზე ადრე იხურება და ფაილი მთლიანად ერთად ეშვება.
 
 -- ── განაცხადის წესი ────────────────────────────────────────────────────────
 alter table public.publishers drop constraint publishers_country_check;
@@ -305,31 +307,36 @@ begin
   end;
 end $$;
 
--- წერილის შეცდომა განაცხადს ან გადაწყვეტილებას არასდროს აჩერებს. GitHub-ის გასაღების გარეშე წერილს განრიგი გაგზავნის.
+-- წერილი მხოლოდ მაშინ იქმნება, როცა ბმული გამოიყენეს და publisher_id ჩაიწერა: მაშინვე (accept_publisher_invite) ან
+-- ბმულით შემოსულის ხელით დამტკიცებისას. ბმულის გარეშე ჩაწერილ გამომცემელზე წერილი არ იქმნება.
+-- წერილის შეცდომა შემოსვლას ან გადაწყვეტილებას არასდროს აჩერებს. GitHub-ის გასაღების გარეშე წერილს განრიგი გაგზავნის.
 create function public.queue_publisher_letters() returns trigger
 language plpgsql security definer set search_path = '' as $$
-declare kinds text[];
+declare n public.publishers; kinds text[];
 begin
-  if new.is_demo then return new; end if;
-  if tg_op = 'INSERT' then
-    kinds := case new.status when 'approved' then array['welcome', 'team'] when 'pending' then array['team'] end;
-  elsif old.status = 'pending' and new.status = 'approved' then
+  if tg_table_name = 'publisher_invites' then
+    select * into n from public.publishers p where p.id = new.publisher_id;
+    kinds := case n.status when 'approved' then array['welcome', 'team'] when 'pending' then array['team'] end;
+  elsif old.status = 'pending' and new.status = 'approved' and exists (select 1 from public.publisher_invites i where i.publisher_id = new.id and i.used_at is not null) then
+    n := new;
     kinds := array['welcome'];
   end if;
-  if kinds is null then return new; end if;
+  if kinds is null or n.is_demo then return new; end if;
   begin
-    insert into public.publisher_letters (publisher_id, kind) select new.id, k from unnest(kinds) k on conflict do nothing;
+    insert into public.publisher_letters (publisher_id, kind) select n.id, k from unnest(kinds) k on conflict do nothing;
     perform public.request_workflow('publisher-letters.yml');
   exception when others then null;
   end;
   return new;
 end $$;
 revoke execute on function public.queue_publisher_letters() from public, anon, authenticated;
-create trigger publisher_letters_new after insert on public.publishers for each row execute function public.queue_publisher_letters();
+create trigger publisher_letters_joined after update of used_at on public.publisher_invites
+  for each row when (old.used_at is null and new.used_at is not null) execute function public.queue_publisher_letters();
 create trigger publisher_letters_decided after update of status on public.publishers for each row execute function public.queue_publisher_letters();
 
 -- ── მეილის სკრიპტი (მხოლოდ service_role) ───────────────────────────────────
 -- მხოლოდ ის, რაც ისევ მართალია: უარყოფილზე და შეჩერებულზე წერილი აღარ მიდის. კვირაზე ძველი წერილი აღარ იგზავნება.
+-- ზღვარი: ბოლო 24 საათში გაგზავნილთან ერთად მაქსიმუმ 20. ჯერ გამომცემლის წერილი, მერე გუნდის.
 create function public.publisher_letters_queued() returns jsonb
 language sql stable security definer set search_path = '' as $$
   select coalesce(jsonb_agg(
@@ -338,10 +345,13 @@ language sql stable security definer set search_path = '' as $$
          when 'team' then jsonb_build_object('status', p.status, 'country', p.country, 'city', p.city, 'site', p.site,
            'genres', to_jsonb(p.genres), 'platforms', to_jsonb(p.platforms))
          else jsonb_build_object('to', p.contact_email, 'has_owner', p.owner_id is not null) end
-    order by l.id), '[]')
-    from public.publisher_letters l join public.publishers p on p.id = l.publisher_id
+    order by l.kind = 'team', l.id), '[]')
+    from (select l.* from public.publisher_letters l join public.publishers p on p.id = l.publisher_id
    where l.state = 'queued' and l.created_at > now() - interval '7 days'
      and (p.status = 'approved' or (l.kind = 'team' and p.status = 'pending'))
+   order by l.kind = 'team', l.id
+   limit greatest(0, 20 - (select count(*) from public.publisher_letters s where s.sent_at > now() - interval '24 hours'))) l
+    join public.publishers p on p.id = l.publisher_id
 $$;
 -- ვერ გაიგზავნა: რიგში რჩება, მეხუთე ცდის მერე 'failed'.
 create function public.publisher_letter_done(p_id bigint, p_ok boolean) returns void

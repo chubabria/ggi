@@ -37,46 +37,75 @@ describe('მოკლე განაცხადი', () => {
   });
 });
 
+// ბმულით შემოსვლა: წერილი მხოლოდ ამ გზით იქმნება.
+const join = async (over = {}, who = null) => {
+  const { token } = await call(admin, 'create_publisher_invite', [JSON.stringify({ name: over.name || 'Realfox' })]);
+  return call(who, 'accept_publisher_invite', [token, JSON.stringify(SHORT(over))]);
+};
+const manual = () => call(admin, 'set_invite_auto_approve', [false]);
+
 describe('წერილების რიგი', () => {
-  it('დამტკიცების მოლოდინში: მხოლოდ გუნდს, მისამართის გარეშე; GitHub-ს თხოვნა მიდის; დემოზე არაფერი', async () => {
-    expect(await queue()).toEqual([]);
+  it('ბმულის გარეშე ჩაწერილ გამომცემელზე წერილი არ იქმნება: არც განაცხადზე, არც დამტკიცებაზე', async () => {
     await t.admin(`insert into vault.secrets (name, secret) values ('github_dispatch_token', 'tok')`);
     await apply(null, {});
-    const [l, ...rest] = await queue();
+    await decide(await real(), 'approved');
+    expect(await queue()).toEqual([]);
+    expect(await sent()).toEqual([]);
+  });
+  it('ბმულის შექმნა და გახსნა წერილს არ ქმნის', async () => {
+    const { token } = await call(admin, 'create_publisher_invite', [JSON.stringify({ name: 'Realfox', email: 'pitch@realfox.example' })]);
+    await call(null, 'publisher_invite', [token]);
+    expect(await queue()).toEqual([]);
+  });
+  it('ბმულით შემოსულზე: მისალმება და გუნდის წერილი (მისამართის გარეშე); GitHub-ს თხოვნა მიდის', async () => {
+    await t.admin(`insert into vault.secrets (name, secret) values ('github_dispatch_token', 'tok')`);
+    await join();
+    const [w, team, ...rest] = await queue();
     expect(rest).toEqual([]);
-    expect(l).toMatchObject({ kind: 'team', status: 'pending', name: 'Realfox', slug: 'realfox', country: '', genres: ['Puzzle'], platforms: ['pc'] });
-    expect(JSON.stringify(l)).not.toContain('@');
+    expect(w).toMatchObject({ kind: 'welcome', to: 'pitch@realfox.example', name: 'Realfox', slug: 'realfox', has_owner: false, lang: 'en' });
+    expect(team).toMatchObject({ kind: 'team', status: 'approved', name: 'Realfox', country: '', genres: ['Puzzle'], platforms: ['pc'] });
+    expect(JSON.stringify(team)).not.toContain('@');
     expect(await sent()).toEqual([expect.stringMatching(/publisher-letters\.yml\/dispatches$/)]);
   });
-  it('დამტკიცებაზე ერთი მისალმება; შეჩერება და დაბრუნება მეორეს არ ქმნის', async () => {
-    await apply(null, {});
+  it('ხელით დამტკიცებისას: ჯერ გუნდს, დამტკიცებაზე ერთი მისალმება; შეჩერება და დაბრუნება მეორეს არ ქმნის', async () => {
+    await manual();
+    await join();
+    expect(await kinds()).toEqual(['team']);
     const id = await real();
     await decide(id, 'approved');
-    const l = (await queue()).find((x) => x.kind === 'welcome');
-    expect(await kinds()).toEqual(['team', 'welcome']);
-    expect(l).toMatchObject({ to: 'pitch@realfox.example', name: 'Realfox', slug: 'realfox', has_owner: false, lang: 'en' });
+    expect(await kinds()).toEqual(['welcome', 'team']);
     for (const x of await queue()) await call(SERVICE, 'publisher_letter_done', [x.id, true]);
     await decide(id, 'paused', 'შემოწმება');
     await decide(id, 'approved');
     expect(await queue()).toEqual([]);
   });
   it('უარზე წერილი არ მიდის; ანგარიშით მიმღებს has_owner აქვს', async () => {
-    await apply(null, {});
+    await manual();
+    await join();
     await decide(await real(), 'rejected', 'არ არსებობს');
     expect(await queue()).toEqual([]);
-    await apply(owner, { delivery: 'account', contact_email: 'o@realfox.example', name: 'Ownfox' });
-    await decide((await one(`select id from public.publishers where name = 'Ownfox'`)).id, 'approved');
-    expect((await queue()).find((x) => x.kind === 'welcome')).toMatchObject({ has_owner: true });
+    await call(admin, 'set_invite_auto_approve', [true]);
+    await join({ delivery: 'account', contact_email: 'o@realfox.example', name: 'Ownfox' }, owner);
+    expect((await queue())[0]).toMatchObject({ kind: 'welcome', has_owner: true });
+  });
+  it('24 საათში მაქსიმუმ 20: ჯერ გამომცემლის წერილები, დანარჩენი ელოდება', async () => {
+    for (let i = 0; i < 12; i += 1) await join({ name: `Pub ${i}`, contact_email: `p${i}@realfox.example` });
+    const first = await queue();
+    expect(first.map((l) => l.kind)).toEqual([...Array(12).fill('welcome'), ...Array(8).fill('team')]);
+    for (const l of first.slice(0, 15)) await call(SERVICE, 'publisher_letter_done', [l.id, true]);
+    expect(await queue()).toHaveLength(5);
+    for (const l of await queue()) await call(SERVICE, 'publisher_letter_done', [l.id, true]);
+    expect(await queue()).toEqual([]);
+    await t.admin(`update public.publisher_letters set sent_at = sent_at - interval '25 hours'`);
+    expect(await kinds()).toEqual(Array(4).fill('team'));
   });
   it('ვერ გაგზავნილი ხუთჯერ იცდება; კვირაზე ძველი აღარ მიდის', async () => {
-    await apply(null, {});
-    const id = (await queue()).find((l) => l.kind === 'team').id;
+    await join();
+    const { id } = (await queue())[0];
     for (let i = 0; i < 4; i += 1) await call(SERVICE, 'publisher_letter_done', [id, false]);
-    expect(await kinds()).toEqual(['team']);
+    expect(await kinds()).toEqual(['welcome', 'team']);
     await call(SERVICE, 'publisher_letter_done', [id, false]);
-    expect(await kinds()).toEqual([]);
-    await decide(await real(), 'approved');
-    expect(await kinds()).toEqual(['welcome']);
+    expect(await kinds()).toEqual(['team']);
     await t.admin(`update public.publisher_letters set created_at = now() - interval '8 days'`);
     expect(await queue()).toEqual([]);
   });
