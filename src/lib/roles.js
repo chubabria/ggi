@@ -33,6 +33,7 @@ export const ACTION_NAMES = {
   card_approve: 'დაუმტკიცა თამაშის ბარათი', card_reject: 'უარყო თამაშის ბარათი',
   event_media_remove: 'მოხსნა ივენთის სურათი', slide_add: 'დაამატა სლაიდი მთავარ გვერდზე', slide_remove: 'მოხსნა სლაიდი მთავარი გვერდიდან',
   publisher_approve: 'დაამტკიცა გამომცემელი', publisher_reject: 'უარყო გამომცემლის განაცხადი', publisher_suspend: 'შეაჩერა გამომცემელი',
+  publisher_invite: 'შექმნა პირადი ბმული', publisher_invite_cancel: 'გააუქმა პირადი ბმული', publisher_join: 'გამომცემელი ბმულით შემოვიდა', publisher_invite_mode: 'შეცვალა, როგორ შემოდიან გამომცემლები',
   publisher_edit: 'შეცვალა გამომცემლის მონაცემები', publisher_pause: 'დააპაუზა გამომცემელი', publisher_resume: 'გააგრძელა გამომცემელი',
   publisher_unsubscribe: 'გამომცემელმა გააუქმა მეილი', publisher_subscribe: 'გამომცემელმა ჩართო მეილი',
   game_block: 'დაბლოკა თამაში', game_unblock: 'დააბრუნა კატალოგში', game_return: 'დააბრუნა აგენტთან', game_return_undo: 'გააუქმა დაბრუნება',
@@ -92,6 +93,9 @@ function describeDetail(entry, { roles = ROLE_NAMES, badges = {}, studios = {} }
     case 'catalog_sync': return d.changed ? ` — ${d.changed} ცვლილება` : '';
     case 'card_approve': case 'card_reject':
       return `${d.name || d.game ? ` — ${d.name || d.game}` : ''}${d.kind === 'edit' ? ' (შესწორება)' : d.kind === 'new' ? ' (ახალი თამაში)' : ''}${d.reason ? ` — მიზეზი: ${d.reason}` : ''}`;
+    case 'publisher_invite_mode': return d.auto ? ' — ბმულით შემოსული მაშინვე კატალოგშია' : ' — ბმულით შემოსულს გუნდი ამტკიცებს';
+    case 'publisher_invite': case 'publisher_invite_cancel': return d.name ? ` — ${d.name}` : '';
+    case 'publisher_join': return `${d.name ? ` — ${d.name}` : ''}${d.status === 'pending' ? ' — ელოდება დამტკიცებას' : ''}`;
     case 'publisher_approve': case 'publisher_reject': case 'publisher_suspend': case 'publisher_pause': case 'publisher_resume':
     case 'publisher_unsubscribe': case 'publisher_subscribe': case 'publisher_edit':
       return `${d.name ? ` — ${d.name}` : ''}${Array.isArray(d.fields) && d.fields.length ? ` (${d.fields.join(', ')})` : ''}`

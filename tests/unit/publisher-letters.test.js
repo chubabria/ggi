@@ -5,9 +5,9 @@ import { composeLetter, runLetters, sampleLetters, teamList } from '../../script
 const SITE = 'https://ggi.ge/';
 const ENV = { SUPABASE_URL: 'https://db.example', SUPABASE_SERVICE_ROLE_KEY: 'k', SITE_URL: SITE, RESEND_API_KEY: 'r', MAIL_FROM: 'GGI <news@ggi.example>', TEAM_MAIL_TO: 'a@team.example, b@team.example' };
 const Q = [
-  { id: 1, kind: 'received', lang: 'en', to: 'pitch@realfox.example' },
-  { id: 2, kind: 'team', lang: 'en', name: 'Real <b>fox', country: '', city: '', site: '', genres: ['Puzzle'], platforms: ['pc'] },
-  { id: 3, kind: 'approved', lang: 'ka', to: 'hi@kari.example', name: 'კარი', slug: 'kari', has_owner: true },
+  { id: 1, kind: 'welcome', lang: 'en', to: 'pitch@realfox.example', name: 'Realfox', slug: 'realfox', has_owner: false },
+  { id: 2, kind: 'team', lang: 'en', status: 'approved', slug: 'real-fox', name: 'Real <b>fox', country: '', city: '', site: '', genres: ['Puzzle'], platforms: ['pc'] },
+  { id: 3, kind: 'welcome', lang: 'ka', to: 'hi@kari.example', name: 'კარი', slug: 'kari', has_owner: true },
 ];
 function net({ queue = Q, mailStatus = () => 200, rpcStatus = 200 } = {}) {
   const mails = []; const done = [];
@@ -22,35 +22,33 @@ function net({ queue = Q, mailStatus = () => 200, rpcStatus = 200 } = {}) {
 const run = async (n, env = ENV) => { const lines = []; const stats = await runLetters({ env, fetch: n.fetch, log: (s) => lines.push(s), wait: 0 }); return { stats, log: lines.join('\n') }; };
 
 describe('წერილის ტექსტი', () => {
-  it('„მივიღეთ“ ფორმის ენაზეა და ფორმის ტექსტს არ იმეორებს', () => {
-    const en = composeLetter({ ...Q[0], name: 'Win money' }, { siteUrl: SITE });
-    expect(en.subject).toBe('GGI: we received your application');
-    expect(en.html).toContain('lang="en"');
-    expect(en.text + en.html).not.toContain('Win money');
-    expect(composeLetter({ ...Q[0], lang: 'ka' }, { siteUrl: SITE }).subject).toBe('GGI: განაცხადი მივიღეთ');
-  });
-  it('„კატალოგში ხარ“: თავისი გვერდი, კაბინეტი მხოლოდ მფლობელს', () => {
+  it('მისალმება ფორმის ენაზეა: თავისი გვერდი, კაბინეტი მხოლოდ მფლობელს', () => {
     const own = composeLetter(Q[2], { siteUrl: SITE });
+    expect(own.subject).toMatch(/[ა-ჰ]/);
     expect(own.text).toContain('https://ggi.ge/publishers/view/?s=kari');
     expect(own.text).toContain('https://ggi.ge/publishers/cabinet/');
-    const mail = composeLetter({ ...Q[2], lang: 'en', has_owner: false }, { siteUrl: SITE });
-    expect(mail.text).toContain('https://ggi.ge/en/publishers/view/?s=kari');
-    expect(mail.text).not.toContain('cabinet');
+    const mail = composeLetter(Q[0], { siteUrl: SITE });
+    expect(mail.subject).toBe('Welcome to GGI');
+    expect(mail.html).toContain('lang="en"');
+    expect(mail.text).toContain('https://ggi.ge/en/publishers/view/?s=realfox');
+    expect(mail.text).not.toMatch(/cabinet|[ა-ჰ]/);
   });
-  it('გუნდს: რიგის ბმული, ცარიელი ველი არ ჩანს, ტექსტი ესკეიპდება', () => {
+  it('გუნდს: შემოვიდა → გვერდის ბმული, ელოდება → რიგის; ცარიელი ველი არ ჩანს, ტექსტი ესკეიპდება', () => {
     const m = composeLetter(Q[1], { siteUrl: SITE });
-    expect(m.text).toContain('https://ggi.ge/admin/#queue/publishers');
-    expect(m.text).not.toMatch(/ქვეყანა|საიტი:/);
+    expect(m.text).toContain('https://ggi.ge/publishers/view/?s=real-fox');
+    expect(m.text).toContain('https://ggi.ge/admin/#publishers');
+    expect(m.text).not.toMatch(/ქვეყანა|საიტი:|#queue/);
     expect(m.html).toContain('Real &lt;b&gt;fox');
+    expect(composeLetter({ ...Q[1], status: 'pending' }, { siteUrl: SITE }).text).toContain('https://ggi.ge/admin/#queue/publishers');
   });
   it('„უპასუხე ამ წერილს“ მხოლოდ მაშინ წერია, როცა პასუხის მისამართი არსებობს', () => {
     expect(composeLetter(Q[0], { siteUrl: SITE }).text).not.toContain('Reply to this email');
     expect(composeLetter(Q[0], { siteUrl: SITE, canReply: true }).text).toContain('Reply to this email');
   });
-  it('ნიმუშები: ხუთივე, [test] ნიშნით', () => {
+  it('ნიმუშები: სამივე, [test] ნიშნით', () => {
     const list = sampleLetters(SITE);
-    expect(list).toHaveLength(5);
-    for (const m of list) { expect(m.subject).toMatch(/^\[test\] GGI: /); expect(m.text + m.html).not.toMatch(/undefined|null/); }
+    expect(list).toHaveLength(3);
+    for (const m of list) { expect(m.subject).toMatch(/^\[test\] .*GGI/); expect(m.text + m.html).not.toMatch(/undefined|null/); }
   });
   it('teamList: მძიმით რამდენიმე, უვარგისი იშლება', () => expect(teamList(' a@b.example, x , c@d.example')).toEqual(['a@b.example', 'c@d.example']));
 });

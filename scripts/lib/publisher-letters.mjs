@@ -1,4 +1,4 @@
-// გამომცემლის განაცხადის წერილები: „მივიღეთ“ და „კატალოგში ხარ“ გამომცემელს, „ახალი განაცხადია“ გუნდს.
+// ახალი გამომცემლის წერილები: ერთი მისალმება გამომცემელს („კატალოგში ხარ“) და „ახალი გამომცემელია“ გუნდს.
 // სუფთა ფუნქციები + runLetters (ქსელი მხოლოდ გადაცემული fetch-ით), რომ ტესტმა სრულად შეამოწმოს.
 // რიგს ბაზა ავსებს (მიგრაცია 029); ერთი წერილი ერთხელ იგზავნება. წერილის ენა განაცხადის ფორმის ენაა.
 import { PLATFORMS, labels, placeText } from '../../src/lib/publishers.js';
@@ -9,37 +9,26 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const EMAIL = /^[^\s@<>,;"'\\]+@[^\s@<>,;"'\\]+\.[^\s@<>,;"'\\]+$/;
 const root = (siteUrl) => String(siteUrl || '').replace(/\/+$/, '');
 export const listingUrl = (siteUrl, slug, lang) => `${root(siteUrl)}${lang === 'en' ? '/en' : ''}/publishers/view/?s=${encodeURIComponent(slug)}`;
+export const manageUrl = (siteUrl) => `${root(siteUrl)}/admin/#publishers`;
 export const queueUrl = (siteUrl) => `${root(siteUrl)}/admin/#queue/publishers`;
 // გუნდის მისამართები: ერთი ან რამდენიმე, მძიმით.
 export const teamList = (v) => String(v ?? '').split(',').map((s) => s.trim()).filter((s) => EMAIL.test(s));
 
 const T = {
   ka: {
-    received: {
-      subject: 'GGI: განაცხადი მივიღეთ', title: 'განაცხადი მივიღეთ',
-      text: ['ggi.ge-ზე ამ მისამართით გამომცემლის განაცხადი მოგვივიდა.', 'GGI-ის გუნდი გადაამოწმებს, ჩვეულებრივ 2–3 დღეში. დადასტურებისას წერილს მოგწერთ.', 'თუ განაცხადი შენ არ გაგიგზავნია, ეს წერილი წაშალე: დადასტურებამდე საიტზე არაფერი ჩანს.'],
-    },
-    approved: {
-      subject: 'GGI: გამომცემლების კატალოგში ხარ', title: (n) => `${n} GGI-ის კატალოგშია`,
-      text: ['განაცხადი დადასტურდა და შენი გვერდი საიტზე ჩანს.', 'როცა ქართული თამაში შენს კრიტერიუმებს დაემთხვევა, მეილით მოგივა: კვირაში მაქსიმუმ ერთი წერილი. თუ დამთხვევა არ არის, არაფერს გწერთ.'],
-      mail: 'პასუხის ღილაკები წერილშივეა და ანგარიში არ გჭირდება. დაპაუზება და გამოწერის გაუქმებაც იქვეა.',
-      cabinet: 'კრიტერიუმებს, მეილის სიხშირეს და პაუზას შენი კაბინეტიდან ცვლი.',
-      button: 'ნახე შენი გვერდი', cabinetButton: 'გახსენი კაბინეტი',
-    },
+    subject: 'GGI: კეთილი იყოს შენი მობრძანება', title: (n) => `${n} GGI-ის კატალოგშია`,
+    text: ['მადლობა, რომ შემოგვიერთდი. შენი გვერდი უკვე ჩანს საიტზე.', 'როცა ქართული თამაში შენს კრიტერიუმებს დაემთხვევა, მეილით მოგივა: კვირაში მაქსიმუმ ერთი წერილი. თუ დამთხვევა არ არის, არაფერს გწერთ.'],
+    mail: 'პასუხის ღილაკები წერილშივეა და ანგარიში არ გჭირდება. დაპაუზება და გამოწერის გაუქმებაც იქვეა.',
+    cabinet: 'კრიტერიუმებს, მეილის სიხშირეს და პაუზას შენი კაბინეტიდან ცვლი.',
+    button: 'ნახე შენი გვერდი', cabinetButton: 'გახსენი კაბინეტი',
     reply: 'კითხვა გაქვს? უპასუხე ამ წერილს.', sign: 'GGI · ggi.ge',
   },
   en: {
-    received: {
-      subject: 'GGI: we received your application', title: 'We received your application',
-      text: ['A publisher application with this address was sent on ggi.ge.', 'The GGI team will check it, usually within 2–3 days. We will write to you once it is approved.', 'If you did not send it, just delete this email: nothing appears on the site before approval.'],
-    },
-    approved: {
-      subject: 'GGI: you are in the publisher catalogue', title: (n) => `${n} is in the GGI catalogue`,
-      text: ['Your application is approved and your page is live.', 'When a Georgian game matches your criteria, it comes to you by email: one email a week at most. No match, no email.'],
-      mail: 'The reply buttons are in the email and you do not need an account. Pause and unsubscribe are there too.',
-      cabinet: 'You can change your criteria, email frequency and pause from your dashboard.',
-      button: 'See your page', cabinetButton: 'Open your dashboard',
-    },
+    subject: 'Welcome to GGI', title: (n) => `${n} is in the GGI catalogue`,
+    text: ['Thank you for joining. Your page is already live.', 'When a Georgian game matches your criteria, it comes to you by email: one email a week at most. No match, no email.'],
+    mail: 'The reply buttons are in the email and you do not need an account. Pause and unsubscribe are there too.',
+    cabinet: 'You can change your criteria, email frequency and pause from your dashboard.',
+    button: 'See your page', cabinetButton: 'Open your dashboard',
     reply: 'Questions? Reply to this email.', sign: 'GGI · ggi.ge',
   },
 };
@@ -63,25 +52,25 @@ export function composeLetter(l, { siteUrl, canReply = false }) {
   if (l.kind === 'team') {
     const facts = [['გამომცემელი', l.name], ['ქვეყანა', placeText(l)], ['საიტი', l.site], ['ჟანრები', genreLabels(l.genres).join(', ')],
       ['პლატფორმები', labels(l.platforms, PLATFORMS).join(', ')]].filter(([, v]) => v);
+    const waits = l.status === 'pending';
     return { subject: `GGI: ახალი გამომცემელი, ${l.name}`, ...page('ka', {
-      title: 'გამომცემლის ახალი განაცხადი', paras: ['განაცხადი გუნდის რიგში გელოდება. გამომცემელს 2–3 დღეში პასუხი დავპირდით.'],
-      facts, buttons: [['გახსენი რიგი', queueUrl(siteUrl)]], foot: 'ეს წერილი GGI-ის გუნდს მისდის ყოველ ახალ განაცხადზე.' }) };
+      title: waits ? 'ახალი გამომცემელი დამტკიცებას ელოდება' : 'ახალი გამომცემელი შემოვიდა',
+      paras: [waits ? 'გუნდის რიგშია. კატალოგში გამოჩნდება და მისალმების წერილს მიიღებს, როცა დაამტკიცებ.' : 'პირადი ბმულით შემოვიდა და უკვე კატალოგშია. თუ რამე არასწორია, შეაჩერე გუნდის გვერდიდან.'],
+      facts, buttons: waits ? [['გახსენი რიგი', queueUrl(siteUrl)]] : [['ნახე გვერდი', listingUrl(siteUrl, l.slug, 'ka')], ['გუნდის გვერდი', manageUrl(siteUrl)]],
+      foot: 'ეს წერილი GGI-ის გუნდს მისდის ყოველ ახალ გამომცემელზე.' }) };
   }
   const lang = l.lang === 'en' ? 'en' : 'ka';
-  const L = T[lang];
-  const t = L[l.kind];
-  const foot = canReply ? `${L.reply} ${L.sign}` : L.sign;
-  if (l.kind === 'received') return { subject: t.subject, ...page(lang, { title: t.title, paras: t.text, foot }) };
+  const t = T[lang];
   return { subject: t.subject, ...page(lang, {
-    title: t.title(l.name), paras: [...t.text, l.has_owner ? t.cabinet : t.mail], foot,
+    title: t.title(l.name), paras: [...t.text, l.has_owner ? t.cabinet : t.mail], foot: canReply ? `${t.reply} ${t.sign}` : t.sign,
     buttons: [[t.button, listingUrl(siteUrl, l.slug, lang)], ...(l.has_owner ? [[t.cabinetButton, cabinetUrl(siteUrl, lang)]] : [])] }) };
 }
 
 // საცდელი წერილები: გამოგონილი გამომცემელი, ბაზას არ ეხება.
 export function sampleLetters(siteUrl, { canReply = false } = {}) {
   const demo = { name: 'Demo Publisher', slug: 'demo-publisher', country: '', city: '', site: 'https://publisher.example', genres: ['Puzzle', 'Strategy'], platforms: ['pc', 'mobile'], has_owner: false };
-  return [['received', 'en'], ['approved', 'en'], ['received', 'ka'], ['approved', 'ka'], ['team', 'ka']]
-    .map(([kind, lang]) => { const m = composeLetter({ ...demo, kind, lang }, { siteUrl, canReply }); return { ...m, subject: `[test] ${m.subject}` }; });
+  return [['welcome', 'en'], ['welcome', 'ka'], ['team', 'ka']]
+    .map(([kind, lang]) => { const m = composeLetter({ ...demo, kind, lang, status: 'approved' }, { siteUrl, canReply }); return { ...m, subject: `[test] ${m.subject}` }; });
 }
 
 // ერთი გაშვება. მისამართი და სახელი ლოგში არ იწერება (ლოგი საჯაროა). გუნდის მისამართის (TEAM_MAIL_TO) გარეშე გუნდის

@@ -261,6 +261,13 @@ describe('ეტაპი 2B: გვერდები', () => {
     // ინგლისური ფორმა სერვერზევე ინგლისურია (სკრიპტის გარეშეც)
     expect(html('en/publishers/join/index.html')).toMatch(/<h1[^>]*>Join as a publisher<\/h1>/);
     expect(html('publishers/join/index.html')).toMatch(/<h1[^>]*>დაემატე როგორც გამომცემელი<\/h1>/);
+    // უბმულოდ (და სკრიპტის გარეშე) ფორმა დამალულია და ჩანს, რომ შემოსვლა მოწვევითაა
+    for (const [rel, text] of [['en/publishers/join/index.html', 'Publishers join by invitation'], ['publishers/join/index.html', 'გამომცემლებს ჩვენ ვიწვევთ']]) {
+      expect(html(rel)).toMatch(/<form[^>]*data-form[^>]*\shidden/);
+      expect(html(rel)).toContain(text);
+    }
+    expect(html('en/publishers/index.html')).toContain('Publishers join by invitation');
+    expect(html('publishers/index.html')).toContain('გამომცემლებს ჩვენ ვიწვევთ');
   });
 
   it('ინგლისური გვერდის ბმულები ინგლისურ ვერსიებზე მიდის (თუ ისინი არსებობს)', () => {

@@ -57,6 +57,8 @@ const visible = async (user, path) => (await t.as(user, 'select name from storag
 
 beforeEach(async () => {
   t = await createDb();
+  // საჯარო განაცხადი 029-დან დახურულია; აქ მისი წესები და დამტკიცების გზა მოწმდება, ამიტომ ტესტი მას ხსნის.
+  await t.admin('grant execute on function public.apply_publisher(jsonb) to anon, authenticated');
   [dev, mate, member, owner, owner2, mod, admin, admin2] = await Promise.all(Array.from({ length: 8 }, (_, i) => t.signUp({}, `u${i}@mail.example`)));
   for (const [id, name] of [[dev, 'dev_one'], [mate, 'dev_mate'], [member, 'member'], [owner, 'pub_owner'], [owner2, 'pub_owner2'], [mod, 'mod_one'], [admin, 'admin_one'], [admin2, 'admin_two']]) {
     await t.admin('update public.profiles set username = $2 where id = $1', [id, name]);

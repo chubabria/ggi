@@ -173,3 +173,29 @@ export function manageCounts(rows) {
   const list = Array.isArray(rows) ? rows : [];
   return Object.fromEntries([['all', list.length], ...MANAGE_ORDER.map((s) => [s, list.filter((r) => r.status === s).length])]);
 }
+
+// ── პირადი ბმულები ─────────────────────────────────────────────────────────────
+export const INVITE_STATE = { open: 'მოქმედებს', used: 'გამოყენებულია', expired: 'ვადა გაუვიდა', cancelled: 'გაუქმებულია' };
+export const INVITE_DAYS = [7, 14, 30, 60, 90];
+const INVITE_MAIL = /^[^\s@<>,;"'\\]+@[^\s@<>,;"'\\]+\.[^\s@<>,;"'\\]+$/;
+// ფორმა → create_publisher_invite-ის არგუმენტი { p } ან { error, field }. იგივე წესი, რაც ბაზაშია (029).
+export function inviteArgs(f) {
+  const name = text(f?.name);
+  const email = text(f?.email).toLowerCase();
+  const days = Number(f?.days);
+  if (len(name) < LIMITS.name[0] || len(name) > LIMITS.name[1]) return { error: 'ჩაწერე გამომცემლის სახელი.', field: 'name' };
+  if (email && (!INVITE_MAIL.test(email) || email.length > LIMITS.email)) return { error: 'მეილი არასწორია. თუ არ იცი, ცარიელი დატოვე.', field: 'email' };
+  return { p: { name, email, country: /^[A-Z]{2}$/.test(f?.country) ? f.country : '', lang: f?.lang === 'ka' ? 'ka' : 'en', days: INVITE_DAYS.includes(days) ? days : 30 } };
+}
+// root: საიტის მისამართი base-ით, ბოლო დახრილის გარეშე (https://ggi.ge).
+export const inviteLink = (root, token, lang) => `${String(root).replace(/\/+$/, '')}${lang === 'en' ? '/en' : ''}/publishers/join/?t=${token}`;
+// staff_publisher_invites-ის სტრიქონი → სიის სტრიქონი. day: თარიღის ფორმატი (fmtDate).
+export function inviteRow(i, day) {
+  const state = Object.hasOwn(INVITE_STATE, i?.state) ? i.state : 'cancelled';
+  const other = state === 'used' && text(i.publisher) && text(i.publisher) !== text(i.name) ? `დარეგისტრირდა როგორც ${text(i.publisher)}` : '';
+  return {
+    id: String(i?.id ?? ''), name: text(i?.name), state, stateText: INVITE_STATE[state],
+    meta: [text(i?.email), i?.lang === 'ka' ? 'ქართულად' : 'ინგლისურად', i?.by ? `შექმნა @${i.by}` : '',
+      state === 'open' ? `ვადა: ${day(i.expires_at)}` : state === 'used' ? `შემოვიდა ${day(i.used_at)}` : '', other].filter(Boolean).join(' · '),
+  };
+}

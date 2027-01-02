@@ -199,7 +199,7 @@
 .pub-msg { margin: 0; font-size: .92rem; min-height: 1.4em; }
 .pub-msg.err { color: var(--hot); }
 .pub-msg.ok { color: var(--good); }
-.pub-done { margin-top: 20px; }
+.pub-done { margin-top: 20px; scroll-margin-top: 140px; }
 .pub-done[hidden] { display: none; }
 .pub-done h2 { display: flex; align-items: center; font-family: var(--display); font-size: 22px; }
 .pub-done p { margin: 10px 0 14px; color: var(--soft); }

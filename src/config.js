@@ -13,6 +13,7 @@ export const site = {
     'GGI — ღია პლატფორმა ქართველი გეიმერებისა და გეიმდეველოპერებისთვის: სიახლეები ქართულად, ქართული თამაშები, რევიუები და საჯარო ფინანსები.',
   donateUrl: env.PUBLIC_DONATE_URL || '',
   contactEmail: env.PUBLIC_CONTACT_EMAIL || '',
+  pressEmail: 'press@ggi.ge', // პრესის გვერდზე ჩანს; სანამ contactEmail ცარიელია, გამომცემლებიც აქ გვწერენ
   fbGroupUrl: env.PUBLIC_FB_GROUP_URL || 'https://www.facebook.com/groups/GeorgianGameIndustry',
   // რეპო GitHub-ზე: გუნდის გვერდი აქედან აჩვენებს, სად გაეშვება ბარათების გადატანა ხელით.
   repoUrl: 'https://github.com/chubabria/ggi',

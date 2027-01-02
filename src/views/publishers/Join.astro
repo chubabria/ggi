@@ -1,23 +1,24 @@
 ---
-// გამომცემლის განაცხადი: /publishers/join/. დიზაინი: PubJoin / PubJoinMobile დაფები (ქართული და ინგლისური).
-// ველები მოწმდება applyArgs-ით (src/lib/publishers.js) და იგზავნება apply_publisher-ით; წესს ბაზა წყვეტს.
+// გამომცემლის შემოსვლა პირადი ბმულით: /publishers/join/?t=<გასაღები>. დიზაინი: PubJoin / PubJoinMobile დაფები.
+// ბმულს ადმინი ქმნის (გუნდის გვერდი → გამომცემლები). უბმულოდ გვერდი ამბობს, რომ შემოსვლა მოწვევითაა. გახსნა ბმულს არ
+// ხარჯავს, მხოლოდ დადასტურება. ველები მოწმდება applyArgs-ით (src/lib/publishers.js); წესს ბაზა წყვეტს (მიგრაცია 029).
 // პირველ ნაბიჯზე მხოლოდ სახელი, მეილი, ჟანრი, პლატფორმა და თანხმობაა; დანარჩენი „დაამატე მეტი“-შია და ცარიელი რჩება
 // (ქვეყანა და შეთავაზება: მიგრაცია 029), სტადია კი თავიდან ყველა მონიშნულია.
 // სტუმარი ხდება მხოლოდ „მეილით“ მიმღები; შესული წევრი ირჩევს: საიტის კაბინეტი ან მხოლოდ მეილი.
-// Turnstile აქ არ არის: ის მხოლოდ Supabase-ის შესვლის მეილს იცავს, ბაზის ფუნქციას კი გასაღების შემოწმება არ შეუძლია;
-// სტუმრების განაცხადებს ბაზა თვითონ ზღუდავს (დღეში 30).
 import Base from '../../layouts/Base.astro';
 import { GENRE_CODES, GENRES_COMMON, PLATFORMS, STAGES, OFFERS, LIMITS, countryName } from '../../lib/publishers.js';
 import { COUNTRY_CODES } from '../../lib/publisher-view.js';
 import { kaCompare } from '../../lib/ka.js';
 import { JOIN_T, tr } from '../../lib/publisher-texts.js';
 import { linker, hrefIn } from '../../i18n/link.js';
+import { site } from '../../config.js';
 import '../../styles/publishers-public.css';
 
 const { lang = 'ka' } = Astro.props;
 const L = lang === 'en' ? 'en' : 'ka';
 const tx = tr(JOIN_T, lang);
 const to = linker(lang);
+const contact = site.contactEmail || site.pressEmail;
 
 const hasCabinet = Object.keys(import.meta.glob('../../pages/publishers/cabinet{.astro,/index.astro}')).length > 0;
 const otherGenres = GENRE_CODES.filter((g) => !GENRES_COMMON.includes(g));
@@ -26,7 +27,7 @@ const countries = ['GE', ...COUNTRY_CODES.filter((c) => c !== 'GE').sort(byName)
 const check = '<path d="M5 12.5l4.5 4.5L19 7.5"/>';
 ---
 <Base lang={lang} title={tx('title')} noCapture description={tx('pageDesc')}>
-  <div class="pub pub-page" data-join data-cabinet-url={hasCabinet ? hrefIn(lang, '/publishers/cabinet/') : ''} data-login-url={hrefIn(lang, '/login/')}>
+  <div class="pub pub-page" data-join data-cabinet-url={hasCabinet ? hrefIn(lang, '/publishers/cabinet/') : ''} data-view-url={hrefIn(lang, '/publishers/view/')}>
     <div class="pub-top">
       <a class="back" {...to('/publishers/')}><span aria-hidden="true">←</span> <span data-t="back">{tx('back')}</span></a>
     </div>
@@ -36,7 +37,15 @@ const check = '<path d="M5 12.5l4.5 4.5L19 7.5"/>';
         <h1 data-t="title">{tx('title')}</h1>
         <p class="pub-lead" data-t="sub">{tx('sub')}</p>
 
-        <form class="pub-form" data-form novalidate>
+        <section class="pub-box gx pj-closed" data-closed aria-labelledby="pj-closed-h">
+          <h2 class="gh" id="pj-closed-h" data-closed-title>{tx('closedTitle')}</h2>
+          <p data-closed-text role="status" aria-live="polite">{tx('closedText')}</p>
+          <p data-closed-page hidden><a class="pub-btn ghost gb">{tx('seePage')}</a></p>
+          <p>{tx('contact')} <a href={`mailto:${contact}`}>{contact}</a></p>
+        </section>
+        <p class="muted" data-loading role="status" hidden>{tx('loading')}</p>
+
+        <form class="pub-form" data-form hidden novalidate>
           <div class="pub-fields">
             <div class="pub-field"><label for="pj-name"><span data-t="name">{tx('name')}</span></label><input id="pj-name" name="name" type="text" required aria-required="true" maxlength={LIMITS.name[1]} autocomplete="organization" /></div>
             <div class="pub-field"><label for="pj-email"><span data-t="email">{tx('email')}</span></label><input id="pj-email" class="ph-no-capture" name="email" type="email" inputmode="email" required aria-required="true" placeholder="name@example.com" maxlength={LIMITS.email} autocomplete="email" aria-describedby="pj-email-hint" /><p class="pub-hint" id="pj-email-hint" data-t="emailHint">{tx('emailHint')}</p></div>
@@ -92,7 +101,7 @@ const check = '<path d="M5 12.5l4.5 4.5L19 7.5"/>';
               <label class="pub-check"><input type="radio" name="delivery" value="email" /><span><strong data-t="mailOnlyTitle">{tx('mailOnlyTitle')}</strong><small data-t="mailOnly">{tx('mailOnly')}</small></span></label>
             </div>
           </fieldset>
-          <p class="pub-signin" data-guest><span data-t="guest">{tx('guest')}</span> <a {...to('/login/')} data-t="guestLogin">{tx('guestLogin')}</a>.</p>
+          <p class="pub-signin" data-guest>{tx('guest')}</p>
 
           <div class="pub-checks">
             <label class="pub-check"><input type="checkbox" name="consent" required aria-required="true" /><span data-t="consent">{tx('consent')}</span></label>
@@ -105,9 +114,9 @@ const check = '<path d="M5 12.5l4.5 4.5L19 7.5"/>';
         </form>
 
         <section class="pub-done pub-box gx" data-done hidden tabindex="-1" aria-labelledby="pj-done-h">
-          <h2 class="gh" id="pj-done-h" data-t="sentTitle">{tx('sentTitle')}</h2>
-          <p data-t="sentText">{tx('sentText')}</p>
-          <button class="pub-btn ghost gb" type="button" data-again data-t="again">{tx('again')}</button>
+          <h2 class="gh" id="pj-done-h" data-done-title>{tx('sentTitle')}</h2>
+          <p data-done-text>{tx('sentText')}</p>
+          <p data-done-page hidden><a class="pub-btn ghost gb">{tx('seePage')}</a></p>
         </section>
       </div>
 
@@ -125,6 +134,10 @@ const check = '<path d="M5 12.5l4.5 4.5L19 7.5"/>';
 
 <style>
   .pj-get { margin: 0 0 12px; font-size: 16px; font-weight: 700; color: var(--white); }
+  .pj-closed { margin-top: 22px; }
+  .pj-closed h2 { font-size: 22px; }
+  .pj-closed p { margin: 10px 0 0; color: var(--soft); overflow-wrap: anywhere; }
+  [data-join] [data-form][hidden], [data-join] [data-closed][hidden] { display: none; }
 </style>
 
 <script>
@@ -148,6 +161,36 @@ const check = '<path d="M5 12.5l4.5 4.5L19 7.5"/>';
     const t = (k) => T[k][lang === 'en' ? 1 : 0];
     const say = (text, kind = 'err') => { msg.className = `pub-msg ${kind}`; msg.replaceChildren(...[].concat(text)); };
 
+
+    // ── ბმული: ღიაა → ფორმა წინასწარ შევსებული; სხვა → რატომ არ მუშაობს და ვის მისწეროს. უბმულოდ გვერდი უცვლელია. ──
+    const token = new URLSearchParams(location.search).get('t') || '';
+    const pageLink = (box, slug) => {
+      box.hidden = !slug;
+      if (slug) box.querySelector('a').href = `${root.dataset.viewUrl}?s=${encodeURIComponent(slug)}`;
+    };
+    const closed = (state, slug) => {
+      form.hidden = true;
+      $('[data-closed-text]').textContent = t(Object.hasOwn(T, `s_${state}`) ? `s_${state}` : 's_invalid');
+      pageLink($('[data-closed-page]'), slug);
+      $('[data-closed]').hidden = false;
+    };
+    if (token) {
+      $('[data-closed]').hidden = true;
+      $('[data-loading]').hidden = false;
+      const { data, error } = await api.invite(token);
+      $('[data-loading]').hidden = true;
+      if (error) { closed('invalid'); $('[data-closed-text]').textContent = supabase ? explain(error, lang) : t('offline'); }
+      else if (data?.state !== 'open') closed(data?.state, data?.slug);
+      else {
+        form.elements.name.value = data.name || '';
+        form.elements.email.value = data.email || '';
+        const country = form.elements.country;
+        country.value = data.country || '';
+        // ქვეყანა დაკეცილ ნაწილშია: გამომცემელმა უნდა იცოდეს, რომ უკვე წერია.
+        if (country.value) $('[data-t="moreHint"]').textContent = t('countrySet').replace('{c}', country.selectedOptions[0].textContent);
+        form.hidden = false;
+      }
+    }
 
     const user = await currentUser();
     $('[data-delivery]').hidden = !user;
@@ -187,25 +230,28 @@ const check = '<path d="M5 12.5l4.5 4.5L19 7.5"/>';
       submit.disabled = true;
       submit.textContent = t('sending');
       say('', 'ok');
-      const { data, error } = await api.apply(res.p);
+      const { data, error } = await api.acceptInvite(token, res.p);
       submit.disabled = false;
       submit.textContent = t('submit');
       if (error) return say(explain(error, lang));
-      if (data === 'exists') {
+      if (data?.state === 'email') {
+        form.elements.email.setAttribute('aria-invalid', 'true');
+        form.elements.email.focus();
+        return say(t('emailTaken'));
+      }
+      if (data?.state === 'exists') {
         const cab = root.dataset.cabinetUrl;
         return say([t('exists'), ...(cab && res.p.delivery === 'account' ? [' ', h('a', { href: cab }, t('cabinet'))] : [])]);
       }
+      if (data?.state !== 'ok') return closed(data?.state); // ბმული ამასობაში გამოიყენეს, გაუქმდა ან ვადა გაუვიდა
+      if (data.status !== 'approved') {
+        $('[data-done-title]').textContent = t('waitTitle');
+        $('[data-done-text]').textContent = t('waitText');
+      }
+      pageLink($('[data-done-page]'), data.slug);
       form.hidden = true;
       done.hidden = false;
       done.focus();
-    });
-    $('[data-again]').addEventListener('click', () => {
-      form.reset();
-      $('[data-extra]').open = false;
-      say('', 'ok');
-      done.hidden = true;
-      form.hidden = false;
-      $('#pj-name').focus();
     });
   }
 </script>

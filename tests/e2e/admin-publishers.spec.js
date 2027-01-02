@@ -48,6 +48,7 @@ const db = (rank, over = {}) => ({
     publisher({ id: PUB2, slug: 'quietfox', name: 'Quietfox Publishing', status: 'approved', accepting: true, is_demo: false, delivery: 'account', owner_username: 'qf', deliveries: 3, created_at: ago(30 * D) }),
     publisher({ id: PUB3, slug: 'demo-old', name: 'Demo Old', status: 'paused', reason: 'დემო ჩანაწერი', created_at: ago(40 * D) }),
   ],
+  'rpc/staff_publisher_invites': { auto: true, invites: [] },
   'rpc/staff_pitches': [pitch(), pitch({ id: 'bbbbbbbb-0000-4000-8000-0000000000c9', game_slug: 'sunrise', status: 'live', reviewed_at: ago(D) })],
   ...over,
 });
@@ -317,5 +318,52 @@ test.describe('გუნდის გვერდი: გამომცემ�
     await page.goto('/admin/#publishers');
     await expect(page.locator('[data-pub]')).toHaveCount(3);
     await noOverflow(page);
+  });
+});
+
+test.describe('გუნდის გვერდი: პირადი ბმულები', () => {
+  const inv = (over) => ({ id: 'bbbbbbbb-0000-4000-8000-0000000000f1', name: 'Realfox', email: 'pitch@realfox.example', country: 'PL', lang: 'en', state: 'open', by: 'tester',
+    created_at: ago(H), expires_at: new Date(Date.now() + 30 * D).toISOString(), used_at: null, publisher: null, status: null, ...over });
+  const TOKEN = 'cd'.repeat(32);
+
+  test('შექმნა: შემოწმება, ბმული ჩანს, სია ახლდება; გაუქმება; ავტომატურის გამორთვა', async ({ page }) => {
+    const d = db(2);
+    const state = d['rpc/staff_publisher_invites'];
+    const calls = await mockSupabase(page, { signedIn: true, db: { ...d,
+      'rpc/create_publisher_invite': () => { state.invites = [inv(), inv({ id: 'bbbbbbbb-0000-4000-8000-0000000000f2', name: XSS, state: 'used', used_at: ago(D), publisher: 'Other' })]; return { token: TOKEN, expires_at: inv().expires_at, replaced: true }; },
+      'rpc/cancel_publisher_invite': () => { state.invites[0].state = 'cancelled'; return null; },
+      'rpc/set_invite_auto_approve': (b) => { state.auto = b.p_on; return null; } } });
+    await page.goto('/admin/#publishers');
+    const form = page.locator('[data-inv-form]');
+    await form.getByRole('button', { name: 'შექმენი ბმული' }).click();
+    await expect(page.locator('[data-inv-msg]')).toHaveText('ჩაწერე გამომცემლის სახელი.');
+    await expect(form.getByLabel('გამომცემლის სახელი')).toBeFocused();
+    await form.getByLabel('გამომცემლის სახელი').fill('Realfox');
+    await form.getByLabel('მეილი, თუ იცი').fill('Pitch@Realfox.example');
+    await form.getByLabel('ქვეყანა, თუ იცი').selectOption('PL');
+    await form.getByRole('button', { name: 'შექმენი ბმული' }).click();
+    await expect(page.locator('[data-inv-link]')).toHaveValue(new RegExp(`/en/publishers/join/\\?t=${TOKEN}$`));
+    await expect(page.locator('[data-inv-msg]')).toContainText('ძველი ბმული გაუქმდა');
+    expect(rpc(calls, 'create_publisher_invite')).toEqual([{ p: { name: 'Realfox', email: 'pitch@realfox.example', country: 'PL', lang: 'en', days: 30 } }]);
+    await expect(page.locator('[data-inv-auto]')).toBeChecked();
+    await expect(page.locator('[data-inv]')).toHaveCount(2);
+    await expect(page.locator('[data-inv-state="used"]')).toContainText('დარეგისტრირდა როგორც Other');
+    expect(await page.evaluate(() => window.__xss)).toBeUndefined();
+    await noOverflow(page);
+    await page.locator('[data-inv-cancel]').click();
+    await expect(page.locator('[data-inv-state="cancelled"]')).toBeVisible();
+    await expect(page.locator('[data-inv-cancel]')).toHaveCount(0);
+    await page.locator('[data-inv-auto]').uncheck();
+    await expect(page.locator('[data-inv-msg]')).toContainText('ჯერ შენს რიგში');
+    expect(rpc(calls, 'set_invite_auto_approve')).toEqual([{ p_on: false }]);
+  });
+
+  test('დაკავებული მეილი: გასაგები შეცდომა, ბმული არ ჩანს', async ({ page }) => {
+    await mockSupabase(page, { signedIn: true, db: db(2), fail: { 'rpc/create_publisher_invite': { status: 400, code: 'P0001', message: 'email in use' } } });
+    await page.goto('/admin/#publishers');
+    await page.locator('[data-inv-form]').getByLabel('გამომცემლის სახელი').fill('Realfox');
+    await page.locator('[data-inv-make]').click();
+    await expect(page.locator('[data-inv-msg]')).toHaveText('ეს მეილი სხვა გამომცემელს აქვს.');
+    await expect(page.locator('[data-inv-new]')).toBeHidden();
   });
 });

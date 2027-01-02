@@ -49,8 +49,8 @@ test.describe('გამომცემლების კატალოგი'
     await expect(page.locator('#how li')).toHaveCount(3);
     await expect(page.locator('.pub-rules li')).toHaveCount(3);
     await expect(page.locator('.pub-rules')).toContainText('GGI დაკავშირებაში ფულს არ იღებს');
-    await expect(page.getByRole('link', { name: 'დაემატე როგორც გამომცემელი' })).toHaveAttribute('href', /\/publishers\/join\/$/);
-    await expect(page.getByRole('link', { name: 'გამომცემელი ხარ? დაემატე' })).toHaveAttribute('href', /\/publishers\/join\/$/);
+    await expect(page.getByRole('link', { name: 'როგორ შემოვიდე' })).toHaveAttribute('href', /\/publishers\/join\/$/);
+    await expect(page.getByRole('link', { name: 'გამომცემლებს ჩვენ ვიწვევთ' })).toHaveAttribute('href', /\/publishers\/join\/$/);
     await expect(page.locator('[data-note]')).toContainText('დემო');
     await expect(page.locator('[data-devbar]')).toBeHidden(); // სტუმარი
     expect(errors).toEqual([]);

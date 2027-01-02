@@ -62,7 +62,7 @@ test.describe('კაბინეტი: წვდომა', () => {
     await mockSupabase(page, { signedIn: true, db: { 'rpc/my_publisher': [] } });
     await page.goto('/publishers/cabinet/');
     await expect(page.locator('[data-gate]')).toContainText('გამომცემელი ჯერ არ არის დამატებული');
-    await expect(page.locator('[data-gate]').getByRole('link', { name: 'გამომცემლად დამატება' })).toHaveAttribute('href', /\/publishers\/join\/$/);
+    await expect(page.locator('[data-gate]').getByRole('link', { name: 'როგორ შემოვიდე' })).toHaveAttribute('href', /\/publishers\/join\/$/);
     await expect(page.locator('[data-side]')).toBeHidden();
   });
 
@@ -83,7 +83,7 @@ test.describe('კაბინეტი: წვდომა', () => {
     await page.goto('/publishers/cabinet/');
     await expect(page.locator('[data-status="rejected"]')).toHaveText('განაცხადი უარყოფილია.');
     await expect(page.locator('.pc-reason')).toContainText('<script>window.__xss=1</script>');
-    await expect(page.locator('[data-gate]').getByRole('link', { name: 'ახალი განაცხადი' })).toHaveAttribute('href', /\/publishers\/join\/$/);
+    await expect(page.locator('[data-gate]').getByRole('link', { name: 'როგორ შემოვიდე' })).toHaveAttribute('href', /\/publishers\/join\/$/);
     await expect(page.locator('[data-side]')).toBeHidden();
     await noXss(page);
   });

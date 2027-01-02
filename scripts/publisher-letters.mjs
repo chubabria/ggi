@@ -1,9 +1,9 @@
-// აგზავნის გამომცემლის განაცხადის წერილებს (მიგრაცია 029-ის რიგი). ლოგიკა და ტექსტი: scripts/lib/publisher-letters.mjs.
+// აგზავნის ახალი გამომცემლის წერილებს (მიგრაცია 029-ის რიგი). ლოგიკა და ტექსტი: scripts/lib/publisher-letters.mjs.
 // ეშვება .github/workflows/publisher-letters.yml-დან. მისამართები ლოგში არ იწერება (რეპო საჯაროა).
 //
 // სჭირდება: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, SITE_URL, RESEND_API_KEY, MAIL_FROM.
-// TEAM_MAIL_TO: ვის მიუვა „ახალი განაცხადია“ (მძიმით რამდენიმეც). PUBLISHER_REPLY_TO არასავალდებულოა.
-// საცდელი: NOTIFY_TEST=1 და NOTIFY_TEST_TO=<მისამართი> — ხუთივე ნიმუში მხოლოდ ამ მისამართზე; ბაზას არ ეხება.
+// TEAM_MAIL_TO: ვის მიუვა „ახალი გამომცემელია“ (მძიმით რამდენიმეც). PUBLISHER_REPLY_TO არასავალდებულოა.
+// საცდელი: NOTIFY_TEST=1 და NOTIFY_TEST_TO=<მისამართი> — სამივე ნიმუში მხოლოდ ამ მისამართზე; ბაზას არ ეხება.
 import { runLetters, sampleLetters } from './lib/publisher-letters.mjs';
 
 const env = process.env;

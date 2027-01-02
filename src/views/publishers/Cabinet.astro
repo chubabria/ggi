@@ -225,7 +225,7 @@ const studios = Object.fromEntries((await allStudios()).map((s) => [s.id, s.data
       if (S.view === 'guest') node = box(h('p', {}, tx('guest')), h('p', {}, link(root.dataset.loginUrl, { class: 'btn gb gbp' }, tx('login'))));
       else if (S.view === 'none') node = box(h('p', {}, tx('none')), h('p', {}, link(root.dataset.joinUrl, { class: 'btn gb gbp' }, tx('join'))));
       else if (S.view === 'pending') node = box(h('p', { 'data-status': 'pending' }, tx('pending')));
-      else if (S.view === 'rejected') node = box(h('p', { 'data-status': 'rejected' }, tx('rejected')), reason(), h('p', {}, link(root.dataset.joinUrl, { class: 'btn ghost gb' }, tx('reapply'))));
+      else if (S.view === 'rejected') node = box(h('p', { 'data-status': 'rejected' }, tx('rejected')), reason(), h('p', {}, link(root.dataset.joinUrl, { class: 'btn ghost gb' }, tx('join'))));
       else if (S.view === 'staff_paused') node = box(h('p', { 'data-status': 'staff_paused' }, tx('staffPaused')), reason());
       gate.replaceChildren(...(node ? [node] : []));
       gate.hidden = !node;
