@@ -266,7 +266,7 @@ const contentTiles = [
         <div class="section-head left"><h2>გამომცემლები</h2><span class="small muted">შემოდიან პირადი ბმულით; ბმულს ადმინი ქმნის</span></div>
         <div class="item gx pub-inv">
           <h3>ახალი პირადი ბმული</h3>
-          <p class="small muted">ბმული ერთხელ მუშაობს. გამომცემელს სახელი და მეილი უკვე ჩაწერილი დახვდება: მონიშნავს ჟანრებს და დაადასტურებს.</p>
+          <p class="small muted">ბმული ერთხელ მუშაობს. გამომცემელს სახელი და მეილი უკვე ჩაწერილი დახვდება: მონიშნავს ჟანრებს და დაადასტურებს. მეილის გარეშე შექმნილ ბმულზე შემოსულს შენ ამტკიცებ.</p>
           <form class="pub-inv" data-inv-form novalidate>
           <div class="pub-inv-fields">
             <label>გამომცემლის სახელი<input name="name" maxlength={PUB_LIMITS.name[1]} autocomplete="off" required /></label>
@@ -283,7 +283,7 @@ const contentTiles = [
             <button class="btn gb" type="button" data-inv-copy>დააკოპირე</button>
             <p class="small muted">დააკოპირე ახლავე: გვერდის განახლების მერე ბმული აღარ გამოჩნდება. თუ დაგეკარგა, იმავე სახელით ახალი შექმენი და ძველი გაუქმდება.</p>
           </div>
-          <label class="check pub-inv-auto"><input type="checkbox" data-inv-auto disabled /><span>ბმულით შემოსული მაშინვე კატალოგში გამოჩნდეს<small class="muted"> თუ მოხსნი, ჯერ შენს რიგში მოვა და შენ დაამტკიცებ.</small></span></label>
+          <label class="check pub-inv-auto"><input type="checkbox" data-inv-auto disabled /><span>ბმულზე ჩაწერილი მეილით შემოსული მაშინვე კატალოგში გამოჩნდეს<small class="muted"> სხვა მეილით ან უმეილო ბმულით შემოსული ყოველთვის ჯერ შენს რიგში მოდის. თუ მოხსნი, ყველა ასე მოვა.</small></span></label>
         </div>
         <div class="list pub-inv-list" data-inv-list></div>
         <p class="small muted">შეჩერებული გამომცემელი კატალოგიდან ქრება და ახალ pitch-ს აღარ იღებს; აღდგენისას დამთხვეული pitch-ები ისევ მიდის. დემო ჩანაწერები ნამდვილ pitch-ს არასდროს იღებს.</p>

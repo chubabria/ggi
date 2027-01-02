@@ -104,6 +104,7 @@ export async function runLetters({ env = {}, fetch: get = globalThis.fetch, log 
         body: JSON.stringify({ from: env.MAIL_FROM, to, subject: m.subject, html: m.html, text: m.text, ...(replyTo && l.kind !== 'team' ? { reply_to: replyTo } : {}) }),
         signal: AbortSignal.timeout(20000),
       });
+      if (r.status === 429) { log('::warning::მეილის სერვისმა გაგზავნა შეაჩერა (429): დანარჩენი რიგში რჩება.'); break; } // ცდად არ ითვლება
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
     } catch (e) { ok = false; log(`::warning::წერილი ვერ გაიგზავნა (${l.id}, ${l.kind}): ${e.message}`); }
     stats[ok ? 'sent' : 'failed'] += 1;

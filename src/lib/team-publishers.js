@@ -195,7 +195,7 @@ export function inviteRow(i, day) {
   const other = state === 'used' && text(i.publisher) && text(i.publisher) !== text(i.name) ? `დარეგისტრირდა როგორც ${text(i.publisher)}` : '';
   return {
     id: String(i?.id ?? ''), name: text(i?.name), state, stateText: INVITE_STATE[state],
-    meta: [text(i?.email), i?.lang === 'ka' ? 'ქართულად' : 'ინგლისურად', i?.by ? `შექმნა @${i.by}` : '',
+    meta: [text(i?.email) || (state === 'open' ? 'მეილის გარეშე: შენ ამტკიცებ' : ''), i?.lang === 'ka' ? 'ქართულად' : 'ინგლისურად', i?.by ? `შექმნა @${i.by}` : '',
       state === 'open' ? `ვადა: ${day(i.expires_at)}` : state === 'used' ? `შემოვიდა ${day(i.used_at)}` : '', other].filter(Boolean).join(' · '),
   };
 }

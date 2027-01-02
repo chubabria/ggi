@@ -72,8 +72,8 @@ describe('ბმულით შემოსვლა', () => {
   it('სტუმარი: გახსნა ბმულს არ ხარჯავს, დადასტურება მაშინვე კატალოგში ამატებს; მისალმება და გუნდის წერილი', async () => {
     const tok = await token();
     for (let i = 0; i < 3; i += 1) expect(await open(tok)).toEqual({ state: 'open', name: 'Realfox', email: 'pitch@realfox.example', country: 'PL' });
-    expect(await accept(tok, { contact_email: 'new@realfox.example' })).toEqual({ state: 'ok', status: 'approved', slug: 'realfox' });
-    expect(await one('select status, contact_email, delivery, owner_id, decided_by from public.publishers where not is_demo')).toEqual({ status: 'approved', contact_email: 'new@realfox.example', delivery: 'email', owner_id: null, decided_by: admin });
+    expect(await accept(tok, { contact_email: 'PITCH@realfox.example' })).toEqual({ state: 'ok', status: 'approved', slug: 'realfox' });
+    expect(await one('select status, contact_email, delivery, owner_id, decided_by from public.publishers where not is_demo')).toEqual({ status: 'approved', contact_email: 'pitch@realfox.example', delivery: 'email', owner_id: null, decided_by: admin });
     expect((await t.as(null, `select slug from public.publisher_list() where not is_demo`)).rows).toEqual([{ slug: 'realfox' }]);
     expect((await letters()).sort()).toEqual(['team', 'welcome']);
     expect(await log('publisher_join')).toEqual([{ actor_id: null, detail: { publisher: 'realfox', name: 'Realfox', status: 'approved' } }]);
@@ -114,6 +114,45 @@ describe('ბმულით შემოსვლა', () => {
     const tok = await token({ name: 'Second', email: '' });
     expect(await accept(tok, { name: 'Second', contact_email: 'b@second.example', delivery: 'account' }, member)).toEqual({ state: 'exists' });
   });
+});
+
+describe('ვინ მტკიცდება მაშინვე', () => {
+  const P = 'pitch@realfox.example';
+  const invited = (over = {}) => t.signUp({}, P).then(async (id) => { await t.admin('update auth.users set email_confirmed_at = $2 where id = $1', [id, over.unconfirmed ? null : '2026-12-01']); return id; });
+  it('ბმულის მეილით: ანგარიშის გარეშე ან იმავე დადასტურებული მეილის ანგარიშით', async () => {
+    expect((await accept(await token())).status).toBe('approved');
+    await t.admin('delete from public.publishers where not is_demo');
+    expect((await accept(await token(), { delivery: 'account' }, await invited())).status).toBe('approved');
+  });
+  it('სხვა მეილი, უმეილო ბმული, სხვისი ან დაუდასტურებელი ანგარიში: რიგშია, მხოლოდ გუნდის წერილით', async () => {
+    for (const [name, link, over, who] of [
+      ['სხვა მეილი', {}, { contact_email: 'other@acme.example' }, null],
+      ['უმეილო ბმული', { email: '' }, {}, null],
+      ['სხვისი ანგარიში', {}, { delivery: 'account' }, member],
+      ['დაუდასტურებელი ანგარიში', {}, { delivery: 'account' }, await invited({ unconfirmed: true })],
+    ]) {
+      expect(await accept(await token(link), over, who), name).toEqual({ state: 'ok', status: 'pending', slug: null });
+      expect((await t.as(null, 'select slug from public.publisher_list() where not is_demo')).rows, name).toEqual([]);
+      expect(await letters(), name).toEqual(['team']);
+      expect((await one('select count(*)::int as n from public.pitch_deliveries d join public.publishers p on p.id = d.publisher_id where not p.is_demo')).n, name).toBe(0);
+      await t.admin('delete from public.publishers where not is_demo');
+    }
+  });
+});
+
+it('ძველი ზღვარი, თუ დაყენებული იყო, ბმულით შემოსულებს არ ეხება', async () => {
+  t = await createDb({ before: async (db, f) => {
+    if (f.startsWith('029')) await db.exec(`create function public.publishers_guest_limit() returns trigger language plpgsql as $$ begin return null; end $$;
+      create trigger publishers_guest_limit before insert on public.publishers for each row execute function public.publishers_guest_limit();`);
+  } });
+  admin = await t.signUp({}, 'a@mail.example');
+  await t.admin(`update public.profiles set role = 'admin' where id = $1`, [admin]);
+  for (let i = 0; i < 5; i += 1) {
+    const email = `p${i}@acme.example`;
+    expect((await accept(await token({ name: `Pub ${i}`, email }), { name: `Pub ${i}`, contact_email: email })).status).toBe('approved');
+  }
+  expect(await count()).toBe(5);
+  expect((await one(`select count(*)::int as n from pg_proc where proname = 'publishers_guest_limit'`)).n).toBe(0);
 });
 
 describe('ხელით დამტკიცებაზე გადართვა', () => {

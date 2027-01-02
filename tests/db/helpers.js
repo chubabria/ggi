@@ -9,6 +9,7 @@ const SUPABASE_STUB = `
   create role service_role nologin bypassrls;
   create schema auth;
   create table auth.users (
+    email_confirmed_at timestamptz default now(),
     id uuid primary key default gen_random_uuid(),
     email text,
     raw_user_meta_data jsonb not null default '{}'

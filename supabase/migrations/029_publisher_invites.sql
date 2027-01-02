@@ -4,7 +4,8 @@
 -- აჩვენებს (ჩანაწერი არ იქმნება); სხვა ყველაფერი მუშაობს. პირიქით რიგით ბმულის შექმნა ვერ იმუშავებს და წერილი არ წავა.
 -- 1. ქვეყანა და „რას სთავაზობ“ არასავალდებულოა (ცარიელი ნიშნავს: არ უთქვამს). დანარჩენი წესი იგივეა, რაც 018-ში.
 -- 2. პირადი ბმული: ადმინი ქმნის, ერთხელ მუშაობს, ვადა აქვს, უქმდება. ბაზაში მხოლოდ გასაღების ჰეშია.
---    დადასტურებისთანავე გამომცემელი კატალოგშია (გუნდმა ბმულით უკვე აირჩია); ადმინს შეუძლია ხელით დამტკიცებაზე გადართვა.
+--    დადასტურებისთანავე კატალოგშია მხოლოდ ის, ვინც ბმულზე ჩაწერილი მეილით შემოვიდა; დანარჩენი გუნდის რიგშია.
+--    ადმინს შეუძლია ყველა ბმულზე ხელით დამტკიცებაზე გადართვა.
 -- 3. apply_publisher დახურულია სტუმარისთვისაც და წევრისთვისაც.
 -- 4. წერილების რიგი, მხოლოდ ბმულით შემოსულზე: შემოვიდა → წერილი გუნდს; კატალოგში გამოჩნდა → ერთი მისალმება
 --    გამომცემელს. 24 საათში სულ მაქსიმუმ 20 წერილი, დანარჩენი რიგში ელოდება.
@@ -78,6 +79,9 @@ end $$;
 -- ── საჯარო განაცხადი დახურულია ─────────────────────────────────────────────
 -- ფუნქცია რჩება (თავისი წესებით და ტესტებით), მაგრამ საიტიდან ვერავინ იძახებს. ხელახლა გახსნა:
 -- grant execute on function public.apply_publisher(jsonb) to anon, authenticated;
+-- საჯარო განაცხადის ძველი ზღვარი, თუ დაყენებულია, ბმულით შემოსვლას არ ეხება.
+drop trigger if exists publishers_guest_limit on public.publishers;
+drop function if exists public.publishers_guest_limit();
 revoke execute on function public.apply_publisher(jsonb) from public, anon, authenticated;
 
 -- ── პირადი ბმულები ─────────────────────────────────────────────────────────
@@ -98,7 +102,7 @@ create table public.publisher_invites (
 );
 -- ერთ გამომცემელს ერთი მოქმედი ბმული აქვს.
 create unique index publisher_invites_name_idx on public.publisher_invites (lower(name)) where used_at is null and cancelled_at is null;
--- true = ბმულით შემოსული მაშინვე კატალოგშია; false = ჯერ გუნდის რიგში ხვდება.
+-- true = ბმულზე ჩაწერილი მეილით შემოსული მაშინვე კატალოგშია; false = ყველა ჯერ გუნდის რიგში ხვდება.
 create table public.publisher_settings (
   id boolean primary key default true check (id),
   invite_auto_approve boolean not null default true
@@ -225,7 +229,12 @@ begin
     return '{"state": "email"}';
   end if;
   -- ადმინი საკუთარი ბმულით საკუთარ თავს ვერ ამტკიცებს (020-ის წესი: საკუთარს მხოლოდ სუპერ ადმინი წყვეტს).
-  auto := (select s.invite_auto_approve from public.publisher_settings s) and not (coalesce(me = i.created_by, false) and public.my_rank() < 3);
+  auto := (select s.invite_auto_approve from public.publisher_settings s) and not (coalesce(me = i.created_by, false) and public.my_rank() < 3)
+          -- მაშინვე მხოლოდ ბმულზე ჩაწერილი მეილით (კაბინეტით შემოსვლისას ანგარიშის დადასტურებული მეილიც იგივე უნდა იყოს);
+          -- სხვა შემთხვევაში გუნდი ამტკიცებს.
+          and (coalesce(public.my_rank(), 0) >= 3
+               or (i.contact_email <> '' and i.contact_email = c ->> 'contact_email'
+                   and (mode = 'email' or exists (select 1 from auth.users u where u.id = me and lower(u.email) = i.contact_email and u.email_confirmed_at is not null))));
   perform pg_advisory_xact_lock(hashtext('publisher_slug'));
   insert into public.publishers (slug, name, country, city, site, contact_email, contact_phone, about, delivery, owner_id, applicant_id,
                                  genres, platforms, stages, offers, budget, pitch_wants, response_days, games_published, lang,

@@ -39,7 +39,7 @@ describe('მოკლე განაცხადი', () => {
 
 // ბმულით შემოსვლა: წერილი მხოლოდ ამ გზით იქმნება.
 const join = async (over = {}, who = null) => {
-  const { token } = await call(admin, 'create_publisher_invite', [JSON.stringify({ name: over.name || 'Realfox' })]);
+  const { token } = await call(admin, 'create_publisher_invite', [JSON.stringify({ name: over.name || 'Realfox', email: SHORT(over).contact_email })]);
   return call(who, 'accept_publisher_invite', [token, JSON.stringify(SHORT(over))]);
 };
 const manual = () => call(admin, 'set_invite_auto_approve', [false]);
@@ -85,7 +85,7 @@ describe('წერილების რიგი', () => {
     await decide(await real(), 'rejected', 'არ არსებობს');
     expect(await queue()).toEqual([]);
     await call(admin, 'set_invite_auto_approve', [true]);
-    await join({ delivery: 'account', contact_email: 'o@realfox.example', name: 'Ownfox' }, owner);
+    await join({ delivery: 'account', contact_email: 'o@mail.example', name: 'Ownfox' }, owner);
     expect((await queue())[0]).toMatchObject({ kind: 'welcome', has_owner: true });
   });
   it('24 საათში მაქსიმუმ 20: ჯერ გამომცემლის წერილები, დანარჩენი ელოდება', async () => {

@@ -91,6 +91,7 @@ describe('მისამართების გაწმენდა', () => 
     expect(cleanUrl('https://ggi.ge/profile/?code=abc123')).toBe('https://ggi.ge/profile/');
     expect(cleanUrl('https://ggi.ge/unsubscribe/?t=11111111-1111-4111-8111-111111111111')).toBe('https://ggi.ge/unsubscribe/');
     expect(cleanUrl('https://ggi.ge/?ref=0a1b2c3d4e')).toBe('https://ggi.ge/');
+    expect(cleanUrl('https://ggi.ge/login/?next=%2Fpublishers%2Fjoin%2F%3Ft%3Dabc')).toBe('https://ggi.ge/login/');
     expect(cleanUrl('https://ggi.ge/login/?email=a%40b.ge&token=x&token_hash=y&redirect_to=https%3A%2F%2Fggi.ge%2F')).toBe('https://ggi.ge/login/');
     expect(cleanUrl('https://ggi.ge/profile/?error=access_denied&error_description=Email+link+is+invalid')).toBe('https://ggi.ge/profile/?error=access_denied');
     expect(cleanUrl('http://localhost:4321/ggi/profile/?access_token=a&refresh_token=b')).toBe('http://localhost:4321/ggi/profile/');

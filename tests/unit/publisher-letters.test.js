@@ -76,6 +76,13 @@ describe('გაშვება', () => {
     expect((await run(n)).stats).toEqual({ sent: 2, failed: 1, waiting: 0 });
     expect(n.done[0]).toEqual([1, false]);
   });
+  it('429: გაშვება ჩერდება, ცდად არ ითვლება, დანარჩენი რიგში რჩება', async () => {
+    const n = net({ mailStatus: (b) => (b.to.includes('pitch@realfox.example') ? 200 : 429) });
+    const { stats } = await run(n);
+    expect(stats).toMatchObject({ sent: 1, failed: 0 });
+    expect(n.mails).toHaveLength(2);
+    expect(n.done).toEqual([[1, true]]);
+  });
   it('გასაღების გარეშე, ან სანამ მიგრაცია 029 არ გაშვებულა, არაფერი იგზავნება', async () => {
     const a = net();
     await run(a, { ...ENV, RESEND_API_KEY: '' });
