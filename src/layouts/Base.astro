@@ -84,7 +84,6 @@ const analyticsOn = Boolean(import.meta.env.PUBLIC_POSTHOG_KEY);
     {share.isDefault && <meta property="og:image:height" content={String(share.height)} />}
     <meta property="og:image:alt" content={share.isDefault ? `${site.name} — ${site.full}` : fullTitle} />
     <meta name="twitter:card" content="summary_large_image" />
-    {/* სკრიპტის გარეშე მენიუ ვიწრო ეკრანზეც ღიაა: ღილაკი მას ვერ გახსნიდა. */}
     {/* ენის არჩევანი: გადამრთველზე ან ენის ზოლზე დაჭერა ბრაუზერში ინახება (src/i18n/routes.js, LANG_KEY). მხოლოდ ინახება:
         საიტი არავის გადაამისამართებს თავისით. აქაა და არა ქვემოთ, საერთო სკრიპტში, რომ მის ჩატვირთვამდე დაჭერაც შეინახოს. */}
     <script is:inline>
@@ -93,6 +92,7 @@ const analyticsOn = Boolean(import.meta.env.PUBLIC_POSTHOG_KEY);
         if (a) try { localStorage.setItem('ggi-lang', a.dataset.langLink); } catch (err) { /* private mode */ }
       });
     </script>
+    {/* სკრიპტის გარეშე მენიუ ვიწრო ეკრანზეც ღიაა: ღილაკი მას ვერ გახსნიდა. */}
     <noscript><style is:inline>.top nav { display: flex !important; } .nav-toggle { display: none !important; }</style></noscript>
     <script>
       // მოწვევის ბმული (?ref=…): კოდს ვიმახსოვრებთ და მისამართს ვასუფთავებთ. ეს <head>-შია, რომ გვერდის
