@@ -13,7 +13,7 @@ export function publisherCard(v, href, lang = 'ka') {
       h('span', { class: 'pub-logo', 'aria-hidden': 'true' }, v.initials),
       h('span', { class: 'pub-card-id' },
         h('span', { class: 'pub-card-name' }, h('span', { class: 'pub-ttl', 'data-content': '' }, v.name), v.demo && h('span', { class: 'pub-demo' }, L.demo)),
-        h('span', { class: 'pub-card-place' }, v.place, h('span', { class: `pub-geo ${v.geo ? 'geo' : 'intl'}` }, v.geoTag)))),
+        h('span', { class: 'pub-card-place' }, v.place, v.geoTag && h('span', { class: `pub-geo ${v.geo ? 'geo' : 'intl'}` }, v.geoTag)))),
     v.offers.length > 0 && h('span', { class: 'pub-chips' }, v.offers.map((o) => h('span', { class: 'pub-chip' }, o))),
     h('span', { class: 'pub-crit' },
       h('span', {}, h('b', {}, L.genre), ` ${v.genres}`),

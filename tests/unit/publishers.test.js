@@ -213,7 +213,10 @@ describe('ფორმები', () => {
     expect(applyArgs(F({ stages: ['demo', 'demo'] })).error).toContain('სტადია');
     expect(applyArgs(F({ offers: null })).error).toBeTruthy();
     expect(applyArgs(F({ responseDays: 0 })).error).toBe('რიცხვი არასწორია.');
-    expect(applyArgs(F({ country: '' })).error).toBe('აირჩიე ქვეყანა.');
+    expect(applyArgs(F({ country: 'Poland' })).error).toBe('აირჩიე ქვეყანა.');
+    // მოკლე განაცხადი: ქვეყანა და შეთავაზება ცარიელი რჩება, საიტს https:// თვითონ ემატება
+    expect(applyArgs(F({ country: '', offers: [], site: 'realfox.example' })).p).toMatchObject({ country: '', offers: [], site: 'https://realfox.example' });
+    for (const site of ['http://realfox.example', 'javascript:alert(1)']) expect(applyArgs(F({ site })).error, site).toBeTruthy();
     expect(applyArgs(null).error).toBeTruthy();
   });
 

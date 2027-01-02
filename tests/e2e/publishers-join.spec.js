@@ -6,14 +6,11 @@ import { noOverflow } from './publishers-fixtures.js';
 
 const fillBasics = async (page) => {
   await page.getByLabel('გამომცემლის სახელი').fill('Realfox Publishing');
-  await page.getByLabel('ქვეყანა').selectOption('PL');
   await page.getByLabel('საკონტაქტო მეილი').fill('Pitches@Realfox.example');
-  await page.getByLabel('ვებსაიტი').fill('https://realfox.example');
   await page.locator('.pub-pick', { hasText: 'თავსატეხი' }).first().click(); // ჟანრი ქართულად, მნიშვნელობა Puzzle
   await page.locator('.pub-pick', { hasText: 'PC' }).click();
-  await page.locator('.pub-pick', { hasText: 'დემო' }).click();
-  await page.locator('.pub-pick', { hasText: 'მარკეტინგი' }).click();
 };
+const openMore = (page) => page.locator('[data-extra] > summary').click();
 const submit = (page) => page.getByRole('button', { name: 'გაგზავნა' }).click();
 const applyCalls = (calls) => calls.filter((c) => c.table === 'rpc/apply_publisher');
 
@@ -33,7 +30,6 @@ test.describe('გამომცემლის განაცხადი', (
     await expect(page.getByLabel('გამომცემლის სახელი')).toHaveAttribute('aria-invalid', 'true');
 
     await page.getByLabel('გამომცემლის სახელი').fill('Realfox Publishing');
-    await page.getByLabel('ქვეყანა').selectOption('PL');
     await page.getByLabel('საკონტაქტო მეილი').fill('not-an-email');
     await submit(page);
     await expect(page.locator('[data-msg]')).toHaveText('ჩაწერე სწორი მეილი.');
@@ -46,6 +42,11 @@ test.describe('გამომცემლის განაცხადი', (
     expect(applyCalls(calls)).toHaveLength(0);
 
     await page.getByRole('checkbox', { name: /ვეთანხმები/ }).check();
+    await openMore(page);
+    await page.getByLabel('ვებსაიტი').fill('realfox.example');
+    await page.getByLabel('ქვეყანა').selectOption('PL');
+    for (const s of ['პროტოტიპი', 'Vertical slice', 'თითქმის მზა']) await page.locator('[data-group="stages"] .pub-pick', { hasText: s }).click();
+    await page.locator('.pub-pick', { hasText: 'მარკეტინგი' }).click();
     await page.getByLabel('ბიუჯეტის დიაპაზონი').fill('$10k–$50k');
     await page.getByLabel('რამდენ დღეში პასუხობთ').fill('5');
     await submit(page);
@@ -62,6 +63,35 @@ test.describe('გამომცემლის განაცხადი', (
     await page.getByRole('button', { name: 'კიდევ ერთი განაცხადი' }).click();
     await expect(page.locator('[data-form]')).toBeVisible();
     await expect(page.getByLabel('გამომცემლის სახელი')).toHaveValue('');
+  });
+
+  test('მოკლე გზა: ხუთი რამ და გაგზავნა; დანარჩენი ცარიელია, სტადია ყველა', async ({ page }) => {
+    const calls = await mockSupabase(page, { db: { 'rpc/apply_publisher': 'ok' } });
+    await page.goto('/publishers/join/');
+    await expect(page.getByLabel('ქვეყანა')).toBeHidden();
+    await expect(page.getByLabel('ვებსაიტი')).toBeHidden();
+    await fillBasics(page);
+    await page.getByRole('checkbox', { name: /ვეთანხმები/ }).check();
+    await submit(page);
+    await expect(page.locator('[data-done]')).toBeVisible();
+    expect(applyCalls(calls)[0].body.p).toMatchObject({
+      name: 'Realfox Publishing', contact_email: 'pitches@realfox.example', genres: ['Puzzle'], platforms: ['pc'],
+      country: '', site: '', offers: [], stages: ['prototype', 'demo', 'vertical_slice', 'nearly_done'], consent: true,
+    });
+  });
+
+  test('შეცდომა დაკეცილ ნაწილში: თავისით იხსნება და ფოკუსი ველზეა', async ({ page }) => {
+    const calls = await mockSupabase(page, { db: { 'rpc/apply_publisher': 'ok' } });
+    await page.goto('/publishers/join/');
+    await fillBasics(page);
+    await page.getByRole('checkbox', { name: /ვეთანხმები/ }).check();
+    await openMore(page);
+    await page.getByLabel('ვებსაიტი').fill('http://realfox.example');
+    await openMore(page);
+    await expect(page.getByLabel('ვებსაიტი')).toBeHidden();
+    await submit(page);
+    await expect(page.getByLabel('ვებსაიტი')).toBeFocused();
+    expect(applyCalls(calls)).toHaveLength(0);
   });
 
   test('შესული წევრი ირჩევს: კაბინეტი ან მხოლოდ მეილი; „უკვე გაქვს“', async ({ page }) => {
@@ -109,11 +139,11 @@ test.describe('გამომცემლის განაცხადი', (
     await page.getByRole('button', { name: 'Submit' }).click();
     await expect(page.locator('[data-msg]')).toHaveText('Enter the publisher name.');
     await page.getByLabel('Publisher name').fill('Realfox');
-    await page.getByLabel('Country').selectOption('PL');
     await page.getByLabel('Contact email').fill('a@realfox.example');
     await page.locator('.pub-pick', { hasText: 'Puzzle' }).first().click();
     await page.locator('.pub-pick', { hasText: 'PC' }).click();
-    await page.locator('.pub-pick', { hasText: 'Demo' }).click();
+    await openMore(page);
+    await page.getByLabel('Country').selectOption('PL');
     await page.locator('.pub-pick', { hasText: 'Funding' }).click();
     await page.getByRole('checkbox', { name: /I agree/ }).check();
     await page.getByRole('button', { name: 'Submit' }).click();
@@ -129,6 +159,7 @@ test.describe('გამომცემლის განაცხადი', (
     await mockSupabase(page);
     await page.goto('/publishers/join/');
     await page.locator('.pub-more-genres summary').click();
+    await openMore(page);
     await noOverflow(page, expect);
   });
 });

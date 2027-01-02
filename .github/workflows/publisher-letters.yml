@@ -1,0 +1,41 @@
+name: Publisher letters
+
+# გამომცემლის განაცხადის წერილები: „მივიღეთ“, „კატალოგში ხარ“ და გუნდს „ახალი განაცხადია“ (რიგი: მიგრაცია 029).
+# ბაზა ამ სამუშაოს განაცხადისთანავე რთავს; განრიგი მხოლოდ იმისთვისაა, რომ წერილი არ დაიკარგოს, თუ თხოვნამ აქამდე ვერ მოაღწია.
+on:
+  schedule:
+    - cron: "41 * * * *"
+  workflow_dispatch:
+    inputs:
+      test:
+        description: "საცდელი: ხუთივე წერილის ნიმუში მხოლოდ NOTIFY_TEST_TO მისამართზე (ბაზას არ ეხება)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publisher-letters
+  cancel-in-progress: false
+
+jobs:
+  letters:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SITE_URL: ${{ vars.SITE_URL }}
+      SUPABASE_URL: ${{ vars.PUBLIC_SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+      MAIL_FROM: ${{ vars.MAIL_FROM }}
+      TEAM_MAIL_TO: ${{ secrets.TEAM_MAIL_TO }}
+      PUBLISHER_REPLY_TO: ${{ vars.PUBLISHER_REPLY_TO || vars.PUBLIC_CONTACT_EMAIL }}
+      NOTIFY_TEST: ${{ inputs.test && '1' || '' }}
+      NOTIFY_TEST_TO: ${{ secrets.NOTIFY_TEST_TO }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: node scripts/publisher-letters.mjs

@@ -230,7 +230,7 @@ export function sortPublishers(list, today = todayTbilisi()) {
 
 // ── კატალოგის ფილტრები ───────────────────────────────────────────────────────
 export const isGeorgian = (pub) => pub?.country === 'GE';
-const inTab = (p, tab, today) => tab === 'all' || (tab === 'geo' && isGeorgian(p)) || (tab === 'intl' && !isGeorgian(p)) || (tab === 'open' && isAccepting(p, today));
+const inTab = (p, tab, today) => tab === 'all' || (tab === 'geo' && isGeorgian(p)) || (tab === 'intl' && Boolean(p.country) && !isGeorgian(p)) || (tab === 'open' && isAccepting(p, today));
 // f: { tab, q, genre, platform, stage, offer }. ცარიელი ველი = ფილტრი არ არის.
 export function filterPublishers(list, f = {}, today = todayTbilisi()) {
   const q = String(f.q ?? '').trim().toLowerCase();
@@ -273,7 +273,7 @@ export function placeText(pub, lang = 'ka') {
   const cityText = lang !== 'en' && Object.hasOwn(CITIES, city) ? CITIES[city] : city;
   return [countryName(pub?.country, lang), cityText].filter(Boolean).join(', ');
 }
-export const originText = (pub, lang = 'ka') => pick(isGeorgian(pub) ? TABS.geo : TABS.intl, lang);
+export const originText = (pub, lang = 'ka') => (!pub?.country ? '' : pick(isGeorgian(pub) ? TABS.geo : TABS.intl, lang));
 export const budgetText = (pub, lang = 'ka') => String(pub?.budget ?? '').trim() || (lang === 'en' ? 'Budget not specified' : 'ბიუჯეტი არ არის მითითებული');
 // „იღებს pitch-ებს“ / „დაპაუზებულია 2027-02-01-მდე“.
 export function statusText(pub, lang = 'ka', today = todayTbilisi()) {
@@ -352,17 +352,20 @@ const optInt = (v, lo, hi) => {
 export function applyArgs(f, lang = 'ka') {
   const L = (ka, en) => (lang === 'en' ? en : ka);
   const name = text(f?.name);
-  const site = text(f?.site);
+  // „realfox.com“ → „https://realfox.com“; სხვა სქემა (http:, javascript:) ისევ შეცდომაა.
+  const typed = text(f?.site);
+  const site = typed && !/^[a-z]+:/i.test(typed) ? `https://${typed}` : typed;
   const email = text(f?.email).toLowerCase();
   const country = text(f?.country).toUpperCase();
   if (len(name) < LIMITS.name[0] || len(name) > LIMITS.name[1] || CONTROL.test(name)) return { error: L('ჩაწერე გამომცემლის სახელი.', 'Enter the publisher name.') };
-  if (!/^[A-Z]{2}$/.test(country)) return { error: L('აირჩიე ქვეყანა.', 'Choose a country.') };
+  // ქვეყანა და შეთავაზება არასავალდებულოა (029): ცარიელი ნიშნავს, რომ გამომცემელს არ უთქვამს.
+  if (country && !/^[A-Z]{2}$/.test(country)) return { error: L('აირჩიე ქვეყანა.', 'Choose a country.') };
   if (!EMAIL.test(email) || email.length > LIMITS.email) return { error: L('ჩაწერე სწორი მეილი.', 'Enter a valid email.') };
   if (site && (!HTTPS.test(site) || len(site) < LIMITS.url[0] || len(site) > LIMITS.url[1])) return { error: L('ვებსაიტი https://-ით უნდა იწყებოდეს.', 'The website must start with https://.') };
   const genres = codesIn(f?.genres, GENRE_CODES);
   const platforms = codesIn(f?.platforms, Object.keys(PLATFORMS));
   const stages = codesIn(f?.stages, Object.keys(STAGES));
-  const offers = codesIn(f?.offers, Object.keys(OFFERS));
+  const offers = Array.isArray(f?.offers) && f.offers.length === 0 ? [] : codesIn(f?.offers, Object.keys(OFFERS));
   if (!genres || genres.length > LIMITS.genres) return { error: L(`აირჩიე ჟანრები (1–${LIMITS.genres}).`, `Choose genres (1–${LIMITS.genres}).`) };
   if (!platforms) return { error: L('აირჩიე პლატფორმა.', 'Choose a platform.') };
   if (!stages) return { error: L('აირჩიე სტადია.', 'Choose a stage.') };

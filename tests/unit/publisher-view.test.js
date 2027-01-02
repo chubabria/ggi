@@ -145,8 +145,8 @@ describe('განაცხადის ფორმა', () => {
   it('applyArgs-ის ყოველი შეცდომა თავის ველზე მიდის (ორივე ენაზე)', () => {
     const good = { name: 'Realfox', country: 'PL', email: 'a@realfox.example', genres: ['Puzzle'], platforms: ['pc'], stages: ['demo'], offers: ['qa'], consent: true };
     const cases = {
-      name: { name: '' }, country: { country: '' }, email: { email: 'x' }, site: { site: 'http://x.example' }, genres: { genres: [] },
-      platforms: { platforms: [] }, stages: { stages: [] }, offers: { offers: [] }, about: { about: 'x'.repeat(1001) }, phone: { phone: 'abc' },
+      name: { name: '' }, country: { country: 'Poland' }, email: { email: 'x' }, site: { site: 'http://x.example' }, genres: { genres: [] },
+      platforms: { platforms: [] }, stages: { stages: [] }, offers: { offers: ['money'] }, about: { about: 'x'.repeat(1001) }, phone: { phone: 'abc' },
       responseDays: { responseDays: '0' }, consent: { consent: false },
     };
     for (const lang of ['ka', 'en']) {

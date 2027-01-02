@@ -183,6 +183,12 @@
 .pub-more-genres { margin-top: 8px; }
 .pub-more-genres summary { display: inline-flex; align-items: center; min-height: 40px; cursor: pointer; color: var(--hot); font-size: 14px; font-weight: 600; }
 .pub-more-genres .pub-picks { margin-top: 8px; }
+.pub-extra { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.pub-extra > summary { padding: 14px 16px; cursor: pointer; color: var(--text); font-size: 14px; font-weight: 600; border-radius: 12px; }
+.pub-extra > summary:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
+.pub-extra > summary .opt { font-weight: 400; color: var(--muted); }
+.pub-extra > summary small { display: block; margin-top: 2px; padding-left: 18px; font-size: 13px; font-weight: 400; color: var(--muted); }
+.pub-extra-in { display: flex; flex-direction: column; gap: 20px; padding: 6px 16px 18px; }
 .pub-checks { display: flex; flex-direction: column; gap: 10px; }
 .pub-check { display: flex; gap: 12px; align-items: flex-start; margin: 0; padding: 14px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; color: var(--text); cursor: pointer; }
 .pub-check input { flex: none; width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--red); }
