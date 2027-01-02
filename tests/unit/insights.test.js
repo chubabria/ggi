@@ -31,7 +31,7 @@ describe('შეთანხმება საიტთან და სერ�
   });
 
   it('სახელი აქვს საიტის ყველა განყოფილებას', () => {
-    const tops = fs.readdirSync(path.join(ROOT, 'src/pages')).map((n) => n.replace(/\.astro$/, '')).filter((n) => !['index', '404', 'admin', 'unsubscribe', 'studio-answer'].includes(n));
+    const tops = fs.readdirSync(path.join(ROOT, 'src/pages')).map((n) => n.replace(/\.astro$/, '')).filter((n) => !['index', '404', 'admin', 'unsubscribe', 'subscribe', 'studio-answer'].includes(n));
     expect(Object.keys(SECTIONS).filter(Boolean).sort()).toEqual([...new Set(tops)].sort());
     expect(SECTIONS['']).toBe('მთავარი');
   });

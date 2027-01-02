@@ -11,5 +11,5 @@ export default defineConfig({
   i18n: { locales: ['ka', 'en'], defaultLocale: 'ka', routing: { prefixDefaultLocale: false } },
   // გაუქმების გვერდი მხოლოდ მეილის ბმულით იხსნება; საძიებო სისტემას არ სჭირდება.
   // i18n: საიტის რუკაში ორივე ენის ვერსიას xhtml:link alternate ერთვის (მხოლოდ იქ, სადაც ორივე არსებობს).
-  integrations: [sitemap({ i18n: { defaultLocale: 'ka', locales: { ka: 'ka', en: 'en' } }, filter: (page) => !/\/(unsubscribe|admin|admin\/analytics|admin\/games|studio-answer|posts\/view|posts\/new|events\/view|events\/new|events\/manage|publishers\/view|publishers\/answer|publishers\/manage)\/$/.test(page) })],
+  integrations: [sitemap({ i18n: { defaultLocale: 'ka', locales: { ka: 'ka', en: 'en' } }, filter: (page) => !/\/(unsubscribe|subscribe|admin|admin\/analytics|admin\/games|studio-answer|posts\/view|posts\/new|events\/view|events\/new|events\/manage|publishers\/view|publishers\/answer|publishers\/manage)\/$/.test(page) })],
 });

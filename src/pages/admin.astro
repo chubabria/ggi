@@ -267,6 +267,32 @@ const contentTiles = [
         <div class="list" data-pub-list><p class="muted">იტვირთება…</p></div>
       </section>
 
+      {/* GGI-ის სიახლეების გამოწერა (მიგრაცია 030): პირადი ბმულები მისამართების სიაზე და ვინ გამოიწერა. */}
+      <section id="subscriptions" data-subs-admin hidden>
+        <div class="section-head left"><h2>GGI-ის სიახლეების გამოწერა</h2><span class="small muted">თანხმობა პირადი ბმულით</span></div>
+        <div class="item gx subs-box">
+          <h3>ბმულები მისამართების სიაზე</h3>
+          <p class="small muted">ჩასვი მისამართები, თითო ხაზზე ერთი (მაქსიმუმ 200). ვინც უკვე გამოწერილია ან გააუქმა, ბმულს არ იღებს. სია და ბმულები აქ არ ინახება და წერილი აქედან არ იგზავნება: გადმოწერე.</p>
+          <form class="subs-form" data-subs-form novalidate>
+            <label>მისამართები<textarea name="emails" rows="5" spellcheck="false" autocomplete="off" placeholder="name@company.com"></textarea></label>
+            <div class="row">
+              <label>გვერდის ენა<select name="lang"><option value="en">ინგლისური</option><option value="ka">ქართული</option></select></label>
+              <button class="btn gb gbp" type="submit" data-subs-make>შექმენი ბმულები</button>
+            </div>
+          </form>
+          <p class="msg" data-subs-msg role="status"></p>
+          <div class="subs-out" data-subs-out hidden>
+            <p class="small" data-subs-sum></p>
+            <div class="subs-table" tabindex="0" role="region" aria-label="ბმულები"><table><thead><tr><th>მისამართი</th><th>ბმული</th></tr></thead><tbody data-subs-links></tbody></table></div>
+            <div class="row"><button class="btn gb gbp" type="button" data-subs-csv>გადმოწერე ფაილი (CSV)</button><button class="btn ghost gb" type="button" data-subs-copy>დააკოპირე</button></div>
+          </div>
+        </div>
+        <div class="subs-head"><h3>ვინ გამოიწერა</h3><span class="small muted" data-subs-count></span></div>
+        <div class="row"><button class="btn ghost gb" type="button" data-subs-list-csv disabled>გადმოწერე სია (CSV)</button><button class="btn ghost gb" type="button" data-subs-list-copy disabled>დააკოპირე მოქმედი მისამართები</button></div>
+        <p class="msg" data-subs-list-msg role="status"></p>
+        <div class="list" data-subs-list><p class="muted">იტვირთება…</p></div>
+      </section>
+
       <section id="cards" data-cards-admin hidden data-cards-url={url('/dev/cards.json')} data-imported-url={url('/dev/imported.json')} data-reason-max={REASON[1]}>
         <div class="section-head left"><h2>თამაშის ბარათები</h2><span class="small muted">დეველოპერების გაგზავნილი ახალი თამაშები და შესწორებები; ამტკიცებს ადმინი</span></div>
         <p class="small muted">დამტკიცებული ბარათი საიტზე თავისით ჩნდება {SOON}: გადატანა GitHub-ის განრიგით ეშვება და ხშირად აგვიანებს.
@@ -328,6 +354,25 @@ const contentTiles = [
   [data-admin] .team-main > section:not(#dashboard) > .section-head h2 { display: none; }
   [data-admin] .team-main > section > .section-head span { font-size: 14px; color: var(--soft); }
   [data-admin] [data-view-title]:focus { outline: none; }
+  [data-admin] .subs-box, [data-admin] .subs-form, [data-admin] .subs-out { display: flex; flex-direction: column; gap: 14px; }
+  [data-admin] .subs-out[hidden] { display: none; }
+  [data-admin] .subs-box h3, [data-admin] .subs-box p { margin: 0; }
+  [data-admin] .subs-form label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: var(--soft); }
+  [data-admin] .subs-form .row { align-items: flex-end; }
+  [data-admin] .subs-form textarea, [data-admin] .subs-form select { box-sizing: border-box; padding: 10px 14px; background: #0d0e12; border: 1px solid var(--line2); border-radius: 10px; color: var(--white); font: inherit; font-size: 15px; font-weight: 400; }
+  [data-admin] .subs-form textarea { width: 100%; resize: vertical; }
+  [data-admin] .subs-form .row label select { flex: none; height: 44px; min-width: 180px; padding-block: 0; }
+  [data-admin] .subs-box, [data-admin] .subs-box > *, [data-admin] .subs-out > * { min-width: 0; max-width: 100%; box-sizing: border-box; }
+  [data-admin] .subs-form .btn, [data-admin] .subs-out .btn { min-height: 44px; }
+  [data-admin] .subs-table { max-height: 320px; overflow: auto; border: 1px solid var(--line2); border-radius: 10px; }
+  [data-admin] .subs-table table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  [data-admin] .subs-table th, [data-admin] .subs-table td { padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--line2); }
+  [data-admin] .subs-table td:first-child { white-space: nowrap; }
+  [data-admin] .subs-table td:last-child { max-width: 360px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--soft); }
+  [data-admin] .subs-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin: 32px 0 12px; }
+  [data-admin] .subs-head h3 { margin: 0; }
+  [data-admin] [data-subs-list] { margin-top: 12px; }
+  [data-admin] [data-subs-list] p { margin: 4px 0 0; overflow-wrap: anywhere; }
   [data-admin] [data-insights-link] { margin: 12px 0 0; }
   [data-admin] .waiting { box-sizing: border-box; max-width: 720px; margin-top: 24px; padding: 20px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; display: flex; flex-direction: column; gap: 16px; }
   [data-admin] .waiting h2 { margin: 0; font: 600 14px var(--font); color: var(--soft); }
@@ -572,6 +617,7 @@ const contentTiles = [
 
 <script>
   import { supabase, supabaseUrl, currentUser } from '../lib/supabase.js';
+  import { LIST_MAX, parseEmails, linkRows, linkSummary, linksCsv, linksText, consentsCsv, consentRow, activeEmails } from '../lib/news-list.js';
   import { loginHref } from '../lib/return-to.js';
   import { base as siteBase } from '../lib/url.js';
   import { h, fmtDate } from '../lib/dom.js';
@@ -1612,6 +1658,63 @@ const contentTiles = [
     }
 
     // ── გამომცემლები: განაცხადები რიგში და სია (შეჩერება / აღდგენა). ბაზა მხოლოდ ადმინს უშვებს. ──
+    // GGI-ის სიახლეების გამოწერა: ბმულები და თანხმობების სია. ბმულების პასუხი მხოლოდ ამ გვერდზეა, არსად ინახება.
+    const saveFile = (name, text) => {
+      const a = h('a', { href: URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' })), download: name });
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    };
+    const copyText = async (text, msg) => {
+      try { await navigator.clipboard.writeText(text); msg.className = 'msg ok'; msg.textContent = 'დაკოპირდა.'; }
+      catch { msg.className = 'msg err'; msg.textContent = 'ვერ დაკოპირდა. გადმოწერე ფაილი.'; }
+    };
+    let consents = [];
+    async function loadSubs() {
+      const box = $('[data-subs-list]');
+      const { data, error } = await supabase.rpc('staff_news_consents');
+      if (error || !Array.isArray(data)) { $('[data-subs-count]').textContent = ''; return box.replaceChildren(h('p', { class: 'msg err' }, 'სია ვერ ჩაიტვირთა.')); }
+      consents = data;
+      const active = activeEmails(data);
+      $('[data-subs-count]').textContent = `მოქმედი: ${active.length} · გაუქმებული: ${data.filter((c) => c.withdrawn_at).length}`;
+      $('[data-subs-list-csv]').disabled = !data.length;
+      $('[data-subs-list-copy]').disabled = !active.length;
+      if (!data.length) return box.replaceChildren(h('p', { class: 'muted' }, 'ჯერ არავის გამოუწერია.'));
+      return box.replaceChildren(...data.map((c) => consentRow(c, fmtDate)).map((r) => h('article', { class: 'item', 'data-sub': r.active ? 'on' : 'off' },
+        h('strong', {}, r.email), ' ', h('span', { class: `small ${r.active ? '' : 'muted'}` }, r.stateText),
+        h('p', { class: 'small muted' }, r.meta), h('p', { class: 'small muted' }, `„${r.sentence}“`))));
+    }
+    if (rank >= 2) {
+      $('[data-subs-admin]').hidden = false;
+      loadSubs();
+      const form = $('[data-subs-form]');
+      const msg = $('[data-subs-msg]');
+      let rows = [];
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const emails = parseEmails(form.emails.value);
+        msg.className = 'msg err';
+        $('[data-subs-out]').hidden = true;
+        if (!emails.length) { msg.textContent = 'მისამართი ვერ ვიპოვე. ჩასვი თითო ხაზზე ერთი.'; return; }
+        if (emails.length > LIST_MAX) { msg.textContent = `სიაში ${emails.length} მისამართია. ერთ ჯერზე მაქსიმუმ ${LIST_MAX}.`; return; }
+        const b = $('[data-subs-make]');
+        b.disabled = true; msg.textContent = '';
+        const lang = form.lang.value;
+        const { data, error } = await supabase.rpc('create_news_links', { p_emails: emails, p_lang: lang });
+        b.disabled = false;
+        if (error || !Array.isArray(data?.links)) { msg.textContent = error ? explain(error) : FAIL; return; }
+        rows = linkRows(data.links, location.origin + siteBase, lang);
+        $('[data-subs-sum]').textContent = `${linkSummary(rows)} · ბმულების ვადა: ${fmtDate(data.expires_at)}`;
+        $('[data-subs-links]').replaceChildren(...rows.map((r) => h('tr', { 'data-link-state': r.state }, h('td', {}, r.email), h('td', {}, r.link || r.stateText))));
+        $('[data-subs-out]').hidden = false;
+        $('[data-subs-copy]').disabled = !rows.some((r) => r.link);
+        await loadLog();
+      });
+      $('[data-subs-csv]').addEventListener('click', () => saveFile('ggi-subscribe-links.csv', linksCsv(rows)));
+      $('[data-subs-copy]').addEventListener('click', () => copyText(linksText(rows), msg));
+      $('[data-subs-list-csv]').addEventListener('click', () => saveFile('ggi-subscribers.csv', consentsCsv(consents)));
+      $('[data-subs-list-copy]').addEventListener('click', () => copyText(activeEmails(consents).join('\n'), $('[data-subs-list-msg]')));
+    }
+
     if (rank >= 2) $('[data-publishers-admin]').hidden = false;
     async function loadPublishers() {
       const box = $('[data-pub-list]');

@@ -146,7 +146,7 @@ describe('მისამართები', () => {
     for (const p of ['/calendar/', '/events/', '/events/view/', '/leaderboard/', '/publishers/', '/publishers/view/', '/publishers/join/',
       '/publishers/answer/', '/publishers/manage/', '/how-we-work/', '/support/', '/finances/', '/privacy/']) expect(hasVersion('en', p)).toBe(true);
     // ეტაპი 3A: ანგარიში, ჯილდოები, შეტყობინებები, ტესტები და პოსტები
-    for (const p of ['/login/', '/profile/', '/notifications/', '/unsubscribe/', '/rewards/', '/playtests/', '/posts/', '/posts/new/', '/posts/view/']) expect(hasVersion('en', p)).toBe(true);
+    for (const p of ['/login/', '/profile/', '/notifications/', '/unsubscribe/', '/subscribe/', '/rewards/', '/playtests/', '/posts/', '/posts/new/', '/posts/view/']) expect(hasVersion('en', p)).toBe(true);
     // გუნდის გვერდები ჯერ მხოლოდ ქართულადაა
     for (const p of ['/admin/', '/admin/analytics/']) expect(hasVersion('en', p)).toBe(false);
     // ეტაპი 3B: ფორმები და კაბინეტები

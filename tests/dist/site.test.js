@@ -43,7 +43,7 @@ const listed = () => listedStudios(frontmatter('studios').map((s) => ({ ...s, id
 
 describe('გვერდები', () => {
   it.each(['index.html', 'news/index.html', 'games/index.html', 'studios/index.html', 'jobs/index.html', 'finances/index.html',
-    'support/index.html', 'how-we-work/index.html', 'press/index.html', 'privacy/index.html', 'login/index.html', 'profile/index.html', 'unsubscribe/index.html', 'admin/index.html', 'admin/analytics/index.html', 'admin/games/index.html', 'studio-answer/index.html', 'videos/index.html', 'leaderboard/index.html', 'rewards/index.html', 'playtests/index.html', 'dev/index.html', '404.html'])('არსებობს %s', (rel) => {
+    'support/index.html', 'how-we-work/index.html', 'press/index.html', 'privacy/index.html', 'login/index.html', 'profile/index.html', 'unsubscribe/index.html', 'subscribe/index.html', 'admin/index.html', 'admin/analytics/index.html', 'admin/games/index.html', 'studio-answer/index.html', 'videos/index.html', 'leaderboard/index.html', 'rewards/index.html', 'playtests/index.html', 'dev/index.html', '404.html'])('არსებობს %s', (rel) => {
     expect(pages.some((p) => p.rel === rel)).toBe(true);
   });
 
@@ -121,6 +121,7 @@ describe('სტუდიის გამოწერა', () => {
     const maps = fs.readdirSync(dist).filter((f) => /^sitemap.*\.xml$/.test(f)).map((f) => fs.readFileSync(path.join(dist, f), 'utf8')).join('');
     expect(maps).toContain('/studios/');
     expect(maps).not.toContain('unsubscribe');
+    expect(maps).not.toContain('/subscribe/');
     expect(maps).not.toContain('/admin/');
   });
 });
@@ -679,7 +680,7 @@ describe('ანალიტიკა', () => {
 
   it('პირად გვერდებზე დაჭერები არ იწერება (ph-no-capture), საჯაროზე იწერება', () => {
     const main = (rel) => pages.find((p) => p.rel === rel).html.match(/<main[^>]*>/)[0];
-    for (const rel of ['profile/index.html', 'admin/index.html', 'admin/analytics/index.html', 'admin/games/index.html', 'studio-answer/index.html', 'login/index.html', 'unsubscribe/index.html', 'dev/index.html']) expect(main(rel), rel).toMatch(/class="[^"]*\bph-no-capture\b/);
+    for (const rel of ['profile/index.html', 'admin/index.html', 'admin/analytics/index.html', 'admin/games/index.html', 'studio-answer/index.html', 'login/index.html', 'unsubscribe/index.html', 'subscribe/index.html', 'dev/index.html']) expect(main(rel), rel).toMatch(/class="[^"]*\bph-no-capture\b/);
     for (const rel of ['index.html', 'games/index.html', 'news/index.html', 'rewards/index.html', 'privacy/index.html']) expect(main(rel), rel).not.toMatch(/ph-no-capture/);
     for (const p of pages) expect(p.html, p.rel).toMatch(/<div class="auth ph-no-capture"[^>]* data-auth/); // ზედა ზოლში წევრის სახელი ჩნდება
     expect(pages.find((p) => p.rel === 'rewards/index.html').html).toMatch(/<section class="ph-no-capture"[^>]* data-mine hidden/);

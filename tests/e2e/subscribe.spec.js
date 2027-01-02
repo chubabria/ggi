@@ -179,7 +179,7 @@ test.describe('გაუქმება მეილის ბმულით', 
     await page.waitForLoadState('networkidle');
     expect(rpc(calls)).toEqual([]);
     await go(page).click();
-    await expect(page.getByText('გამოწერა გაუქმებულია. ამ სტუდიის მეილები აღარ მოგივა.')).toBeVisible();
+    await expect(page.getByText('გამოწერა გაუქმებულია. ეს მეილები აღარ მოგივა.')).toBeVisible();
     await expect(go(page)).toBeHidden();
     expect(rpc(calls).map((c) => c.body)).toEqual([{ t: TOKEN }]);
   });
