@@ -140,6 +140,25 @@ describe('გაუქმება და მიმღებები', () => {
     expect(await recipients()).toHaveLength(1);
     expect(await rows()).toHaveLength(2);
   });
+  it('გაუქმებიდან ერთ საათში იგივე ბმული მუშაობს, მერე ამ თემაზე აღარ; სხვა თემა რჩება', async () => {
+    const token = await link();
+    const state = async () => (await call(null, 'news_link', [token, 'en'])).state;
+    await call(null, 'unsubscribe', [(await join(token)).leave.news]);
+    await t.admin(`update public.mail_consents set withdrawn_at = now() - interval '59 minutes'`);
+    expect(await state()).toBe('open');
+    await t.admin(`update public.mail_consents set withdrawn_at = now() - interval '61 minutes'`);
+    expect(await state()).toBe('expired');
+    const sentence = (await t.admin(`select sentence_en from public.mail_topics where id = 'news'`)).rows[0].sentence_en;
+    expect(await call(null, 'news_subscribe', [token, 'en', JSON.stringify([{ id: 'news', sentence }])])).toEqual({ state: 'expired' });
+    expect(await rows()).toHaveLength(1);
+    await t.admin(`insert into public.mail_topics (id, title_ka, title_en, sentence_ka, sentence_en, sort) values ('other', 'სხვა', 'Other', 'სხვა თემის წინადადება, საკმარისად გრძელი.', 'A sentence about another topic, long enough.', 2)`);
+    expect((await call(null, 'news_link', [token, 'en'])).topics.map((x) => x.id)).toEqual(['other']);
+    await join(token, 'en', ['other']);
+    expect((await recipients('other')).map((r) => r.email)).toEqual(['team@acme.example']);
+    expect(await recipients()).toEqual([]);
+    await t.admin(`delete from public.mail_consents where topic = 'other'`);
+    await t.admin(`delete from public.mail_topics where id = 'other'`);
+  });
   it('სტუდიის გამოწერის გაუქმება ისევ მუშაობს', async () => {
     await t.as(user, `insert into public.studio_follows (studio_slug) values ('anti-gaming')`);
     const { rows: [{ token }] } = await t.admin('select token from public.studio_follows');

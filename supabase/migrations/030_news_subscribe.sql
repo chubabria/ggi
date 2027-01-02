@@ -132,16 +132,20 @@ end $$;
 -- leave: თუ თემა უკვე გამოწერილია, მისი გაუქმების გასაღები; სხვა შემთხვევაში null.
 create function public.news_link(p_token text, p_lang text default 'en') returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
-declare l jsonb := public.mail_link_read(p_token); ka boolean := coalesce(p_lang, 'en') = 'ka';
+declare l jsonb := public.mail_link_read(p_token); ka boolean := coalesce(p_lang, 'en') = 'ka'; list jsonb;
 begin
   if l is null then return '{"state": "invalid"}'; end if;
   if (l ->> 'expired')::boolean then return '{"state": "expired"}'; end if;
-  return jsonb_build_object('state', 'open', 'email', l ->> 'email', 'topics', coalesce((
-    select jsonb_agg(jsonb_build_object('id', t.id, 'title', case when ka then t.title_ka else t.title_en end,
-        'sentence', case when ka then t.sentence_ka else t.sentence_en end, 'leave', c.token) order by t.sort, t.id)
+  select jsonb_agg(jsonb_build_object('id', t.id, 'title', case when ka then t.title_ka else t.title_en end,
+        'sentence', case when ka then t.sentence_ka else t.sentence_en end, 'leave', c.token) order by t.sort, t.id) into list
       from public.mail_topics t
       left join public.mail_consents c on c.topic = t.id and c.email = l ->> 'email' and c.withdrawn_at is null
-     where t.active), '[]'));
+     where t.active
+       -- ერთ საათზე ადრე გაუქმებულ თემას ეს ბმული აღარ სთავაზობს (იხ. news_subscribe).
+       and (c.token is not null or not exists (select 1 from public.mail_consents w
+             where w.email = l ->> 'email' and w.topic = t.id and w.withdrawn_at < now() - interval '1 hour'));
+  if list is null and exists (select 1 from public.mail_topics t where t.active) then return '{"state": "expired"}'; end if;
+  return jsonb_build_object('state', 'open', 'email', l ->> 'email', 'topics', coalesce(list, '[]'));
 end $$;
 
 -- p_topics: [{ id, sentence }]: რაც ადამიანმა აირჩია და ზუსტად რა ეწერა. თუ ტექსტი ამასობაში შეიცვალა: { state: 'changed' }, არაფერი იწერება.
@@ -163,6 +167,9 @@ begin
   end loop;
   -- ერთი და იგივე ბმულით ჩართვა-გამორთვის გაუთავებლად გამეორება ცხრილს ვერ გაავსებს.
   if (select count(*) from public.mail_consents c where c.email = mail) >= 30 then raise exception 'too many'; end if;
+  -- ვინც თემა გააუქმა, იმავე ბმულით ერთ საათში შეუძლია გადაიფიქროს; მერე ძველი ბმული ამ თემაზე აღარ მოქმედებს.
+  if exists (select 1 from public.mail_consents c join jsonb_array_elements(p_topics) y on c.topic = y ->> 'id'
+              where c.email = mail and c.withdrawn_at < now() - interval '1 hour') then return '{"state": "expired"}'; end if;
   for x in select * from jsonb_array_elements(p_topics) loop
     insert into public.mail_consents (email, topic, lang, sentence) values (mail, x ->> 'id', p_lang, x ->> 'sentence') on conflict do nothing;
     res := res || jsonb_build_object(x ->> 'id', (select c.token from public.mail_consents c where c.email = mail and c.topic = x ->> 'id' and c.withdrawn_at is null));
